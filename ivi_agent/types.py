@@ -39,12 +39,14 @@ class Constraints:
     year_max: Optional[int] = None
     age_max: Optional[int] = None                           # "для детей" -> 6, "без 18+" -> 16
     rating_min: Optional[float] = None
+    rating_max: Optional[float] = None                      # "рейтинг ниже 6"
     sort: Optional[str] = None                              # None | "rating" | "year_desc" | "year_asc"
 
     def is_empty(self) -> bool:
-        return not any([self.kinds, self.genres_all, self.genres_any, self.genres_not, self.tags_all,
-                        self.tags_not, self.countries_any, self.countries_not, self.categories_any,
-                        self.year_min, self.year_max, self.age_max, self.rating_min])
+        return not (self.kinds or self.genres_all or self.genres_any or self.genres_not or self.tags_all
+                    or self.tags_not or self.countries_any or self.countries_not or self.categories_any
+                    or self.year_min is not None or self.year_max is not None or self.age_max is not None
+                    or self.rating_min is not None or self.rating_max is not None)
 
 
 @dataclass
@@ -57,6 +59,7 @@ class QueryPlan:
     strategy: str = "filter"                                # "filter" | "semantic" | "hybrid"
     reasons: list[str] = field(default_factory=list)        # человекочитаемая трассировка решений роутера
     unparsed: list[str] = field(default_factory=list)       # куски запроса, которые не удалось разобрать
+    top_n: Optional[int] = None                             # «топ 5» -> 5
 
 
 @dataclass
