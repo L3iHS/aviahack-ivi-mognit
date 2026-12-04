@@ -1,4 +1,12 @@
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM node:22-bookworm-slim AS frontend-build
+
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -8,12 +16,46 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir --timeout 60 -r requirements.txt
 
+FROM python-base AS scene-index
+
+COPY ivi_agent/__init__.py ivi_agent/scene_search.py ivi_agent/lexicon.py ivi_agent/text.py ivi_agent/
+COPY subtitles/ subtitles/
+RUN python -m ivi_agent.scene_search build --output data/scenes.db \
+    && gzip -n data/scenes.db
+
+FROM python-base AS runtime
+
+COPY --from=scene-index /app/data/scenes.db.gz data/
 COPY ivi_agent/ ivi_agent/
 COPY web/ web/
-COPY data/ivi.db data/enriched.jsonl data/
+COPY --from=frontend-build /app/frontend/dist frontend/dist/
+COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/story_facts.jsonl data/
 COPY eval/queries.jsonl eval/
+
+# Expand the index into writable temporary storage before starting the server.
+RUN printf '%s\n' \
+    'import gzip' \
+    'from pathlib import Path' \
+    'import shutil' \
+    'import signal' \
+    'import sys' \
+    'from tempfile import TemporaryDirectory' \
+    '' \
+    'from ivi_agent.server import main' \
+    '' \
+    'signal.signal(signal.SIGTERM, signal.default_int_handler)' \
+    'try:' \
+    '    with TemporaryDirectory(prefix="ivi-scenes-") as temp_dir:' \
+    '        index = Path(temp_dir) / "scenes.db"' \
+    '        with gzip.open("/app/data/scenes.db.gz", "rb") as source, index.open("wb") as target:' \
+    '            shutil.copyfileobj(source, target, 1024 * 1024)' \
+    '        sys.argv.extend(["--scene-index", str(index)])' \
+    '        main()' \
+    'except KeyboardInterrupt:' \
+    '    pass' \
+    > /app/start_server.py
 
 USER 10001:10001
 EXPOSE 8000
 
-CMD ["python", "-m", "ivi_agent.server", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "/app/start_server.py", "--host", "0.0.0.0", "--port", "8000"]

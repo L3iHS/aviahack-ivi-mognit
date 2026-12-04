@@ -1,0 +1,182 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Card, Details, Modal } from './Cards';
+import { conditions, fetchSearch, readHistory, writeHistory } from './search';
+import './style.css';
+
+const wallImages = Object.keys(import.meta.glob('/public/wall/*.jpg')).map(p => p.replace('/public', ''));
+function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+const ratios = ['2/3', '3/4', '1/1', '4/5', '2/3', '5/6'];
+const examples = [
+  ['Тема', 'Французский боевик про угнанный истребитель'],
+  ['Жанр', 'Французские комедии после 2020 года'],
+  ['Актёр', 'Боевики с Бенуа Мажимелем'],
+  ['Настроение', 'Хочу поплакать'],
+];
+
+const Wall = React.memo(function Wall({ shapes }) {
+  return <div className="bg" aria-hidden="true"><div className="wall" id={shapes ? 'wallShapes' : 'wall'}>
+    {Array.from({ length: 9 }, (_, c) => <div key={c} className={'col' + (c % 2 ? ' rev' : '')}><div className="track"
+      style={{ '--d': (150 + (c % 4) * 30) + 's', '--o': '-' + (c * 7 % 40) + 's' }}>
+      {Array.from({ length: 16 }, (_, n) => {
+        const k = n % 8;
+        const style = { aspectRatio: ratios[(c * 2 + k * 3) % ratios.length] };
+        return shapes ? <div key={n} className="it sh" style={style}/> : <img key={n} className="it" alt="" style={style} src={wallImages[(c * 5 + k * 7) % wallImages.length]}/>;
+      })}</div></div>)}</div></div>;
+});
+
+function SearchBox({ id, value, change, submit, pending, large }) {
+  return <form className={'search' + (large ? ' bigsearch' : '')} onSubmit={e => { e.preventDefault(); submit(value); }}>
+    <label className="sr" htmlFor={id}>Что хотите посмотреть?</label>
+    <input id={id} autoComplete="off" maxLength={500} value={value} onChange={e => change(e.target.value)}
+      placeholder={large ? 'Например: спокойный детектив до полутора часов' : 'Уточнить подборку…'}/>
+    <button className="go" type="submit" disabled={pending || !value.trim()}>Найти</button></form>;
+}
+
+function App() {
+  const [history, setHistory] = useState(readHistory);
+  const [snapshot, setSnapshot] = useState(null);
+  const [pending, setPending] = useState(null);
+  const [error, setError] = useState(null);
+  const [draft, setDraft] = useState('');
+  const [panel, setPanel] = useState(null);
+  const controller = useRef(null);
+  const opener = useRef(null);
+  function openPanel(value, button) {
+    opener.current = button;
+    setPanel(value);
+  }
+  function closePanel() {
+    setPanel(null);
+    requestAnimationFrame(() => opener.current?.focus());
+  }
+  const moreTarget = useRef(null);
+  const response = snapshot?.response;
+  const showResults = Boolean(snapshot || pending || error);
+  const groups = conditions(response);
+  const chips = [...(groups.strict || []), ...(groups.preferences || [])];
+
+  useLayoutEffect(() => { document.body.classList.toggle('has-results', showResults); }, [showResults]);
+  useEffect(() => { writeHistory(history); }, [history]);
+  useEffect(() => () => controller.current?.abort(), []);
+  useLayoutEffect(() => {
+    if (moreTarget.current != null) {
+      document.querySelectorAll('.featured button, .grid button')[moreTarget.current]?.focus();
+      moreTarget.current = null;
+    }
+  }, [snapshot]);
+
+  function reset() {
+    controller.current?.abort();
+    controller.current = null;
+    setPending(null); setError(null); setPanel(null); setDraft('');
+  }
+
+  function home() {
+    reset(); setSnapshot(null);
+    requestAnimationFrame(() => document.getElementById('landingQuery')?.focus());
+  }
+
+  async function run(request, base = null) {
+    controller.current?.abort();
+    const active = new AbortController();
+    controller.current = active;
+    setPending(request); setError(null); setPanel(null);
+    try {
+      const data = await fetchSearch(request, active.signal);
+      if (active.signal.aborted) return;
+      let next;
+      if (base) {
+        const seen = new Set(base.response.hits.map(hit => hit.item.uid));
+        const extra = data.hits.filter(hit => !seen.has(hit.item.uid));
+        next = { ...base, response: { ...base.response, hits: [...base.response.hits, ...extra], next_cursor: data.next_cursor } };
+        if (extra.length) moreTarget.current = base.response.hits.length;
+      } else {
+        next = { id: newId(), conversation: request.conversation_id, query: request.query,
+          inputContext: request.context, response: data };
+      }
+      setSnapshot(next);
+      setHistory(entries => [next, ...entries.filter(entry => entry.id !== next.id)].slice(0, 40));
+      setDraft('');
+    } catch (err) {
+      if (!active.signal.aborted) setError({ request, base, expired: err.message === 'cursor_unavailable' });
+    } finally {
+      if (controller.current === active) { controller.current = null; setPending(null); }
+    }
+  }
+
+  function submit(text) {
+    const query = text.trim();
+    if (!query || pending) return;
+    const previous = snapshot;
+    const request = { query, k: 3, conversation_id: previous?.conversation || newId() };
+    if (previous?.response.context != null) request.context = previous.response.context;
+    run(request);
+    window.scrollTo(0, 0);
+  }
+
+  function nextPage() {
+    const request = { query: snapshot.query, k: 3, conversation_id: snapshot.conversation, cursor: response.next_cursor };
+    if (response.context != null) request.context = response.context;
+    run(request, snapshot);
+  }
+
+  function rerun(entry) {
+    const request = { query: entry.query, k: 3, conversation_id: newId() };
+    if (entry.inputContext != null) request.context = entry.inputContext;
+    run(request);
+    window.scrollTo(0, 0);
+  }
+
+  function restore(entry) { reset(); setSnapshot(entry); window.scrollTo(0, 0); }
+  const box = { value: draft, change: setDraft, submit, pending: Boolean(pending) };
+  const pageBusy = pending?.cursor != null;
+  const showSnapshot = snapshot && (!pending || pageBusy) && (!error || error.base);
+  const empty = response?.status === 'no_results' || (!response?.status && response?.empty);
+  const steps = history.filter(e => e.conversation === snapshot?.conversation).reverse();
+
+  return <><Wall shapes={showResults}/><header className="bar"><div className="wrap bar-in">
+    <button className="brand" onClick={home} aria-label="Сеанс — новый поиск"><span className="logo" aria-hidden="true"><svg viewBox="0 0 14 14" fill="#fff"><path d="M3 1.5v11l9.5-5.5z"/></svg></span></button>
+    {showResults && <button className="new-search" onClick={home}>Новый поиск</button>}
+    {showSnapshot && chips.length > 0 && <button className="und on" onClick={e => openPanel('conditions', e.currentTarget)} aria-label="Как я понял запрос"><span aria-hidden="true">✦</span><span className="label">Понял так</span></button>}
+    {showResults && <SearchBox {...box} id="topQuery"/>}
+    <div className="hchips">{showSnapshot && chips.slice(0, 3).map((s, i) => <span className="chip" key={i}>{s}</span>)}</div>
+    <button className="iconbtn" aria-label="История поисков" onClick={e => openPanel('history', e.currentTarget)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.5H5M8 5v3l2 1.5"/></svg><span className="label">История</span></button>
+  </div></header>
+  {!showResults && <main className="landing"><div className="wrap land-in"><h1>Опишите вечер — <em>мы подберём кино</em></h1>
+    <p>Название, актёр, сцена или настроение — просто напишите, как есть.</p><SearchBox {...box} id="landingQuery" large/>
+    <div className="examples">{examples.map(([category, query]) => <button className="ex" key={query} onClick={() => { setDraft(query); document.getElementById('landingQuery').focus(); }}>
+      <span className="cat">{category}</span><span className="txt">{query}</span></button>)}</div></div></main>}
+  {showResults && <main className="results wrap">
+    {showSnapshot && <nav className="ribbon" aria-label="Шаги поиска">{steps.map(entry => <button key={entry.id} className="step" aria-current={entry.id === snapshot.id ? 'step' : undefined} onClick={() => restore(entry)}>{entry.query}</button>)}</nav>}
+    {pending && <div role="status" className="loadline"><span className="spin"/>Ищем в каталоге Иви</div>}
+    {pending && !pageBusy && <div className="featured skeleton" aria-hidden="true"><div className="sk"/><div className="sk"/><div className="sk"/></div>}
+    {error && <section className="empty" role="alert"><h2>{error.expired ? 'Страница подборки устарела' : 'Не удалось выполнить поиск'}</h2><p>{error.request.query}</p><button className="btn" onClick={() => error.expired ? rerun(error.base) : run(error.request, error.base)}>{error.expired ? 'Рассчитать подборку заново' : 'Повторить'}</button></section>}
+    {showSnapshot && <>
+      {empty && <div className="empty"><h2>В текущей подборке ничего не нашли</h2>
+        {response.suggestions?.map(option => <button key={option.query} className="btn" onClick={() => submit(option.query)}>{option.label}</button>)}
+      </div>}
+      {response.message && !empty && !response.clarification && <div className="caption" role="status"><span className="av" aria-hidden="true">▶</span><p>{response.message}</p></div>}
+      {response.warnings?.map((warning, i) => <p key={i} className="warning">{warning}</p>)}
+      {response.clarification && <section className="sec"><h2>{response.clarification.question}</h2><div className="chips">{response.clarification.options?.map(option => <button key={option} className="btn" onClick={() => submit(option)}>{option}</button>)}</div></section>}
+      <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
+      {response.hits.length > 3 && <section className="sec"><div className="sec-h"><h2>Ещё варианты</h2></div><div className="grid">{response.hits.slice(3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i + 3} open={e => openPanel(hit, e.currentTarget)}/>)}</div></section>}
+      {response.next_cursor != null && !error && <button className="btn more-results" disabled={Boolean(pending)} onClick={nextPage}>Показать ещё</button>}
+    </>}
+  </main>}
+  {showResults && <div className="mobbar"><SearchBox {...box} id="mobileQuery"/></div>}
+  {panel === 'history' && <Modal title="История поисков" drawer close={closePanel}>
+    {!history.length && <p>Здесь появятся ваши подборки.</p>}
+    {history.map(entry => <div className="dgroup" key={entry.id}><button className="dstep" onClick={() => restore(entry)}>{entry.query}</button>
+      <button className="history-action" onClick={() => rerun(entry)}>Повторить поиск</button></div>)}
+    {history.length > 0 && <button className="btn" onClick={() => setHistory([])}>Очистить историю</button>}</Modal>}
+  {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>{[['Обязательно', groups.strict], ['Желательно', groups.preferences]].map(([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3><div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div></section>)}</Modal>}
+  {panel?.item && <Details hit={panel} close={closePanel}/>}
+  </>;
+}
+
+createRoot(document.getElementById('root')).render(<App/>);

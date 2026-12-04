@@ -1,6 +1,6 @@
 # Сбор актёрского состава для каталога Иви
 
-Проверка 5 декабря 2026 года по каталогу и манифесту из `baseline` `a137a0c`. Результат подготовлен вне репозитория в JSONL для последующего импорта. Текущий код поиска использует каталог и прежнее обогащение из его полей.
+Проверка 5 декабря 2026 года по каталогу и манифесту из `baseline` `a137a0c`. На `develop` поиск читает подготовленные файлы Wikidata и отдельно проверенные публичные карточки Иви. [Индекс](../ivi_agent/credits.py)
 
 ## Результат
 
@@ -37,3 +37,22 @@
 IMDb ограничивает бесплатное использование выгрузок личным некоммерческим применением. У TMDB действуют условия использования данных в ИИ-приложениях. Официальные выпуски Иви и правообладателей подходят для адресной сверки. [IMDb](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) · [TMDB](https://www.themoviedb.org/api-terms-of-use) · [Pathé](https://www.pathefilms.com/fr/films/le-comte-de-monte-cristo/)
 
 При подключении источника используйте [контракт поиска](ARCHITECTURE.md) и [правила данных](DATA.md). Если по запросу нет подтверждённой связи с актёром, применяется общий сценарий [пустой выдачи](PRODUCT.md).
+
+## Контрольная выборка Иви
+
+В Safari проверены семь публичных карточек. С каталогом совпали ID, названия и годы всех семи фильмов. Зафиксированы 99 записей основного состава и пять записей дубляжа. Длительность взята с соответствующей страницы Иви. У «Рыцарей неба» подтверждены 96 минут и Бенуа Мажимель в оригинальном составе. После объединения с Wikidata есть 8 100 идентичностей актёров и 11 534 связи. [Выборка](../data/credits.ivi.jsonl) · [Создатели «Рыцарей неба»](https://www.ivi.ru/watch/ryitsari-neba/person)
+
+Импорт запускается при инициализации `CreditIndex`. Команды ниже читают уже сохранённые данные без обращения к сайтам.
+
+```bash
+python -m pytest -q tests/test_credits.py tests/test_dialog_search.py
+python - <<'PY'
+from ivi_agent.credits import CreditIndex
+from ivi_agent.data import load_catalog
+
+index = CreditIndex(load_catalog())
+print('Отклонённые ID', index.rejected)
+for person in index.resolve('фильмы с Пьером Нинэ').matches:
+    print(person.name, len(person.uids))
+PY
+```

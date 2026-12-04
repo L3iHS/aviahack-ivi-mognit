@@ -1,0 +1,250 @@
+"""Offline scene retrieval, FTS5 + existing Russian stems/concepts.
+
+Build: python -m ivi_agent.scene_search build --output data/scenes.db
+Only OpenSubtitles tracks enter the public index. Other sources are counted,
+never exposed. Excerpts are <=160 characters; times describe the external
+track, never an Ivi player edition. Concept matching is lexical, not E5.
+
+Windows contain up to three consecutive cues, at most 30 seconds with gaps
+at most 8 seconds. Every surface query stem must match, unless all query
+words belong to lexicon concepts; unknown names are never dropped. This
+is candidate evidence, not proof of an event or actor credit. Stored full
+windows remain local; callers should expose SceneHit.text only. Manifest
+references preserve the source row; download URLs are not copied to results.
+A future vector phase can retrieve window rowids and rerank within the same
+allowed_uids scope, retaining the existing provenance/short-excerpt contract.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from dataclasses import dataclass, replace
+import hashlib
+import html
+import json
+from pathlib import Path
+import re
+import sqlite3
+
+from . import lexicon
+from .text import normalize, stem_word, tokens
+
+VERSION = "scene-fts5-v1"
+_TIME = re.compile(r"^(\d+):([0-5]\d):([0-5]\d)[,.](\d{3})$")
+
+
+@dataclass(frozen=True)
+class SceneHit:
+    uid: str
+    text: str
+    start_ms: int
+    end_ms: int
+    cue_ids: tuple[str, ...]
+    source: str
+    source_url: str | None
+    manifest_ref: str
+    srt_file: str
+    release: str
+    sha256: str
+    score: float
+    match_kind: str
+    time_label: str = "время в дорожке"
+
+
+def _time(value: str) -> int | None:
+    match = _TIME.fullmatch(value.strip())
+    if not match:
+        return None
+    h, m, s, ms = map(int, match.groups())
+    return ((h * 60 + m) * 60 + s) * 1000 + ms
+
+
+def parse_srt(text: str) -> tuple[list[tuple[str, int, int, str]], int]:
+    """Preserve cue IDs, drop malformed/nonpositive intervals, sort by time."""
+    cues, invalid = [], 0
+    for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n").lstrip("\ufeff").strip()):
+        lines = block.splitlines()
+        position = next((i for i, line in enumerate(lines) if "-->" in line), None)
+        if position is None:
+            if block.strip():
+                invalid += 1
+            continue
+        timing = lines[position].split("-->", 1)
+        end_parts = timing[1].strip().split()
+        start, end = _time(timing[0]), _time(end_parts[0]) if end_parts else None
+        clean = html.unescape(re.sub(r"<[^>]*>|\{[^}]*\}", "", " ".join(lines[position + 1:])))
+        clean = " ".join(clean.split())
+        if start is None or end is None or end <= start or not clean:
+            invalid += 1
+            continue
+        cues.append((lines[position - 1].strip() if position else str(len(cues) + 1), start, end, clean))
+    return sorted(cues, key=lambda x: (x[1], x[2], x[0])), invalid
+
+
+def _terms(text: str) -> str:
+    return " ".join(stem_word(w) for w in tokens(text))
+
+
+def _concepts(text: str, query: bool = False) -> str:
+    ids = lexicon.concept_ids_in_query(text) if query else [c for c, _ in lexicon.find_concepts(text)]
+    return " ".join("concept" + re.sub(r"[^a-z0-9]", "", c) for c in ids)
+
+
+def build_scene_index(manifest_path: str | Path = "subtitles/manifest.csv",
+                      srt_dir: str | Path = "subtitles", output_path: str | Path = "data/scenes.db") -> dict:
+    """Build atomically from local files, recording corpus hash and coverage."""
+    manifest_path, srt_dir, output_path = Path(manifest_path), Path(srt_dir), Path(output_path)
+    report = dict(version=VERSION, manifest_sha256=hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+                  saved_tracks=0, indexed_tracks=0, excluded_source_tracks=0,
+                  missing_tracks=0, invalid_cues=0, valid_cues=0, windows=0)
+    rows = list(csv.DictReader(manifest_path.open(encoding="utf-8-sig")))
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output_path.with_suffix(output_path.suffix + ".building")
+    temporary.unlink(missing_ok=True)
+    db = sqlite3.connect(temporary)
+    try:
+        db.executescript('''CREATE TABLE scenes(uid,text,start_ms,end_ms,cue_ids,source,source_url,
+            manifest_ref,srt_file,release,sha256,normalized);
+            CREATE VIRTUAL TABLE scene_fts USING fts5(stems,concepts);
+            CREATE TABLE metadata(key PRIMARY KEY,value);''')
+        seen = set()
+        for row_number, row in enumerate(rows, 2):
+            if row.get("status") != "saved":
+                continue
+            report["saved_tracks"] += 1
+            if row.get("subtitle_source") != "OpenSubtitles":
+                report["excluded_source_tracks"] += 1
+                continue
+            uid = "m:" + str(int(row["ivi_id"]))
+            filename = row.get("srt_file", "")
+            # File ownership is explicit; never read paths supplied by another row.
+            if filename != row["ivi_id"] + ".ru.srt" or uid in seen:
+                raise ValueError(f"Invalid or duplicate track binding: {uid}")
+            seen.add(uid)
+            path = srt_dir / filename
+            if not path.is_file():
+                report["missing_tracks"] += 1
+                continue
+            raw = path.read_bytes()
+            cues, invalid = parse_srt(raw.decode("utf-8-sig"))
+            report["invalid_cues"] += invalid
+            report["valid_cues"] += len(cues)
+            report["indexed_tracks"] += bool(cues)
+            checksum = hashlib.sha256(raw).hexdigest()
+            for i, cue in enumerate(cues):
+                window = [cue]
+                for following in cues[i + 1:i + 3]:
+                    if following[1] - window[-1][2] > 8000 or following[2] - cue[1] > 30000:
+                        break
+                    window.append(following)
+                text = " ".join(c[3] for c in window)
+                # Public fact link is the local manifest, not a download URL.
+                db.execute("INSERT INTO scenes VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (
+                    uid, text, cue[1], max(c[2] for c in window), json.dumps([c[0] for c in window]),
+                    "OpenSubtitles", None, f"{manifest_path.as_posix()}#L{row_number}", filename,
+                    row.get("release", ""), checksum, normalize(text)))
+                db.execute("INSERT INTO scene_fts VALUES (?,?)", (_terms(text), _concepts(text)))
+                report["windows"] += 1
+        db.execute("INSERT INTO metadata VALUES ('build',?)", (json.dumps(report),))
+        db.commit()
+    finally:
+        db.close()
+    temporary.replace(output_path)
+    return report
+
+
+class SceneIndex:
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self.db = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.metadata = json.loads(self.db.execute("SELECT value FROM metadata WHERE key='build'").fetchone()[0])
+
+    def close(self) -> None:
+        self.db.close()
+
+    def search(self, query: str, allowed_uids: set[str] | None = None, limit: int = 10) -> list[SceneHit]:
+        if limit <= 0 or allowed_uids == set():
+            return []
+        words = _terms(query).split()
+        phrase = normalize(query)
+        if not phrase:
+            return []
+        # Every lexical term is required: unknown names must not silently disappear.
+        lexical = " AND ".join('stems:"' + w.replace('"', '""') + '"' for w in words)
+        concepts = _concepts(query, query=True).split()
+        expression = lexical
+        # Concepts can replace query words only when all words belong to concepts.
+        concept_stems = {s for _, evidence in lexicon.find_concepts(query, side="q")
+                         for s in _terms(evidence).split()}
+        if concepts and all(w in concept_stems for w in words):
+            expression += " OR (" + " AND ".join('concepts:"' + c + '"' for c in concepts) + ")"
+        params: list = [expression]
+        where = ""
+        if allowed_uids is not None:
+            if not allowed_uids:
+                return []
+            where = " AND uid IN (" + ",".join("?" for _ in allowed_uids) + ")"
+            params.extend(sorted(allowed_uids))
+        # SQL applies scope before candidate limit; no catalogue preselection needed.
+        params.append(max(100, limit * 20))
+        if words:
+            rows = self.db.execute("SELECT s.*, bm25(scene_fts) AS relevance FROM scene_fts JOIN scenes s "
+                                   "ON s.rowid=scene_fts.rowid WHERE scene_fts MATCH ?" + where +
+                                   " ORDER BY instr(' ' || normalized || ' ', ' ' || ? || ' ') > 0 DESC, relevance,uid,start_ms LIMIT ?",
+                                   params[:-1] + [phrase, params[-1]]).fetchall()
+        else:
+            rows = self.db.execute("SELECT s.*, -1.0 AS relevance FROM scenes s "
+                                   "WHERE instr(' ' || normalized || ' ', ' ' || ? || ' ') > 0" + where +
+                                   " ORDER BY uid,start_ms LIMIT ?", [phrase] + params[1:]).fetchall()
+        rows = sorted(rows, key=lambda r: ((" " + phrase + " ") not in (" " + r["normalized"] + " "), r["relevance"], r["uid"], r["start_ms"]))
+        hits: list[SceneHit] = []
+        for row in rows:
+            # Union intersecting evidence intervals, preserving the best short excerpt.
+            start, end = row["start_ms"], row["end_ms"]
+            overlaps: set[int] = set()
+            while True:
+                connected = {i for i, h in enumerate(hits) if h.uid == row["uid"]
+                             and start < h.end_ms and end > h.start_ms} - overlaps
+                if not connected:
+                    break
+                overlaps.update(connected)
+                start = min(start, *(hits[i].start_ms for i in connected))
+                end = max(end, *(hits[i].end_ms for i in connected))
+            if overlaps:
+                i = min(overlaps)
+                old = hits[i]
+                ids = tuple(dict.fromkeys(old.cue_ids + tuple(json.loads(row["cue_ids"])) +
+                                          tuple(c for j in sorted(overlaps) for c in hits[j].cue_ids)))
+                hits[i] = replace(old, start_ms=start, end_ms=end, cue_ids=ids)
+                hits = [h for j, h in enumerate(hits) if j == i or j not in overlaps]
+                continue
+            text = row["text"]
+            offset = 0
+            if len(text) > 160:
+                for match in re.finditer(r"[\w-]+", text):
+                    if stem_word(normalize(match.group())) in words:
+                        offset = max(0, match.start() - 40)
+                        break
+            excerpt = text[offset:offset + 159].strip()
+            if offset or offset + 159 < len(text):
+                excerpt = excerpt[:159] + "…"
+            hits.append(SceneHit(row["uid"], excerpt, row["start_ms"], row["end_ms"],
+                                 tuple(json.loads(row["cue_ids"])), row["source"], row["source_url"],
+                                 row["manifest_ref"], row["srt_file"], row["release"], row["sha256"],
+                                 -row["relevance"], "exact" if (" " + phrase + " ") in (" " + row["normalized"] + " ") else "lexical"))
+        return hits[:limit]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["build"])
+    parser.add_argument("--manifest", default="subtitles/manifest.csv")
+    parser.add_argument("--srt-dir", default="subtitles")
+    parser.add_argument("--output", default="data/scenes.db")
+    args = parser.parse_args()
+    print(json.dumps(build_scene_index(args.manifest, args.srt_dir, args.output), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

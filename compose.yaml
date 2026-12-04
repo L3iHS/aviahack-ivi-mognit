@@ -2,4 +2,6 @@ services:
   baseline:
     build: .
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${IVI_PORT:-8000}:8000"
+    tmpfs:
+      - /tmp:size=700m,mode=1777

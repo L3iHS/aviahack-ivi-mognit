@@ -1,0 +1,102 @@
+import csv
+from pathlib import Path
+
+import pytest
+
+from ivi_agent.scene_search import SceneIndex, build_scene_index, parse_srt
+
+
+def fixture_index(tmp_path, texts, sources=None):
+    fields = ['ivi_id', 'status', 'subtitle_source', 'srt_file', 'release']
+    with (tmp_path / 'manifest.csv').open('w', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        for i, text in enumerate(texts, 1):
+            (tmp_path / f'{i}.ru.srt').write_text(text)
+            writer.writerow(dict(ivi_id=i, status='saved', subtitle_source=(sources or ['OpenSubtitles'] * len(texts))[i-1], srt_file=f'{i}.ru.srt', release='external-release'))
+    report = build_scene_index(tmp_path / 'manifest.csv', tmp_path, tmp_path / 'index.db')
+    return SceneIndex(tmp_path / 'index.db'), report
+
+
+def cue(text, n=1, start='00:00:01,000', end='00:00:03,000'):
+    return f'{n}\n{start} --> {end}\n{text}\n\n'
+
+
+def test_parse_validation_order_and_cleanup():
+    raw = cue('<i>Второй</i>', 2, '00:00:05,000', '00:00:06,000') + cue('Первый &amp; второй', 1) + cue('bad', 3, end='00:00:00,000')
+    cues, invalid = parse_srt(raw)
+    assert [c[0] for c in cues] == ['1', '2']
+    assert cues[0][3] == 'Первый & второй'
+    assert invalid == 1
+
+
+def test_quote_stemming_scope_and_provenance(tmp_path):
+    index, report = fixture_index(tmp_path, [cue('Мы получили загадочное письмо.'), cue('Мы получили письмо от Александра.')])
+    hits = index.search('загадочное письмо')
+    assert hits[0].uid == 'm:1' and hits[0].match_kind == 'exact'
+    assert index.search('загадочные письма')[0].uid == 'm:1'
+    assert index.search('письмо', allowed_uids={'m:2'})[0].uid == 'm:2'
+    assert index.search('письмо', allowed_uids={'c:1'}) == []
+    assert index.search('письмо', allowed_uids=set()) == []
+    assert index.search('письмо Наполеон') == []
+    h = hits[0]
+    assert h.time_label == 'время в дорожке' and h.release == 'external-release'
+    assert h.manifest_ref.endswith('manifest.csv#L2') and len(h.sha256) == 64
+    assert h.source_url is None and report['indexed_tracks'] == 2
+    index.close()
+
+
+def test_concept_paraphrase_and_unknown_name(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue('Солдаты отправились на фронт.')])
+    assert index.search('война')[0].uid == 'm:1'
+    assert index.search('война Наполеон') == []
+    index.close()
+
+
+def test_short_excerpt_and_overlaps(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue('письмо ' * 60) + cue('письмо опять', 2, '00:00:02,000', '00:00:04,000')])
+    hits = index.search('письмо')
+    assert len(hits) == 1 and len(hits[0].text) <= 160
+    assert hits[0].start_ms == 1000 and hits[0].end_ms == 4000
+    assert set(hits[0].cue_ids) == {'1', '2'}
+    index.close()
+
+
+def test_excluded_source_never_published(tmp_path):
+    index, report = fixture_index(tmp_path, [cue('секретная цитата')], ['LordFilm'])
+    assert report['saved_tracks'] == 1 and report['excluded_source_tracks'] == 1
+    assert report['indexed_tracks'] == 0 and index.search('секретная цитата') == []
+    index.close()
+
+
+def test_missing_track_and_empty_query(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue('письмо')])
+    assert index.search('') == [] and index.search('" OR *') == []
+    assert index.search('письмо', limit=0) == []
+    index.close()
+    (tmp_path / '1.ru.srt').unlink()
+    report = build_scene_index(tmp_path / 'manifest.csv', tmp_path, tmp_path / 'index.db')
+    assert report['missing_tracks'] == 1 and report['indexed_tracks'] == 0
+
+
+def test_invalid_binding_rejected(tmp_path):
+    (tmp_path / 'manifest.csv').write_text('ivi_id,status,subtitle_source,srt_file\n1,saved,OpenSubtitles,../other.srt\n')
+    with pytest.raises(ValueError):
+        build_scene_index(tmp_path / 'manifest.csv', tmp_path, tmp_path / 'index.db')
+
+
+def test_truncated_timestamp_is_invalid():
+    cues, invalid = parse_srt('1\n00:00:01,000 -->\ntext\n')
+    assert cues == [] and invalid == 1
+
+
+def test_exact_short_stopword_quote(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue('Ты кто?')])
+    assert index.search('ты кто')[0].match_kind == 'exact'
+    index.close()
+
+
+def test_exact_is_whole_phrase_not_substring(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue('О войнах рассказывают книги.')])
+    assert index.search('война')[0].match_kind == 'lexical'
+    index.close()

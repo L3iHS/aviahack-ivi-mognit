@@ -6,22 +6,36 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import hmac
 import json
+import logging
 import mimetypes
+import re
+import secrets
 import threading
 import time
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
 from .types import Constraints, Hit, QueryPlan, Response
 
+if TYPE_CHECKING:
+    from .session_search import ConversationResult, SessionSearch
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT / "web"
+SEANS_WEB_DIR = ROOT / "frontend" / "dist"
+SCENES_PATH = ROOT / "data" / "scenes.db"
 QUERIES_PATH = ROOT / "eval" / "queries.jsonl"
 MAX_BODY = 64 * 1024
 MAX_K = 50
+PAGE_CACHE_SIZE = 24
+CONVERSATION_ID = re.compile(r"[a-zA-Z0-9._-]{1,128}")
+CURSOR = re.compile(r"([0-9a-f]{24})\.([1-9][0-9]{0,5})\.([0-9a-f]{64})")
+LOG = logging.getLogger(__name__)
 
 BUILTIN_EXAMPLES = [
     {"query": "французские комедии", "type": "filter"},
@@ -117,11 +131,28 @@ def Reason_(kind: str, text: str, source: str, url: str | None):
 
 
 # ---------------------------------------------------------------- состояние
+class CursorUnavailable(ValueError):
+    pass
+
+
+@dataclasses.dataclass(frozen=True)
+class SearchSnapshot:
+    conversation_id: str
+    result: ConversationResult
+
+
 class State:
-    def __init__(self, force_stub: bool = False) -> None:
+    def __init__(self, force_stub: bool = False, scenes_path: Path = SCENES_PATH, *,
+                 scene_vectors: Path | None = None, scene_model: Path | None = None) -> None:
         self._agent: Any = None
         self._stub = False
         self._lock = threading.Lock()
+        self._dialog: SessionSearch | None = None
+        self._scenes_path = scenes_path
+        self._scene_vectors = scene_vectors
+        self._scene_model = scene_model
+        self._pages: OrderedDict[str, SearchSnapshot] = OrderedDict()
+        self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
 
     def agent(self) -> tuple[Any, bool]:
@@ -146,6 +177,65 @@ class State:
         t0 = time.perf_counter()
         resp = agent.search(query, k=k)
         return serialize_response(resp, stub=stub, took_ms=(time.perf_counter() - t0) * 1000)
+
+    def _dialog_agent(self) -> SessionSearch:
+        from .session_search import SessionSearch
+
+        base, stub = self.agent()
+        if stub:
+            raise RuntimeError("The dialog requires the catalogue search agent")
+        with self._lock:
+            if self._dialog is None:
+                self._dialog = SessionSearch(base, self._scenes_path,
+                                             scene_vectors=self._scene_vectors, scene_model=self._scene_model)
+            return self._dialog
+
+    def _cursor(self, trace_id: str, offset: int) -> str:
+        value = f"{trace_id}.{offset}"
+        signature = hmac.digest(self._cursor_key, value.encode("ascii"), "sha256").hex()
+        return f"{value}.{signature}"
+
+    def _get_page(self, cursor: str, conversation_id: str, query: str) -> tuple[str, int, SearchSnapshot]:
+        match = CURSOR.fullmatch(cursor)
+        if match is None:
+            raise CursorUnavailable
+        trace_id, offset = match[1], int(match[2])
+        if not hmac.compare_digest(cursor, self._cursor(trace_id, offset)):
+            raise CursorUnavailable
+        with self._lock:
+            snapshot = self._pages.get(trace_id)
+            if (snapshot is None or snapshot.conversation_id != conversation_id
+                    or snapshot.result.response.query != query):
+                raise CursorUnavailable
+            self._pages.move_to_end(trace_id)
+        return trace_id, offset, snapshot
+
+    def search_dialog(self, query: str, k: int, conversation_id: str | None,
+                      context: dict | None, cursor: str | None) -> dict:
+        t0 = time.perf_counter()
+        conversation_id = conversation_id or secrets.token_hex(16)
+        if cursor is None:
+            trace_id, offset = secrets.token_hex(12), 0
+            result = self._dialog_agent().search(query, context)
+            snapshot = SearchSnapshot(conversation_id, result)
+            if len(result.response.hits) > k:
+                with self._lock:
+                    self._pages[trace_id] = snapshot
+                    if len(self._pages) > PAGE_CACHE_SIZE:
+                        self._pages.popitem(last=False)
+        else:
+            trace_id, offset, snapshot = self._get_page(cursor, conversation_id, query)
+
+        result = snapshot.result
+        end = offset + k
+        hits = result.response.hits
+        page = dataclasses.replace(result.response, hits=hits[offset:end])
+        data = serialize_response(page, took_ms=(time.perf_counter() - t0) * 1000)
+        data.update(status=result.status, conversation_id=conversation_id, context=result.context,
+                    interpretation=result.interpretation, clarification=result.clarification,
+                    suggestions=list(result.suggestions), total=len(hits),
+                    trace_id=trace_id, next_cursor=self._cursor(trace_id, end) if end < len(hits) else None)
+        return data
 
 
 def load_examples() -> list[dict]:
@@ -172,6 +262,7 @@ def load_examples() -> list[dict]:
 # ---------------------------------------------------------------- HTTP
 class Handler(BaseHTTPRequestHandler):
     state: State = State()
+    web_dir = WEB_DIR
     server_version = "IviDemo/1.0"
 
     def log_message(self, fmt: str, *args: Any) -> None:  # тише в консоли
@@ -197,27 +288,56 @@ class Handler(BaseHTTPRequestHandler):
 
     def _static(self, rel: str) -> None:
         rel = rel.lstrip("/") or "index.html"
-        path = (WEB_DIR / rel).resolve()
-        if WEB_DIR.resolve() not in path.parents or not path.is_file():
+        path = (self.web_dir / rel).resolve()
+        if self.web_dir.resolve() not in path.parents or not path.is_file():
             return self._json(404, {"error": "not found"})
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
             ctype += "; charset=utf-8"
         self._send(200, path.read_bytes(), ctype)
 
-    def _do_search(self, query: Any, k: Any) -> None:
+    def _do_search(self, query: Any, k: Any, dialog: dict | None = None) -> None:
+        error = {"status": "error"} if dialog is not None else {}
         if not isinstance(query, str) or not query.strip():
-            return self._json(400, {"error": "Пустой запрос: введите, что хотите посмотреть."})
+            return self._json(400, {**error, "error": "Пустой запрос. Введите, что хотите посмотреть."})
         if len(query) > 500:
-            return self._json(400, {"error": "Запрос слишком длинный (максимум 500 символов)."})
+            return self._json(400, {**error, "error": "Запрос слишком длинный (максимум 500 символов)."})
         try:
             k = max(1, min(MAX_K, int(k if k is not None else 10)))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             k = 10
+        if dialog is not None:
+            return self._do_dialog(query.strip(), k, dialog)
         try:
             self._json(200, self.state.search(query.strip(), k))
         except Exception as e:  # noqa: BLE001 — демо не должно падать молча
             self._json(500, {"error": f"Ошибка агента: {type(e).__name__}: {e}"})
+
+    def _do_dialog(self, query: str, k: int, body: dict) -> None:
+        from .session_search import InvalidContext
+
+        conversation_id = body.get("conversation_id")
+        context = body.get("context")
+        cursor = body.get("cursor")
+        if conversation_id is not None and (not isinstance(conversation_id, str)
+                                            or not CONVERSATION_ID.fullmatch(conversation_id)):
+            return self._json(400, {"status": "error", "error": "Некорректный идентификатор диалога."})
+        if context is not None and not isinstance(context, dict):
+            return self._json(400, {"status": "error", "error": "Некорректный контекст поиска."})
+        if cursor is not None and (not isinstance(cursor, str) or not conversation_id):
+            return self._json(400, {"status": "error", "error": "Некорректный курсор поиска."})
+        try:
+            data = self.state.search_dialog(query, k, conversation_id, context, cursor)
+        except CursorUnavailable:
+            return self._json(409, {"status": "error", "code": "cursor_unavailable",
+                                    "error": "Страница устарела. Повторите поиск."})
+        except InvalidContext as exc:
+            return self._json(400, {"status": "error", "error": str(exc)})
+        except Exception:
+            LOG.exception("Dialog search failed")
+        else:
+            return self._json(200, data)
+        self._json(500, {"status": "error", "error": "Не удалось выполнить поиск."})
 
     # -- verbs
     def do_GET(self) -> None:
@@ -225,7 +345,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/health":
             stub = self.state._stub if self.state._agent is not None else None
             return self._json(200, {"status": "ok", "agent_loaded": self.state._agent is not None,
-                                    "stub": stub})
+                                    "stub": stub, "dialog_loaded": self.state._dialog is not None,
+                                    "scene_index": self.state._scenes_path.is_file()})
         if u.path == "/api/examples":
             return self._json(200, {"examples": load_examples()})
         if u.path == "/api/search":
@@ -246,18 +367,24 @@ class Handler(BaseHTTPRequestHandler):
             n = 0
         if n > MAX_BODY:
             return self._json(413, {"error": "Слишком большой запрос"})
+        if n < 0:
+            return self._json(400, {"error": "Некорректный размер запроса"})
         try:
             body = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(body, dict):
                 raise ValueError
         except ValueError:
             return self._json(400, {"error": "Некорректный JSON"})
-        self._do_search(body.get("query"), body.get("k"))
+        dialog = body if {"conversation_id", "context", "cursor"} & body.keys() else None
+        self._do_search(body.get("query"), body.get("k"), dialog)
 
 
-def make_server(host: str = "127.0.0.1", port: int = 8000, force_stub: bool = False) -> ThreadingHTTPServer:
+def make_server(host: str = "127.0.0.1", port: int = 8000, force_stub: bool = False, *,
+                web: Path = WEB_DIR, scenes: Path = SCENES_PATH, scene_vectors: Path | None = None,
+                scene_model: Path | None = None) -> ThreadingHTTPServer:
     class H(Handler):
-        state = State(force_stub=force_stub)
+        state = State(force_stub=force_stub, scenes_path=scenes, scene_vectors=scene_vectors, scene_model=scene_model)
+        web_dir = web
     srv = ThreadingHTTPServer((host, port), H)
     srv.daemon_threads = True
     return srv
@@ -268,15 +395,22 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--stub", action="store_true", help="принудительно использовать заглушку")
+    ap.add_argument("--scene-index", type=Path, default=SCENES_PATH, help="путь к индексу субтитров")
+    ap.add_argument("--scene-vectors", type=Path, help="путь к дополнительному индексу E5")
+    ap.add_argument("--scene-model", type=Path, help="каталог локальной модели для дополнительного индекса")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
-    srv = make_server(a.host, a.port, a.stub)
-    srv.verbose = a.verbose  # type: ignore[attr-defined]
-    print(f"Иви-агент: http://{a.host}:{srv.server_address[1]}/  (Ctrl+C для остановки)")
-    try:
-        srv.serve_forever()
-    except KeyboardInterrupt:
-        pass
+    if bool(a.scene_vectors) != bool(a.scene_model):
+        ap.error("--scene-vectors и --scene-model указываются вместе")
+    web = SEANS_WEB_DIR if not a.stub and (SEANS_WEB_DIR / "index.html").is_file() else WEB_DIR
+    with make_server(a.host, a.port, a.stub, web=web, scenes=a.scene_index,
+                     scene_vectors=a.scene_vectors, scene_model=a.scene_model) as srv:
+        srv.verbose = a.verbose  # type: ignore[attr-defined]
+        print(f"Иви-агент: http://{a.host}:{srv.server_address[1]}/  (Ctrl+C для остановки)")
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == "__main__":

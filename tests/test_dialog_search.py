@@ -1,0 +1,222 @@
+"""Acceptance checks through the public search endpoint and its real catalogue."""
+
+import json
+import shutil
+import threading
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import pytest
+
+from ivi_agent.scene_search import build_scene_index
+from ivi_agent.server import make_server
+from ivi_agent.session_search import SessionSearch
+
+
+@pytest.fixture(scope="module")
+def search(tmp_path_factory):
+    # One real track is enough to check scene retrieval through the HTTP endpoint.
+    directory = tmp_path_factory.mktemp("dialog-scene")
+    subtitles = Path(__file__).resolve().parents[1] / "subtitles"
+    shutil.copyfile(subtitles / "39492.ru.srt", directory / "39492.ru.srt")
+    index = directory / "scenes.db"
+    build_scene_index(subtitles / "manifest.csv", directory, index)
+    server = make_server("127.0.0.1", 0, scenes=index)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_port}/api/search"
+
+    def post(query, conversation_id, k=3, **kwargs):
+        body = {"query": query, "conversation_id": conversation_id, "k": k, **kwargs}
+        request = Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        try:
+            response = urlopen(request, timeout=90)
+        except HTTPError as exc:
+            response = exc
+        with response:
+            return response.status, json.load(response)
+
+    try:
+        yield post
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def test_pagination_preserves_results_and_isolates_conversations(search):
+    query = "Топ 10 французских комедий"
+    status, complete = search(query, "complete", k=10)
+    assert status == 200 and len(complete["hits"]) == 10
+    expected = [hit["item"]["uid"] for hit in complete["hits"]]
+    assert len(set(expected)) == 10
+
+    status, page = search(query, "paged", k=2)
+    assert status == 200 and page["status"] == "ok" and page["next_cursor"]
+    trace = page["trace_id"]
+    assert trace
+    continuation = {"cursor": page["next_cursor"], "context": page["context"]}
+    status, rejected = search(query, "other", k=2, **continuation)
+    assert status == 409 and rejected["code"] == "cursor_unavailable"
+    assert not rejected.get("hits")
+
+    collected = list(page["hits"])
+    for offset in range(2, 10, 2):
+        continuation = {"cursor": page["next_cursor"], "context": page["context"]}
+        status, page = search(query, "paged", k=2, **continuation)
+        assert status == 200 and page["trace_id"] == trace
+        if offset == 2:
+            status, replay = search(query, "paged", k=2, **continuation)
+            assert status == 200 and replay["hits"] == page["hits"] and replay["trace_id"] == trace
+        collected.extend(page["hits"])
+    assert page["next_cursor"] is None
+    assert [hit["rank"] for hit in collected] == list(range(1, 11))
+    assert [hit["item"]["uid"] for hit in collected] == expected
+
+
+def test_clarification_answer_updates_context_and_new_search_resets_it(search):
+    status, vague = search("Устал после работы", "clarify")
+    assert status == 200 and vague["status"] == "needs_clarification"
+    assert vague["hits"] == [] and vague["next_cursor"] is None
+    prompt = vague["clarification"]
+    assert isinstance(prompt["question"], str) and prompt["question"].count("?") == 1
+    assert "Спокойное" in prompt["options"]
+
+    status, answer = search("Спокойное", "clarify", context=vague["context"])
+    assert status == 200 and answer["status"] == "ok"
+    assert answer["hits"] and answer["interpretation"]["preferences"]
+    status, new = search("Французские комедии", "clarify", context=answer["context"])
+    assert status == 200 and new["status"] == "ok"
+    assert not new["interpretation"]["preferences"]
+    assert all("Комедии" in hit["item"]["genres"] for hit in new["hits"])
+
+
+def test_ambiguous_credit_accepts_the_selected_person(search):
+    status, prompt = search("Фильмы с участием Philippe Girard", "choose-person")
+    assert status == 200 and prompt["status"] == "needs_clarification"
+    choice = next(option for option in prompt["clarification"]["options"] if "Филипп Жирар" in option)
+    status, result = search(choice, "choose-person", context=prompt["context"])
+    assert status == 200 and result["status"] == "ok" and not result["clarification"]
+    assert "m:44892" in {hit["item"]["uid"] for hit in result["hits"]}
+    status, refined = search("Только до 16+", "choose-person", context=result["context"])
+    assert status == 200 and refined["status"] == "no_results" and not refined["clarification"]
+
+
+def test_actor_age_refinement_and_unverified_required_duration(search):
+    status, initial = search("Фильмы с Пьером Нинэ", "actor")
+    assert status == 200 and initial["status"] == "ok"
+    status, refined = search("Только до 16+", "actor", context=initial["context"])
+    assert status == 200 and refined["status"] == "ok"
+    assert "m:543790" in {hit["item"]["uid"] for hit in refined["hits"]}
+    for hit in refined["hits"]:
+        assert hit["item"]["age"] <= 16
+        assert any(reason["kind"] == "actor" and reason["url"] for reason in hit["reasons"])
+
+    status, empty = search("Не дольше часа", "actor", context=refined["context"])
+    assert status == 200 and empty["status"] == "no_results"
+    assert empty["hits"] == [] and empty["next_cursor"] is None
+    assert empty["message"] == "В текущей подборке ничего не нашли"
+
+
+def test_tone_with_catalogue_constraints_returns_supported_matches(search):
+    query = "После работы хочу напряжённый французский боевик, не выше 16+"
+    status, result = search(query, "mixed")
+    assert status == 200 and result["status"] == "ok"
+    assert result["hits"] and result["interpretation"]["preferences"]
+    for hit in result["hits"]:
+        item = hit["item"]
+        assert "Франция" in item["country"] and "Боевики" in item["genres"]
+        assert item["age"] <= 16
+        assert any(reason["kind"] == "mood" and reason["url"] for reason in hit["reasons"])
+
+
+def test_story_followup_preserves_the_country_and_actor(search):
+    status, original = search("Французские фильмы с Омаром Си", "story")
+    assert status == 200 and original["status"] == "ok"
+    status, followup = search("А там герой получает письмо", "story", context=original["context"])
+    assert status == 200 and followup["status"] in {"ok", "no_results"}
+    assert original["interpretation"]["strict"]
+    assert set(original["interpretation"]["strict"]) <= set(followup["interpretation"]["strict"])
+    for hit in followup["hits"]:
+        assert "Франция" in hit["item"]["country"]
+        assert any(reason["kind"] == "actor" and "Омар Си" in reason["text"] for reason in hit["reasons"])
+
+
+def test_preferred_tone_keeps_films_with_verified_actor(search):
+    status, result = search("Фильмы с Омаром Си, желательно спокойные", "preferred")
+    assert status == 200 and result["status"] == "ok" and result["hits"]
+    assert result["interpretation"]["preferences"]
+    for hit in result["hits"]:
+        assert any(reason["kind"] == "actor" and "Омар Си" in reason["text"] for reason in hit["reasons"])
+
+
+@pytest.mark.parametrize("negative", ["без Омара Си", "не с Омаром Си"])
+def test_actor_exclusion_never_returns_a_verified_positive_credit(search, negative):
+    status, with_actor = search("Французские фильмы с Омаром Си", "cast-included", k=50)
+    assert status == 200 and with_actor["hits"]
+    credited = {hit["item"]["uid"] for hit in with_actor["hits"]}
+    status, without_actor = search("Французские фильмы " + negative, "cast-excluded", k=50)
+    assert status == 200
+    assert credited.isdisjoint(hit["item"]["uid"] for hit in without_actor["hits"])
+
+
+def test_recall_phrase_finds_the_source_track_and_timestamp(search):
+    status, result = search("Помню сцену, где немцы сбросили на Брестскую крепость", "recall")
+    assert status == 200 and result["status"] == "ok"
+    best = result["hits"][0]
+    assert best["item"]["uid"] == "m:39492"
+    evidence = next(reason for reason in best["reasons"] if reason["kind"] == "scene")
+    assert "OpenSubtitles" in evidence["source"]
+    assert 0 < evidence["start_ms"] < evidence["end_ms"]
+    assert evidence["time_label"] == "время в дорожке"
+
+
+def test_mirage_recall_uses_the_distributors_plot(search):
+    status, result = search("Помню сцену, где лётчики преследуют угнанный Mirage", "mirage")
+    assert status == 200 and result["status"] == "ok"
+    best = result["hits"][0]
+    assert best["item"]["uid"] == "m:573916"
+    evidence = next(reason for reason in best["reasons"] if reason["source"] == "pathe:plot")
+    assert evidence["kind"] == "story" and "Mirage 2000" in evidence["text"]
+    assert evidence["url"] == "https://www.pathehome.com/fr/fr/film/phf-4BBFLSBMGB/les-chevaliers-du-ciel"
+    assert not any(reason["kind"] == "scene" for reason in best["reasons"])
+
+
+def test_story_detail_does_not_limit_country_of_production(search):
+    status, result = search("Помню сцену. Рассказывают о немецкой атаке на крепость в Бресте", "scene-country")
+    assert status == 200 and result["plan"]["constraints"]["countries_any"] == []
+    assert "немецкой атаке" in result["plan"]["semantic_text"]
+
+
+def test_confirmed_year_suggestion_keeps_the_other_filters(search):
+    query = "Французские фильмы-комедии 2022 года не выше 12+"
+    status, empty = search(query, "year")
+    assert status == 200 and empty["status"] == "no_results"
+    suggestion = next(option for option in empty["suggestions"] if option["label"] == "С 2022 года")
+    status, changed = search(suggestion["query"], "year", context=empty["context"])
+    assert status == 200 and changed["status"] == "ok" and changed["hits"]
+    strict = changed["plan"]["constraints"]
+    assert strict["year_min"] == 2022 and strict["year_max"] is None
+    assert strict["countries_any"] == ["Франция"] and strict["genres_all"] == ["Комедии"] and strict["age_max"] == 12
+
+
+def test_actor_credit_alias_has_same_source_and_verified_duration(search):
+    status, result = search("Боевики с Бенуа Мажимелем до 100 минут", "magimel")
+    assert status == 200 and result["status"] == "ok"
+    hit = next(hit for hit in result["hits"] if hit["item"]["uid"] == "m:573916")
+    evidence = {reason["source"]: reason for reason in hit["reasons"]}
+    assert evidence["ivi:cast"]["url"].endswith("/ryitsari-neba/person")
+    assert "96" in evidence["ivi:duration"]["text"]
+
+
+def test_invalid_context_and_engine_failure_are_distinct(search, monkeypatch):
+    status, malformed = search("комедии", "fail", context={"turns": [False]})
+    assert status == 400 and malformed["status"] == "error"
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("internal detail")
+
+    monkeypatch.setattr(SessionSearch, "search", fail)
+    status, broken = search("комедии", "fail")
+    assert status == 500 and broken == {"status": "error", "error": "Не удалось выполнить поиск."}

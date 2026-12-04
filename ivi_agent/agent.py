@@ -14,7 +14,7 @@ from .query import parse_query
 from .rank import RankConfig, rank
 from .index import SearchIndex
 from .text import stem_word, stems as _stems, tokens as _tokens
-from .types import Reason, Response
+from .types import QueryPlan, Reason, Response
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = str(ROOT / "data" / "ivi.db")
@@ -154,17 +154,19 @@ class Agent:
             out.append("Часть запроса не распознана и не учитывалась: " + ", ".join(f"«{u}»" for u in rest) + ".")
         return out
 
-    def search(self, query: str, k: int = 10) -> Response:
+    def search(self, query: str, k: int = 10, *, plan: QueryPlan | None = None,
+               cfg: RankConfig | None = None,
+               allowed_uids: set[str] | frozenset[str] | None = None) -> Response:
         t0 = time.perf_counter()
         try:
             k = max(1, int(k))
         except (TypeError, ValueError):
             k = 10
-        plan = parse_query(query)
+        plan = plan if plan is not None else parse_query(query)
         top_n = getattr(plan, "top_n", None)
         if top_n is not None:
             k = min(k, max(1, int(top_n)))
-        res = rank(plan, self.index, k=k, cfg=self.cfg)
+        res = rank(plan, self.index, k=k, cfg=cfg or self.cfg, allowed_uids=allowed_uids)
         blank = bool(res.trace.get("blank_query"))
         warnings = list(res.warnings)
         for r in plan.reasons:

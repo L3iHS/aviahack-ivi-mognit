@@ -53,6 +53,7 @@ class RankConfig:
     mmr_pool: int = 60
     # --- каскад ослабления (строгий проход пуст, но жанровый фильтр дал кандидатов)
     relax: bool = True
+    allow_partial: bool = True
     relax_max: int = 5                # сколько «ближайших» показывать при ослаблении
     # --- мягкие жанры настроения (plan.soft_genres): небольшой бонус, не фильтр
     w_soft_genre: float = 0.08
@@ -317,7 +318,8 @@ def _finish(tm: dict, t0: float, trace: dict) -> None:
     trace["timings_ms"] = {k_: round(v, 3) for k_, v in tm.items()}
 
 
-def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankConfig] = None) -> RankedResult:
+def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankConfig] = None,
+         *, allowed_uids: set[str] | frozenset[str] | None = None) -> RankedResult:
     cfg = cfg or RankConfig()
     k = max(1, int(k))
     t0 = time.perf_counter()
@@ -328,7 +330,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     reasons: list[str] = []
     trace: dict = {"strategy": strategy, "semantic_used": False, "k": k}
     # ---------- мусорный/пустой ввод: честно просим уточнить, а не выдаём «топ каталога»
-    if _is_blank_query(plan):
+    if _is_blank_query(plan) and allowed_uids is None:
         trace.update(strategy="none", n_after_filters=0, n_scored=0, blank_query=True)
         reasons.append("В запросе не нашлось ни условий, ни слов для поиска. Уточните, пожалуйста, что хотите "
                        "посмотреть: жанр, тему или сюжет, год, страну, фильм или сериал.")
@@ -347,6 +349,8 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     # ---------- фильтр
     t = time.perf_counter()
     fmask = index.filter_mask(c) if not c.is_empty() else np.ones(index.N, bool)
+    if allowed_uids is not None:
+        fmask &= np.fromiter((item.uid in allowed_uids for item in index.items), dtype=bool, count=index.N)
     cand = np.nonzero(fmask)[0]
     tm["filter"] = (time.perf_counter() - t) * 1e3
     trace["n_after_filters"] = int(cand.size)
@@ -408,7 +412,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
 
     # ---------- смысловой поиск
     t = time.perf_counter()
-    sem_cand = None if strategy == "semantic" else cand
+    sem_cand = None if strategy == "semantic" and allowed_uids is None else cand
     res = index.semantic(plan, sem_cand, cfg.semantic)
     tm["semantic"] = (time.perf_counter() - t) * 1e3
     trace["semantic_used"] = True
@@ -421,8 +425,8 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     hard_groups = [g for g in res.query.groups if g.hard]
     if not res.query.groups and not res.query.neg_groups and c.is_empty():
         # слова есть, но искать нечего («посоветуй что-нибудь на вечер»): общая подборка + просьба уточнить
-        allx = np.arange(index.N)
-        order = _sort_order(index, allx, None, qual + cfg.w_soft_genre * soft_mask,
+        allx = cand
+        order = _sort_order(index, allx, None, qual[allx] + cfg.w_soft_genre * soft_mask[allx],
                             _rating_sort_tier(index, allx, c, cfg, force=True))
         order, n_dup = _dedup(index, order[: 4 * k], cfg)
         hits = [Hit(item=index.items[i], score=round(float(qual[i]), 4), rank=r,
@@ -454,7 +458,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
         # порядок — по качеству
         strict = sel.copy()
     partial = np.zeros_like(strict)
-    if n_hard >= cfg.partial_min_groups and not unknown:
+    if cfg.allow_partial and n_hard >= cfg.partial_min_groups and not unknown:
         partial = sel & ~strict & (res.coverage >= cfg.partial_coverage) & (res.score >= cfg.min_score)
     best = float(res.score[strict].max()) if strict.any() else (
         float(res.score[partial].max()) if partial.any() else 0.0)

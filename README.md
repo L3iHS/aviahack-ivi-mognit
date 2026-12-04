@@ -1,8 +1,8 @@
 # Агент поиска по каталогу Иви
 
-Хакатонный прототип ищет фильмы и сериалы в выданном каталоге Иви по запросу на русском и объясняет рекомендации. Текущий baseline использует фильтры, BM25F, LSA и словарь понятий. В репозитории есть снимок каталога, русские субтитры с манифестом и набор контрольных запросов.
+«Сеанс» ищет фильмы и сериалы из выданного каталога Иви. Одна строка принимает название, актёров, сцену, настроение и каталожные условия. На карточке видно основание, по которому тайтл попал в подборку.
 
-Целевой интерфейс — единый чат-поиск по названию, актёрам, сюжету и настроению. Текущее состояние и предстоящую интеграцию описывает [дорожная карта](docs/ROADMAP.md).
+Фильтры и поиск по синопсисам используют Python, SQLite, BM25F, LSA и словарь понятий из `baseline`. Диалог, React-витрина, актёрский индекс, поиск реплик и текстовые профили тона подключены на `develop`. [Архитектура](docs/ARCHITECTURE.md)
 
 ## Документация
 
@@ -11,7 +11,7 @@
 | [Бриф Иви](ivi-hackathon-agent.pdf) | Условия кейса и критерии оценки жюри |
 | [Продукт](docs/PRODUCT.md) | Сценарии, условия и ответы зрителю |
 | [Архитектура](docs/ARCHITECTURE.md) | Поток запроса, данные и контракт поиска |
-| [Дизайн](docs/DESIGN.md) | Чат, подборка, панель условий и варианты для v0 |
+| [Интерфейс](docs/DEMO.md) · [Дизайн](docs/DESIGN.md) | Витрина «Сеанс», сценарий защиты и исходная концепция |
 | [Дорожная карта](docs/ROADMAP.md) | Этапы работ, зависимости и критерии готовности |
 | [Данные](docs/DATA.md) · [Актёрский состав](docs/CAST_ENRICHMENT.md) | Каталог, субтитры, привязка и проверенные результаты сбора |
 | [Оценка](docs/EVAL.md) · [Эксперименты](docs/EXPERIMENTS.md) | Контрольные наборы, метрики, результаты и ограничения |
@@ -20,27 +20,31 @@
 
 ## Запуск
 
-Из корня репозитория запустите демо через Docker Compose:
+Из корня репозитория запустите демо через Docker Compose.
 
 ```bash
 docker compose up --build
 ```
 
-Интерфейс доступен по адресу [http://localhost:8000](http://localhost:8000).
-При первом поиске агент загружает каталог и строит индекс.
+Сборка готовит React и SQLite-индекс реплик. Compose резервирует для распаковки индекса временную файловую систему размером до 700 МиБ. Если порт занят, задайте `IVI_PORT=8029`. При первом поиске Python загружает каталог и строит индекс описаний в памяти. [«Сеанс» на порту 8000](http://127.0.0.1:8000/)
 
-Для запуска и тестирования напрямую через Python:
+Локальный запуск с Python 3.12+ и Node.js 22.
 
 ```bash
-pip install -r requirements.txt
-python3 -m ivi_agent.server --port 8000      # демо-интерфейс: http://localhost:8000
-python3 -m pytest -q                          # тесты
-python3 -m eval.run_eval --split dev --out eval/results/my-exp.json     # метрики
-python3 -m eval.run_eval --compare eval/results/a.json eval/results/b.json
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+npm ci --prefix frontend
+npm run build --prefix frontend
+python -m ivi_agent.scene_search build --output data/scenes.db
+python -m ivi_agent.server --port 8000
 ```
-```python
-from ivi_agent.agent import Agent
-resp = Agent().search("комедия про айтишников", k=5)   # Response: plan, hits[reasons], trace, warnings
+
+Для разработки интерфейса запустите `npm run dev --prefix frontend`. Vite проксирует `/api` на `127.0.0.1:8000`. Флаги `--scene-vectors` и `--scene-model` подключают опциональный локальный E5-индекс. [Воспроизведение экспериментов](docs/EXPERIMENTS.md)
+
+```bash
+python -m pytest -q
+python -m eval.run_eval --split dev --out eval/results/my-exp.json
 ```
 
 ## Карта репозитория
@@ -52,10 +56,12 @@ resp = Agent().search("комедия про айтишников", k=5)   # Res
 | `ivi_agent/query.py` | разбор запроса + роутер стратегии → `docs/QUERY.md` |
 | `ivi_agent/index.py`, `rank.py` | фильтры, BM25F+LSA, пороги отказа → `docs/SEARCH.md` |
 | `ivi_agent/enrich.py` | обогащение каталога → `docs/ENRICHMENT.md` |
-| `ivi_agent/agent.py` | оркестрация, сообщения, предупреждения |
-| `ivi_agent/server.py`, `web/` | демо-интерфейс → `docs/DEMO.md` |
+| `ivi_agent/session_search.py` | диалог, строгие условия, поиск по нескольким источникам |
+| `ivi_agent/credits.py`, `mood.py`, `scene_search.py`, `scene_vectors.py` | актёры, профиль тона, локальные индексы субтитров |
+| `ivi_agent/server.py`, `frontend/` | API и витрина «Сеанс» |
+| `ivi_agent/agent.py`, `web/` | контрольный агент и интерфейс baseline |
 | `eval/`, `docs/EVAL.md` | бенчмарк (135 запросов), метрики, ориентиры |
 | `docs/DECISIONS.md` | **журнал выбранных решений и почему** |
 | `docs/EXPERIMENTS.md` | **реестр экспериментов и результатов** |
 
-Данные текущего baseline лежат в [каталоге SQLite](data/ivi.db) и [обогащении из его полей](data/enriched.jsonl). Собранные для следующего этапа дорожки перечислены в [манифесте субтитров](subtitles/manifest.csv).
+Покрытие и происхождение данных описаны рядом с [каталогом](docs/DATA.md) и [манифестом субтитров](subtitles/manifest.csv).
