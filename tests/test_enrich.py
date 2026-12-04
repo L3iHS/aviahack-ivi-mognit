@@ -200,3 +200,9 @@ def test_apply_external_rejects_low_confidence(tmp_path):
 def test_baseline_has_no_external(enr):
     assert not any(k.startswith("ext_") for e in enr.values() for k in e.extras)
     assert not any(s["source_id"].startswith("external:") for e in enr.values() for s in e.sources)
+
+
+def test_enriched_path_is_absolute():
+    import os
+    from ivi_agent import enrich
+    assert os.path.isabs(enrich.ENRICHED_PATH) and os.path.exists(enrich.ENRICHED_PATH)

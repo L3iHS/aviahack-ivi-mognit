@@ -89,18 +89,18 @@ def _sort_order(index: SearchIndex, idx: np.ndarray, sort: Optional[str], primar
     затем индекс. year_desc/year_asc — по году выхода (year_from), как и в eval (docs/SEARCH.md)."""
     if idx.size == 0:
         return idx
+    top = (~tier,) if tier is not None else ()
     if sort == "rating":
         r = np.nan_to_num(index.rating[idx], nan=-1.0)
-        keys = (idx, -primary, -r) + ((~tier,) if tier is not None else ())
-        o = np.lexsort(keys)
+        o = np.lexsort((idx, -primary, -r) + top)
     elif sort == "year_desc":
         y = np.nan_to_num(index.year_from[idx], nan=-1e9)
-        o = np.lexsort((idx, -primary, -y))
+        o = np.lexsort((idx, -primary, -y) + top)
     elif sort == "year_asc":
         y = np.nan_to_num(index.year_from[idx], nan=1e9)
-        o = np.lexsort((idx, -primary, y))
+        o = np.lexsort((idx, -primary, y) + top)
     else:
-        o = np.lexsort((idx, -primary))
+        o = np.lexsort((idx, -primary) + top)
     return idx[o]
 
 
@@ -287,10 +287,10 @@ def _is_blank_query(plan: QueryPlan) -> bool:
 
 
 def _rating_sort_tier(index: SearchIndex, idx: np.ndarray, c: Constraints,
-                      cfg: RankConfig) -> Optional[np.ndarray]:
+                      cfg: RankConfig, force: bool = False) -> Optional[np.ndarray]:
     """При sort=rating поднимает карточки с описанием и жанром, не шоу/реалити (если их не просили):
     рейтинг Иви без числа голосов, и 9.5 у шоу с горсткой оценок — не «самое высокое качество»."""
-    if c.sort != "rating" or not cfg.rating_sort_quality_tier or idx.size == 0:
+    if (c.sort != "rating" and not force) or not cfg.rating_sort_quality_tier or idx.size == 0:
         return None
     asked = set(c.genres_all) | set(c.genres_any) | set(c.categories_any) | set(c.tags_all)
     show_ok = bool(asked & SHOW_LABELS)
@@ -419,6 +419,24 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     else:
         sel = np.ones(len(res), bool)
     hard_groups = [g for g in res.query.groups if g.hard]
+    if not res.query.groups and not res.query.neg_groups and c.is_empty():
+        # слова есть, но искать нечего («посоветуй что-нибудь на вечер»): общая подборка + просьба уточнить
+        allx = np.arange(index.N)
+        order = _sort_order(index, allx, None, qual + cfg.w_soft_genre * soft_mask,
+                            _rating_sort_tier(index, allx, c, cfg, force=True))
+        order, n_dup = _dedup(index, order[: 4 * k], cfg)
+        hits = [Hit(item=index.items[i], score=round(float(qual[i]), 4), rank=r,
+                    reasons=_soft_genre_reasons(index.items[i], soft_genres, c) + _rating_reason(index.items[i]),
+                    score_parts={"quality": round(float(qual[i]), 4)})
+                for r, i in enumerate(order[:k].tolist(), 1)]
+        warnings.append("Запрос слишком общий: показаны позиции с лучшим рейтингом Иви. Уточните жанр, тему, "
+                        "настроение или год — подборка станет точнее.")
+        reasons.append("В запросе нет условий и слов для смыслового поиска: общая подборка по качеству.")
+        trace.update(general_query=True, n_dedup=n_dup)
+        tm["rank"] = (time.perf_counter() - t) * 1e3
+        _finish(tm, t0, trace)
+        return RankedResult(hits=hits, empty=False, low_confidence=True, reasons=reasons, warnings=warnings,
+                            trace=trace, n_total=len(hits), semantic=res)
     negation_only = not res.query.groups and bool(res.query.neg_groups)
     # hybrid без обязательных групп (в тексте только настроение/модификаторы): фильтр уже задаёт
     # множество, смысловая часть лишь упорядочивает его и не отсекает
@@ -460,7 +478,8 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     n_filter = int(cand.size) if (strategy == "hybrid" or not c.is_empty()) else index.N
     relaxed = False
     if passed.size == 0:
-        passed, relax_info = _relax(plan, res, sel, hard_groups, negation_only, cfg, k)
+        passed, relax_info = _relax(plan, res, sel, hard_groups, negation_only, cfg, k,
+                                    soft_mask[res.idx] if soft_genres else None)
         if passed.size:
             relaxed = True
             trace["relaxed"] = relax_info
@@ -470,7 +489,8 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
                                 + (" не встречаются" if len(ig) > 1 else " не встречается")
                                 + " ни в одном описании каталога — условие проигнорировано.")
             if relax_info["missing"]:
-                gl = ", ".join(sorted(c.genres_all | c.genres_any))
+                gl = ", ".join(sorted(c.genres_all | c.genres_any)) or (
+                    "жанры по настроению: " + ", ".join(soft_genres))
                 warnings.append(f"Ни одна позиция не подошла по всем условиям; показаны ближайшие ({gl}) "
                                 "— не найдено в описаниях: "
                                 + ", ".join(f"«{m}»" for m in relax_info["missing"]) + ".")
@@ -540,8 +560,8 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     order, n_dup = _dedup(index, order, cfg)
     if cfg.mmr and not c.sort:
         order = _mmr(index, order, final_of, cfg, k)
-    if relaxed:
-        order = order[: cfg.relax_max]
+    if relaxed and trace["relaxed"]["mode"] == "relaxed":
+        order = order[: cfg.relax_max]        # ближайшие по ослабленному покрытию — коротким списком
     low_conf = relaxed or (not strict.any()) or (best < cfg.low_conf_score and not (negation_only or soft_rerank))
     if relaxed and not trace["relaxed"]["missing"]:
         low_conf = best < cfg.low_conf_score
@@ -593,7 +613,7 @@ def _relax_cov(res: SemanticResult, passed: np.ndarray, hard_groups) -> np.ndarr
 
 
 def _relax(plan: QueryPlan, res: SemanticResult, sel: np.ndarray, hard_groups, negation_only: bool,
-           cfg: RankConfig, k: int) -> tuple[np.ndarray, dict]:
+           cfg: RankConfig, k: int, soft_sel: Optional[np.ndarray] = None) -> tuple[np.ndarray, dict]:
     """Каскад при пустом строгом проходе (docs/SEARCH.md, «Каскад ослабления»):
 
     (a) строгий проход уже пуст (вызывающий код);
@@ -611,7 +631,11 @@ def _relax(plan: QueryPlan, res: SemanticResult, sel: np.ndarray, hard_groups, n
     if not cfg.relax or negation_only or not hard_groups:
         return empty, info
     if not (c.genres_all or c.genres_any):
-        return empty, info
+        if soft_sel is None or not soft_sel.any():
+            return empty, info
+        # жанр выведен из настроения («заставит плакать» -> Драмы/Мелодрамы): он и задаёт намерение
+        sel = sel & soft_sel
+        info["soft_genres"] = True
     if any(str(r).startswith("UNSUPPORTED") for r in plan.reasons):
         return empty, info
     if any(g.entity for g in hard_groups) or res._sat is None:

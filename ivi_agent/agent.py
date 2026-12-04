@@ -13,7 +13,7 @@ from .text import normalize
 from .query import parse_query
 from .rank import RankConfig, rank
 from .index import SearchIndex
-from .text import stems as _stems
+from .text import stem_word, stems as _stems, tokens as _tokens
 from .types import Reason, Response
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,7 +43,7 @@ class Agent:
         self.index = SearchIndex(self.items, self.enrichment, self.cfg.index)
 
     # ------------------------------------------------------------------
-    def _enrich_reasons(self, hit, qconcepts: list[str], qstems: set[str]) -> list[Reason]:
+    def _enrich_reasons(self, hit, qconcepts: list[str], query: str) -> list[Reason]:
         """Причины, которые дало обогащение: понятие позиции (en.concepts) совпало с понятием запроса,
         но слово запроса в описании НЕ встречается — связь найдена по смыслу (лексика понятия), а
         доказательство — цитата из описания. Такая причина заменяет одноимённую «тему» из rank."""
@@ -56,7 +56,7 @@ class Agent:
         syn = set(_stems(hit.item.synopsis or ""))
         for cid in qconcepts:
             ev = en.concepts.get(cid)
-            if not ev or (qstems & syn and self._direct(cid, qstems, syn)):
+            if not ev or self._direct(cid, query, syn):
                 continue
             name = lexicon.concept_name(cid) if cid in lexicon.CONCEPTS else cid
             prefix = f"тема «{name}»"
@@ -108,13 +108,12 @@ class Agent:
         hit.reasons = out
 
     @staticmethod
-    def _direct(cid: str, qstems: set[str], syn: set[str]) -> bool:
-        """Слово запроса, относящееся к понятию, встречается в описании дословно (по стему)."""
-        cst = set(lexicon.concept_stems(cid)) if cid in lexicon.CONCEPTS else set()
-        both = qstems & syn
-        if not cst:
-            return bool(both)
-        return any(s in cst or any(s.startswith(c) or c.startswith(s) for c in cst) for s in both)
+    def _direct(cid: str, query: str, syn: set[str]) -> bool:
+        """Слово запроса, вызвавшее понятие, встречается в описании дословно (стем или его продолжение:
+        «шпион» ~ «шпионский»). Тогда связь видна и без обогащения."""
+        trig = [s for w in _tokens(query) for s in [stem_word(w)]
+                if len(s) >= 3 and cid in lexicon.concept_ids_in_query(w)]
+        return any(t.startswith(s) for s in trig for t in syn)
 
     @staticmethod
     def _gap_warnings(query: str, plan) -> list[str]:
@@ -179,21 +178,25 @@ class Agent:
             warnings.append("Исключение (" + ", ".join(neg) + ") проверено по тексту описания: позиции, "
                             "где тема не названа прямо, могли остаться.")
         qconcepts = lexicon.concept_ids_in_query(query or "")
-        qstems = {s for s in _stems(query or "") if len(s) >= 3}
         for h in res.hits:
             self._explain_extras(h)
-            h.reasons.extend(self._enrich_reasons(h, qconcepts, qstems))
+            extra = self._enrich_reasons(h, qconcepts, query or "")   # может заменить h.reasons
+            h.reasons.extend(extra)
         n = len(res.hits)
         if blank:
             message = " ".join(res.reasons)
+        elif res.trace.get("general_query") and n:
+            message = (f"Запрос слишком общий — показаны {n} позиций с высоким рейтингом Иви (с описанием и "
+                       "жанром). Уточните жанр, тему или настроение.")
         elif res.empty or n == 0:
             message = "Подходящих позиций в каталоге не найдено. " + " ".join(res.reasons)
         else:
             message = f"Найдено {res.n_total or n} подходящих; показаны лучшие {n}."
             if res.low_confidence:
                 message += " Уверенность невысокая: совпадения частичные."
-            if res.n_total and res.n_total < 3:
-                message += " Подходящих вариантов мало."
+            nt = res.n_total or n
+            if nt < 5 and nt < k:
+                message += f" Подходящих вариантов мало: всего {nt}."
         trace = dict(res.trace)
         trace["total_ms"] = round((time.perf_counter() - t0) * 1e3, 2)
         trace["strategy_planned"] = plan.strategy

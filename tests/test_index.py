@@ -355,3 +355,56 @@ def test_tiny_index_without_lsa():
     ix = SearchIndex(its)
     res = ix.semantic(_plan("космос"), None)
     assert int(res.idx[0]) == 0
+
+
+# ---------------------------------------------------------------- исправления по red-team v1
+def test_exclusion_mask_only_from_not_terms(index):
+    p = QueryPlan(raw="не хочу ничего про войну, хочу мелодраму", constraints=Constraints(),
+                  semantic_text="", not_terms=["войн"])
+    m, labels = index.exclusion_mask(p)
+    assert labels == ["войн"]
+    love = index.concept_masks["love"]
+    assert (love & m).sum() < 0.2 * love.sum()          # «хочу мелодраму» не попала в отрицание
+    p2 = QueryPlan(raw="мелодрамы без войны", constraints=Constraints(), semantic_text="без войны")
+    m2, labels2 = index.exclusion_mask(p2)
+    assert labels2 == [] and not m2.any()
+
+
+def test_exclusion_mask_label_markers(index):
+    p = QueryPlan(raw="x", constraints=Constraints(), semantic_text="",
+                  not_terms=["cat:Мультфильмы", "genre:Ужасы", "tag:Аниме"])
+    m, labels = index.exclusion_mask(p)
+    exp = index.category_masks["Мультфильмы"] | index.genre_masks["Ужасы"] | index.tag_masks["Аниме"]
+    assert (m == exp).all()
+    assert labels == ["категория «Мультфильмы»", "жанр «Ужасы»", "метка «Аниме»"]
+    # в смысловом поиске маркер тоже исключает по полю
+    res = index.semantic(_plan("про динозавров", not_terms=["cat:Мультфильмы"]), None)
+    assert not any(index.category_masks["Мультфильмы"][i] for i in res.idx)
+
+
+def test_rating_max_mask(index):
+    m = index.filter_mask(Constraints(rating_max=7.0))
+    r = index.rating
+    assert m.sum() > 0 and (r[m] <= 7.0).all() and not m[np.isnan(r)].any()
+
+
+def test_no_fuzzy_into_proper_names_or_for_entities(index):
+    q = index.analyze(_plan("неожиданной концовкой"))
+    assert "концовкой" not in q.corrections
+    q = index.analyze(_plan("фильм с Леонардо Ди Каприо"))
+    assert "каприо" not in q.corrections
+    p = QueryPlan(raw="пиксар", constraints=Constraints(), semantic_text="пиксар",
+                  reasons=["UNSUPPORTED: «пиксар» -- имена/студии отсутствуют в каталоге"])
+    q = index.analyze(p)
+    assert not q.corrections and q.groups[0].entity
+    # обычная опечатка по-прежнему исправляется
+    assert index.analyze(_plan("про зомбей")).corrections or index.analyze(_plan("про вампирав")).corrections
+
+
+def test_full_title_match_does_not_hide_missing(index):
+    q = "иван васильевич меняет профессию"
+    res = index.semantic(_plan(q), None)
+    j = 0
+    assert index.items[int(res.idx[j])].title.lower().startswith("иван васильевич")
+    assert res.coverage[j] == 1.0
+    assert "профессию" in res.missing_groups(j)

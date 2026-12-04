@@ -6,19 +6,19 @@
   "k": 10,
   "n": 82,
   "types": null,
-  "timestamp": "2026-12-04T19:21:03"
+  "timestamp": "2026-12-04T19:31:54"
  },
  "summary": {
   "overall": {
    "n": 82,
-   "ndcg@10": 0.8212627942444952,
+   "ndcg@10": 0.8261387445871085,
    "ndcg@3": 0.8237622628011879,
    "p@3": 0.9212962962962963,
    "p@10": 0.86644069664903,
    "top3_clean": 0.8611111111111112,
-   "recall@10": 0.8643353174603176,
+   "recall@10": 0.871279761904762,
    "mrr": 0.9425925925925926,
-   "map@10": 0.8313175154320988,
+   "map@10": 0.8382619598765433,
    "cvr@10": 0.015023474178403756,
    "cvr@3": 0.004694835680751174,
    "unverifiable@10": 0.0,
@@ -27,15 +27,15 @@
    "parse_r": 0.9752032520325203,
    "sort_ok": null,
    "sort_compliance": null,
-   "ils@10": 0.435159535021205,
-   "uniq_country@10": 0.36624748490945674,
-   "dup_rate@10": 0.04989939637826963,
-   "grounding_rate": 0.9867252247508558,
-   "claim_accuracy": 0.9816968285784121,
+   "ils@10": 0.4354146007692285,
+   "uniq_country@10": 0.36202213279678064,
+   "dup_rate@10": 0.048490945674044265,
+   "grounding_rate": 0.9906185009203283,
+   "claim_accuracy": 0.981735824406701,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0014084507042253522,
+   "enriched_hit_share": 0.2663145539906103,
    "fidelity": 1.0,
-   "condition_coverage": 0.9891304347826086,
+   "condition_coverage": 0.9903381642512078,
    "n_relevance": 72,
    "coverage": 0.8658536585365854,
    "coverage_answerable": 0.9861111111111112,
@@ -45,7 +45,7 @@
    "false_refusal_rate": 0.013888888888888888,
    "abstain_precision": 0.9090909090909091,
    "n_unanswerable": 10,
-   "warn_recall": 0.3333333333333333,
+   "warn_recall": 1.0,
    "warn_noise_rate": 0.125,
    "routing_acc": 0.8658536585365854,
    "routing_macro_f1": 0.8506036400773244,
@@ -107,7 +107,7 @@
     "categories_any": 0.0,
     "countries_any": 0.0,
     "countries_not": 0.0,
-    "genres_all": 0.023346303501945526,
+    "genres_all": 0.022900763358778626,
     "genres_not": 0.0,
     "kinds": 0.013888888888888888,
     "rating_min": 0.0,
@@ -118,19 +118,19 @@
    },
    "not_in_catalog": 0,
    "error_rate": 0.0,
-   "latency_p50_ms": 2.819020500055558,
-   "latency_p95_ms": 14.75702509983422,
+   "latency_p50_ms": 3.0854419997012883,
+   "latency_p95_ms": 14.630590449496605,
    "baseline_score": {
-    "score": 86.41914151095497,
+    "score": 94.25913197883915,
     "components": {
-     "C1_relevance": 0.8592425082333588,
-     "C2_constraints_honesty": 0.8591549295774648,
+     "C1_relevance": 0.8616804834046654,
+     "C2_constraints_honesty": 0.9924882629107981,
      "C3_strategy": 0.9095398286719898,
-     "C4_enrichment": 0.004694835680751174,
-     "C5_explanations": 0.9903422638133859,
+     "C4_enrichment": 0.8877151799687011,
+     "C5_explanations": 0.9923826660686144,
      "C6_prototype": 0.9958333333333333
     },
-    "jury_equiv_30": 23.09403849655142
+    "jury_equiv_30": 28.198198771790512
    }
   },
   "by_type": {
@@ -155,12 +155,12 @@
     "ils@10": 0.5380811330170304,
     "uniq_country@10": 0.188034188034188,
     "dup_rate@10": 0.015384615384615385,
-    "grounding_rate": 1.0,
-    "claim_accuracy": 0.9963369963369964,
+    "grounding_rate": 0.9975186104218363,
+    "claim_accuracy": 0.9915293040293041,
     "explained_hit_share": 1.0,
-    "enriched_hit_share": 0.0,
+    "enriched_hit_share": 0.16153846153846152,
     "fidelity": 1.0,
-    "condition_coverage": 0.9615384615384616,
+    "condition_coverage": 0.9658119658119658,
     "n_relevance": 13,
     "coverage": 1.0,
     "coverage_answerable": 1.0,
@@ -233,19 +233,19 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 1.0565749998932006,
-    "latency_p95_ms": 157.68947239994253
+    "latency_p50_ms": 1.1976050000157556,
+    "latency_p95_ms": 176.31375899982174
    },
    "numeric": {
     "n": 10,
-    "ndcg@10": 0.9648931575331847,
+    "ndcg@10": 1.0,
     "ndcg@3": 1.0,
     "p@3": 1.0,
     "p@10": 1.0,
     "top3_clean": 1.0,
-    "recall@10": 0.95,
+    "recall@10": 1.0,
     "mrr": 1.0,
-    "map@10": 0.95,
+    "map@10": 1.0,
     "cvr@10": 0.0,
     "cvr@3": 0.0,
     "unverifiable@10": 0.0,
@@ -254,13 +254,13 @@
     "parse_r": 1.0,
     "sort_ok": null,
     "sort_compliance": null,
-    "ils@10": 0.43333741567074896,
-    "uniq_country@10": 0.4366666666666667,
-    "dup_rate@10": 0.11000000000000001,
+    "ils@10": 0.4351483824817158,
+    "uniq_country@10": 0.4066666666666666,
+    "dup_rate@10": 0.1,
     "grounding_rate": 1.0,
-    "claim_accuracy": 0.9692599067599067,
+    "claim_accuracy": 0.97008547008547,
     "explained_hit_share": 1.0,
-    "enriched_hit_share": 0.0,
+    "enriched_hit_share": 0.12666666666666665,
     "fidelity": 1.0,
     "condition_coverage": 1.0,
     "n_relevance": 10,
@@ -339,8 +339,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 1.2071895000644872,
-    "latency_p95_ms": 5.164728799900326
+    "latency_p50_ms": 1.3447624996842933,
+    "latency_p95_ms": 5.814190599767238
    },
    "negation": {
     "n": 7,
@@ -363,10 +363,10 @@
     "ils@10": 0.3537179134798182,
     "uniq_country@10": 0.37142857142857144,
     "dup_rate@10": 0.05714285714285715,
-    "grounding_rate": 1.0,
-    "claim_accuracy": 1.0,
+    "grounding_rate": 0.9869883437245867,
+    "claim_accuracy": 0.9760239760239761,
     "explained_hit_share": 1.0,
-    "enriched_hit_share": 0.0,
+    "enriched_hit_share": 0.07142857142857142,
     "fidelity": 1.0,
     "condition_coverage": 1.0,
     "n_relevance": 7,
@@ -441,8 +441,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 4.024119999940012,
-    "latency_p95_ms": 9.289516699936938
+    "latency_p50_ms": 4.405867999594193,
+    "latency_p95_ms": 7.79055929979222
    },
    "semantic": {
     "n": 14,
@@ -465,10 +465,10 @@
     "ils@10": 0.2882094006711354,
     "uniq_country@10": 0.43313492063492065,
     "dup_rate@10": 0.05714285714285714,
-    "grounding_rate": 0.9841482047364399,
-    "claim_accuracy": 0.9880125661375662,
+    "grounding_rate": 0.9712569796686668,
+    "claim_accuracy": 0.9770776006473947,
     "explained_hit_share": 1.0,
-    "enriched_hit_share": 0.0071428571428571435,
+    "enriched_hit_share": 0.2636904761904762,
     "fidelity": 1.0,
     "condition_coverage": null,
     "n_relevance": 14,
@@ -480,7 +480,7 @@
     "false_refusal_rate": 0.0,
     "abstain_precision": null,
     "n_unanswerable": 0,
-    "warn_recall": 0.0,
+    "warn_recall": 1.0,
     "warn_noise_rate": 0.0,
     "routing_acc": 1.0,
     "routing_macro_f1": 1.0,
@@ -534,8 +534,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 3.966581499980748,
-    "latency_p95_ms": 12.624566299973592
+    "latency_p50_ms": 4.053506000218476,
+    "latency_p95_ms": 12.600985050039524
    },
    "hybrid": {
     "n": 13,
@@ -558,10 +558,10 @@
     "ils@10": 0.5556652540581114,
     "uniq_country@10": 0.34821428571428564,
     "dup_rate@10": 0.045238095238095244,
-    "grounding_rate": 0.9895354169713811,
-    "claim_accuracy": 0.9875440127287418,
+    "grounding_rate": 0.9915225977725979,
+    "claim_accuracy": 0.989397753297007,
     "explained_hit_share": 1.0,
-    "enriched_hit_share": 0.0,
+    "enriched_hit_share": 0.3958333333333333,
     "fidelity": 1.0,
     "condition_coverage": 1.0,
     "n_relevance": 13,
@@ -633,8 +633,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.4777260000519163,
-    "latency_p95_ms": 10.891759600144711
+    "latency_p50_ms": 3.0282829993666383,
+    "latency_p95_ms": 8.786220199726808
    },
    "mood": {
     "n": 7,
@@ -657,10 +657,10 @@
     "ils@10": 0.3667251575584909,
     "uniq_country@10": 0.5,
     "dup_rate@10": 0.014285714285714287,
-    "grounding_rate": 0.9149987267634325,
-    "claim_accuracy": 0.9150069707046481,
+    "grounding_rate": 0.9976580796252927,
+    "claim_accuracy": 0.9697880630197977,
     "explained_hit_share": 1.0,
-    "enriched_hit_share": 0.0,
+    "enriched_hit_share": 0.7571428571428572,
     "fidelity": 1.0,
     "condition_coverage": 1.0,
     "n_relevance": 7,
@@ -731,8 +731,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 3.2156110000869376,
-    "latency_p95_ms": 9.302785199815844
+    "latency_p50_ms": 3.550905000338389,
+    "latency_p95_ms": 10.058749099971465
    },
    "trap": {
     "n": 11,
@@ -770,7 +770,7 @@
     "false_refusal_rate": 0.0,
     "abstain_precision": 1.0,
     "n_unanswerable": 10,
-    "warn_recall": 0.0,
+    "warn_recall": 1.0,
     "warn_noise_rate": null,
     "routing_acc": 0.9090909090909091,
     "routing_macro_f1": 0.9326599326599326,
@@ -830,8 +830,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.0002780001959763,
-    "latency_p95_ms": 9.297262000018236
+    "latency_p50_ms": 4.0899790001276415,
+    "latency_p95_ms": 9.276730999772553
    },
    "typo": {
     "n": 7,
@@ -854,10 +854,10 @@
     "ils@10": 0.4950932841409032,
     "uniq_country@10": 0.37142857142857144,
     "dup_rate@10": 0.05714285714285715,
-    "grounding_rate": 1.0,
-    "claim_accuracy": 0.9953917050691244,
+    "grounding_rate": 0.9968253968253968,
+    "claim_accuracy": 0.9914234511008705,
     "explained_hit_share": 1.0,
-    "enriched_hit_share": 0.0,
+    "enriched_hit_share": 0.18571428571428572,
     "fidelity": 1.0,
     "condition_coverage": 1.0,
     "n_relevance": 7,
@@ -931,17 +931,17 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 4.889477000233455,
-    "latency_p95_ms": 16.040760400164796
+    "latency_p50_ms": 6.6225240007042885,
+    "latency_p95_ms": 18.50238170018201
    }
   },
   "by_gold_source": {
    "exact": {
     "n": 38,
-    "ndcg@10": 0.9492417282673642,
+    "ndcg@10": 0.9595672701693687,
     "p@3": 0.9901960784313725,
     "top3_clean": 0.9705882352941176,
-    "recall@10": 0.9316176470588236,
+    "recall@10": 0.9463235294117647,
     "cvr@10": 0.0196078431372549,
     "n_relevance": 34
    },
@@ -977,7 +977,7 @@
    "gold_n": 51,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 14.985597999839229,
+   "latency_ms": 14.805246999458177,
    "n_shown": 10,
    "shown": [
     "m:630133",
@@ -1073,22 +1073,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Франция"
-     ],
-     [
       "label+",
       "Комедии"
+     ],
+     [
+      "country+",
+      "Франция"
      ]
     ],
     [
      [
-      "country+",
-      "Франция"
-     ],
-     [
       "label+",
       "Комедии"
+     ],
+     [
+      "country+",
+      "Франция"
      ]
     ]
    ],
@@ -1098,7 +1098,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.1,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -1114,7 +1114,7 @@
    "gold_n": 136,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.7339689998152608,
+   "latency_ms": 1.328569999714091,
    "n_shown": 10,
    "shown": [
     "c:17324",
@@ -1235,7 +1235,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.2,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -1251,7 +1251,7 @@
    "gold_n": 171,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.4756489999854239,
+   "latency_ms": 1.2982340003873105,
    "n_shown": 10,
    "shown": [
     "m:241398",
@@ -1372,7 +1372,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.1,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -1388,7 +1388,7 @@
    "gold_n": 99,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.2047599998368241,
+   "latency_ms": 1.2762000005750451,
    "n_shown": 10,
    "shown": [
     "c:20052",
@@ -1506,13 +1506,37 @@
    "ils@10": 0.6093682860349529,
    "uniq_country@10": 0.1,
    "dup_rate@10": 0.0,
-   "grounding_rate": 1.0,
-   "claim_accuracy": 1.0,
+   "grounding_rate": 0.967741935483871,
+   "claim_accuracy": 0.9375,
    "explained_hit_share": 1.0,
    "enriched_hit_share": 0.0,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
-   "bad_reasons": []
+   "bad_reasons": [
+    {
+     "uid": "c:20104",
+     "text": "тема «Азия: Корея, Китай, Япония» (обогащение, по смыслу): «Эллен — учёный из современной Японии, переродившаяся в дочь героя…»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "country",
+       false
+      ],
+      [
+       "country",
+       true
+      ],
+      [
+       "country",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "F08",
@@ -1525,7 +1549,7 @@
    "gold_n": 34,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.0565749998932006,
+   "latency_ms": 0.9950460007530637,
    "n_shown": 10,
    "shown": [
     "c:13315",
@@ -1621,22 +1645,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Великобритания"
-     ],
-     [
       "label+",
       "Детективы"
+     ],
+     [
+      "country+",
+      "Великобритания"
      ]
     ],
     [
      [
-      "country+",
-      "Великобритания"
-     ],
-     [
       "label+",
       "Детективы"
+     ],
+     [
+      "country+",
+      "Великобритания"
      ]
     ]
    ],
@@ -1646,7 +1670,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.4,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -1662,7 +1686,7 @@
    "gold_n": 36,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.0527129998081364,
+   "latency_ms": 0.9952870004781289,
    "n_shown": 10,
    "shown": [
     "c:21465",
@@ -1772,12 +1796,12 @@
       "series"
      ],
      [
-      "label+",
-      "Исторические"
-     ],
-     [
       "country+",
       "Китай"
+     ],
+     [
+      "label+",
+      "Исторические"
      ]
     ],
     [
@@ -1786,12 +1810,12 @@
       "series"
      ],
      [
-      "label+",
-      "Исторические"
-     ],
-     [
       "country+",
       "Китай"
+     ],
+     [
+      "label+",
+      "Исторические"
      ]
     ]
    ],
@@ -1817,7 +1841,7 @@
    "gold_n": 13,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 371.74528400009876,
+   "latency_ms": 418.5765270003685,
    "n_shown": 9,
    "shown": [
     "m:26574",
@@ -1922,12 +1946,12 @@
     ],
     [
      [
-      "country+",
-      "СССР"
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "country+",
+      "СССР"
      ],
      [
       "label+",
@@ -1941,9 +1965,9 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.3333333333333333,
    "fidelity": 1.0,
-   "condition_coverage": 0.5,
+   "condition_coverage": 0.5555555555555556,
    "bad_reasons": []
   },
   {
@@ -1957,7 +1981,7 @@
    "gold_n": 21,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.8592720000706322,
+   "latency_ms": 1.1976050000157556,
    "n_shown": 10,
    "shown": [
     "m:214307",
@@ -2053,22 +2077,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Испания"
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "country+",
+      "Испания"
      ]
     ],
     [
      [
-      "country+",
-      "Испания"
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "country+",
+      "Испания"
      ]
     ]
    ],
@@ -2094,7 +2118,7 @@
    "gold_n": 46,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.7246079999276844,
+   "latency_ms": 0.8459540003968868,
    "n_shown": 10,
    "shown": [
     "m:561425",
@@ -2213,7 +2237,7 @@
    "gold_n": 42,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.9079610003936978,
+   "latency_ms": 1.0330729992347187,
    "n_shown": 10,
    "shown": [
     "m:692859",
@@ -2309,22 +2333,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Казахстан"
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "country+",
+      "Казахстан"
      ]
     ],
     [
      [
-      "country+",
-      "Казахстан"
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "country+",
+      "Казахстан"
      ]
     ]
    ],
@@ -2350,7 +2374,7 @@
    "gold_n": 8,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.6098069997715356,
+   "latency_ms": 2.2479780000139726,
    "n_shown": 3,
    "shown": [
     "c:17131",
@@ -2363,10 +2387,10 @@
     "c:18410"
    ],
    "abstained": false,
-   "hedged": false,
-   "flagged": false,
+   "hedged": true,
+   "flagged": true,
    "warnings": [],
-   "message": "Найдено 3 подходящих; показаны лучшие 3.",
+   "message": "Найдено 3 подходящих; показаны лучшие 3. Подходящих вариантов мало: всего 3.",
    "ndcg@10": 0.5390031312763821,
    "ndcg@3": 1.0,
    "p@3": 1.0,
@@ -2419,38 +2443,38 @@
       2022
      ],
      [
-      "year_max",
-      2022
-     ],
-     [
       "label+",
       "Дорамы"
      ],
      [
       "country+",
       "Южная Корея"
+     ],
+     [
+      "year_max",
+      2022
      ]
     ],
     [
      [
-      "label+",
-      "Дорамы"
+      "year_min",
+      2022
      ],
      [
       "year_max",
       2022
-     ],
-     [
-      "country+",
-      "Южная Корея"
      ],
      [
       "label+",
       "Мелодрамы"
      ],
      [
-      "year_min",
-      2022
+      "label+",
+      "Дорамы"
+     ],
+     [
+      "country+",
+      "Южная Корея"
      ]
     ]
    ],
@@ -2460,7 +2484,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.6666666666666666,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -2476,7 +2500,7 @@
    "gold_n": 32,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.9048239999174257,
+   "latency_ms": 1.0524469998927088,
    "n_shown": 10,
    "shown": [
     "m:641665",
@@ -2572,22 +2596,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Германия"
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "country+",
+      "Германия"
      ]
     ],
     [
      [
-      "country+",
-      "Германия"
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "country+",
+      "Германия"
      ]
     ]
    ],
@@ -2613,7 +2637,7 @@
    "gold_n": 57,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.9785880001800251,
+   "latency_ms": 0.9706000000733184,
    "n_shown": 10,
    "shown": [
     "c:16797",
@@ -2734,7 +2758,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.3,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -2750,7 +2774,7 @@
    "gold_n": 180,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.4024110000718792,
+   "latency_ms": 1.2971629994353862,
    "n_shown": 10,
    "shown": [
     "m:100074",
@@ -2887,7 +2911,7 @@
    "gold_n": 299,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.655235000020184,
+   "latency_ms": 2.7152089996889117,
    "n_shown": 10,
    "shown": [
     "c:17621",
@@ -3026,7 +3050,7 @@
    "gold_n": 12,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.7166430000324908,
+   "latency_ms": 0.797686999248981,
    "n_shown": 10,
    "shown": [
     "c:20296",
@@ -3136,12 +3160,12 @@
       "series"
      ],
      [
-      "year_max",
-      1999
-     ],
-     [
       "year_min",
       1990
+     ],
+     [
+      "year_max",
+      1999
      ]
     ],
     [
@@ -3150,12 +3174,12 @@
       "series"
      ],
      [
-      "year_max",
-      1999
-     ],
-     [
       "year_min",
       1990
+     ],
+     [
+      "year_max",
+      1999
      ]
     ]
    ],
@@ -3181,7 +3205,7 @@
    "gold_n": 225,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.324157999988529,
+   "latency_ms": 1.4627749997089268,
    "n_shown": 10,
    "shown": [
     "c:19441",
@@ -3291,12 +3315,12 @@
       2010
      ],
      [
-      "year_max",
-      2019
-     ],
-     [
       "label+",
       "Боевики"
+     ],
+     [
+      "year_max",
+      2019
      ]
     ],
     [
@@ -3305,12 +3329,12 @@
       2010
      ],
      [
-      "year_max",
-      2019
-     ],
-     [
       "label+",
       "Боевики"
+     ],
+     [
+      "year_max",
+      2019
      ]
     ]
    ],
@@ -3320,7 +3344,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.1,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -3336,38 +3360,68 @@
    "gold_n": 96,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 7.2179509998022695,
-   "n_shown": 5,
+   "latency_ms": 8.349720999831334,
+   "n_shown": 10,
    "shown": [
     "c:17516",
     "c:18656",
     "c:17509",
     "c:17513",
-    "c:18077"
+    "c:18077",
+    "c:17133",
+    "c:18075",
+    "c:16688",
+    "c:13894",
+    "c:7951"
    ],
    "relevant_shown": [
     "c:17516",
     "c:18656",
     "c:17509",
     "c:17513",
-    "c:18077"
+    "c:18077",
+    "c:17133",
+    "c:18075",
+    "c:16688",
+    "c:13894",
+    "c:7951"
    ],
    "abstained": false,
-   "hedged": true,
+   "hedged": false,
    "flagged": true,
    "warnings": [
     "Слово «вышедшие» не встречается ни в одном описании каталога — условие проигнорировано."
    ],
-   "message": "Найдено 5 подходящих; показаны лучшие 5. Уверенность невысокая: совпадения частичные.",
-   "ndcg@10": 0.6489315753318465,
+   "message": "Найдено 96 подходящих; показаны лучшие 10. Уверенность невысокая: совпадения частичные.",
+   "ndcg@10": 1.0,
    "ndcg@3": 1.0,
    "p@3": 1.0,
    "p@10": 1.0,
    "top3_clean": 1.0,
-   "recall@10": 0.5,
+   "recall@10": 1.0,
    "mrr": 1.0,
-   "map@10": 0.5,
+   "map@10": 1.0,
    "violations": [
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
     {
      "genres_all": false,
      "year_min": false
@@ -3404,30 +3458,30 @@
    "_atoms": [
     [
      [
-      "label+",
-      "Ужасы"
-     ],
-     [
       "year_min",
       2016
+     ],
+     [
+      "label+",
+      "Ужасы"
      ]
     ],
     [
      [
-      "label+",
-      "Ужасы"
-     ],
-     [
       "year_min",
       2016
+     ],
+     [
+      "label+",
+      "Ужасы"
      ]
     ]
    ],
-   "ils@10": 0.4819047619047619,
-   "uniq_country@10": 0.6,
-   "dup_rate@10": 0.4,
+   "ils@10": 0.5000144300144301,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.3,
    "grounding_rate": 1.0,
-   "claim_accuracy": 0.7727272727272727,
+   "claim_accuracy": 0.7777777777777778,
    "explained_hit_share": 1.0,
    "enriched_hit_share": 0.0,
    "fidelity": 1.0,
@@ -3445,7 +3499,7 @@
    "gold_n": 40,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.7698929998696258,
+   "latency_ms": 1.1423500000091735,
    "n_shown": 10,
    "shown": [
     "m:100074",
@@ -3551,30 +3605,30 @@
    "_atoms": [
     [
      [
-      "year_min",
-      1980
-     ],
-     [
       "kind",
       "movie"
      ],
      [
       "year_max",
       1989
+     ],
+     [
+      "year_min",
+      1980
      ]
     ],
     [
      [
-      "year_min",
-      1980
-     ],
-     [
       "kind",
       "movie"
      ],
      [
       "year_max",
       1989
+     ],
+     [
+      "year_min",
+      1980
      ]
     ]
    ],
@@ -3600,7 +3654,7 @@
    "gold_n": 26,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.0902210001404455,
+   "latency_ms": 1.249283999641193,
    "n_shown": 10,
    "shown": [
     "m:603390",
@@ -3720,16 +3774,16 @@
       "movie"
      ],
      [
-      "label+",
-      "Фантастика"
+      "year_min",
+      2024
      ],
      [
       "year_max",
       2025
      ],
      [
-      "year_min",
-      2024
+      "label+",
+      "Фантастика"
      ]
     ],
     [
@@ -3738,16 +3792,16 @@
       "movie"
      ],
      [
-      "label+",
-      "Фантастика"
+      "year_min",
+      2024
      ],
      [
       "year_max",
       2025
      ],
      [
-      "year_min",
-      2024
+      "label+",
+      "Фантастика"
      ]
     ]
    ],
@@ -3757,7 +3811,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.1,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -3773,7 +3827,7 @@
    "gold_n": 166,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.4056710001568717,
+   "latency_ms": 1.5026770006443257,
    "n_shown": 10,
    "shown": [
     "c:18092",
@@ -3883,12 +3937,12 @@
       "series"
      ],
      [
-      "age_max",
-      0
-     ],
-     [
       "label+",
       "Мультфильмы"
+     ],
+     [
+      "age_max",
+      0
      ]
     ],
     [
@@ -3897,12 +3951,12 @@
       "series"
      ],
      [
-      "age_max",
-      0
-     ],
-     [
       "label+",
       "Мультфильмы"
+     ],
+     [
+      "age_max",
+      0
      ]
     ]
    ],
@@ -3912,7 +3966,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.7,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -3928,7 +3982,7 @@
    "gold_n": 6,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.7713259997217392,
+   "latency_ms": 0.9521469992250786,
    "n_shown": 6,
    "shown": [
     "m:218167",
@@ -4012,38 +4066,38 @@
    "_atoms": [
     [
      [
-      "year_max",
-      1979
-     ],
-     [
-      "year_min",
-      1970
-     ],
-     [
       "country+",
       "СССР"
      ],
      [
+      "year_max",
+      1979
+     ],
+     [
       "label+",
       "Комедии"
+     ],
+     [
+      "year_min",
+      1970
      ]
     ],
     [
      [
-      "year_max",
-      1979
-     ],
-     [
-      "year_min",
-      1970
-     ],
-     [
       "country+",
       "СССР"
      ],
      [
+      "year_max",
+      1979
+     ],
+     [
       "label+",
       "Комедии"
+     ],
+     [
+      "year_min",
+      1970
      ]
     ]
    ],
@@ -4051,9 +4105,9 @@
    "uniq_country@10": 0.16666666666666666,
    "dup_rate@10": 0.0,
    "grounding_rate": 1.0,
-   "claim_accuracy": 0.9583333333333334,
+   "claim_accuracy": 0.9615384615384616,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.16666666666666666,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -4069,7 +4123,7 @@
    "gold_n": 105,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.0363100000176928,
+   "latency_ms": 1.3923619999332004,
    "n_shown": 10,
    "shown": [
     "c:22872",
@@ -4175,30 +4229,30 @@
    "_atoms": [
     [
      [
-      "year_min",
-      2026
+      "label+",
+      "Детективы"
      ],
      [
       "year_max",
       2026
      ],
      [
-      "label+",
-      "Детективы"
+      "year_min",
+      2026
      ]
     ],
     [
      [
-      "year_min",
-      2026
+      "label+",
+      "Детективы"
      ],
      [
       "year_max",
       2026
      ],
      [
-      "label+",
-      "Детективы"
+      "year_min",
+      2026
      ]
     ]
    ],
@@ -4208,7 +4262,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.2,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -4224,7 +4278,7 @@
    "gold_n": 1953,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 7.287515999905736,
+   "latency_ms": 8.029073999750835,
    "n_shown": 10,
    "shown": [
     "m:617691",
@@ -4361,7 +4415,7 @@
    "gold_n": 1320,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 4.024119999940012,
+   "latency_ms": 4.405867999594193,
    "n_shown": 10,
    "shown": [
     "c:20426",
@@ -4498,7 +4552,7 @@
    "gold_n": 219,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.5298150001399335,
+   "latency_ms": 2.039219999460329,
    "n_shown": 10,
    "shown": [
     "c:21094",
@@ -4602,7 +4656,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.1,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -4618,7 +4672,7 @@
    "gold_n": 835,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.9456970000865113,
+   "latency_ms": 3.1426010000359383,
    "n_shown": 10,
    "shown": [
     "c:22872",
@@ -4714,30 +4768,30 @@
    "_atoms": [
     [
      [
+      "label+",
+      "Детективы"
+     ],
+     [
       "country-",
       "США"
      ],
      [
       "country-",
       "Великобритания"
-     ],
-     [
-      "label+",
-      "Детективы"
      ]
     ],
     [
      [
+      "label+",
+      "Детективы"
+     ],
+     [
       "country-",
       "США"
      ],
      [
       "country-",
       "Великобритания"
-     ],
-     [
-      "label+",
-      "Детективы"
      ]
     ]
    ],
@@ -4747,7 +4801,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.2,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -4763,7 +4817,7 @@
    "gold_n": 82,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 10.147516999950312,
+   "latency_ms": 7.234024999888788,
    "n_shown": 10,
    "shown": [
     "m:516989",
@@ -4859,12 +4913,12 @@
    "_atoms": [
     [
      [
-      "country-",
-      "Россия"
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "country-",
+      "Россия"
      ],
      [
       "label+",
@@ -4885,13 +4939,44 @@
    "ils@10": 0.5182892416225748,
    "uniq_country@10": 0.5,
    "dup_rate@10": 0.1,
-   "grounding_rate": 1.0,
-   "claim_accuracy": 1.0,
+   "grounding_rate": 0.9411764705882353,
+   "claim_accuracy": 0.9230769230769231,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.2,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
-   "bad_reasons": []
+   "bad_reasons": [
+    {
+     "uid": "m:516989",
+     "text": "тема «Великая Отечественная война» (обогащение, по смыслу): «…одноклассник-изгой, укрывший её от нацистов. Спин-офф «Чуда» 2017 года»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "year",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    },
+    {
+     "uid": "m:531523",
+     "text": "тема «Великая Отечественная война» (обогащение, по смыслу): «1942 год. Особый отряд дерзких…»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "year",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "G10",
@@ -4904,7 +4989,7 @@
    "gold_n": 1284,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 4.384534000109852,
+   "latency_ms": 5.037269999775162,
    "n_shown": 10,
    "shown": [
     "c:20211",
@@ -5000,22 +5085,22 @@
    "_atoms": [
     [
      [
-      "label-",
-      "Мелодрамы"
-     ],
-     [
       "label+",
       "Драмы"
+     ],
+     [
+      "label-",
+      "Мелодрамы"
      ]
     ],
     [
      [
-      "label-",
-      "Мелодрамы"
-     ],
-     [
       "label+",
       "Драмы"
+     ],
+     [
+      "label-",
+      "Мелодрамы"
      ]
     ]
    ],
@@ -5041,7 +5126,7 @@
    "gold_n": 54,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.2385999998514308,
+   "latency_ms": 1.383032999910938,
    "n_shown": 10,
    "shown": [
     "c:20426",
@@ -5177,13 +5262,37 @@
    "ils@10": 0.4331673881673881,
    "uniq_country@10": 0.1,
    "dup_rate@10": 0.0,
-   "grounding_rate": 1.0,
-   "claim_accuracy": 1.0,
+   "grounding_rate": 0.967741935483871,
+   "claim_accuracy": 0.9090909090909091,
    "explained_hit_share": 1.0,
    "enriched_hit_share": 0.0,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
-   "bad_reasons": []
+   "bad_reasons": [
+    {
+     "uid": "c:20896",
+     "text": "тема «Азия: Корея, Китай, Япония» (обогащение, по смыслу): «…из самых живописных районов Сеула. Вместе они переосмысливают дружбу…»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "country",
+       true
+      ],
+      [
+       "country",
+       false
+      ],
+      [
+       "country",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "S01",
@@ -5196,7 +5305,7 @@
    "gold_n": 4,
    "gold_n2": 4,
    "error": null,
-   "latency_ms": 11.380632000054902,
+   "latency_ms": 11.312116000226524,
    "n_shown": 10,
    "shown": [
     "m:471210",
@@ -5289,13 +5398,44 @@
    "ils@10": 0.3390035273368606,
    "uniq_country@10": 0.4,
    "dup_rate@10": 0.0,
-   "grounding_rate": 1.0,
-   "claim_accuracy": 1.0,
+   "grounding_rate": 0.9565217391304348,
+   "claim_accuracy": 0.9629629629629629,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.7,
    "fidelity": 1.0,
    "condition_coverage": null,
-   "bad_reasons": []
+   "bad_reasons": [
+    {
+     "uid": "m:471210",
+     "text": "тема «Динамичное, экшен» (обогащение, по смыслу): «…2015-го он отправляется на боевой вылет вместе со штурманом…»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "year",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    },
+    {
+     "uid": "m:453310",
+     "text": "тема «Авиация и лётчики» (обогащение, по смыслу): «История подвига советского лётчика Михаила Девятаева, попавшего в…»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "country",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "S03",
@@ -5308,7 +5448,7 @@
    "gold_n": 7,
    "gold_n2": 2,
    "error": null,
-   "latency_ms": 2.42944699994041,
+   "latency_ms": 2.602431000013894,
    "n_shown": 8,
    "shown": [
     "m:539439",
@@ -5399,7 +5539,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.125,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -5415,7 +5555,7 @@
    "gold_n": 11,
    "gold_n2": 1,
    "error": null,
-   "latency_ms": 2.791542000068148,
+   "latency_ms": 2.9943680001451867,
    "n_shown": 6,
    "shown": [
     "m:593347",
@@ -5496,7 +5636,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.3333333333333333,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -5512,7 +5652,7 @@
    "gold_n": 2,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 4.644820000066829,
+   "latency_ms": 4.917508999824349,
    "n_shown": 3,
    "shown": [
     "m:673463",
@@ -5524,10 +5664,10 @@
     "m:393520"
    ],
    "abstained": false,
-   "hedged": false,
-   "flagged": false,
+   "hedged": true,
+   "flagged": true,
    "warnings": [],
-   "message": "Найдено 3 подходящих; показаны лучшие 3.",
+   "message": "Найдено 3 подходящих; показаны лучшие 3. Подходящих вариантов мало: всего 3.",
    "ndcg@10": 1.0,
    "ndcg@3": 1.0,
    "p@3": 0.6666666666666666,
@@ -5579,7 +5719,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.3333333333333333,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -5595,7 +5735,7 @@
    "gold_n": 7,
    "gold_n2": 1,
    "error": null,
-   "latency_ms": 4.021763999844552,
+   "latency_ms": 4.555567999886989,
    "n_shown": 8,
    "shown": [
     "m:621317",
@@ -5703,7 +5843,7 @@
    "gold_n": 11,
    "gold_n2": 10,
    "error": null,
-   "latency_ms": 6.154270000024553,
+   "latency_ms": 6.712268999763182,
    "n_shown": 9,
    "shown": [
     "c:6800",
@@ -5768,8 +5908,8 @@
    "ils@10": 0.48678350970017636,
    "uniq_country@10": 0.2222222222222222,
    "dup_rate@10": 0.0,
-   "grounding_rate": 0.8235294117647058,
-   "claim_accuracy": 0.90625,
+   "grounding_rate": 0.7368421052631579,
+   "claim_accuracy": 0.8648648648648649,
    "explained_hit_share": 1.0,
    "enriched_hit_share": 0.0,
    "fidelity": 1.0,
@@ -5841,6 +5981,25 @@
      ]
     },
     {
+     "uid": "c:19215",
+     "text": "тема «Великая Отечественная война»: «1941»",
+     "source": "catalog:synopsis",
+     "claims": [
+      [
+       "year",
+       false
+      ],
+      [
+       "synopsis_quote",
+       true
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    },
+    {
      "uid": "m:199165",
      "text": "в описании: «1941»",
      "source": "catalog:synopsis",
@@ -5848,29 +6007,6 @@
       [
        "year",
        false
-      ],
-      [
-       "synopsis_quote",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "m:621429",
-     "text": "в описании: «блокадном», «ленинграде», «1941»",
-     "source": "catalog:synopsis",
-     "claims": [
-      [
-       "year",
-       false
-      ],
-      [
-       "synopsis_quote",
-       true
-      ],
-      [
-       "synopsis_quote",
-       true
       ],
       [
        "synopsis_quote",
@@ -5891,7 +6027,7 @@
    "gold_n": 4,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 1.9365990001460887,
+   "latency_ms": 2.0452700000532786,
    "n_shown": 4,
    "shown": [
     "c:13680",
@@ -5906,10 +6042,10 @@
     "c:19829"
    ],
    "abstained": false,
-   "hedged": false,
-   "flagged": false,
+   "hedged": true,
+   "flagged": true,
    "warnings": [],
-   "message": "Найдено 4 подходящих; показаны лучшие 4.",
+   "message": "Найдено 4 подходящих; показаны лучшие 4. Подходящих вариантов мало: всего 4.",
    "ndcg@10": 1.0,
    "ndcg@3": 1.0,
    "p@3": 1.0,
@@ -5962,7 +6098,7 @@
    "gold_n": 10,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.8777070001524407,
+   "latency_ms": 2.7564010006244644,
    "n_shown": 10,
    "shown": [
     "c:19938",
@@ -6031,9 +6167,9 @@
    "uniq_country@10": 0.5,
    "dup_rate@10": 0.0,
    "grounding_rate": 1.0,
-   "claim_accuracy": 1.0,
+   "claim_accuracy": 0.9782608695652174,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.1,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -6049,7 +6185,7 @@
    "gold_n": 33,
    "gold_n2": 9,
    "error": null,
-   "latency_ms": 2.846499000042968,
+   "latency_ms": 3.391399999600253,
    "n_shown": 10,
    "shown": [
     "m:666141",
@@ -6118,13 +6254,28 @@
    "ils@10": 0.33126102292768955,
    "uniq_country@10": 0.4,
    "dup_rate@10": 0.0,
-   "grounding_rate": 0.9545454545454546,
-   "claim_accuracy": 0.9259259259259259,
+   "grounding_rate": 0.9354838709677419,
+   "claim_accuracy": 0.8947368421052632,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.8,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": [
+    {
+     "uid": "c:18169",
+     "text": "тема «Роботы и искусственный интеллект» (обогащение, по смыслу): «2029 год. Высокоразвитые андроиды есть почти в каждом…»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "year",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    },
     {
      "uid": "c:18471",
      "text": "в названии: «бот»",
@@ -6149,7 +6300,7 @@
    "gold_n": 52,
    "gold_n2": 42,
    "error": null,
-   "latency_ms": 14.934729999822594,
+   "latency_ms": 14.994598999692244,
    "n_shown": 10,
    "shown": [
     "c:9108",
@@ -6238,7 +6389,7 @@
    "gold_n": 106,
    "gold_n2": 16,
    "error": null,
-   "latency_ms": 3.576702999907866,
+   "latency_ms": 3.5514440005499637,
    "n_shown": 10,
    "shown": [
     "c:16918",
@@ -6311,7 +6462,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.1,
+   "enriched_hit_share": 0.5,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -6327,7 +6478,7 @@
    "gold_n": 4,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 8.19701599994005,
+   "latency_ms": 7.962708999912138,
    "n_shown": 10,
    "shown": [
     "m:539432",
@@ -6394,7 +6545,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.6,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -6410,7 +6561,7 @@
    "gold_n": 5,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.911399000116944,
+   "latency_ms": 2.718056999583496,
    "n_shown": 10,
    "shown": [
     "c:11000",
@@ -6494,7 +6645,7 @@
    "gold_n": 16,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 8.528386999842041,
+   "latency_ms": 4.634745999283041,
    "n_shown": 10,
    "shown": [
     "m:590018",
@@ -6561,13 +6712,33 @@
    "ils@10": 0.5573192239858906,
    "uniq_country@10": 0.3,
    "dup_rate@10": 0.0,
-   "grounding_rate": 1.0,
-   "claim_accuracy": 1.0,
+   "grounding_rate": 0.96875,
+   "claim_accuracy": 0.9782608695652174,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.2,
    "fidelity": 1.0,
    "condition_coverage": null,
-   "bad_reasons": []
+   "bad_reasons": [
+    {
+     "uid": "m:565924",
+     "text": "тема «Футбол» (обогащение, по смыслу): «…играх 2012 года, где сборная России борется за золото…»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "country",
+       true
+      ],
+      [
+       "year",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "H01",
@@ -6580,7 +6751,7 @@
    "gold_n": 12,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 16.39001500006998,
+   "latency_ms": 11.193530000127794,
    "n_shown": 10,
    "shown": [
     "m:617163",
@@ -6678,10 +6849,10 @@
    "ils@10": 0.39268959435626105,
    "uniq_country@10": 0.4,
    "dup_rate@10": 0.0,
-   "grounding_rate": 0.9666666666666667,
-   "claim_accuracy": 0.9666666666666667,
+   "grounding_rate": 0.9722222222222222,
+   "claim_accuracy": 0.9722222222222222,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.6,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": [
@@ -6709,7 +6880,7 @@
    "gold_n": 4,
    "gold_n2": 2,
    "error": null,
-   "latency_ms": 2.3478419998355093,
+   "latency_ms": 1.8588189996080473,
    "n_shown": 2,
    "shown": [
     "m:647756",
@@ -6723,7 +6894,7 @@
    "hedged": true,
    "flagged": true,
    "warnings": [],
-   "message": "Найдено 2 подходящих; показаны лучшие 2. Подходящих вариантов мало.",
+   "message": "Найдено 2 подходящих; показаны лучшие 2. Подходящих вариантов мало: всего 2.",
    "ndcg@10": 0.49674701470413135,
    "ndcg@3": 0.5364180057596336,
    "p@3": 1.0,
@@ -6798,7 +6969,7 @@
    "gold_n": 13,
    "gold_n2": 3,
    "error": null,
-   "latency_ms": 3.245699999752105,
+   "latency_ms": 2.7439850000519073,
    "n_shown": 10,
    "shown": [
     "m:81798",
@@ -6918,7 +7089,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.6,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -6934,7 +7105,7 @@
    "gold_n": 13,
    "gold_n2": 4,
    "error": null,
-   "latency_ms": 2.2670610001114255,
+   "latency_ms": 2.1538949995374423,
    "n_shown": 10,
    "shown": [
     "m:584637",
@@ -7037,7 +7208,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.2,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -7053,7 +7224,7 @@
    "gold_n": 5,
    "gold_n2": 4,
    "error": null,
-   "latency_ms": 7.226256000194553,
+   "latency_ms": 7.1813469994594925,
    "n_shown": 5,
    "shown": [
     "m:471210",
@@ -7143,7 +7314,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.4,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -7159,7 +7330,7 @@
    "gold_n": 16,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.3518630000580742,
+   "latency_ms": 3.7531200005105347,
    "n_shown": 10,
    "shown": [
     "c:16640",
@@ -7280,7 +7451,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.3,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -7296,7 +7467,7 @@
    "gold_n": 5,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.065269000013359,
+   "latency_ms": 1.7861269998320495,
    "n_shown": 4,
    "shown": [
     "c:19422",
@@ -7311,10 +7482,10 @@
     "c:21377"
    ],
    "abstained": false,
-   "hedged": false,
-   "flagged": false,
+   "hedged": true,
+   "flagged": true,
    "warnings": [],
-   "message": "Найдено 4 подходящих; показаны лучшие 4.",
+   "message": "Найдено 4 подходящих; показаны лучшие 4. Подходящих вариантов мало: всего 4.",
    "ndcg@10": 0.8687949224876582,
    "ndcg@3": 1.0,
    "p@3": 1.0,
@@ -7356,22 +7527,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Китай"
-     ],
-     [
       "label+",
       "Дорамы"
+     ],
+     [
+      "country+",
+      "Китай"
      ]
     ],
     [
      [
-      "country+",
-      "Китай"
-     ],
-     [
       "label+",
       "Дорамы"
+     ],
+     [
+      "country+",
+      "Китай"
      ]
     ]
    ],
@@ -7381,7 +7552,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.75,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -7397,7 +7568,7 @@
    "gold_n": 8,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.3254289999385946,
+   "latency_ms": 2.246846000161895,
    "n_shown": 10,
    "shown": [
     "m:482728",
@@ -7493,10 +7664,10 @@
    "ils@10": 0.5673897707231041,
    "uniq_country@10": 0.4,
    "dup_rate@10": 0.1,
-   "grounding_rate": 0.96875,
-   "claim_accuracy": 0.9722222222222222,
+   "grounding_rate": 0.975,
+   "claim_accuracy": 0.9791666666666666,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.4,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": [
@@ -7524,7 +7695,7 @@
    "gold_n": 14,
    "gold_n2": 3,
    "error": null,
-   "latency_ms": 2.3453469998457876,
+   "latency_ms": 2.509105000171985,
    "n_shown": 10,
    "shown": [
     "m:193390",
@@ -7639,10 +7810,10 @@
    "ils@10": 0.6045502645502646,
    "uniq_country@10": 0.7,
    "dup_rate@10": 0.0,
-   "grounding_rate": 0.9767441860465116,
-   "claim_accuracy": 0.9696969696969697,
+   "grounding_rate": 0.9818181818181818,
+   "claim_accuracy": 0.9791666666666666,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.7,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": [
@@ -7670,7 +7841,7 @@
    "gold_n": 24,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.9303900000741123,
+   "latency_ms": 3.0282829993666383,
    "n_shown": 10,
    "shown": [
     "m:631088",
@@ -7788,10 +7959,10 @@
    "ils@10": 0.44632916466249795,
    "uniq_country@10": 0.3,
    "dup_rate@10": 0.0,
-   "grounding_rate": 0.9622641509433962,
-   "claim_accuracy": 0.9591836734693877,
+   "grounding_rate": 0.9692307692307692,
+   "claim_accuracy": 0.9571428571428572,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.3,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": [
@@ -7830,7 +8001,7 @@
    "gold_n": 31,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.4777260000519163,
+   "latency_ms": 4.662041000301542,
    "n_shown": 10,
    "shown": [
     "c:20524",
@@ -7949,9 +8120,9 @@
    "uniq_country@10": 0.1,
    "dup_rate@10": 0.0,
    "grounding_rate": 1.0,
-   "claim_accuracy": 0.9827586206896551,
+   "claim_accuracy": 0.9850746268656716,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.5,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -7967,7 +8138,7 @@
    "gold_n": 1,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 5.440922000161663,
+   "latency_ms": 5.3902730005574995,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -8041,7 +8212,7 @@
    "gold_n": 5,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.8626289997409913,
+   "latency_ms": 4.025856000225758,
    "n_shown": 7,
    "shown": [
     "c:18028",
@@ -8143,7 +8314,7 @@
    "gold_n": 2361,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 9.604658999705862,
+   "latency_ms": 10.224151999864262,
    "n_shown": 10,
    "shown": [
     "c:15196",
@@ -8213,89 +8384,13 @@
    "ils@10": 0.30208112874779536,
    "uniq_country@10": 0.5,
    "dup_rate@10": 0.0,
-   "grounding_rate": 0.7058823529411765,
-   "claim_accuracy": 0.8214285714285714,
+   "grounding_rate": 1.0,
+   "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 1.0,
    "fidelity": 1.0,
    "condition_coverage": null,
-   "bad_reasons": [
-    {
-     "uid": "c:15196",
-     "text": "в обогащении: «уютное»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:18142",
-     "text": "в обогащении: «уютное»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:16975",
-     "text": "в обогащении: «уютное»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:18639",
-     "text": "в обогащении: «уютное»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "m:628831",
-     "text": "в обогащении: «уютное»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    }
-   ]
+   "bad_reasons": []
   },
   {
    "id": "M03",
@@ -8308,7 +8403,7 @@
    "gold_n": 770,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 8.598413000072469,
+   "latency_ms": 9.672809000221605,
    "n_shown": 10,
    "shown": [
     "c:17451",
@@ -8370,89 +8465,13 @@
    "ils@10": 0.25174387341054005,
    "uniq_country@10": 0.4,
    "dup_rate@10": 0.0,
-   "grounding_rate": 0.8627450980392157,
-   "claim_accuracy": 0.8631578947368421,
+   "grounding_rate": 1.0,
+   "claim_accuracy": 0.9381443298969072,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.7,
    "fidelity": 1.0,
    "condition_coverage": null,
-   "bad_reasons": [
-    {
-     "uid": "m:524591",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "m:555333",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:19357",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:13717",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:7280",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    }
-   ]
+   "bad_reasons": []
   },
   {
    "id": "M05",
@@ -8465,7 +8484,7 @@
    "gold_n": 177,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.2763190001787734,
+   "latency_ms": 3.238094999687746,
    "n_shown": 10,
    "shown": [
     "m:554939",
@@ -8535,7 +8554,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.5,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -8551,7 +8570,7 @@
    "gold_n": 20,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.476755999850866,
+   "latency_ms": 2.9047079997326364,
    "n_shown": 5,
    "shown": [
     "m:95086",
@@ -8619,22 +8638,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Франция"
-     ],
-     [
       "label+",
       "Мелодрамы"
+     ],
+     [
+      "country+",
+      "Франция"
      ]
     ],
     [
      [
-      "country+",
-      "Франция"
-     ],
-     [
       "label+",
       "Мелодрамы"
+     ],
+     [
+      "country+",
+      "Франция"
      ]
     ]
    ],
@@ -8642,9 +8661,9 @@
    "uniq_country@10": 0.2,
    "dup_rate@10": 0.0,
    "grounding_rate": 1.0,
-   "claim_accuracy": 0.84375,
+   "claim_accuracy": 0.8648648648648649,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 1.0,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -8660,7 +8679,7 @@
    "gold_n": 234,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.5681600000098115,
+   "latency_ms": 3.1460740001421073,
    "n_shown": 10,
    "shown": [
     "m:622531",
@@ -8761,7 +8780,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.9,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -8777,7 +8796,7 @@
    "gold_n": 106,
    "gold_n2": 106,
    "error": null,
-   "latency_ms": 3.2074269997792726,
+   "latency_ms": 3.6566129992934293,
    "n_shown": 10,
    "shown": [
     "m:678390",
@@ -8876,7 +8895,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.3,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -8892,7 +8911,7 @@
    "gold_n": 604,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.2156110000869376,
+   "latency_ms": 3.550905000338389,
    "n_shown": 10,
    "shown": [
     "c:15407",
@@ -8990,80 +9009,20 @@
    "ils@10": 0.3178042328042328,
    "uniq_country@10": 0.8,
    "dup_rate@10": 0.0,
-   "grounding_rate": 0.8363636363636363,
-   "claim_accuracy": 0.8767123287671232,
+   "grounding_rate": 0.9836065573770492,
+   "claim_accuracy": 0.9855072463768116,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.9,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": [
     {
      "uid": "c:17691",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
+     "text": "тема «Лёгкое и расслабляющее» (обогащение, по смыслу): «…шестилетнему внуку Денису о беззаботном советском детстве его ровесника…»",
+     "source": "enrich:concepts",
      "claims": [
       [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:18202",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:14565",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:16515",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
-       false
-      ],
-      [
-       "source_url",
-       true
-      ]
-     ]
-    },
-    {
-     "uid": "c:12210",
-     "text": "в обогащении: «веселое»",
-     "source": "enrich:extras",
-     "claims": [
-      [
-       "synopsis_quote",
+       "country",
        false
       ],
       [
@@ -9085,7 +9044,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 5.485799999860319,
+   "latency_ms": 5.339850999916962,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9145,7 +9104,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.45358099987424794,
+   "latency_ms": 0.4140940000070259,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9211,7 +9170,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.6207179999364598,
+   "latency_ms": 0.6454080003095441,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9277,7 +9236,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.49389900004825904,
+   "latency_ms": 0.4917050000585732,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9302,12 +9261,12 @@
    "_atoms": [
     [
      [
-      "year_max",
-      2030
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "year_max",
+      2030
      ],
      [
       "year_min",
@@ -9316,12 +9275,12 @@
     ],
     [
      [
-      "year_max",
-      2030
-     ],
-     [
       "kind",
       "movie"
+     ],
+     [
+      "year_max",
+      2030
      ],
      [
       "year_min",
@@ -9351,7 +9310,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 4.027411999686592,
+   "latency_ms": 4.0899790001276415,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9401,7 +9360,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.0002780001959763,
+   "latency_ms": 1.9414389998928527,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9461,7 +9420,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 10.69334300018454,
+   "latency_ms": 11.084832000051392,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9521,7 +9480,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.9646909999646596,
+   "latency_ms": 4.1697470005601645,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9579,7 +9538,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.44604899994737934,
+   "latency_ms": 0.40310900021722773,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9604,30 +9563,30 @@
    "_atoms": [
     [
      [
+      "label+",
+      "Вестерн"
+     ],
+     [
       "year_min",
       2025
      ],
      [
       "year_max",
       2025
-     ],
-     [
-      "label+",
-      "Вестерн"
      ]
     ],
     [
      [
+      "label+",
+      "Вестерн"
+     ],
+     [
       "year_min",
       2025
      ],
      [
       "year_max",
       2025
-     ],
-     [
-      "label+",
-      "Вестерн"
      ]
     ]
    ],
@@ -9653,7 +9612,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 7.901180999851931,
+   "latency_ms": 7.468629999493714,
    "n_shown": 0,
    "shown": [],
    "relevant_shown": [],
@@ -9711,7 +9670,7 @@
    "gold_n": 4,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.599885000156064,
+   "latency_ms": 4.598280000209343,
    "n_shown": 4,
    "shown": [
     "c:17136",
@@ -9726,10 +9685,10 @@
     "m:547769"
    ],
    "abstained": false,
-   "hedged": false,
-   "flagged": false,
+   "hedged": true,
+   "flagged": true,
    "warnings": [],
-   "message": "Найдено 4 подходящих; показаны лучшие 4.",
+   "message": "Найдено 4 подходящих; показаны лучшие 4. Подходящих вариантов мало: всего 4.",
    "ndcg@10": 1.0,
    "ndcg@3": 1.0,
    "p@3": 1.0,
@@ -9812,7 +9771,7 @@
    "gold_n": 51,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 11.118065000118804,
+   "latency_ms": 19.307792000290647,
    "n_shown": 10,
    "shown": [
     "m:630133",
@@ -9908,22 +9867,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Франция"
-     ],
-     [
       "label+",
       "Комедии"
+     ],
+     [
+      "country+",
+      "Франция"
      ]
     ],
     [
      [
-      "country+",
-      "Франция"
-     ],
-     [
       "label+",
       "Комедии"
+     ],
+     [
+      "country+",
+      "Франция"
      ]
     ]
    ],
@@ -9949,7 +9908,7 @@
    "gold_n": 15,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.990456999872549,
+   "latency_ms": 5.796925000140618,
    "n_shown": 10,
    "shown": [
     "m:60552",
@@ -10059,12 +10018,12 @@
       "Боевики"
      ],
      [
-      "year_max",
-      1999
-     ],
-     [
       "year_min",
       1990
+     ],
+     [
+      "year_max",
+      1999
      ]
     ],
     [
@@ -10073,12 +10032,12 @@
       "Боевики"
      ],
      [
-      "year_max",
-      1999
-     ],
-     [
       "year_min",
       1990
+     ],
+     [
+      "year_max",
+      1999
      ]
     ]
    ],
@@ -10104,7 +10063,7 @@
    "gold_n": 17,
    "gold_n2": 3,
    "error": null,
-   "latency_ms": 7.540121999682015,
+   "latency_ms": 10.538757999711379,
    "n_shown": 10,
    "shown": [
     "c:16395",
@@ -10195,7 +10154,7 @@
    "gold_n": 291,
    "gold_n2": 19,
    "error": null,
-   "latency_ms": 4.889477000233455,
+   "latency_ms": 5.7061990000875085,
    "n_shown": 10,
    "shown": [
     "c:15227",
@@ -10295,13 +10254,29 @@
    "ils@10": 0.4965961199294533,
    "uniq_country@10": 0.3,
    "dup_rate@10": 0.1,
-   "grounding_rate": 1.0,
-   "claim_accuracy": 1.0,
+   "grounding_rate": 0.9777777777777777,
+   "claim_accuracy": 0.9722222222222222,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.9,
    "fidelity": 1.0,
    "condition_coverage": null,
-   "bad_reasons": []
+   "bad_reasons": [
+    {
+     "uid": "c:12643",
+     "text": "тема «Полиция и милиция» (обогащение, по смыслу): «…в комедийном детективе о милиционере из 1990-х»",
+     "source": "enrich:concepts",
+     "claims": [
+      [
+       "year",
+       false
+      ],
+      [
+       "source_url",
+       true
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "Y08",
@@ -10314,7 +10289,7 @@
    "gold_n": 17,
    "gold_n2": 3,
    "error": null,
-   "latency_ms": 4.155265000008512,
+   "latency_ms": 6.6225240007042885,
    "n_shown": 10,
    "shown": [
     "m:131539",
@@ -10410,7 +10385,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.2,
    "fidelity": 1.0,
    "condition_coverage": null,
    "bad_reasons": []
@@ -10426,7 +10401,7 @@
    "gold_n": 34,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 0.9402119999322167,
+   "latency_ms": 1.0397930000181077,
    "n_shown": 10,
    "shown": [
     "c:13315",
@@ -10522,22 +10497,22 @@
    "_atoms": [
     [
      [
-      "country+",
-      "Великобритания"
-     ],
-     [
       "label+",
       "Детективы"
+     ],
+     [
+      "country+",
+      "Великобритания"
      ]
     ],
     [
      [
-      "country+",
-      "Великобритания"
-     ],
-     [
       "label+",
       "Детективы"
+     ],
+     [
+      "country+",
+      "Великобритания"
      ]
     ]
    ],
@@ -10547,7 +10522,7 @@
    "grounding_rate": 1.0,
    "claim_accuracy": 1.0,
    "explained_hit_share": 1.0,
-   "enriched_hit_share": 0.0,
+   "enriched_hit_share": 0.2,
    "fidelity": 1.0,
    "condition_coverage": 1.0,
    "bad_reasons": []
@@ -10563,7 +10538,7 @@
    "gold_n": 390,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 18.150487000184512,
+   "latency_ms": 16.623090999928536,
    "n_shown": 10,
    "shown": [
     "c:20100",

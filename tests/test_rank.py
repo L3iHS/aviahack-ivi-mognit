@@ -211,3 +211,226 @@ def test_dedup_same_title_same_text_only():
     order, removed = _dedup(ix, np.arange(5), RankConfig())
     assert removed == 1
     assert order.tolist() == [0, 2, 3, 4]       # одноимённые разные произведения и франшиза остаются
+
+
+# ---------------------------------------------------------------- исправления по red-team v1
+def test_negation_only_from_not_terms_no_leak(index):
+    """«не хочу ничего про войну, хочу мелодраму»: область отрицания — дело парсера; raw не разбирается."""
+    c = Constraints(genres_all={"Мелодрамы"})
+    r = rank(plan("не хочу ничего про войну, хочу мелодраму", c, not_terms=["войн"]), _NoSemantic(index), k=10)
+    assert not r.empty and len(r.hits) == 10
+    assert r.trace["negation_filter"] == ["войн"]
+    # без not_terms сырой текст с «не/без» ничего не исключает
+    r2 = rank(plan("мелодрамы без войны", c), _NoSemantic(index), k=10)
+    assert "negation_filter" not in r2.trace and r2.trace["n_scored"] == index.filter(c).size
+
+
+def test_not_terms_category_marker(index):
+    c = Constraints(genres_all={"Комедии"})
+    r = rank(plan("комедии, но не мультфильмы", c, not_terms=["cat:Мультфильмы"]), _NoSemantic(index), k=50)
+    assert r.hits and all("Мультфильмы" not in h.item.categories for h in r.hits)
+    n_cartoons = int((index.filter_mask(c) & index.category_masks["Мультфильмы"]).sum())
+    assert r.trace["n_after_filters"] == index.filter(c).size and n_cartoons > 0
+    assert r.trace["n_scored"] == index.filter(c).size - n_cartoons
+    assert any("категория «Мультфильмы»" in x for x in r.reasons)
+
+
+@pytest.mark.parametrize("q", ["😀🎬", "!!!???", "", "...", "  "])
+def test_garbage_input_is_empty_with_clarification(index, q):
+    r = rank(plan(q, sem="", strategy="semantic"), _NoSemantic(index), k=10)
+    assert r.empty and r.hits == []
+    assert any("Уточните" in x for x in r.reasons)
+
+
+def test_blank_semantic_but_sort_is_not_garbage(index):
+    r = rank(plan("самый высокий рейтинг", Constraints(sort="rating")), _NoSemantic(index), k=5)
+    assert not r.empty and len(r.hits) == 5
+
+
+def test_rating_max_filter_and_reasons(index):
+    c = Constraints(genres_all={"Драмы"}, rating_max=7.0)
+    r = rank(plan("драмы с рейтингом ниже 7", c), _NoSemantic(index), k=20)
+    assert r.hits and all(h.item.rating is not None and h.item.rating <= 7.0 for h in r.hits)
+    assert any(x.text.endswith("≤ 7") for x in r.hits[0].reasons)
+    assert "рейтинг≤7" in r.reasons[-1]
+    r = rank(plan("драмы с рейтингом ниже 6.5", Constraints(genres_all={"Драмы"}, rating_max=6.5)),
+             _NoSemantic(index), k=5)
+    assert all(h.item.rating <= 6.5 for h in r.hits)
+    diag = index.filter_diagnostics(Constraints(genres_all={"Комедии"}, rating_max=0.5))
+    assert diag["rating_max"] == index.filter(Constraints(genres_all={"Комедии"})).size
+
+
+def test_age_max_zero_is_real_value(index):
+    c = Constraints(age_max=0)
+    r = rank(plan("для малышей 0+", c), _NoSemantic(index), k=10)
+    assert r.hits and all(h.item.age == 0 for h in r.hits)
+    assert "возраст≤0" in r.reasons[-1]
+
+
+@pytest.mark.parametrize("q,c,sem", [
+    ("документалки про космос", Constraints(genres_all={"Документальные"}), "космос"),
+    ("биография великого учёного", Constraints(genres_all={"Биография"}), "великого ученого"),
+    ("триллер с неожиданной концовкой", Constraints(genres_all={"Триллеры"}), "неожиданной концовкой"),
+    ("романтическая комедия с хэппи-эндом", Constraints(genres_all={"Комедии", "Мелодрамы"}), "хэппи эндом"),
+])
+def test_relaxation_cascade_with_genre(index, q, c, sem):
+    """Жанр запрошен и дал кандидатов, сюжетных слов в описаниях нет -> ближайшие с оговоркой."""
+    r = rank(plan(q, c, sem, "hybrid"), index, k=10)
+    assert not r.empty and r.low_confidence
+    mode = r.trace["relaxed"]["mode"]
+    assert mode in ("relaxed", "ignored_unknown")
+    if mode == "relaxed":                      # ближайшие — коротким списком
+        assert 1 <= len(r.hits) <= RankConfig().relax_max
+    assert any("не найдено в описаниях" in w or "проигнорировано" in w for w in r.warnings)
+    gs = c.genres_all
+    assert all(gs <= set(h.item.genres) for h in r.hits)
+
+
+def test_relaxation_not_for_traps(index):
+    # без жанра (метка/формат) — тема и есть намерение: честно пусто
+    r = rank(plan("аниме про подводные лодки", Constraints(tags_all={"Аниме"}), "подводные лодки", "hybrid"), index)
+    assert r.empty
+    r = rank(plan("сериалы про шахматы", Constraints(kinds={"series"}), "шахматы", "semantic"), index)
+    assert r.empty
+    # имя (UNSUPPORTED парсера) — честно пусто даже при жанре
+    p = plan("комедии с Томом Хэнксом", Constraints(genres_all={"Комедии"}), "томом хэнксом", "hybrid",
+             reasons=["UNSUPPORTED: «Томом Хэнксом» -- имена/студии отсутствуют в каталоге"])
+    assert rank(p, index).empty
+    # отключаемо
+    cfg = RankConfig(relax=False)
+    assert rank(plan("документалки про космос", Constraints(genres_all={"Документальные"}), "космос", "hybrid"),
+                index, cfg=cfg).empty
+
+
+def test_title_match_keeps_uncovered_words(index):
+    q = "Иван Васильевич меняет профессию"
+    r = rank(plan(q, sem=q.lower(), strategy="semantic"), index, k=5)
+    top = r.hits[0]
+    assert top.item.title.startswith("Иван Васильевич")
+    cav = [x.text for x in top.reasons if x.kind == "caveat"]
+    assert cav and "профессию" in cav[0]
+
+
+def test_empty_reason_uses_best_coverage(index):
+    c = Constraints(genres_all={"Комедии"}, countries_any={"Франция"})
+    cfg = RankConfig(relax=False)
+    r = rank(plan("французские комедии про пиратов и вампиров", c, "про пиратов и вампиров", "hybrid"),
+             index, cfg=cfg)
+    if r.empty:
+        msg = [x for x in r.reasons if "лучшее покрытие" in x]
+        assert msg
+
+
+def test_soft_genres_bonus_and_reason(index):
+    p = plan("что-нибудь смешное", sem="", strategy="filter")
+    p.soft_genres = {"Комедии"}
+    r = rank(p, _NoSemantic(index), k=10)
+    assert not r.empty
+    assert sum("Комедии" in h.item.genres for h in r.hits) >= 8
+    h = next(h for h in r.hits if "Комедии" in h.item.genres)
+    assert any(x.kind == "theme" and x.source == "catalog:genres" and "Комедии" in x.text for x in h.reasons)
+
+
+def test_rating_sort_prefers_described_non_show(index):
+    r = rank(plan("самый высокий рейтинг", Constraints(sort="rating")), _NoSemantic(index), k=10)
+    from ivi_agent.rank import SHOW_LABELS
+    for h in r.hits:
+        assert h.item.synopsis and h.item.genres
+        assert not (set(h.item.genres) & SHOW_LABELS)
+    rs = [h.item.rating for h in r.hits]
+    assert rs == sorted(rs, reverse=True)
+    assert any("числа голосов" in w for w in r.warnings)
+
+
+def test_year_desc_sorts_by_release_year(index):
+    r = rank(plan("новые сериалы", Constraints(kinds={"series"}, sort="year_desc")), _NoSemantic(index), k=20)
+    ys = [h.item.year_from for h in r.hits]
+    assert ys == sorted(ys, reverse=True)
+
+
+# ---------------------------------------------------------------- агент
+@pytest.fixture(scope="module")
+def agent():
+    from ivi_agent.agent import Agent
+    return Agent()
+
+
+def test_agent_k_and_top_n(agent):
+    assert len(agent.search("комедии", k=0).hits) == 1
+    assert len(agent.search("комедии", k=-5).hits) == 1
+    r = agent.search("топ 3 лучших комедий", k=10)
+    if r.plan.top_n is not None:
+        assert len(r.hits) == min(10, r.plan.top_n)
+
+
+def test_agent_paths_are_absolute():
+    from ivi_agent import agent as agent_mod, data, enrich
+    import os
+    for p in (agent_mod.DEFAULT_DB_PATH, data.DEFAULT_DB, enrich.ENRICHED_PATH):
+        assert os.path.isabs(p) and os.path.exists(p)
+
+
+def test_agent_gap_warnings(agent):
+    r = agent.search("короткий фильм до 90 минут")
+    assert any("длительности" in w and "не проверялось" in w for w in r.warnings)
+    r = agent.search("фильмы с Томом Хэнксом")
+    assert r.empty and any("актёрах" in w for w in r.warnings)
+
+
+def test_agent_negation_warning(agent):
+    r = agent.search("комедии не про войну")
+    if r.plan.not_terms and r.hits:
+        assert any("проверено по тексту описания" in w for w in r.warnings)
+
+
+def test_agent_garbage(agent):
+    for q in ("😀🎬", "!!!???", ""):
+        r = agent.search(q)
+        assert r.empty and "Уточните" in r.message
+
+
+def test_agent_enrich_reason_is_semantic_link(agent):
+    """Причина «обогащение»: понятие запроса найдено у позиции не словом запроса, а по смыслу —
+    с цитатой из описания."""
+    from ivi_agent.text import stems
+    found = 0
+    for q in ("фильмы про шпионов", "про блокаду Ленинграда", "фильмы про космос", "сериалы про врачей"):
+        r = agent.search(q, k=10)
+        for h in r.hits:
+            for x in h.reasons:
+                if x.source == "enrich:concepts":
+                    found += 1
+                    quote = x.text.split(": «", 1)[1].rstrip("»").strip("…")
+                    assert quote.split("…")[0] in h.item.synopsis
+                    assert x.url and x.url.startswith("http")
+    assert found >= 1
+
+
+def test_agent_extras_reason_explains_rule(agent):
+    r = agent.search("что-то уютное на вечер")
+    xs = [x for h in r.hits for x in h.reasons if x.source == "enrich:extras"]
+    assert xs and all("в обогащении" not in x.text for x in xs)
+    assert any("mood.cozy" in x.text for x in xs)
+
+
+# ---------------------------------------------------------------- согласованность eval
+def test_eval_checks_negated_genre_with_colon():
+    from eval.checks import verify_reason
+    from eval.catalog import load_catalog as eval_cat
+    cat = eval_cat()
+    rec = next(r for r in cat.values() if "Комедии" in r.labels and "Ужасы" not in r.labels)
+    v = verify_reason({"kind": "filter", "text": "нет жанра: Ужасы", "source": "catalog:genres"}, rec)
+    assert v["grounded"] is not False
+
+
+def test_eval_checks_theme_checks_fragment_only():
+    from eval.checks import verify_reason
+    from eval.catalog import load_catalog as eval_cat
+    cat = eval_cat()
+    rec = next(r for r in cat.values() if "космос" in r.text)
+    v = verify_reason({"kind": "theme", "text": "тема «Космос и космонавты»: «космос»",
+                       "source": "catalog:synopsis", "url": "https://www.ivi.ru/watch/1"}, rec)
+    assert v["grounded"] is True
+    v = verify_reason({"kind": "theme", "text": "тема «Космос и космонавты»: «нет такого фрагмента»",
+                       "source": "catalog:synopsis", "url": "https://www.ivi.ru/watch/1"}, rec)
+    assert v["grounded"] is False
