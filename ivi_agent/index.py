@@ -26,6 +26,7 @@ import numpy as np
 from . import lexicon
 from .text import STOPWORDS, char_ngrams, normalize, stem_word
 from .text import tokens as _tokens
+from .data import normalize_country
 from .types import Constraints, Item, QueryPlan
 
 # ---------------------------------------------------------------- настройки
@@ -41,7 +42,7 @@ class IndexConfig:
         "title": 0.3, "synopsis": 0.75, "labels": 0.0, "extra": 0.75})
     k1: float = 1.2
     # LSA
-    lsa_dim: int = 160
+    lsa_dim: int = 128
     lsa_min_df: int = 2
     lsa_max_df_ratio: float = 0.25
     lsa_power_iters: int = 4
@@ -53,7 +54,8 @@ class IndexConfig:
 class SemanticConfig:
     """Параметры смыслового запроса (меняются без перестроения; тюнятся через RankConfig)."""
     # линейное слияние абсолютных компонент (все в [0, ~1])
-    w_bm25: float = 0.34
+    w_bm25: float = 0.26
+    w_exact: float = 0.08
     w_bigram: float = 0.06
     w_lsa: float = 0.10
     w_concept: float = 0.20
@@ -71,6 +73,7 @@ class SemanticConfig:
     soft_group_weight: float = 0.0       # вклад «мягких» групп (настроение) в coverage
     soft_bm25_weight: float = 0.3        # вклад мягкой группы в BM25 относительно обязательной
     soft_concept_weight: float = 0.25    # вклад мягкого понятия в concept-компоненту
+    genre_concept_credit: float = 0.5    # понятие подтверждено только жанром каталога, не текстом
     generic_df_ratio: float = 0.02       # слово без понятия с df > ratio*N — «мягкое», если в запросе есть понятия
     title_full_match: float = 0.72       # похожесть на название, при которой запрос считается покрытым
     # отрицания
@@ -98,15 +101,19 @@ CONCEPT_GENRES: dict[str, tuple[str, ...]] = {
     "adventure": ("Приключения",), "true_story": ("Биография", "Тру-крайм"), "shows": ("Реальное ТВ", "Ток-шоу"),
 }
 
-# разговорный «шум» запроса, не входящий в text.STOPWORDS: участвует в BM25, но не в покрытии
+# разговорный «шум» запроса, не входящий в text.STOPWORDS: не участвует ни в BM25, ни в покрытии
 QUERY_NOISE: frozenset[str] = frozenset(stem_word(w) for w in """
 че чё шо кинцо кинчик фильмец фильмик сериальчик сериальчики мультик мультики мульт мульты
 годный годное годные крутой крутое крутые классный классное прикольный прикольное лучший лучшие
 топ популярный популярные новый новые новое старый старые свежий свежие недавний какойнибудь
 смотрибельное смотрибельный зацепить зацепило понравится советую посоветовать
+герой героя герои героиня героини главный главная главные персонаж персонажи часть части
+мелких мелким мелкоты малышей малышам
 """.split())
 
 NEGATORS = frozenset({"без", "не", "кроме", "нет", "никаких", "никакой", "минус", "исключая"})
+NEG_SCOPE_END = frozenset({"а", "но", "зато", "однако", "только", "лишь"})
+NEG_TOPIC_RESTART = frozenset({"про", "о", "об", "где", "чтобы", "с"})
 _FIELDS = ("title", "synopsis", "labels", "extra")
 _FIELD_BIT = {f: 1 << i for i, f in enumerate(_FIELDS)}
 
@@ -130,6 +137,38 @@ def _grams(word: str) -> set[str]:
     return set(char_ngrams(word, 3))
 
 
+_MODIFIER_ENDINGS = (
+    "ный", "ная", "ное", "ные", "ных", "ную", "ным", "ными", "ного", "ному",
+    "ский", "ская", "ское", "ские", "ских", "скую", "ского", "цкий", "цкая", "цкие",
+    "вший", "вшая", "вшее", "вшие", "вших", "ющий", "ющая", "ющее", "ющие", "ющих",
+    "ащий", "ащая", "ащие", "ящий", "ящая", "ящие", "емый", "имый", "тый", "тая", "тое", "тые",
+)
+
+
+def _is_modifier(word: str) -> bool:
+    """Грубый признак прилагательного/причастия по окончанию (без морфологического анализатора)."""
+    return len(word) > 4 and word.endswith(_MODIFIER_ENDINGS)
+
+
+_CAP_WORD = re.compile(r"[A-Za-zА-Яа-яЁё]+(?:-[A-Za-zА-Яа-яЁё]+)*")
+
+
+def _entities(raw: str) -> set[str]:
+    """Слова с заглавной буквы не в начале запроса (или первое, если за ним тоже заглавное) —
+    вероятные имена собственные. Возвращает нормализованные формы."""
+    ws = _CAP_WORD.findall(raw or "")
+    out: set[str] = set()
+    for i, w in enumerate(ws):
+        if not w[:1].isupper() or w.isupper() and len(w) <= 4:      # аббревиатуры (США, СССР) — не имена
+            continue
+        if i == 0 and not (len(ws) > 1 and ws[1][:1].isupper()):
+            continue
+        for part in normalize(w).split("-"):
+            if part:
+                out.add(part)
+    return out
+
+
 def _osa(a: str, b: str, limit: int) -> int:
     """Расстояние Дамерау–Левенштейна (optimal string alignment) с ранним выходом > limit."""
     la, lb = len(a), len(b)
@@ -149,12 +188,6 @@ def _osa(a: str, b: str, limit: int) -> int:
     return prev[lb]
 
 
-def _dice(a: set, b: set) -> float:
-    if not a or not b:
-        return 0.0
-    return 2.0 * len(a & b) / (len(a) + len(b))
-
-
 # ---------------------------------------------------------------- результат запроса
 
 
@@ -168,6 +201,10 @@ class QueryGroup:
     concept: Optional[str] = None
     note: str = ""                  # «исправлено: космас -> космос» и т.п.
     terms: dict[str, float] = field(default_factory=dict)   # стем -> вес в запросе BM25/LSA
+    orig: tuple[str, ...] = ()      # стемы слов самого запроса (для бонуса буквального совпадения)
+    words: tuple[str, ...] = ()     # слова запроса, из которых построена группа
+    entity: bool = False            # имя собственное (Гарри Поттер): засчитывается только буквально
+    n_docs: int = -1                # сколько позиций всего каталога содержат группу (заполняет semantic)
 
 
 @dataclass
@@ -354,7 +391,8 @@ class SearchIndex:
         return store[key]
 
     def _country_mask(self, value: str) -> np.ndarray:
-        key = self._lower_maps["country"].get(str(value).strip().lower())
+        canon = normalize_country(value) or ""
+        key = self._lower_maps["country"].get(canon.lower())
         if key is None:
             return np.zeros(self.N, bool)
         return self.country_arr == key
@@ -457,19 +495,24 @@ class SearchIndex:
                     d.setdefault(str(cid), ("enrich:concepts", str(ev)))
             self.doc_concepts.append(d)
         self.concept_masks: dict[str, np.ndarray] = {}
+        self.concept_title_only: dict[str, np.ndarray] = {}     # понятие найдено только в названии
         for i, d in enumerate(self.doc_concepts):
-            for cid in d:
+            for cid, (src, _) in d.items():
                 self.concept_masks.setdefault(cid, np.zeros(self.N, bool))[i] = True
+                if src == "catalog:title":
+                    self.concept_title_only.setdefault(cid, np.zeros(self.N, bool))[i] = True
         self.extras: list[str] = []
         for it in self.items:
             e = (enrichment or {}).get(it.uid)
             ex = (e.get("extras") if isinstance(e, dict) else getattr(e, "extras", None)) if e is not None else None
-            self.extras.append(" ".join(str(v) for v in (ex or {}).values()))
+            vals = []
+            for v in (ex or {}).values():
+                vals.extend(str(x) for x in v) if isinstance(v, (list, tuple)) else vals.append(str(v))
+            self.extras.append(" ".join(vals))
 
-    def _concept_doc_mask(self, cid: str) -> np.ndarray:
-        """Документы с понятием: по тексту/обогащению или по подтверждающему жанру каталога."""
-        m = self.concept_masks.get(cid)
-        m = np.zeros(self.N, bool) if m is None else m.copy()
+    def _concept_genre_mask(self, cid: str) -> np.ndarray:
+        """Документы, где понятие подтверждено жанром каталога (слабее, чем текстом)."""
+        m = np.zeros(self.N, bool)
         for g in CONCEPT_GENRES.get(cid, ()):
             if g in self.genre_masks:
                 m |= self.genre_masks[g]
@@ -584,8 +627,14 @@ class SearchIndex:
         rn = np.zeros(N)
         np.add.at(rn, rows, w * w)
         w = w / np.sqrt(np.maximum(rn[rows], 1e-12))
-        x = _CSR(rows, cols, w, (N, int(keep.sum())))
         k = min(cfg.lsa_dim, N - 1, int(keep.sum()) - 1)
+        if k < 1 or rows.size == 0:                      # крошечный корпус: LSA отключён
+            self.lsa_s = np.zeros(0)
+            self.lsa_vt = np.zeros((0, int(keep.sum())))
+            self.lsa_docs = np.zeros((N, 0))
+            self.lsa_energy = 0.0
+            return
+        x = _CSR(rows, cols, w, (N, int(keep.sum())))
         u, s, vt = randomized_svd(x, k, cfg.lsa_oversample, cfg.lsa_power_iters, cfg.seed)
         self.lsa_s = s
         self.lsa_vt = vt                                      # (k, V_lsa)
@@ -684,17 +733,27 @@ class SearchIndex:
         scfg = scfg or SemanticConfig()
         text = plan.semantic_text if plan.semantic_text and plan.semantic_text.strip() else plan.raw
         raw_words = _split_hyphens(_tokens(text, drop_stop=False))
+        entities = _entities(plan.raw or "") | _entities(plan.semantic_text or "")
         pos_words: list[str] = []
         neg_words: list[str] = []
-        negate_next = False
+        # область отрицания: от «без/не/кроме…» до «а/но/зато» или до «про/о» после отрицаемого слова
+        # («без войны и крови» — оба отрицаются; «без космоса про роботов» — роботы положительны)
+        negating = False
+        neg_seen = False
         for w in raw_words:
             if w in NEGATORS:
-                negate_next = True
+                negating, neg_seen = True, False
+                continue
+            if w in NEG_SCOPE_END or (w in NEG_TOPIC_RESTART and neg_seen):
+                negating = False
                 continue
             if w in STOPWORDS:
                 continue
-            (neg_words if negate_next else pos_words).append(w)
-            negate_next = False
+            if negating:
+                neg_words.append(w)
+                neg_seen = True
+            else:
+                pos_words.append(w)
         # исправления опечаток
         resolved: list[list[tuple[str, float]]] = []
         corrected: list[str] = []
@@ -714,48 +773,69 @@ class SearchIndex:
         groups: list[QueryGroup] = []
         consumed: set[int] = set()
         concepts: list[str] = []
+        # понятие, чей фрагмент запроса строго внутри фрагмента другого понятия («путешествия» внутри
+        # «путешествия во времени»), уточняет его и становится мягким
+        def _inside(a: int, b: int) -> bool:
+            return any(a2 <= a and b <= b2 and (b2 - a2) > (b - a) for _, a2, b2 in spans)
+
         for cid, a, b in spans:
             consumed.update(range(a, b))
-            orig = {s: w for i in range(a, b) for s, w in resolved[i]}
+            # стемы короче 3 букв («бо» из «бои») совпадают со случайными словами («боясь») — только понятие
+            orig = {s: w for i in range(a, b) for s, w in resolved[i] if len(s) >= 3}
+            weak = all(seq[i] in QUERY_NOISE for i in range(a, b))      # «герой» -> не тема «героизм»
             if cid in concepts:
                 g = next(g for g in groups if g.concept == cid)
                 for s, w in orig.items():
                     g.terms[s] = max(g.terms.get(s, 0.0), w)
+                g.orig = tuple(dict.fromkeys(g.orig + tuple(orig)))
+                g.words = tuple(dict.fromkeys(g.words + tuple(corrected[a:b])))
                 continue
             concepts.append(cid)
-            groups.append(QueryGroup(label=lexicon.concept_name(cid), kind="concept",
-                                     hard=cid not in SOFT_CONCEPTS, concept=cid,
-                                     stems=tuple(dict.fromkeys(list(orig) + list(lexicon.concept_stems(cid)))),
-                                     terms=self._concept_terms(cid, orig, expansion, scfg),
+            ent = any(corrected[i] in entities for i in range(a, b))
+            groups.append(QueryGroup(label=(" ".join(corrected[a:b]) if ent else lexicon.concept_name(cid)),
+                                     kind="concept", entity=ent, words=tuple(corrected[a:b]),
+                                     hard=ent or (cid not in SOFT_CONCEPTS and not weak and not _inside(a, b)),
+                                     concept=cid, orig=tuple(orig),
+                                     stems=tuple(orig) if ent else
+                                     tuple(dict.fromkeys(list(orig) + list(lexicon.concept_stems(cid)))),
+                                     terms=dict(orig) if ent else self._concept_terms(cid, orig, expansion, scfg),
                                      note=", ".join(n for n in notes[a:b] if n)))
-        has_hard_concept = any(g.hard for g in groups)
+        word_groups: list[QueryGroup] = []
         for i, w in enumerate(pos_words):
             if i in consumed or len(w) <= 2:
                 continue
             st = tuple(dict.fromkeys(s for s, _ in resolved[i]))
-            hard = True
             noise = st[0] in QUERY_NOISE or stem_word(w) in QUERY_NOISE
-            if noise:
-                hard = False
-            elif has_hard_concept and max(self._stem_df(s) for s in st) > scfg.generic_df_ratio * self.N:
-                hard = False
-            groups.append(QueryGroup(label=corrected[i], kind="word", hard=hard, stems=st, note=notes[i],
-                                     terms={} if noise else dict(resolved[i])))
+            word_groups.append(QueryGroup(label=corrected[i], kind="word", hard=not noise, stems=st,
+                                          note=notes[i], orig=st, words=(w,), entity=w in entities,
+                                          terms={} if noise else dict(resolved[i])))
+        # слова-модификаторы (прилагательные/причастия) и частотные слова мягкие, если в запросе есть
+        # более специфичная обязательная группа (понятие или редкое существительное)
+        def _generic(g: QueryGroup) -> bool:
+            return max(self._stem_df(x) for x in g.stems) > scfg.generic_df_ratio * self.N
+
+        anchors = [g for g in groups if g.hard] + [g for g in word_groups if g.hard and not _is_modifier(g.label)
+                                                   and not _generic(g)]
+        if anchors:
+            for g in word_groups:
+                if g.hard and g not in anchors and (_is_modifier(g.label) or _generic(g)):
+                    g.hard = False
+        groups += word_groups
         # обязательные термины плана: понятие лексикона или стем
-        if plan.must_terms:
-            for g in groups:
-                g.hard = False
-            for t in plan.must_terms:
-                t = str(t).strip()
-                if not t:
-                    continue
-                g = next((g for g in groups if g.concept == t or t in g.stems), None)
-                if g is None:
-                    g = self._term_group(t, scfg)
-                    groups.append(g)
-                    if g.concept and g.concept not in concepts:
-                        concepts.append(g.concept)
-                g.hard = True
+        # обязательные термины плана: если термин уже покрыт группой разбора — решение о «мягкости»
+        # остаётся за разбором (настроение, модификаторы, частотные слова); иначе — новая обязательная группа
+        for t in plan.must_terms:
+            t = str(t).strip().lower()
+            if not t:
+                continue
+            ts = stem_word(t) if " " not in t else t
+            if any(g.concept == t or ts in g.stems or t in g.words or ts in g.orig
+                   or any(w.startswith(t) or stem_word(w) == ts for w in g.words) for g in groups):
+                continue
+            g = self._term_group(t, scfg)
+            groups.append(g)
+            if g.concept and g.concept not in concepts:
+                concepts.append(g.concept)
         # отрицания: из текста и из плана
         neg_groups: list[QueryGroup] = []
         nseq = [stem_word(w) for w in neg_words]
@@ -809,11 +889,20 @@ class SearchIndex:
         if found:
             cid = found[0][0]
             orig = {s: 1.0 for s in seq}
-            return QueryGroup(label=t, kind="concept", hard=True, concept=cid,
+            return QueryGroup(label=t, kind="concept", hard=True, concept=cid, orig=tuple(seq),
                               stems=tuple(dict.fromkeys(seq + list(lexicon.concept_stems(cid)))),
                               terms=self._concept_terms(cid, orig, None, scfg))
         st = tuple(dict.fromkeys(seq + ([t] if t not in seq and " " not in t else [])))
-        return QueryGroup(label=t, kind="word", hard=True, stems=st, terms={s: 1.0 for s in st})
+        return QueryGroup(label=t, kind="word", hard=True, stems=st, orig=st, terms={s: 1.0 for s in st})
+
+    def exclusion_mask(self, plan: QueryPlan, cfg: Optional[SemanticConfig] = None) -> tuple[np.ndarray, list[str]]:
+        """Дешёвое исключение по отрицаниям плана (not_terms и «без …» в semantic_text) — только
+        инвертированный индекс и маски понятий, без BM25/LSA. Используется filter-стратегией."""
+        q = self.analyze(plan, cfg)
+        m = np.zeros(self.N, bool)
+        for g in q.neg_groups:
+            m |= self._group_mask(g)
+        return m, [g.label for g in q.neg_groups]
 
     # ------------------------------------------------------------ векторные примитивы
     def _postings(self, s: str):
@@ -823,19 +912,46 @@ class SearchIndex:
         a, b = self.p_ptr[t], self.p_ptr[t + 1]
         return t, slice(a, b)
 
-    def _stems_mask(self, stems) -> np.ndarray:
+    def _stems_mask(self, stems, skip_title: bool = False) -> np.ndarray:
+        """Документы, содержащие любой из стемов (в любом поле; skip_title — не только в названии)."""
         m = np.zeros(self.N, bool)
         for s in stems:
             p = self._postings(s)
             if p is not None:
-                m[self.p_doc[p[1]]] = True
+                d = self.p_doc[p[1]]
+                if skip_title:
+                    d = d[(self.p_bits[p[1]] & ~np.uint8(_FIELD_BIT["title"])) != 0]
+                m[d] = True
         return m
 
+    def _group_masks(self, g: QueryGroup) -> tuple[np.ndarray, np.ndarray]:
+        """(совпадение по тексту, совпадение только по жанру). Для понятия текстом считается:
+        понятие найдено лексиконом/обогащением, однословная лексика понятия, либо ВСЕ слова
+        исходной фразы запроса (одного слова из «подводные лодки» мало)."""
+        if not g.concept:
+            return self._stems_mask(g.stems), np.zeros(self.N, bool)
+        if g.entity:
+            ph = np.ones(self.N, bool) if g.orig else np.zeros(self.N, bool)
+            for s in g.orig:
+                ph &= self._stems_mask((s,))
+            return ph, np.zeros(self.N, bool)
+        m = self.concept_masks.get(g.concept)
+        m = np.zeros(self.N, bool) if m is None else m.copy()
+        # понятие только в коротком (часто метафорическом) названии («Цифры») — слабое свидетельство,
+        # как подтверждение жанром: засчитывается в покрытие, но с половинным вкладом в concept
+        t_only = self.concept_title_only.get(g.concept, np.zeros(self.N, bool))
+        strong = (m & ~t_only) | self._stems_mask(lexicon.concept_stems(g.concept), skip_title=True)
+        if g.orig:
+            ph = np.ones(self.N, bool)
+            for s in g.orig:
+                ph &= self._stems_mask((s,))
+            strong |= ph
+        weak = t_only | self._stems_mask(lexicon.concept_stems(g.concept)) | self._concept_genre_mask(g.concept)
+        return strong, weak & ~strong
+
     def _group_mask(self, g: QueryGroup) -> np.ndarray:
-        m = self._stems_mask(g.stems)
-        if g.concept:
-            m |= self._concept_doc_mask(g.concept)
-        return m
+        a, b = self._group_masks(g)
+        return a | b
 
     def _title_sim(self, q: QueryAnalysis) -> np.ndarray:
         words = [w for w in _words(q.text) if stem_word(w) not in QUERY_NOISE]
@@ -905,7 +1021,7 @@ class SearchIndex:
             t = self.vocab.get(s)
             if t is not None and self.lsa_col[t] >= 0:
                 qv[self.lsa_col[t]] += w * self.idf[t]
-        if np.any(qv):
+        if np.any(qv) and self.lsa_vt.shape[0]:
             qz = self.lsa_vt @ qv
             nq = np.linalg.norm(qz)
             lsa = self.lsa_docs @ (qz / nq) if nq > 0 else np.zeros(N)
@@ -918,12 +1034,24 @@ class SearchIndex:
         title = self._title_sim(q)
         n_g = len(q.groups)
         sat = np.zeros((N, n_g), bool)
+        exact = np.zeros(N)
+        ex_norm = 0.0
+        sat_genre = np.zeros((N, n_g), bool)
         for j, g in enumerate(q.groups):
-            sat[:, j] = self._group_mask(g)
+            sat[:, j], sat_genre[:, j] = self._group_masks(g)
+            sat[:, j] |= sat_genre[:, j]
+            g.n_docs = int(sat[:, j].sum())
+            if g.orig and g.terms:
+                imp = 1.0 if g.hard else scfg.soft_bm25_weight
+                exact += imp * self._stems_mask(g.orig)
+                ex_norm += imp
+        if ex_norm > 0:
+            exact /= ex_norm
         cw = np.array([(1.0 if g.hard else scfg.soft_concept_weight) for g in q.groups if g.concept])
         cidx = [j for j, g in enumerate(q.groups) if g.concept]
         if cidx:
-            conc = (sat[:, cidx] * cw).sum(axis=1) / cw.sum()
+            credit = sat[:, cidx] * 1.0 - sat_genre[:, cidx] * (1.0 - scfg.genre_concept_credit)
+            conc = (credit * cw).sum(axis=1) / cw.sum()
         else:
             conc = np.zeros(N)
         hard = np.array([g.hard for g in q.groups], bool)
@@ -942,8 +1070,9 @@ class SearchIndex:
         for g in q.neg_groups:
             excl |= self._group_mask(g)
         tm["concepts"] = (time.perf_counter() - t3) * 1e3
-        parts = {"bm25": bm_n, "bigram": bg, "lsa": lsa, "concept": conc, "title": title}
-        score = (scfg.w_bm25 * bm_n + scfg.w_bigram * bg + scfg.w_lsa * lsa + scfg.w_concept * conc
+        parts = {"bm25": bm_n, "exact": exact, "bigram": bg, "lsa": lsa, "concept": conc, "title": title}
+        score = (scfg.w_bm25 * bm_n + scfg.w_exact * exact + scfg.w_bigram * bg + scfg.w_lsa * lsa
+                 + scfg.w_concept * conc
                  + scfg.w_title * title + scfg.w_coverage * cov)
         if scfg.not_mode == "penalty":
             score = score - scfg.not_penalty * excl

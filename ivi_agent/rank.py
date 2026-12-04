@@ -266,6 +266,23 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
             return RankedResult(hits=[], empty=True, low_confidence=False, reasons=reasons,
                                 warnings=warnings, trace=trace, n_total=0)
         t = time.perf_counter()
+        n_neg_excl = 0
+        if plan.not_terms or any(w in (plan.semantic_text or "").lower().split() for w in ("без", "не", "кроме")):
+            # отрицания («комедии не про войну») — дешёвое исключение по инвертированному индексу,
+            # смысловой поиск при этом НЕ вызывается
+            excl, labels = index.exclusion_mask(plan, cfg.semantic)
+            keep = cand[~excl[cand]]
+            n_neg_excl = int(cand.size - keep.size)
+            trace["negation_filter"] = labels
+            if labels:
+                reasons.append(f"Исключено по отрицанию ({', '.join(labels)}): {n_neg_excl}.")
+            cand = keep
+            if cand.size == 0:
+                reasons.append("После исключения по отрицанию не осталось позиций.")
+                tm["total"] = (time.perf_counter() - t0) * 1e3
+                trace.update(n_scored=0, timings_ms={k_: round(v, 3) for k_, v in tm.items()})
+                return RankedResult(hits=[], empty=True, low_confidence=False, reasons=reasons,
+                                    warnings=warnings, trace=trace, n_total=0)
         order = _sort_order(index, cand, c.sort, qual[cand])
         order, n_dup = _dedup(index, order, cfg)
         hits = []
@@ -299,14 +316,29 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
         sel = fmask[res.idx]
     else:
         sel = np.ones(len(res), bool)
-    n_hard = sum(1 for g in res.query.groups if g.hard)
+    hard_groups = [g for g in res.query.groups if g.hard]
+    negation_only = not res.query.groups and bool(res.query.neg_groups)
+    # hybrid без обязательных групп (в тексте только настроение/модификаторы): фильтр уже задаёт
+    # множество, смысловая часть лишь упорядочивает его и не отсекает
+    soft_rerank = strategy == "hybrid" and not hard_groups and bool(res.query.groups)
+    trace["negation_only"] = negation_only
+    trace["soft_rerank"] = soft_rerank
+    if soft_rerank:
+        warnings.append("Смысловая часть запроса без обязательных понятий: использована только для "
+                        "упорядочивания отфильтрованных позиций.")
+    n_hard = len(hard_groups)
+    unknown = [g.label for g in hard_groups if g.n_docs == 0]     # нет НИ В ОДНОЙ позиции каталога
     strict = sel & (res.coverage >= cfg.min_coverage) & (res.score >= cfg.min_score)
+    if negation_only or soft_rerank:
+        # запрос — только отрицание («без космоса»): смысловой поиск работает как фильтр-исключение,
+        # порядок — по качеству
+        strict = sel.copy()
     partial = np.zeros_like(strict)
-    if n_hard >= cfg.partial_min_groups:
+    if n_hard >= cfg.partial_min_groups and not unknown:
         partial = sel & ~strict & (res.coverage >= cfg.partial_coverage) & (res.score >= cfg.min_score)
     best = float(res.score[strict].max()) if strict.any() else (
         float(res.score[partial].max()) if partial.any() else 0.0)
-    rel_cut = cfg.rel_score * best
+    rel_cut = 0.0 if (negation_only or soft_rerank) else cfg.rel_score * best
     strict &= res.score >= rel_cut
     partial &= res.score >= rel_cut
     trace.update(n_scored=res.n_scored, n_excluded_by_negation=res.n_excluded,
@@ -317,6 +349,10 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
                  corrections=res.query.corrections,
                  thresholds={"min_coverage": cfg.min_coverage, "min_score": cfg.min_score,
                              "rel_cut": round(rel_cut, 4)})
+    if unknown:
+        trace["unknown_in_catalog"] = unknown
+        reasons.append("В каталоге нет ни одной позиции, где упоминается: " + ", ".join(f"«{u}»" for u in unknown)
+                       + ".")
     if res.query.corrections:
         warnings.append("Исправлены опечатки: " + ", ".join(f"{a} → {b}" for a, b in res.query.corrections.items()))
     if res.query.neg_groups:
@@ -367,11 +403,11 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     order, n_dup = _dedup(index, order, cfg)
     if cfg.mmr and not c.sort:
         order = _mmr(index, order, final_of, cfg, k)
-    low_conf = (not strict.any()) or best < cfg.low_conf_score
+    low_conf = (not strict.any()) or (best < cfg.low_conf_score and not (negation_only or soft_rerank))
     if not strict.any():
         reasons.append(f"Нет позиций, где найдены все понятия запроса; показаны частичные совпадения "
                        f"(покрытие ≥ {cfg.partial_coverage:.0%}).")
-    elif best < cfg.low_conf_score:
+    elif best < cfg.low_conf_score and not (negation_only or soft_rerank):
         reasons.append(f"Совпадения слабые (лучший балл {best:.2f} < {cfg.low_conf_score:.2f}).")
     hits: list[Hit] = []
     for r, d in enumerate(order[:k].tolist(), 1):
