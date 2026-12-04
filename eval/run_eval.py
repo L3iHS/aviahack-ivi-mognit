@@ -291,6 +291,7 @@ COMPARE_KEYS = ["ndcg@10", "p@3", "top3_clean", "recall@10", "mrr", "map@10", "c
                 "coverage_answerable", "ils@10", "dup_rate@10", "grounding_rate", "claim_accuracy",
                 "condition_coverage", "enriched_hit_share", "fidelity", "error_rate", "latency_p50_ms",
                 "latency_p95_ms"]
+NEUTRAL = {"semantic_actual_rate"}  # «лучше» = ближе к semantic_ideal_rate, а не больше/меньше
 LOWER_IS_BETTER = {"cvr@10", "false_refusal_rate", "semantic_unnecessary_rate", "semantic_missed_rate",
                    "ils@10", "dup_rate@10", "error_rate", "latency_p50_ms", "latency_p95_ms"}
 
@@ -301,7 +302,8 @@ def compare(a_path: str, b_path: str, top: int = 10) -> None:
     if A["meta"].get("split") != B["meta"].get("split"):
         print(f"ВНИМАНИЕ: разные сплиты ({A['meta'].get('split')} vs {B['meta'].get('split')})")
     oa, ob = A["summary"]["overall"], B["summary"]["overall"]
-    print(f"{'metric':<28}{na[:12]:>12}{nb[:12]:>12}{'delta':>10}")
+    print(f"A = {na}\nB = {nb}")
+    print(f"{'metric':<28}{'A':>12}{'B':>12}{'delta':>10}")
     sa, sb = oa["baseline_score"]["score"], ob["baseline_score"]["score"]
     print(f"{'BASELINE SCORE':<28}{sa:>12.2f}{sb:>12.2f}{sb - sa:>+10.2f}")
     for c in oa["baseline_score"]["components"]:
@@ -313,7 +315,7 @@ def compare(a_path: str, b_path: str, top: int = 10) -> None:
             continue
         d = None if (va is None or vb is None) else vb - va
         mark = ""
-        if d is not None and abs(d) > 1e-9:
+        if d is not None and abs(d) > 1e-9 and k not in NEUTRAL:
             better = (d < 0) if k in LOWER_IS_BETTER else (d > 0)
             mark = " ↑" if better else " ↓"
         print(f"{k:<28}{_f(va, 12)}{_f(vb, 12)}{('—' if d is None else f'{d:+.3f}'):>10}{mark}")

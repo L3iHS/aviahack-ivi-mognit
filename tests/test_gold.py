@@ -180,3 +180,17 @@ def test_constraint_violations_flags():
 def test_unknown_values_are_unverifiable():
     r = next(r for r in CAT.values() if not r.years)
     assert check_constraints(r, {"year_min": 2000})["year_min"] is None
+
+
+def test_typo_twins_share_gold():
+    for a, b in (("F01", "Y01"), ("F08", "Y10"), ("F09", "Y04"), ("S02", "Y05")):
+        assert gold_ids(BY_ID[a]) == gold_ids(BY_ID[b]), (a, b)
+
+
+def test_run_eval_smoke_oracle_and_random():
+    from eval.run_eval import run
+    o = run("baseline:oracle-filter", "dev", 10, None, "oracle", quiet=True)["summary"]["overall"]
+    r = run("baseline:random", "dev", 10, None, "random", quiet=True)["summary"]["overall"]
+    assert o["p@3"] == pytest.approx(1.0) and o["cvr@10"] == 0.0 and o["abstention_score"] == 1.0
+    assert r["p@3"] < 0.2 and r["cvr@10"] > 0.5
+    assert o["baseline_score"]["score"] > 90 > 40 > r["baseline_score"]["score"]
