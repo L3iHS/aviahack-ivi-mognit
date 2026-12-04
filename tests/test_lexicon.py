@@ -89,3 +89,33 @@ def test_corpus_coverage():
     weak = [c for c, n in cnt.items() if n < 3]
     assert len(weak) <= 5, weak
     assert sum(1 for n in cnt.values() if n >= 10) >= 100
+
+
+# ---------------------------------------------------------------- EN -> RU
+def test_translate_genres_and_stopwords():
+    words, notes = L.translate_en("horror movies from the 90s".split())
+    assert words == ["ужасы", "фильмы", "из", "90-х"] and notes
+    words, _ = L.translate_en("romantic comedy set in paris".split())
+    assert words == ["романтическая", "комедия", "париж"]
+    words, _ = L.translate_en("something about time travel".split())
+    assert words[-3:] == ["путешествия", "во", "времени"]
+    assert "something" not in words
+
+
+def test_translate_keeps_unknown_latin_and_russian():
+    words, _ = L.translate_en(["tom", "cruise", "комедии", "marvel"])
+    assert words == ["tom", "cruise", "комедии", "marvel"]
+
+
+def test_translate_phrases_and_decades():
+    assert L.translate_en("science fiction".split())[0] == ["фантастика"]
+    assert L.translate_en(["2000s"])[0] == ["2000-х"]
+    assert L.translate_en(["1980s"])[0] == ["1980-х"]
+    assert L.translate_en("new year".split())[0] == ["новый", "год"]
+    assert L.translate_en("true crime".split())[0] == ["тру-крайм"]
+    assert L.is_en_word("horror") and not L.is_en_word("ужасы") and not L.is_en_word("90s")
+
+
+def test_en_time_travel_hits_concept():
+    words, _ = L.translate_en("time travel".split())
+    assert "time_travel" in ids(" ".join(words))

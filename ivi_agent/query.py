@@ -11,12 +11,15 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
-from .data import CANONICAL_GENRES, GENRE_ALIASES, TAG_VALUES
-from .lexicon import concept_name, find_concepts
-from .text import STOPWORDS, normalize, stem_word
+from .data import CANONICAL_GENRES, GENRE_ALIASES, TAG_VALUES, load_catalog
+from .lexicon import EN_WORDS, concept_name, find_concepts, is_en_word, translate_en
+from .text import STOPWORDS, normalize, stem_word, strip_invisible
 from .types import Constraints, QueryPlan
 
 # Последний год «живого» каталога (в данных встречаются анонсы до 2029, но полноценные релизы по 2026).
@@ -24,10 +27,12 @@ CATALOG_LATEST_YEAR = 2026
 NEW_YEARS_WINDOW = 2            # «новинки» = последние 2 года каталога
 OLD_YEAR_MAX = 1995             # «старое/классика»
 HIGH_RATING = 8.0
+LOW_RATING = 6.0                # «низкооценённые» -> rating_max
 GOOD_RATING = 7.5
 AGE_STEPS = (0, 6, 12, 16, 18)  # допустимые значения возраста в каталоге
 
 BND = "qqbnd"                   # граница клаузы (запятая, точка и т.п.)
+FUZZY_REAL_WORD_FREQ = 3        # слово с такой частотой в корпусе -- настоящее, «исправлять» его нельзя
 
 # ---------------------------------------------------------------------------- словари
 # Спецификация триггера: "корень*N" -- префикс с хвостом не длиннее N (по умолчанию 6);
@@ -50,7 +55,7 @@ _GENRE_SPECS: dict[str, list[str]] = {
     "Биография": ["биограф*6", "=байопик", "=байопики"],
     "Мюзикл": ["мюзикл*3"],
     "Музыкальные": ["музыкальн*5"],
-    "Документальные": ["документальн*5", "документалк*3", "докфильм*3"],
+    "Документальные": ["документальн*5", "документалк*3", "докфильм*3", "=док", "=доки", "=докум"],
     "Спорт": ["=спорт", "спортивн*5"],
     "Мистические": ["мистическ*5", "мистик*3"],
     "Катастрофы": ["катастроф*5", "фильм-катастроф*5", "фильмы-катастроф*5"],
@@ -154,7 +159,7 @@ _NOISE_RAW = """
 подобный подобное подобные такое такие вариант варианты вариантов штук штуки подборка подборку подборки список
 фильмец фильмчик фильмы сериальчик картинка лента ленту видео контент плз знаю знает помню помнит смотрю смотрел смотрела
 глянем поглядеть посмотрим посмотрю показать подсказать посоветовать подобрать найти искать выбрать давай давайте
-слишком сильно особо сам самому самим что-то какое ищу чтонибудь пойдет подойдет подойдёт
+слишком сильно особо сам самому самим что-то какое ищу чтонибудь пойдет подойдет подойдёт одновременно сразу нить
 """.split()
 NOISE: frozenset[str] = frozenset(w.replace("ё", "е") for w in _NOISE_RAW)
 
@@ -175,11 +180,53 @@ _ROLE_RE = re.compile(
     r"студи[июяи]\s+[A-ZА-ЯЁ]\w+)", re.IGNORECASE)
 _CAP_WORD = r"[A-ZА-ЯЁ][a-zа-яё]+(?:-[A-ZА-ЯЁ]?[a-zа-яё]+)?"
 _CAP_PHRASE_RE = re.compile(rf"{_CAP_WORD}(?:\s+{_CAP_WORD}){{0,2}}")
+# имя только после «с/со/от/снял/играет/сыграл»; после слов «фильм/сериал» заглавное слово -- чаще название
 _NAME_AFTER_RE = re.compile(
-    rf"(?:\b[сС]о?\s+|\b[Оо]т\s+|\b(?:фильм\w*|кино|сериал\w*|картин\w*|комеди\w*|боевик\w*)\s+)({_CAP_WORD}(?:\s+{_CAP_WORD}){{0,2}})")
+    rf"(?:\b[сС]о?\s+|\b[Оо]т\s+|\b(?:снял\w*|снима\w*|играет|играют|сыграл\w*|роль\s+играет)\s+)"
+    rf"({_CAP_WORD}(?:\s+{_CAP_WORD}){{0,2}})")
+_TITLE_CHAIN_RE = re.compile(r"[A-ZА-ЯЁ]\w*\s+(?:из|и|в|во|на|для|о|об|про|без|над|под|с|со|к|от)\s+$")
 _KNOWN_CAPS = {"новый", "новым", "новогодний", "новогодние", "рождество", "рождественский", "хэллоуин", "хеллоуин",
                "день", "дня", "года", "год", "москва", "москве", "москвы", "петербург", "петербурге", "париж", "париже",
                "нью-йорк", "сибирь", "сибири", "лондон", "лондоне", "россия", "россии", "сша", "ссср", "ивии", "иви"}
+UNSUPPORTED_NAMES = "имена/студии отсутствуют в каталоге"
+# студии и бренды, которых нет среди полей каталога (даже строчными буквами)
+_BRANDS = {"пиксар", "pixar", "дисней", "диснея", "диснеевские", "диснеевский", "disney", "марвел", "marvel", "дримворкс",
+           "dreamworks", "нетфликс", "netflix", "hbo", "амедиатека", "warner", "уорнер", "ghibli", "гибли", "студия-гибли",
+           "союзмультфильм", "мосфильм", "ленфильм", "кинопоиск", "paramount", "парамаунт", "dc", "а24", "a24"}
+
+# ---------------------------------------------------------------------------- словарь корпуса
+@lru_cache(maxsize=1)
+def _vocab() -> Optional[tuple[Counter, Counter]]:
+    """(слова, стемы) из названий и синопсисов каталога -> частоты; None, если БД недоступна."""
+    path = Path(__file__).resolve().parent.parent / "data" / "ivi.db"
+    if not path.exists():
+        return None
+    try:
+        items = load_catalog(str(path))
+    except Exception:  # noqa: BLE001 -- словарь корпуса необязателен
+        return None
+    words: Counter = Counter()
+    stems_: Counter = Counter()
+    for it in items:
+        for w in normalize(f"{it.title} {it.synopsis}").split():
+            words[w] += 1
+    for w, k in words.items():
+        stems_[stem_word(w)] += k
+    return words, stems_
+
+
+def _corpus_freq(w: str) -> Optional[int]:
+    """Частота слова (или его стема) в корпусе; None -- словарь недоступен."""
+    v = _vocab()
+    if v is None:
+        return None
+    return max(v[0].get(w, 0), v[1].get(stem_word(w), 0))
+
+
+def _real_word(w: str) -> bool:
+    """Слово встречается в корпусе достаточно часто -> это не опечатка."""
+    v = _vocab()
+    return v is not None and v[0].get(w, 0) >= FUZZY_REAL_WORD_FREQ
 
 
 # ---------------------------------------------------------------------------- нечёткое сравнение
@@ -212,6 +259,22 @@ _FUZZY_STOP = {"комета", "кометы", "комету", "комик", "к
                "советуй", "советы", "совет", "ребенок", "ребенка", "ребенку", "спортсмен", "спортсмена",
                "спортсмены", "спортом", "спорте", "спорта", "спортивный", "фильмы", "фильма", "фильмов", "фильмом"}
 
+# Настроение -> жанры: МЯГКИЕ предпочтения (plan.soft_genres), не жёсткие фильтры.
+# (название для reasons, префиксы слов запроса (без ё), жанры по убыванию уместности)
+_MOODS: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
+    ("уютное", ("уютн", "тепл", "душевн", "домашн", "ламповы"), ("Мелодрамы", "Семейные", "Комедии")),
+    ("страшное", ("страшн", "жутк", "жуть", "пугающ", "пугат", "мурашк", "кошмарн"), ("Ужасы", "Триллеры")),
+    ("смешное", ("смешн", "посмеят", "поржат", "ржач", "угарн", "весел", "похохота", "хохот"), ("Комедии",)),
+    ("трогательное", ("плака", "поплака", "слез", "трогательн", "прослез", "рыда"), ("Драмы", "Мелодрамы")),
+    ("захватывающее", ("захватыва", "адреналин", "напряженн", "динамичн"), ("Боевики", "Триллеры")),
+    ("лёгкое", ("расслаб", "легк", "ненапряж", "отдохн", "непринужд"), ("Комедии", "Мелодрамы", "Семейные")),
+    ("интеллектуальное", ("интеллектуальн", "поду", "умн", "философск"), ("Драмы", "Детективы", "Фантастика")),
+    ("романтичное", ("романтичн", "романтическ"), ("Мелодрамы",)),
+    ("загадочное", ("загадочн", "таинственн", "загадк"), ("Детективы", "Мистические", "Триллеры")),
+    ("вдохновляющее", ("вдохновля", "мотивиру"), ("Драмы", "Биография", "Спорт")),
+]
+_MILD_SCARY = ("Мистические", "Триллеры", "Детективы")     # «страшное, но не слишком»
+
 Ent = tuple  # ("genre","Комедии") | ("country","Франция") | ("countries",(…)) | ("tag",..) | ("cat",..) | ("kind",..) | ...
 
 
@@ -242,7 +305,8 @@ class _Matcher:
         for p, ms, ent in self.prefix:
             if w.startswith(p) and len(w) - len(p) <= ms:
                 return ent, "prefix"
-        if len(w) >= 5 and w.isalpha() and re.search(r"[а-я]", w) and w not in STOPWORDS and w not in _FUZZY_STOP:
+        if (len(w) >= 5 and w.isalpha() and re.search(r"[а-я]", w) and w not in STOPWORDS and w not in _FUZZY_STOP
+                and not _real_word(w)):
             best: Optional[tuple[int, int, Ent]] = None
             for p, ms, ent in self.prefix:
                 if len(p) < 5 or "-" in p:
@@ -321,8 +385,10 @@ def _build_matcher() -> _Matcher:
     for s in ("лучш*3", "=топ", "=топы", "=топовые", "=топовый", "=топового", "хит*4", "шедевр*4", "популярн*4",
               "=топчик", "=лучшее"):
         m.add(s, ("sort", "rating"))
-    for s in ("высокорейтингов*3", "=рейтинговые", "=рейтинговый"):
+    for s in ("высокорейтингов*3", "высокооцен*6", "=рейтинговые", "=рейтинговый"):
         m.add(s, ("rating_min", HIGH_RATING))
+    for s in ("низкорейтингов*3", "низкооцен*6", "=слабые"):
+        m.add(s, ("rating_max", LOW_RATING))
     for s in ("новинк*3", "свеж*5", "недавн*4", "=новье", "=новенькое", "=новое", "=последние", "=современные"):
         m.add(s, ("recent", None))
     for s in ("=старое", "=старые", "=старый", "=старая", "старинн*4", "классик*3", "классическ*4", "=ретро",
@@ -351,13 +417,22 @@ class _Tok:
     name: bool = False       # часть имени (актёр/режиссёр) -> UNSUPPORTED
 
 
-def _prep(raw: str) -> list[str]:
-    s = raw.lower().replace("ё", "е")
+_RANGE_DASH = re.compile(r"(?<!\d)(\d{4})\s*[\u2010-\u2015\u2212\-]\s*(\d{4})(?!\d)")
+
+
+def _prep(raw: str) -> tuple[list[str], list[str]]:
+    """-> (слова, пометки EN->RU). Диапазоны с длинным тире нормализуются ДО text.normalize."""
+    s = strip_invisible(raw).lower().replace("ё", "е")
+    s = _RANGE_DASH.sub(r"\1-\2", s)
     s = re.sub(r"\s*/\s*", " или ", s)
     s = re.sub(r"(\d)[.,](\d)", r"\1dot\2", s)
     s = re.sub(r"(\d+)\s*\+", r"\1plus ", s)
     s = re.sub(r"[,;.!?()\[\]:\\\n]+", f" {BND} ", s)
-    return normalize(s).split()
+    words = normalize(s).split()
+    notes: list[str] = []
+    if any(is_en_word(w) for w in words):
+        words, notes = translate_en(words)
+    return words, notes
 
 
 def _split_tokens(words: list[str]) -> list[_Tok]:
@@ -407,6 +482,78 @@ def _lower_age(n: int) -> int:
     return lower[-1] if lower else 0
 
 
+# ---------------------------------------------------------------------------- неподдерживаемые атрибуты
+_UNS_PRE = {"до", "от", "около", "на", "за", "длиной", "не", "более", "менее", "больше", "меньше", "максимум",
+            "минимум", "примерно", "всего", "чуть", "где-то", "хотя", "бы"}
+_UNS_MESSAGES = {
+    "duration": ("длительность", "в каталоге нет данных о длительности"),
+    "episodes": ("число серий/сезонов", "в каталоге нет данных о числе серий и сезонов"),
+    "votes": ("число голосов/просмотров", "в каталоге нет данных о числе голосов и просмотров"),
+}
+_DUR_ADJ = re.compile(r"^(коротк(?!омет)\w*|коротеньк\w*|длинн\w*|долг(?:ий|ие|ое|ая|ую|их)|продолжительн\w*|"
+                      r"хронометраж\w*|длительност\w*|длиной|метраж\w*)$")
+_VOTE_WORD = re.compile(r"^(голос\w*|просмотр\w*|отзыв\w*|оценок|лайк\w*)$")
+
+
+def _mark_unsupported_attrs(toks: list["_Tok"], st: "_State", use) -> None:
+    """Длительность, число серий/сезонов, голоса/просмотры: в каталоге этих полей нет.
+    Слова помечаются использованными (не попадают в semantic_text), фраза -> unparsed и reasons."""
+    n = len(toks)
+    found: dict[str, list[str]] = {}
+
+    def flag(kind: str, idxs: list[int]) -> None:
+        idxs = sorted(set(idxs))
+        found.setdefault(kind, []).append(" ".join(toks[i].t.replace("dot", ".") for i in idxs))
+        use(*idxs)
+
+    def pre(i: int) -> list[int]:
+        out = []
+        j = i - 1
+        while j >= 0 and not toks[j].used and toks[j].t in _UNS_PRE and len(out) < 3:
+            out.append(j)
+            j -= 1
+        return out
+
+    for i in range(n):
+        if toks[i].used:
+            continue
+        w = toks[i].t
+        v = _num(w)
+        isnum = v is not None or w in _NUM_WORDS or w in ("полтора", "пару", "пара", "пол")
+        nx = toks[i + 1].t if i + 1 < n and not toks[i + 1].used else ""
+        if re.match(r"^\d+-?(минутн\w*|часов\w*)$", w):
+            flag("duration", [i] + pre(i))
+        elif re.match(r"^\d+-?(серийн\w*|сезонн\w*)$", w):
+            flag("episodes", [i] + pre(i))
+        elif isnum and re.match(r"^(минут\w*|мин|час\w*)$", nx):
+            small = (v is not None and v <= 6) or w in _NUM_WORDS or w in ("полтора", "пару", "пара")
+            if nx.startswith(("мин",)) or pre(i) or (small and nx.startswith("час")):
+                flag("duration", [i, i + 1] + pre(i))
+        elif isnum and re.match(r"^(сер(?:ий|ии|ия|ию|иям)|сезон\w*|эпизод\w*)$", nx):
+            flag("episodes", [i, i + 1] + pre(i))
+        elif w in ("серий", "серии", "сезонов", "эпизодов") and i > 0 and toks[i - 1].t in (
+                "много", "мало", "немного", "коротких", "короткие", "длинных", "длинные", "небольшое", "огромное"):
+            flag("episodes", [i - 1, i])
+        elif _DUR_ADJ.match(w):
+            near_series = any(0 <= k < n and toks[k].t.startswith(("сериал", "мультсериал", "телесериал"))
+                              for k in range(i - 2, i + 3))
+            flag("episodes" if near_series and not w.startswith(("коротк", "коротеньк")) else "duration", [i])
+        elif w == "по" and i + 1 < n:
+            for k in range(i + 1, min(n, i + 4)):
+                if toks[k].used:
+                    break
+                if _VOTE_WORD.match(toks[k].t):
+                    flag("votes", list(range(i, k + 1)))
+                    break
+        elif re.match(r"^(голосов|голоса|голосам|проголосовавш\w*)$", w):
+            flag("votes", [i])
+    for kind, phrases in found.items():
+        label, why = _UNS_MESSAGES[kind]
+        ph = ", ".join(dict.fromkeys(phrases))
+        st.unparsed.append(f"UNSUPPORTED: {label} ({ph})")
+        st.unsupported.append(f"UNSUPPORTED: {label} («{ph}») -- {why}; условие не применено")
+
+
 # ---------------------------------------------------------------------------- основной разбор
 class _State:
     def __init__(self) -> None:
@@ -423,6 +570,10 @@ class _State:
         self.weak_only_kind = True
         self.recent = False
         self.old = False
+        self.abs_year = False             # явный год/десятилетие/диапазон в запросе
+        self.explicit_min = False
+        self.explicit_max = False
+        self.name_terms: list[str] = []
 
     def note(self, s: str) -> None:
         self.notes.append(s)
@@ -432,40 +583,79 @@ def _is_kids_pair(prev: str, cur: str) -> bool:
     return (prev, cur) in _FOR_KIDS_PAIRS
 
 
+def _sentence_start(raw: str, pos: int) -> bool:
+    pre = raw[:pos].rstrip(" \t«\"“„(-")
+    return not pre or pre[-1] in ".!?\n"
+
+
 def _detect_names(raw: str) -> tuple[list[str], list[str]]:
-    """UNSUPPORTED-упоминания: -> (фразы-имена как в запросе, слова-роли)."""
+    """UNSUPPORTED-упоминания: -> (фразы-имена как в запросе, слова-роли).
+
+    Имя -- заглавная фраза после «с/от/режиссёр/актёр/снял/играет»; либо фраза из двух и более заглавных слов
+    (не названия из корпуса); либо латинское слово с заглавной буквы (бренд/студия) не в начале предложения;
+    либо заглавное слово не в начале предложения, которого нет ни в словаре запросов, ни в корпусе каталога.
+    «Игра престолов» именем не считается: «Игра» -- слово из названий корпуса."""
     names: list[str] = []
     roles: list[str] = []
     if not raw or raw.isupper():
         return names, roles
+
+    def add(phrase: str) -> None:
+        phrase = phrase.strip()
+        if phrase and phrase not in names:
+            names.append(phrase)
+
+    for m in re.finditer(r"[\w\-]+", raw):
+        if normalize(m.group()) in _BRANDS:
+            add(m.group())
     for m in _ROLE_RE.finditer(raw):
         roles.append(m.group(1).strip())
         tail = raw[m.end():]
         mm = re.match(r"\s*(" + _CAP_PHRASE_RE.pattern + ")", tail)
         if mm:
-            names.append(mm.group(1).strip())
+            add(mm.group(1))
     for m in _NAME_AFTER_RE.finditer(raw):
         phrase = m.group(1)
-        # первое слово запроса не считается: «Французские комедии»
         if m.start(1) == 0:
             continue
         words = [normalize(w) for w in phrase.split()]
         if all(_known_word(w) for w in words):
             continue
-        if phrase not in names:
-            names.append(phrase)
+        add(phrase)
+    for m in _CAP_PHRASE_RE.finditer(raw):
+        phrase = m.group(0)
+        words = [normalize(w) for w in phrase.split()]
+        if all(_known_word(w, True) for w in words):
+            continue
+        first = _sentence_start(raw, m.start())
+        latin = bool(re.match(r"[A-Za-z]", phrase))
+        if len(words) >= 2:
+            if not first or latin or not any(_known_word(w, True) for w in words):
+                add(phrase)
+            continue
+        if first or _TITLE_CHAIN_RE.search(raw[:m.start()]):
+            continue
+        if latin:
+            if words[0] not in EN_WORDS:
+                add(phrase)
+            continue
+        if _corpus_freq(words[0]) == 0:        # заглавное, не в начале, нет в корпусе -> вероятное имя
+            add(phrase)
     return names, roles
 
 
-def _known_word(w: str) -> bool:
+def _known_word(w: str, corpus: bool = False) -> bool:
     if not w:
         return True
-    if w in _KNOWN_CAPS or w in STOPWORDS or w in NOISE:
+    if w in _KNOWN_CAPS or w in STOPWORDS or w in NOISE or w in EN_WORDS:
         return True
     if _M.match(w) is not None:
         return True
     if find_concepts(w, "q"):
         return True
+    if corpus:
+        f = _corpus_freq(w)
+        return f is not None and f >= 3
     return False
 
 
@@ -473,7 +663,8 @@ def parse_query(raw: str) -> QueryPlan:
     raw = raw or ""
     st = _State()
     c = st.c
-    words = _prep(raw)
+    raw = strip_invisible(raw)
+    words, en_notes = _prep(raw)
     toks = _split_tokens(words)
     n = len(toks)
 
@@ -492,12 +683,12 @@ def parse_query(raw: str) -> QueryPlan:
             t.used = True
     if roles or names:
         label = ", ".join(names) if names else ", ".join(roles)
-        st.unparsed.append(label)
+        st.unparsed.append(f"UNSUPPORTED: {label} ({UNSUPPORTED_NAMES})")
         st.unsupported.append(
             "UNSUPPORTED: " + (f"«{label}»" if names else f"упоминание роли «{label}»") +
-            " -- в каталоге нет данных об актёрах, режиссёрах и студиях; условие не применено")
+            f" -- {UNSUPPORTED_NAMES} (нет данных об актёрах, режиссёрах и студиях); условие не применено")
+    st.name_terms = sorted({w for w in name_words if w})
 
-    # ---- 1. числовые конструкции
     def free(i: int) -> bool:
         return 0 <= i < n and not toks[i].used
 
@@ -506,6 +697,10 @@ def parse_query(raw: str) -> QueryPlan:
             if 0 <= i < n:
                 toks[i].used = True
 
+    # ---- UNSUPPORTED: длительность, число серий, голоса
+    _mark_unsupported_attrs(toks, st, use)
+
+    # ---- 1. числовые конструкции
     # топ N / N лучших / N фильмов
     for i in range(n):
         if not free(i):
@@ -532,42 +727,81 @@ def parse_query(raw: str) -> QueryPlan:
                     st.top_n = int(v) if v is not None else wv
                     use(i)
     # рейтинг
+    _MIN_W = {"выше", "больше", "от", "более", "свыше", "минимум", "плюс", "лучше"}
+    _MAX_W = {"ниже", "меньше", "менее", "до", "хуже", "максимум"}
+    _FILL_W = {"не", "хотя", "бы", "как", "минимальный", "минимальная", "оценка", "рейтинг", "по", "шкале", "из",
+               "быть", "был", "чем"}
     i = 0
     while i < n:
         t = toks[i].t
         if toks[i].used or not re.match(r"^(рейтинг\w*|оценк\w*|оценок|баллов?|баллы)$", t):
             i += 1
             continue
-        j = i + 1
-        qual_low = False
+        # «рейтинг 18+» / «без рейтинга 16+» -- возрастной рейтинг, не оценка: разберёт блок возраста
+        if i + 1 < n and re.match(r"^(0|12|16|18)plus$", toks[i + 1].t):
+            i += 1
+            continue
+        mode: Optional[str] = None
         ok = False
         k = i + 1
-        while k < n and k <= i + 4 and not toks[k].used:
+        while k < n and k <= i + 5 and not toks[k].used:
             w = toks[k].t
-            if w in ("ниже", "меньше", "менее", "до") and not (k > i + 1 and toks[k - 1].t == "не"):
-                qual_low = True
+            neg_prev = k > i + 1 and toks[k - 1].t == "не"
+            if w in _MAX_W:
+                mode = "min" if neg_prev else "max"
+                k += 1
+                continue
+            if w in _MIN_W:
+                mode = "max" if (neg_prev and w in ("выше", "больше", "более")) else "min"
+                k += 1
+                continue
             v = _num(w)
+            has_plus = False
             if v is None and re.match(r"^(\d+(?:dot\d+)?)plus$", w):
-                v = _num(w[:-4])
+                v, has_plus = _num(w[:-4]), True
             if v is not None and 4 <= v <= 10:
-                if qual_low:
-                    st.unparsed.append(f"рейтинг ниже {v:g}")
-                    st.notes.append("NOTE: верхняя граница рейтинга в контракте отсутствует -- «ниже %g» не применено" % v)
+                # «9 и выше / 6 и ниже»: хвост поглощается
+                end = k
+                tail = toks[k + 1].t if k + 1 < n and not toks[k + 1].used else ""
+                tail2 = toks[k + 2].t if k + 2 < n and not toks[k + 2].used else ""
+                if tail in ("и", "или", "а") and tail2 in (_MIN_W | _MAX_W | {"выше", "ниже"}):
+                    mode = "max" if tail2 in _MAX_W else "min"
+                    end = k + 2
+                elif tail in _MIN_W | _MAX_W and not has_plus:
+                    if tail in ("выше", "больше", "более", "плюс", "лучше"):
+                        mode = "min"
+                        end = k + 1
+                    elif tail in ("ниже", "меньше", "менее", "хуже"):
+                        mode = "max"
+                        end = k + 1
+                if has_plus:
+                    mode = "min"
+                if mode == "max":
+                    c.rating_max = v if c.rating_max is None else min(c.rating_max, v)
+                    st.note(f"Рейтинг ≤ {v:g} (поле rating, rating_max)")
                 else:
-                    c.rating_min = v
+                    c.rating_min = v if c.rating_min is None else max(c.rating_min, v)
                     st.sort_rating = True
                     st.note(f"Рейтинг ≥ {v:g} (поле rating)")
-                use(i, *range(i + 1, k + 1))
+                use(i, *range(i + 1, end + 1))
+                mode = None
                 ok = True
+                k = end + 1
+                # «от 7 до 9»: второе число задаёт верхнюю границу
+                if (k + 1 < n and not toks[k].used and toks[k].t == "до" and _num(toks[k + 1].t) is not None
+                        and not toks[k + 1].used and 4 <= (_num(toks[k + 1].t) or 0) <= 10):
+                    v2 = _num(toks[k + 1].t)
+                    c.rating_max = v2
+                    st.note(f"Рейтинг ≤ {v2:g} (поле rating, rating_max)")
+                    use(k, k + 1)
+                    k += 2
                 break
-            if w in ("выше", "больше", "от", "не", "ниже", "менее", "минимум", "хотя", "бы", "плюс", "более",
-                     "свыше", "как", "минимальный", "минимальная", "меньше", "до", "оценка", "рейтинг", "по",
-                     "шкале", "из"):
+            if w in _FILL_W:
                 k += 1
                 continue
             break
         if ok:
-            i = k + 1
+            i = k
             continue
         # качественная оценка соседних слов
         lo, hi = max(0, i - 3), min(n, i + 4)
@@ -593,9 +827,27 @@ def parse_query(raw: str) -> QueryPlan:
         i += 1
 
     # годы и десятилетия
-    def skip_year_word(j: int) -> None:
+    def skip_year_word(j: int) -> int:
         if j < n and not toks[j].used and toks[j].t in ("года", "году", "год", "г", "годов", "годы", "годах", "годе", "включительно"):
             toks[j].used = True
+            return j + 1
+        return j
+
+    _UP = {"позже", "позднее", "новее", "выше", "больше", "свежее", "позднее", "позже"}
+    _DOWN = {"раньше", "ранее", "старше", "ниже", "меньше", "древнее", "старее"}
+    _THEME_PREV = {"про", "о", "об", "эпохи", "эпоху", "эпоха", "времена", "времен", "духе", "ностальгия", "ностальгию",
+                   "ностальгии", "сеттинг", "сеттинге", "атмосфера", "атмосферу"}
+    abs_specs: list[tuple[int, int]] = []     # явные годы/десятилетия/диапазоны -> объединение
+    cmp_min: Optional[int] = None
+    cmp_max: Optional[int] = None
+
+    def cmp_lo(v: int) -> None:
+        nonlocal cmp_min
+        cmp_min = v if cmp_min is None else max(cmp_min, v)
+
+    def cmp_hi(v: int) -> None:
+        nonlocal cmp_max
+        cmp_max = v if cmp_max is None else min(cmp_max, v)
 
     i = 0
     while i < n:
@@ -605,11 +857,10 @@ def parse_query(raw: str) -> QueryPlan:
         t = toks[i].t
         mr = re.match(r"^(19\d\d|20[0-3]\d)-(19\d\d|20[0-3]\d)$", t)
         if mr:
-            a, b = int(mr.group(1)), int(mr.group(2))
-            c.year_min, c.year_max = min(a, b), max(a, b)
+            a_, b_ = int(mr.group(1)), int(mr.group(2))
+            abs_specs.append((min(a_, b_), max(a_, b_)))
             use(i)
             skip_year_word(i + 1)
-            st.note(f"Годы {c.year_min}–{c.year_max} (поля year_from/year_to)")
             i += 1
             continue
         y = _year(t)
@@ -620,9 +871,15 @@ def parse_query(raw: str) -> QueryPlan:
         lo, hi = (y, y) if y is not None else dec  # type: ignore[misc]
         p1 = toks[i - 1].t if i > 0 and not toks[i - 1].used else ""
         p2 = toks[i - 2].t if i > 1 and not toks[i - 2].used else ""
+        # «про 90-е» / «в стиле 90-х»: сеттинг сюжета, а не год выпуска -> остаётся в тексте (понятие nineties)
+        if y is None and (p1 in _THEME_PREV or (p2 == "в" and p1 == "стиле")):
+            st.note(f"«{t}» после «{p1}» -- тема/эпоха сюжета, а не год выпуска: остаётся в смысловом тексте")
+            i += 1
+            continue
         used_prev = 0
         mn: Optional[int] = None
         mx: Optional[int] = None
+        absolute = False
         if p1 in ("до", "раньше", "ранее", "старше"):
             # «от 2010 до 2020» -- включительно
             incl = p1 == "до" and i >= 2 and toks[i - 2].used and _year(toks[i - 2].t) is not None
@@ -641,25 +898,49 @@ def parse_query(raw: str) -> QueryPlan:
         elif p1 in ("с", "от", "начиная"):
             mn = lo
             used_prev = 1
-        elif p1 == "до" or p1 == "в" or p1 == "за" or p1 == "на":
-            mn, mx = lo, hi
-            used_prev = 1 if p1 != "до" else 0
+        elif p1 in ("в", "за", "на"):
+            absolute = True
+            used_prev = 1
         else:
-            mn, mx = lo, hi
-        # «не раньше/старше N» -> min; «не позже/новее N» -> max
-        if p2 == "не" and p1 in ("раньше", "ранее", "старше"):
-            mn, mx, used_prev = lo, None, 2
-        if mn is not None:
-            c.year_min = mn if c.year_min is None else max(c.year_min, mn)
-        if mx is not None:
-            c.year_max = mx if c.year_max is None else min(c.year_max, mx)
+            absolute = True
         use(i)
+        j = skip_year_word(i + 1)
+        # «2010 года и позже», «90-х и новее»: хвост сравнения поглощается
+        k = j
+        if k < n and not toks[k].used and toks[k].t in ("и", "или", "а"):
+            k += 1
+        if k < n and not toks[k].used and toks[k].t in (_UP | _DOWN) and mn is None and mx is None:
+            if toks[k].t in _UP:
+                mn, absolute = lo, False
+            else:
+                mx, absolute = hi, False
+            use(*range(j, k + 1))
+        if p2 == "не" and p1 in ("раньше", "ранее", "старше"):
+            mn, mx, used_prev, absolute = lo, None, 2, False
+        if absolute:
+            abs_specs.append((lo, hi))
+        if mn is not None:
+            cmp_lo(mn)
+        if mx is not None:
+            cmp_hi(mx)
         if used_prev:
             use(i - 1)
             if used_prev == 2:
                 use(i - 2)
-        skip_year_word(i + 1)
         i += 1
+    if abs_specs:
+        lo_all = min(a_ for a_, _ in abs_specs)
+        hi_all = max(b_ for _, b_ in abs_specs)
+        c.year_min = lo_all if cmp_min is None else max(lo_all, cmp_min)
+        c.year_max = hi_all if cmp_max is None else min(hi_all, cmp_max)
+        st.abs_year = True
+        if len(abs_specs) > 1:
+            st.note("Несколько периодов (" + ", ".join(f"{a_}–{b_}" for a_, b_ in abs_specs) +
+                    ") объединены в охватывающий диапазон (min/max)")
+    else:
+        c.year_min, c.year_max = cmp_min, cmp_max
+    st.explicit_min = c.year_min is not None
+    st.explicit_max = c.year_max is not None
     if c.year_min is not None or c.year_max is not None:
         a = c.year_min if c.year_min is not None else "…"
         b = c.year_max if c.year_max is not None else "…"
@@ -679,6 +960,7 @@ def parse_query(raw: str) -> QueryPlan:
                 st.note("Сортировка: сначала старые (поле year_from)")
 
     # возраст «N+»
+    _AGE_CTX = {"рейтинга", "рейтинг", "возраста", "возрастного", "возрастной", "ограничения", "ограничение", "по"}
     for i in range(n):
         if not free(i):
             continue
@@ -686,21 +968,56 @@ def parse_query(raw: str) -> QueryPlan:
         if not m:
             continue
         v = int(m.group(1))
-        neg = i > 0 and toks[i - 1].t in ("без", "не", "кроме") and not toks[i - 1].used
+        j = i - 1
+        while j >= 0 and toks[j].t in _AGE_CTX:
+            j -= 1
+        neg = j >= 0 and toks[j].t in ("без", "не", "кроме") and not toks[j].used
         if neg:
-            c.age_max = _lower_age(v)
-            use(i, i - 1)
-            st.note(f"Возраст: без {v}+ → age_max={c.age_max} (поле age)")
+            c.age_max = _lower_age(v) if c.age_max is None else min(c.age_max, _lower_age(v))
+            use(i, *range(j, i))
+            st.note(f"Возраст: без {v}+ → age_max={_lower_age(v)} (поле age)")
         elif v in (0, 6, 12, 16):
             c.age_max = v if c.age_max is None else min(c.age_max, v)
             use(i)
             st.note(f"Возраст {v}+ → age_max={v} (поле age)")
         elif v == 18:
             use(i)
-            st.unparsed.append("18+")
-            st.notes.append("NOTE: «18+» не сужает выборку (в каталоге нет нижней границы возраста) -- условие не применено")
+            st.note("«18+» не ограничивает выборку: в каталоге 18+ -- верхняя возрастная градация (age_max не задан)")
         else:
             use(i)
+
+    # «до 6 лет», «ребёнку 4 года», «для 8-летнего»: возраст зрителя -> ближайшая градация каталога
+    _AGE_HINT = ("ребен", "малыш", "дет", "дочк", "сын", "внук", "возраст", "подрост", "дошколь", "школьн", "кроха",
+                 "карапуз", "до", "для", "от", "с", "лет")
+    for i in range(n):
+        if toks[i].used and not re.match(r"^\d", toks[i].t):
+            continue
+        t = toks[i].t
+        mm = re.match(r"^(\d+)-?(?:лет\w*|год\w*)$", t)
+        if mm:
+            num, span = int(mm.group(1)), 1
+        else:
+            v = _num(t)
+            num = int(v) if v is not None and v == int(v) else _NUM_WORDS.get(t)
+            nx = toks[i + 1].t if i + 1 < n else ""
+            if num is None or toks[i].used or not re.match(r"^(лет|года|год|летнего|летней|летних|летний)$", nx):
+                continue
+            span = 2
+        if not 0 <= num <= 18:
+            continue
+        after = toks[i + span].t if i + span < n else ""
+        if after in ("назад", "спустя", "подряд", "после", "до"):
+            continue
+        prev = [toks[k].t for k in (i - 1, i - 2) if k >= 0]
+        if not any(p.startswith(_AGE_HINT) for p in prev):
+            continue
+        if num >= 18:
+            use(i, *(i + 1 for _ in range(span - 1)))
+            continue
+        step = (0 if num == 0 else 6) if num <= 6 else max(a_ for a_ in AGE_STEPS if a_ <= num)
+        c.age_max = step if c.age_max is None else min(c.age_max, step)
+        use(i, *(i + 1 for _ in range(span - 1)))
+        st.note(f"Возраст зрителя {num} → ближайшая градация каталога age_max={step} (поле age)")
 
     # фразы «для детей» и т.п.
     for i in range(n - 1):
@@ -716,9 +1033,12 @@ def parse_query(raw: str) -> QueryPlan:
                 st.note("Аудитория «для детей» → age_max=6 (поле age)")
     for i in range(n - 1):
         if free(i) and free(i + 1) and toks[i].t == "для" and toks[i + 1].t in ("взрослых", "взрослого"):
-            c.tags_all.add("Для взрослых")
             use(i, i + 1)
-            st.note("Метка «Для взрослых» (поле tags)")
+            if any(t_.t == "18plus" for t_ in toks):
+                st.note("«Для взрослых 18+» -- возрастное условие, а не метка «Для взрослых» (метка не применена)")
+            else:
+                c.tags_all.add("Для взрослых")
+                st.note("Метка «Для взрослых» (поле tags)")
         if free(i) and free(i + 1) and toks[i].t == "для" and toks[i + 1].t in ("всей", "всех") and i + 2 < n and toks[i + 2].t.startswith("семь"):
             c.genres_all.add("Семейные")
             st.genre_seq.append((i, "Семейные", False))
@@ -727,6 +1047,9 @@ def parse_query(raw: str) -> QueryPlan:
 
     # ---- 2. словарные сущности (+ биграммы)
     ents: dict[int, tuple[Ent, str, int]] = {}      # индекс -> (ent, how, span)
+    # заглавные слова не в начале предложения -- имена/бренды: нечёткой коррекции не подлежат
+    cap_mid = {normalize(m_.group()) for m_ in re.finditer(r"[A-ZА-ЯЁ][a-zа-яё]+", raw)
+               if not _sentence_start(raw, m_.start())}
     for i in range(n):
         if toks[i].used:
             continue
@@ -774,6 +1097,8 @@ def parse_query(raw: str) -> QueryPlan:
         if mm is None:
             continue
         ent, how = mm
+        if how == "fuzzy" and t in cap_mid:
+            continue
         if ent[0] == "countryn":
             # существительное страны: сокращения -- всегда; «Франции» и т.п. -- только в отрицании/после «из»
             if t in ("сша", "ссср", "рф", "юар", "usa", "uk", "кнр"):
@@ -827,8 +1152,9 @@ def parse_query(raw: str) -> QueryPlan:
                 st.note(f"Метка «{ent[1]}» (поле tags){tag}")
         elif kind == "cat":
             if negated:
-                st.not_terms.append(stem_word(word))
-                st.note(f"Исключение «{word}» (нет поля categories_not) → проверка по тексту")
+                st.not_terms.append(f"cat:{ent[1]}")
+                st.note(f"Исключена категория «{ent[1]}» → not_terms «cat:{ent[1]}» "
+                        "(ранкер исключает по полю categories; в Constraints поля categories_not нет)")
             else:
                 c.categories_any.add(ent[1])
                 st.note(f"Категория «{ent[1]}» (поле categories){tag}")
@@ -841,8 +1167,15 @@ def parse_query(raw: str) -> QueryPlan:
                 c.kinds.add(ent[1])
                 st.note(f"Формат «{'фильм' if ent[1] == 'movie' else 'сериал'}» → kinds={{{ent[1]}}}{tag}")
         elif kind == "multi":
-            for sub in ent[1]:
+            subs = ent[1]
+            if negated and any(x[0] == "cat" for x in subs):
+                subs = tuple(x for x in subs if x[0] == "cat")      # «без мультсериалов» -- не формат, а категория
+            for sub in subs:
                 apply(sub, negated, i, how, word)
+        elif kind == "rating_max":
+            if not negated:
+                c.rating_max = ent[1] if c.rating_max is None else min(c.rating_max, ent[1])
+                st.note(f"Низкая оценка → rating ≤ {ent[1]:g} (поле rating, rating_max)")
         elif kind == "age":
             if not negated:
                 c.age_max = 6 if c.age_max is None else min(c.age_max, 6)
@@ -867,6 +1200,18 @@ def parse_query(raw: str) -> QueryPlan:
     neg_via_ne = False
     content_run = 0
     scope_items = 0
+    ne_budget = 0                      # сколько понятий ещё может охватить голое «не»
+    _LIST_JOIN = {"и", "или", "ни", "да"}
+
+    def after_item(nxt_idx: int) -> None:
+        """Голое «не» отрицает одно понятие (или перечисление через «и/или/ни»), дальше не протекает."""
+        nonlocal neg, ne_budget
+        if neg and neg_via_ne:
+            ne_budget -= 1
+            nxt = toks[nxt_idx].t if nxt_idx < n else ""
+            if ne_budget <= 0 and nxt not in _LIST_JOIN:
+                neg = False
+
     i = 0
     while i < n:
         tk = toks[i]
@@ -876,6 +1221,15 @@ def parse_query(raw: str) -> QueryPlan:
         w = tk.t
         if w == BND:
             tk.used = True
+            if neg:
+                # запятая закрывает «не»; после «без» список продолжается, пока дальше не жанр/страна/формат
+                nxt_i = i + 1
+                while nxt_i < n and (toks[nxt_i].used or toks[nxt_i].t == BND):
+                    nxt_i += 1
+                single = nxt_i < n and (nxt_i + 1 >= n or toks[nxt_i + 1].t in (BND, "и", "или", "ни"))
+                if neg_via_ne or nxt_i in ents or not single or toks[nxt_i].t in _NEG_TERMINATORS:
+                    neg = False
+                content_run = 0
             i += 1
             continue
         # маркеры отрицания
@@ -893,6 +1247,7 @@ def parse_query(raw: str) -> QueryPlan:
                 i += 1
                 continue
             neg, neg_via_ne, content_run, scope_items = True, True, 0, 0
+            ne_budget = 1
             tk.used = True
             for k in range(i + 1, j):
                 toks[k].used = True
@@ -914,12 +1269,18 @@ def parse_query(raw: str) -> QueryPlan:
                 toks[k].used = True
             content_run = 0
             scope_items += 1
+            after_item(i + span)
             i += span
             continue
         if neg:
             if w in _NEG_JOINERS:
-                if w in ("про", "о", "об", "а", "также") and scope_items > 0:
-                    neg = False      # «не грустное про любовь»: «про» открывает новую тему
+                if w in ("про", "о", "об"):
+                    if neg_via_ne:
+                        ne_budget = 2          # «не про вторую мировую»: до двух слов
+                elif w in ("а", "также") and scope_items > 0:
+                    neg = False
+                elif w in _LIST_JOIN:
+                    content_run = 0
                 i += 1
                 continue
             if w in STOPWORDS or w in NOISE:
@@ -936,6 +1297,7 @@ def parse_query(raw: str) -> QueryPlan:
                 tk.used = True
                 content_run += 1
                 scope_items += 1 if content_run == 1 else 0
+                after_item(i + 1)
             else:
                 neg = False
             i += 1
@@ -959,6 +1321,12 @@ def parse_query(raw: str) -> QueryPlan:
         st.note("Формат «фильм или сериал» не сужает выборку")
 
     # свежесть / «старое»
+    if st.recent and (st.abs_year or st.explicit_min):
+        st.note("«Новинки/новые» не применены: в запросе есть явный год -- он главнее")
+        st.recent = False
+    if st.old and (st.abs_year or st.explicit_max):
+        st.note("«Старое/классика» не применено: в запросе есть явный год -- он главнее")
+        st.old = False
     if st.recent:
         ymin = CATALOG_LATEST_YEAR - NEW_YEARS_WINDOW + 1
         c.year_min = ymin if c.year_min is None else max(c.year_min, ymin)
@@ -992,6 +1360,30 @@ def parse_query(raw: str) -> QueryPlan:
             continue
         rest.append(w)
     semantic_text = " ".join(rest)
+
+    # мини-слой НАСТРОЕНИЕ -> ЖАНРЫ (мягко)
+    soft: list[str] = []
+    hard_g = c.genres_all | c.genres_any | c.genres_not
+    for label, prefixes, genres in _MOODS:
+        hit = [k for k, tk2 in enumerate(toks) if (not tk2.used and not tk2.name and tk2.t != BND
+                                                   and tk2.t.startswith(prefixes)
+                                                   and not tk2.t.startswith("мультфильм"))]
+        if not hit:
+            continue
+        k = hit[0]
+        softened = any(toks[j].t == "не" and j + 1 < n and toks[j + 1].t in _NEG_DEGREE
+                       for j in range(max(0, k - 3), min(n, k + 5)))
+        gl = list(_MILD_SCARY if (label == "страшное" and softened) else genres)
+        if label == "страшное" and softened:
+            c.age_max = 16 if c.age_max is None else min(c.age_max, 16)
+        gl = [g for g in gl if g not in hard_g]
+        if not gl:
+            continue
+        for g in gl:
+            if g not in soft:
+                soft.append(g)
+        extra = "; «не слишком» → мягкий вариант, возраст ≤16" if label == "страшное" and softened else ""
+        st.note(f"настроение «{label}» → жанры {', '.join(gl)} (мягкое предпочтение plan.soft_genres, не фильтр){extra}")
     fallback_used = False
     if not semantic_text and not _strong_parts(c, st) and rest_name:
         semantic_text = " ".join(rest_name)
@@ -1043,13 +1435,21 @@ def parse_query(raw: str) -> QueryPlan:
     kind_only = (not strong_parts) and bool(c.kinds)
     sig = bool(semantic_text) and not fallback_used
     reasons: list[str] = []
+    if en_notes:
+        reasons.append("Английский запрос переведён по мини-словарю: " + ", ".join(en_notes))
     reasons.extend(st.notes)
     if must:
         reasons.append("Понятия лексикона в остатке запроса: " + ", ".join(concept_notes))
     elif concept_notes:
         reasons.append("Настроения лексикона в остатке: " + ", ".join(concept_notes))
-    if not_terms:
-        reasons.append("Исключения по сюжету (not_terms): " + ", ".join(not_terms) + " -- проверка по тексту синопсисов")
+    cat_marks = [t for t in not_terms if t.startswith("cat:")]
+    text_terms = [t for t in not_terms if not t.startswith("cat:")]
+    if text_terms:
+        reasons.append("Исключения по сюжету (not_terms): " + ", ".join(text_terms) +
+                       " -- лексическая проверка по синопсисам (смысл не проверяется)")
+    if cat_marks:
+        reasons.append("Исключаются категории (not_terms-маркеры «cat:…»): " + ", ".join(cat_marks) +
+                       " -- ранкер исключает позиции с этой категорией по полю categories")
     reasons.extend(unsupported)
     reasons.extend(conflicts)
 
@@ -1086,6 +1486,10 @@ def parse_query(raw: str) -> QueryPlan:
     elif not_terms:
         strategy = "filter"
         reasons.append("Есть только исключения по сюжету → лексическая проверка по тексту, без смыслового поиска")
+    elif st.unsupported:
+        strategy = "filter"
+        reasons.append("Все распознанные условия запроса не поддерживаются каталогом (UNSUPPORTED) → "
+                       "общая выдача без фильтров, условия не применены")
     else:
         strategy = "semantic"
         if fallback_used:
@@ -1102,8 +1506,10 @@ def parse_query(raw: str) -> QueryPlan:
         must_terms=must, not_terms=not_terms, strategy=strategy, reasons=reasons,
         unparsed=_dedupe(st.unparsed),
     )
+    plan.soft_genres = set(soft)  # type: ignore[attr-defined]  # вне контракта: мягкие жанры по настроению
+    plan.name_terms = list(st.name_terms)  # type: ignore[attr-defined]  # слова имён/брендов: их нельзя «исправлять»
     if st.top_n is not None:
-        plan.top_n = st.top_n  # type: ignore[attr-defined]  # не часть контракта: количество результатов
+        plan.top_n = st.top_n
         plan.reasons.append(f"Запрошено количество результатов: {st.top_n} (plan.top_n)")
     return plan
 
@@ -1139,6 +1545,8 @@ def _strong_parts(c: Constraints, st: _State) -> list[str]:
         parts.append(f"возраст ≤{c.age_max}")
     if c.rating_min is not None:
         parts.append(f"рейтинг ≥{c.rating_min:g}")
+    if c.rating_max is not None:
+        parts.append(f"рейтинг ≤{c.rating_max:g}")
     if c.sort:
         parts.append(f"сортировка {c.sort}")
     if c.kinds:

@@ -29,3 +29,31 @@ def test_char_ngrams():
     g = T.char_ngrams("Кот", 3)
     assert g == [" ко", "кот", "от "]
     assert T.char_ngrams("", 3) == []
+
+
+def test_normalize_strips_accent_and_invisible():
+    assert T.normalize("ко\u0301медии") == T.normalize("комедии") == "комедии"
+    assert T.normalize("ко\u200bмедии") == "комедии"
+    assert T.normalize("ужа\u00adсы\ufeff") == "ужасы"
+    assert T.normalize("Ко\u0301медия Ёж") == "комедия еж"
+    assert T.strip_invisible("а\u200b\u0301б") == "аб"
+    assert T.strip_invisible("") == ""
+
+
+def test_normalize_keeps_yo_and_y_composition():
+    # «й» в разложенном виде (и + U+0306) не должна потеряться после NFC
+    assert T.normalize("ра\u0438\u0306он") == "район"
+    assert T.normalize("ёжик") == "ежик"
+
+
+def test_leto_is_not_let():
+    assert T.stem_word("лет") == "лет"
+    for w in ("лето", "лета", "летом", "лете"):
+        assert T.stem_word(w) != T.stem_word("лет"), w
+    assert T.stems("фильм про лето") == ["лето"]
+    assert T.stem_word("летние") == "летн"
+
+
+def test_english_stopwords_dropped():
+    assert T.tokens("movies about the time") == ["time"]
+    assert T.tokens("something with the") == []

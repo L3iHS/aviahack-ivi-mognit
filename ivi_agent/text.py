@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from functools import lru_cache
 
 import snowballstemmer
@@ -14,6 +15,16 @@ _QUOTES_DASHES = str.maketrans({
 })
 _NON_WORD = re.compile(r"[^0-9a-zа-я'\-]+")
 _SPACES = re.compile(r"\s+")
+# ударение (U+0301/U+0300), нулевой ширины и прочие невидимые символы (категория Cf): «ко́медии» == «комедии»
+_INVISIBLE = re.compile("[\u0300\u0301\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e"
+                        "\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe0e\ufe0f\ufeff\uffa0]")
+
+
+def strip_invisible(s: str) -> str:
+    """NFC + удаление ударений и невидимых символов (регистр и пробелы не трогает)."""
+    if not s:
+        return ""
+    return _INVISIBLE.sub("", unicodedata.normalize("NFC", s))
 
 # Слова-«шум» запросов и обычные русские стоп-слова.
 _STOP_RAW = """
@@ -30,7 +41,12 @@ _STOP_RAW = """
 какой-нибудь какое-нибудь какую-нибудь какие-нибудь чтонибудь что-нибудь чтото что-то какойто какой-то типа вроде например
 пожалуйста плиз пжлст пож наверное возможно можно бы типо короче самый самое самую очень оч
 """.split()
-STOPWORDS: frozenset[str] = frozenset(w.replace("ё", "е") for w in _STOP_RAW)
+# английские служебные слова: не должны становиться обязательными словами запроса
+_STOP_EN = """
+the a an of in on at to for from with about set by into some something anything any me i want
+movie movies film films series show shows tv watch good best like that this is are
+""".split()
+STOPWORDS: frozenset[str] = frozenset([w.replace("ё", "е") for w in _STOP_RAW] + _STOP_EN)
 
 # Детерминированные правки стеммера (слово в нормализованном виде -> стем).
 _STEM_OVERRIDES = {
@@ -87,6 +103,8 @@ _STEM_OVERRIDES = {
     "изменяет": "изменяет", "изменял": "изменяет", "изменяла": "изменяет", "изменила": "изменяет", "изменник": "изменник",
     "песен": "песн", "горе": "горе", "горя": "горе", "горю": "горе", "горем": "горе",
     "село": "село", "села": "село", "селе": "село", "селу": "село", "селом": "село", "сел": "сел",
+    "лето": "лето", "лета": "лето", "лету": "лето", "летом": "лето", "лете": "лето",
+    "лет": "лет",
     "военный": "воен", "военная": "воен", "военное": "воен", "военные": "воен", "военных": "воен",
     "военного": "воен", "военному": "воен", "военным": "воен",
 }
@@ -99,7 +117,7 @@ def normalize(s: str) -> str:
     """lower, ё->е, кавычки/тире/пунктуация -> пробелы, схлопывание пробелов."""
     if not s:
         return ""
-    s = s.lower().replace("ё", "е").translate(_QUOTES_DASHES)
+    s = strip_invisible(s).lower().replace("ё", "е").translate(_QUOTES_DASHES)
     s = _NON_WORD.sub(" ", s)
     s = re.sub(r"(?<!\w)[-']+|[-']+(?!\w)", " ", s)
     return _SPACES.sub(" ", s).strip()

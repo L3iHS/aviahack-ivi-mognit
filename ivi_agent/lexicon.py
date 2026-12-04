@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -416,6 +417,114 @@ def coverage(synopses: list[str]) -> dict[str, int]:
         for cid, _ in find_concepts(t or ""):
             cnt[cid] += 1
     return cnt
+
+# ---------------------------------------------------------------- мини-словарь EN -> RU (без претензии на полноту)
+# Английские запросы переводятся пословно ДО разбора: жанры, форматы, страны, ключевые темы. Служебные слова
+# (from, set, about, the, with, movie...) отбрасываются и не становятся обязательными словами.
+EN_STOP: frozenset[str] = frozenset("""
+the a an of in on at to for by into some something anything any me i want need show shows tv watch good best like
+that this is are set about me my please recommend find give looking look
+""".split())
+
+EN_WORDS: dict[str, str] = {
+    # жанры
+    "horror": "ужасы", "horrors": "ужасы", "scary": "страшное", "comedy": "комедия", "comedies": "комедии",
+    "funny": "смешное", "drama": "драма", "dramas": "драмы", "action": "боевик", "thriller": "триллер",
+    "thrillers": "триллеры", "romance": "мелодрама", "romantic": "романтическая", "mystery": "мистика",
+    "detective": "детектив", "crime": "криминал", "fantasy": "фэнтези", "scifi": "фантастика", "sci-fi": "фантастика",
+    "adventure": "приключения", "adventures": "приключения", "historical": "исторический", "history": "история",
+    "documentary": "документальный", "documentaries": "документальные", "family": "семейный", "western": "вестерн",
+    "musical": "мюзикл", "biography": "биография", "biopic": "биография", "sports": "спорт", "sport": "спорт",
+    "kids": "детей", "children": "детей", "animated": "мультфильм", "animation": "мультфильм",
+    "cartoon": "мультфильм", "cartoons": "мультфильмы", "anime": "аниме", "dorama": "дорама", "kdrama": "дорама",
+    # форматы
+    "movie": "фильм", "movies": "фильмы", "film": "фильм", "films": "фильмы", "series": "сериал",
+    "serials": "сериалы", "tv-series": "сериал", "sitcom": "ситком",
+    # страны и места
+    "french": "французский", "france": "франции", "russian": "российский", "russia": "россии",
+    "american": "американский", "usa": "сша", "british": "британский", "korean": "корейский", "japanese": "японский",
+    "chinese": "китайский", "turkish": "турецкий", "german": "немецкий", "italian": "итальянский",
+    "spanish": "испанский", "indian": "индийский", "soviet": "советский", "paris": "париж", "london": "лондон",
+    "moscow": "москва", "tokyo": "токио", "rome": "рим", "berlin": "берлин", "venice": "венеция",
+    "york": "нью-йорк", "siberia": "сибирь",
+    # темы
+    "space": "космос", "war": "война", "love": "любовь", "school": "школа", "zombie": "зомби", "zombies": "зомби",
+    "vampire": "вампиры", "vampires": "вампиры", "robot": "роботы", "robots": "роботы", "dragon": "драконы",
+    "dragons": "драконы", "magic": "магия", "ghost": "привидения", "ghosts": "привидения", "murder": "убийство",
+    "spy": "шпионы", "spies": "шпионы", "prison": "тюрьма", "doctor": "врач", "doctors": "врачи",
+    "police": "полицейские", "friendship": "дружба", "revenge": "месть", "heist": "ограбление",
+    "superhero": "супергерои", "superheroes": "супергерои", "alien": "инопланетяне", "aliens": "инопланетяне",
+    "apocalypse": "апокалипсис", "dinosaur": "динозавры", "dinosaurs": "динозавры", "animals": "животных",
+    "cooking": "кулинария", "music": "музыка", "dance": "танцы", "football": "футбол", "boxing": "бокс",
+    "wedding": "свадьба", "christmas": "новый-год", "pirates": "пираты", "pirate": "пираты", "dog": "собака",
+    "dogs": "собаки", "cat": "кошка", "mafia": "мафия", "detectives": "детективы", "teenagers": "подростки",
+    "teen": "подростки", "kidnapping": "похищение", "island": "остров", "rain": "дождь", "cozy": "уютное",
+    "sad": "грустное", "happy": "весёлое", "scariest": "страшное",
+    # служебные
+    "without": "без", "except": "кроме", "not": "не", "no": "без", "and": "и", "or": "или", "from": "из",
+    "with": "с", "about": "про", "new": "новые", "old": "старые", "top": "топ", "rating": "рейтинг",
+    "higher": "выше", "above": "выше", "below": "ниже", "after": "после", "before": "до", "under": "до",
+    "over": "выше", "than": "", "year": "года", "years": "лет",
+}
+EN_PHRASES: dict[tuple[str, ...], str] = {
+    ("time", "travel"): "путешествия во времени", ("time", "traveling"): "путешествия во времени",
+    ("time", "traveler"): "путешествия во времени", ("time", "machine"): "машина времени",
+    ("science", "fiction"): "фантастика", ("sci", "fi"): "фантастика", ("rom", "com"): "ромком",
+    ("romantic", "comedy"): "романтическая комедия", ("true", "crime"): "тру-крайм",
+    ("new", "year"): "новый год", ("new", "york"): "нью-йорк", ("world", "war"): "мировая война",
+    ("tv", "show"): "шоу", ("tv", "series"): "сериал", ("based", "on"): "по", ("true", "story"): "реальные события",
+    ("serial", "killer"): "маньяк", ("coming", "of", "age"): "взросление", ("high", "school"): "школа",
+    ("martial", "arts"): "боевые искусства", ("artificial", "intelligence"): "искусственный интеллект",
+    ("set", "in"): "",
+}
+_EN_LATIN = re.compile(r"^[a-z][a-z'\-]*$")
+_EN_DECADE = re.compile(r"^(\d{2}|\d{4})'?s$")
+
+
+def is_en_word(w: str) -> bool:
+    return bool(_EN_LATIN.match(w))
+
+
+def translate_en(words: list[str]) -> tuple[list[str], list[str]]:
+    """Пословный перевод английских слов (нижний регистр) -> (слова, пары «исходное→перевод»).
+    Неизвестные латинские слова остаются как есть (имена, бренды). Русские слова не трогаются."""
+    out: list[str] = []
+    notes: list[str] = []
+    i = 0
+    n = len(words)
+    while i < n:
+        w = words[i]
+        m = _EN_DECADE.match(w)
+        if m:
+            out.append(m.group(1) + "-х")
+            notes.append(f"{w}→{out[-1]}")
+            i += 1
+            continue
+        if not is_en_word(w):
+            out.append(w)
+            i += 1
+            continue
+        for ln in (3, 2):
+            key = tuple(words[i:i + ln])
+            if len(key) == ln and key in EN_PHRASES:
+                tr = EN_PHRASES[key]
+                if tr:
+                    out.extend(tr.split())
+                    notes.append(" ".join(key) + "→" + tr)
+                i += ln
+                break
+        else:
+            if w in EN_WORDS:
+                tr = EN_WORDS[w]
+                if tr:
+                    out.extend(tr.replace("-", " ").split() if tr == "новый-год" else [tr])
+                    notes.append(f"{w}→{tr}")
+            elif w in EN_STOP:
+                pass
+            else:
+                out.append(w)
+            i += 1
+    return out, notes
 
 
 def _main() -> None:  # python3 -m ivi_agent.lexicon [db] [out.md]
