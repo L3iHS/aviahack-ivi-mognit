@@ -1,0 +1,11 @@
+*
+!requirements.txt
+!ivi_agent/
+!ivi_agent/*.py
+!web/
+!web/**
+!data/
+!data/ivi.db
+!data/enriched.jsonl
+!eval/
+!eval/queries.jsonl

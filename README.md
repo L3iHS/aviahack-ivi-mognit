@@ -6,6 +6,18 @@
 и внешних сервисов, только математика (BM25F, LSA/SVD, слияние, пороги) на numpy.
 
 ## Запуск
+
+Из корня репозитория запустите демо через Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+Интерфейс доступен по адресу [http://localhost:8000](http://localhost:8000).
+При первом поиске агент загружает каталог и строит индекс.
+
+Для запуска и тестирования напрямую через Python:
+
 ```bash
 pip install -r requirements.txt
 python3 -m ivi_agent.server --port 8000      # демо-интерфейс: http://localhost:8000
