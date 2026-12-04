@@ -128,10 +128,42 @@ GENRE_CLAIMS = [
     (r"документальн", "Документальные"), (r"мюзикл", "Мюзикл"), (r"семейн", "Семейные"),
     (r"приключен", "Приключения"), (r"криминал", "Криминал"), (r"биограф", "Биография"),
 ]
+_GENRE_SKIP = {"Фильмы", "Сериалы", "Зарубежные", "Российские", "Советские", "Турецкие", "Полнометражные",
+               "Видео", "Шоу", "Шортс", "Вертикальные", "ИИ-контент", "Для детей", "Детское", "Комедия",
+               "Драма", "Мелодрама", "Боевик", "Детектив", "Военный", "История", "Романтика"}
+
+
+def _genre_claims() -> list[tuple[str, str]]:
+    """Базовый список + автоматически все прочие сырые метки каталога (по стему 6 букв)."""
+    from eval.catalog import ALL_KNOWN_LABELS, load_catalog
+    load_catalog()
+    covered = {g for _, g in GENRE_CLAIMS}
+    extra = []
+    for lab in sorted(ALL_KNOWN_LABELS):
+        grp = normalize_label(lab) or lab
+        if grp in covered or lab in _GENRE_SKIP or grp in _GENRE_SKIP:
+            continue
+        if not re.fullmatch(r"[А-ЯЁа-яё]{6,}", lab):  # только однословные метки — меньше ложных срабатываний
+            continue
+        stem = re.escape(lab.lower().replace("ё", "е")[:6])
+        extra.append((r"\b" + stem, grp))
+        covered.add(grp)
+    return GENRE_CLAIMS + extra
+
+
 _NEG = re.compile(r"(?:\bне\b|\bбез\b|\bкроме\b|\bнет\b)\s*(?:\w+\s+){0,1}$")
 _YEAR = re.compile(r"\b(19[0-9]{2}|20[0-9]{2})\b")
 _RATING = re.compile(r"(?<![\d.])(\d{1,2}[.,]\d)(?![\d])")
 _AGE = re.compile(r"\b(0|6|12|16|18)\s*\+")
+
+
+_GC_CACHE: list = []
+
+
+def _ALL_GENRE_CLAIMS() -> list[tuple[str, str]]:
+    if not _GC_CACHE:
+        _GC_CACHE.extend(_genre_claims())
+    return _GC_CACHE
 
 
 def _negated(text: str, pos: int) -> bool:
@@ -181,7 +213,7 @@ def verify_reason(reason: Any, rec: Optional[Rec], matched_terms=()) -> dict:
             claims.append(("country", ok))
             break
     src_is_labels = any(s in source for s in ("genre", "tag", "categor", "label", "жанр"))
-    for rx, grp in GENRE_CLAIMS:
+    for rx, grp in _ALL_GENRE_CLAIMS():
         for m in re.finditer(rx, low):
             if _negated(low, m.start()):
                 continue

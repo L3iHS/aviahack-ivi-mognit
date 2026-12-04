@@ -385,9 +385,9 @@ def baseline_score(m: dict) -> dict:
 
     C1 = 0.5·nDCG@10 + 0.3·P@3 + 0.2·Top3Clean           (ответимые запросы)
     C2 = 0.5·(1−CVR@10) + 0.3·AbstentionScore + 0.2·DataGapWarnRecall
-    C3 = 0.4·RoutingAcc + 0.3·ParseF1 + 0.3·(1−UnnecessarySemanticRate)
+    C3 = 0.4·RoutingAcc + 0.3·ParseF1 + 0.3·(1 − ½(UnnecessarySemanticRate + MissedSemanticRate))
     C4 = min(1, EnrichedHitShare / 0.3)                   (прокси; см. ablation)
-    C5 = 0.5·GroundingRate + 0.25·ConditionCoverage + 0.25·ExplainedHitShare
+    C5 = 0.4·GroundingRate + 0.4·ConditionCoverage + 0.2·ExplainedHitShare
     C6 = 0.4·(1−ErrorRate) + 0.3·Coverage(answerable) + 0.3·LatencyScore(p95)
     """
     cvr = m.get("cvr@10")
@@ -396,10 +396,10 @@ def baseline_score(m: dict) -> dict:
         "C2_constraints_honesty": 0.5 * (1.0 - (1.0 if cvr is None else cvr))
         + 0.3 * _z(m.get("abstention_score")) + 0.2 * _z(m.get("warn_recall")),
         "C3_strategy": 0.4 * _z(m.get("routing_acc")) + 0.3 * _z(m.get("parse_f1"))
-        + 0.3 * (1.0 - _z(m.get("semantic_unnecessary_rate"))),
+        + 0.3 * (1.0 - 0.5 * (_z(m.get("semantic_unnecessary_rate")) + _z(m.get("semantic_missed_rate")))),
         "C4_enrichment": min(1.0, _z(m.get("enriched_hit_share")) / 0.3),
-        "C5_explanations": 0.5 * _z(m.get("grounding_rate")) + 0.25 * _z(m.get("condition_coverage"))
-        + 0.25 * _z(m.get("explained_hit_share")),
+        "C5_explanations": 0.4 * _z(m.get("grounding_rate")) + 0.4 * _z(m.get("condition_coverage"))
+        + 0.2 * _z(m.get("explained_hit_share")),
         "C6_prototype": 0.4 * (1.0 - _z(m.get("error_rate"))) + 0.3 * _z(m.get("coverage_answerable"))
         + 0.3 * latency_score(m.get("latency_p95_ms")),
     }
