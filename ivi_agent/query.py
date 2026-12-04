@@ -953,9 +953,6 @@ def parse_query(raw: str) -> QueryPlan:
         c.sort = st.sort_year
     elif st.recent:
         c.sort = "year_desc"
-    if c.sort:
-        st.note({"rating": "Сортировка по рейтингу", "year_desc": "Сортировка: сначала новые",
-                 "year_asc": "Сортировка: сначала старые"}[c.sort])
 
     # ---- 4. остаток
     rest: list[str] = []
@@ -977,7 +974,7 @@ def parse_query(raw: str) -> QueryPlan:
         rest.append(w)
     semantic_text = " ".join(rest)
     fallback_used = False
-    if not semantic_text and c.is_empty() and not _has_filter(c, st) and rest_name:
+    if not semantic_text and not _strong_parts(c, st) and rest_name:
         semantic_text = " ".join(rest_name)
         fallback_used = True
 
@@ -990,6 +987,8 @@ def parse_query(raw: str) -> QueryPlan:
             continue
         for w in ev.split():
             s = stem_word(w)
+            if len(s) < 3:
+                s = w
             if s not in must:
                 must.append(s)
     not_terms: list[str] = []
@@ -1050,6 +1049,10 @@ def parse_query(raw: str) -> QueryPlan:
         strategy = "hybrid"
         reasons.append("Фильтры («" + "; ".join(strong_parts) + f"») сужают каталог, а остаток «{semantic_text}» "
                        "не покрывается полями → гибрид: сначала фильтры, затем смысловой поиск по кандидатам")
+    elif fallback_used:
+        strategy = "semantic"
+        reasons.append("Фильтровых условий нет, а упомянутое имя не поддерживается каталогом; слова запроса «"
+                       + semantic_text + "» оставлены для смыслового поиска по синопсисам (лучшее усилие)")
     elif kind_only and not sig:
         strategy = "filter"
         reasons.append("Запрос -- только формат контента (kinds) → выбор по полю каталога, смысловой поиск не нужен")
@@ -1091,10 +1094,6 @@ def _dedupe(seq: list[str]) -> list[str]:
         if s not in out:
             out.append(s)
     return out
-
-
-def _has_filter(c: Constraints, st: _State) -> bool:
-    return bool(_strong_parts(c, st)) or bool(c.kinds)
 
 
 def _strong_parts(c: Constraints, st: _State) -> list[str]:
