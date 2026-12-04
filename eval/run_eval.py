@@ -115,7 +115,9 @@ def evaluate_query(q: dict, resp: Any, latency_ms: float, error: Optional[str], 
     if q.get("sort"):
         ps = _g(_g(plan, "constraints"), "sort")
         r["sort_ok"] = float(ps == q["sort"])
-        key = {"rating": lambda x: x.rating, "year_desc": lambda x: x.year_to,
+        # year_desc/year_asc — по году выхода (year_from), как сортирует агент (docs/EVAL.md,
+        # «Изменения в eval»)
+        key = {"rating": lambda x: x.rating, "year_desc": lambda x: x.year_from,
                "year_asc": lambda x: x.year_from}[q["sort"]]
         vals = [key(cat[u]) if u in cat else None for u in shown]
         r["sort_compliance"] = M.sort_compliance(vals, descending=q["sort"] != "year_asc")

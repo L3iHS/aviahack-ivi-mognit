@@ -307,8 +307,8 @@ def test_enrichment_concepts_and_extras(items):
     sub = items[:300]
     target = sub[17]
     enr = {
-        target.uid: SimpleNamespace(concepts={"dinosaurs": "доказательство"}, extras={"kw": ["тираннозавр"]}),
-        sub[18].uid: {"concepts": {}, "extras": {"note": "тираннозавр"}},
+        target.uid: SimpleNamespace(concepts={"dinosaurs": "доказательство"}, extras={"mood": ["тираннозавр"]}),
+        sub[18].uid: {"concepts": {}, "extras": {"franchise_key": "тираннозавр"}},
     }
     ix = SearchIndex(sub, enrichment=enr)
     assert ix.concept_masks["dinosaurs"][17]
@@ -321,6 +321,20 @@ def test_enrichment_concepts_and_extras(items):
     ev2 = res2.evidence(res2.position(17))
     assert ev2["concepts"]["dinosaurs"] == "доказательство"
     assert ev2["concept_sources"]["dinosaurs"] == "enrich:concepts"
+
+
+def test_service_extras_not_indexed(items):
+    """Служебные поля обогащения (format_basis, *_rules, synopsis_len, related…) не попадают в BM25."""
+    sub = items[:300]
+    enr = {sub[5].uid: {"concepts": {}, "extras": {"format_basis": "compilation, лет выхода: 7",
+                                                   "mood_rules": ["mood.cozy"], "synopsis_len": "186",
+                                                   "related": ["franchise|m:1|Тираннозавр"],
+                                                   "mood": ["уютное"]}}}
+    ix = SearchIndex(sub, enrichment=enr)
+    assert ix.extras[5] == "уютное"
+    res = ix.semantic(_plan("лет выхода тираннозавр"), None)
+    for j in range(len(res)):
+        assert "extra" not in res.evidence(j)["fields"]
 
 
 def test_randomized_svd_matches_dense():

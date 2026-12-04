@@ -51,6 +51,13 @@ class RankConfig:
     mmr: bool = False                 # MMR по LSA-векторам (по умолчанию выключено: прозрачнее)
     mmr_lambda: float = 0.8
     mmr_pool: int = 60
+    # --- каскад ослабления (строгий проход пуст, но жанровый фильтр дал кандидатов)
+    relax: bool = True
+    relax_max: int = 5                # сколько «ближайших» показывать при ослаблении
+    # --- мягкие жанры настроения (plan.soft_genres): небольшой бонус, не фильтр
+    w_soft_genre: float = 0.08
+    # --- сортировка «по рейтингу»: сначала карточки с описанием и жанром, шоу/реалити ниже
+    rating_sort_quality_tier: bool = True
 
 
 @dataclass
@@ -76,13 +83,16 @@ def quality(index: SearchIndex, cfg: RankConfig) -> np.ndarray:
     return np.clip(q, 0.0, 1.0)
 
 
-def _sort_order(index: SearchIndex, idx: np.ndarray, sort: Optional[str], primary: np.ndarray) -> np.ndarray:
-    """Порядок позиций idx: явная сортировка из запроса, затем primary (убыв.), затем индекс."""
+def _sort_order(index: SearchIndex, idx: np.ndarray, sort: Optional[str], primary: np.ndarray,
+                tier: Optional[np.ndarray] = None) -> np.ndarray:
+    """Порядок позиций idx: [ярус tier (True выше)], явная сортировка из запроса, затем primary (убыв.),
+    затем индекс. year_desc/year_asc — по году выхода (year_from), как и в eval (docs/SEARCH.md)."""
     if idx.size == 0:
         return idx
     if sort == "rating":
         r = np.nan_to_num(index.rating[idx], nan=-1.0)
-        o = np.lexsort((idx, -primary, -r))
+        keys = (idx, -primary, -r) + ((~tier,) if tier is not None else ())
+        o = np.lexsort(keys)
     elif sort == "year_desc":
         y = np.nan_to_num(index.year_from[idx], nan=-1e9)
         o = np.lexsort((idx, -primary, -y))
@@ -100,7 +110,10 @@ _CONSTRAINT_TEXT = {
     "kinds": "вид", "genres_all": "жанр", "genres_any": "жанр", "genres_not": "без жанра",
     "tags_all": "метка", "tags_not": "без метки", "countries_any": "страна", "countries_not": "не страна",
     "categories_any": "категория", "years": "годы", "age_max": "возраст", "rating_min": "рейтинг",
+    "rating_max": "рейтинг не выше",
 }
+# метки «шоу/реалити»: при сортировке по рейтингу уходят ниже, если их не запросили явно
+SHOW_LABELS = frozenset({"Реальное ТВ", "Ток-шоу", "Развлекательные", "Шоу", "Лайфстайл"})
 _KIND_RU = {"movie": "фильм", "series": "сериал"}
 
 
@@ -129,7 +142,40 @@ def _filter_reasons(item: Item, c: Constraints) -> list[Reason]:
     if c.rating_min is not None and item.rating is not None:
         out.append(Reason("filter", f"рейтинг Иви {item.rating:g} ≥ {c.rating_min:g}", "catalog:ivi_rating",
                           item.url))
+    rmax = getattr(c, "rating_max", None)
+    if rmax is not None and item.rating is not None:
+        # целую границу показываем числом; дробную — словами (иначе «6.5» читается как значение рейтинга)
+        bound = f"≤ {rmax:g}" if float(rmax).is_integer() else "— не выше запрошенного максимума"
+        out.append(Reason("filter", f"рейтинг Иви {item.rating:g} {bound}", "catalog:ivi_rating", item.url))
     return out
+
+
+def _soft_genres(plan: QueryPlan) -> list[str]:
+    """plan.soft_genres (атрибут парсера, может отсутствовать): жанры, выведенные из настроения."""
+    sg = getattr(plan, "soft_genres", None) or ()
+    if isinstance(sg, dict):
+        sg = list(sg.values()) + list(sg.keys())
+    out: list[str] = []
+    for g in sg:
+        if isinstance(g, (list, tuple, set)):
+            out.extend(str(x) for x in g)
+        elif g:
+            out.append(str(g))
+    return list(dict.fromkeys(out))
+
+
+def _soft_genre_mask(index: SearchIndex, genres: list[str]) -> np.ndarray:
+    m = np.zeros(index.N, bool)
+    for g in genres:
+        m |= index._mask_of("genre", g)
+    return m
+
+
+def _soft_genre_reasons(item: Item, genres: list[str], c: Constraints) -> list[Reason]:
+    hit = [g for g in item.genres if g in genres and g not in (c.genres_all | c.genres_any)]
+    if not hit:
+        return []
+    return [Reason("theme", "настроение → жанр: " + ", ".join(hit), "catalog:genres", item.url)]
 
 
 def _text_reasons(item: Item, ev: dict, missing: list[str]) -> list[Reason]:
@@ -148,7 +194,9 @@ def _text_reasons(item: Item, ev: dict, missing: list[str]) -> list[Reason]:
     for cid, frag in ev.get("concepts", {}).items():
         name = lexicon.concept_name(cid) if cid in lexicon.CONCEPTS else cid
         source = src.get(cid, "catalog:genres")
-        out.append(Reason("theme", f"тема «{name}»: {frag}", source, item.url))
+        # цитату-доказательство берём в кавычки (её можно сверить с описанием); «жанр: …» — без кавычек
+        shown = frag if source == "catalog:genres" or str(frag).startswith("жанр:") else f"«{frag}»"
+        out.append(Reason("theme", f"тема «{name}»: {shown}", source, item.url))
     if missing:
         out.append(Reason("caveat", "не найдено в описании: " + ", ".join(f"«{m}»" for m in missing),
                           "catalog:synopsis", item.url))
@@ -219,12 +267,40 @@ def _describe_constraints(c: Constraints) -> str:
         if v:
             parts.append(f"{_CONSTRAINT_TEXT[name]}={','.join(sorted(v))}")
     if c.year_min is not None or c.year_max is not None:
-        parts.append(f"годы={c.year_min or ''}..{c.year_max or ''}")
+        parts.append(f"годы={'' if c.year_min is None else c.year_min}..{'' if c.year_max is None else c.year_max}")
     if c.age_max is not None:
         parts.append(f"возраст≤{c.age_max}")
     if c.rating_min is not None:
         parts.append(f"рейтинг≥{c.rating_min:g}")
+    if getattr(c, "rating_max", None) is not None:
+        parts.append(f"рейтинг≤{c.rating_max:g}")
     return "; ".join(parts) or "без условий"
+
+
+def _is_blank_query(plan: QueryPlan) -> bool:
+    """Мусорный/пустой ввод («😀🎬», «!!!???», «»): ни условий, ни слов для поиска, ни исключений,
+    ни сортировки/количества — показывать «лучшее в каталоге» было бы выдумкой намерения."""
+    c = plan.constraints
+    return (c.is_empty() and not (plan.semantic_text or "").strip() and not plan.not_terms
+            and not c.sort and getattr(plan, "top_n", None) is None
+            and not _soft_genres(plan))
+
+
+def _rating_sort_tier(index: SearchIndex, idx: np.ndarray, c: Constraints,
+                      cfg: RankConfig) -> Optional[np.ndarray]:
+    """При sort=rating поднимает карточки с описанием и жанром, не шоу/реалити (если их не просили):
+    рейтинг Иви без числа голосов, и 9.5 у шоу с горсткой оценок — не «самое высокое качество»."""
+    if c.sort != "rating" or not cfg.rating_sort_quality_tier or idx.size == 0:
+        return None
+    asked = set(c.genres_all) | set(c.genres_any) | set(c.categories_any) | set(c.tags_all)
+    show_ok = bool(asked & SHOW_LABELS)
+    good = index.has_text[idx] & np.array([bool(index.items[i].genres) for i in idx.tolist()])
+    if not show_ok:
+        good &= ~np.array([bool(set(index.items[i].genres) & SHOW_LABELS
+                                or set(index.items[i].categories) & SHOW_LABELS) for i in idx.tolist()])
+    if good.all() or not good.any():
+        return None
+    return good
 
 
 def _empty_filter_reasons(index: SearchIndex, c: Constraints) -> list[str]:
@@ -236,18 +312,37 @@ def _empty_filter_reasons(index: SearchIndex, c: Constraints) -> list[str]:
     return out
 
 
+def _finish(tm: dict, t0: float, trace: dict) -> None:
+    tm["total"] = (time.perf_counter() - t0) * 1e3
+    trace["timings_ms"] = {k_: round(v, 3) for k_, v in tm.items()}
+
+
 def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankConfig] = None) -> RankedResult:
     cfg = cfg or RankConfig()
+    k = max(1, int(k))
     t0 = time.perf_counter()
     tm: dict[str, float] = {}
     c = plan.constraints
     strategy = plan.strategy if plan.strategy in ("filter", "semantic", "hybrid") else "filter"
     warnings: list[str] = []
     reasons: list[str] = []
+    trace: dict = {"strategy": strategy, "semantic_used": False, "k": k}
+    # ---------- мусорный/пустой ввод: честно просим уточнить, а не выдаём «топ каталога»
+    if _is_blank_query(plan):
+        trace.update(strategy="none", n_after_filters=0, n_scored=0, blank_query=True)
+        reasons.append("В запросе не нашлось ни условий, ни слов для поиска. Уточните, пожалуйста, что хотите "
+                       "посмотреть: жанр, тему или сюжет, год, страну, фильм или сериал.")
+        _finish(tm, t0, trace)
+        return RankedResult(hits=[], empty=True, low_confidence=True, reasons=reasons, warnings=warnings,
+                            trace=trace, n_total=0)
     if strategy != "filter" and not (plan.semantic_text or "").strip():
         reasons.append(f"Стратегия {strategy} без смыслового текста: выполнен только фильтр.")
         strategy = "filter"
-    trace: dict = {"strategy": strategy, "semantic_used": False, "k": k}
+        trace["strategy"] = strategy
+    soft_genres = _soft_genres(plan)
+    soft_mask = _soft_genre_mask(index, soft_genres) if soft_genres else np.zeros(index.N, bool)
+    if soft_genres:
+        trace["soft_genres"] = soft_genres
 
     # ---------- фильтр
     t = time.perf_counter()
@@ -261,15 +356,14 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
         if cand.size == 0:
             reasons += _empty_filter_reasons(index, c)
             trace["n_scored"] = 0
-            tm["total"] = (time.perf_counter() - t0) * 1e3
-            trace["timings_ms"] = {k_: round(v, 3) for k_, v in tm.items()}
+            _finish(tm, t0, trace)
             return RankedResult(hits=[], empty=True, low_confidence=False, reasons=reasons,
                                 warnings=warnings, trace=trace, n_total=0)
         t = time.perf_counter()
         n_neg_excl = 0
-        if plan.not_terms or any(w in (plan.semantic_text or "").lower().split() for w in ("без", "не", "кроме")):
-            # отрицания («комедии не про войну») — дешёвое исключение по инвертированному индексу,
-            # смысловой поиск при этом НЕ вызывается
+        if plan.not_terms:
+            # отрицания («комедии не про войну») — дешёвое исключение по инвертированному индексу
+            # ТОЛЬКО по plan.not_terms (область отрицания определяет парсер); смысловой поиск не вызывается
             excl, labels = index.exclusion_mask(plan, cfg.semantic)
             keep = cand[~excl[cand]]
             n_neg_excl = int(cand.size - keep.size)
@@ -279,28 +373,36 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
             cand = keep
             if cand.size == 0:
                 reasons.append("После исключения по отрицанию не осталось позиций.")
-                tm["total"] = (time.perf_counter() - t0) * 1e3
-                trace.update(n_scored=0, timings_ms={k_: round(v, 3) for k_, v in tm.items()})
+                trace["n_scored"] = 0
+                _finish(tm, t0, trace)
                 return RankedResult(hits=[], empty=True, low_confidence=False, reasons=reasons,
                                     warnings=warnings, trace=trace, n_total=0)
-        order = _sort_order(index, cand, c.sort, qual[cand])
+        primary = qual[cand] + cfg.w_soft_genre * soft_mask[cand]
+        tier = _rating_sort_tier(index, cand, c, cfg)
+        if tier is not None:
+            warnings.append("Сортировка по рейтингу Иви: числа голосов в каталоге нет, поэтому сначала идут "
+                            "позиции с описанием и жанром, а шоу и реалити — ниже (если их не запрашивали).")
+        order = _sort_order(index, cand, c.sort, primary, tier)
         order, n_dup = _dedup(index, order, cfg)
         hits = []
         for r, i in enumerate(order[:k].tolist(), 1):
             it = index.items[i]
-            hits.append(Hit(item=it, score=round(float(qual[i]), 4), rank=r,
-                            reasons=_filter_reasons(it, c) + _rating_reason(it),
-                            score_parts={"quality": round(float(qual[i]), 4),
-                                         "rating_pct": round(float(index.rating_pct[i]), 4),
-                                         "recency_pct": round(float(index.recency_pct[i]), 4)}))
+            sc = float(qual[i] + cfg.w_soft_genre * soft_mask[i])
+            sp = {"quality": round(float(qual[i]), 4), "rating_pct": round(float(index.rating_pct[i]), 4),
+                  "recency_pct": round(float(index.recency_pct[i]), 4)}
+            if soft_genres:
+                sp["soft_genre"] = float(soft_mask[i])
+            hits.append(Hit(item=it, score=round(sc, 4), rank=r,
+                            reasons=_filter_reasons(it, c) + _soft_genre_reasons(it, soft_genres, c)
+                            + _rating_reason(it),
+                            score_parts=sp))
         tm["rank"] = (time.perf_counter() - t) * 1e3
-        tm["total"] = (time.perf_counter() - t0) * 1e3
-        if c.is_empty():
+        if c.is_empty() and not soft_genres:
             warnings.append("Запрос без условий: показаны позиции с лучшим рейтингом.")
         reasons.append(f"Фильтр ({_describe_constraints(c)}): {cand.size} позиций; "
                        + ("сортировка: " + c.sort if c.sort else "порядок: рейтинг Иви и свежесть") + ".")
-        trace.update(n_scored=int(cand.size), n_dedup=n_dup,
-                     timings_ms={k_: round(v, 3) for k_, v in tm.items()})
+        trace.update(n_scored=int(cand.size), n_dedup=n_dup)
+        _finish(tm, t0, trace)
         return RankedResult(hits=hits, empty=False, low_confidence=False, reasons=reasons,
                             warnings=warnings, trace=trace, n_total=int(order.size))
 
@@ -327,7 +429,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
         warnings.append("Смысловая часть запроса без обязательных понятий: использована только для "
                         "упорядочивания отфильтрованных позиций.")
     n_hard = len(hard_groups)
-    unknown = [g.label for g in hard_groups if g.n_docs == 0]     # нет НИ В ОДНОЙ позиции каталога
+    unknown = [g.display for g in hard_groups if g.n_docs == 0]     # нет НИ В ОДНОЙ позиции каталога
     strict = sel & (res.coverage >= cfg.min_coverage) & (res.score >= cfg.min_score)
     if negation_only or soft_rerank:
         # запрос — только отрицание («без космоса»): смысловой поиск работает как фильтр-исключение,
@@ -349,10 +451,6 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
                  corrections=res.query.corrections,
                  thresholds={"min_coverage": cfg.min_coverage, "min_score": cfg.min_score,
                              "rel_cut": round(rel_cut, 4)})
-    if unknown:
-        trace["unknown_in_catalog"] = unknown
-        reasons.append("В каталоге нет ни одной позиции, где упоминается: " + ", ".join(f"«{u}»" for u in unknown)
-                       + ".")
     if res.query.corrections:
         warnings.append("Исправлены опечатки: " + ", ".join(f"{a} → {b}" for a, b in res.query.corrections.items()))
     if res.query.neg_groups:
@@ -360,26 +458,58 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
                        f"{res.n_excluded}.")
     passed = np.nonzero(strict | partial)[0]                # позиции в res
     n_filter = int(cand.size) if (strategy == "hybrid" or not c.is_empty()) else index.N
+    relaxed = False
     if passed.size == 0:
-        best_any = np.nonzero(sel)[0]
-        msg = (f"Фильтры дали {n_filter} позиций, но ни одна не прошла смысловой порог"
-               if not c.is_empty() else "Ни одна позиция каталога не прошла смысловой порог")
-        if best_any.size:
-            j = int(best_any[0])
-            miss = res.missing_groups(j)
-            msg += (f" (лучшее покрытие запроса {float(res.coverage[best_any].max()):.0%}"
-                    + (f"; не найдено: {', '.join(miss)}" if miss else "") + ").")
+        passed, relax_info = _relax(plan, res, sel, hard_groups, negation_only, cfg, k)
+        if passed.size:
+            relaxed = True
+            trace["relaxed"] = relax_info
+            if relax_info["ignored"]:
+                ig = relax_info["ignored"]
+                warnings.append(("Слова " if len(ig) > 1 else "Слово ") + ", ".join(f"«{w}»" for w in ig)
+                                + (" не встречаются" if len(ig) > 1 else " не встречается")
+                                + " ни в одном описании каталога — условие проигнорировано.")
+            if relax_info["missing"]:
+                gl = ", ".join(sorted(c.genres_all | c.genres_any))
+                warnings.append(f"Ни одна позиция не подошла по всем условиям; показаны ближайшие ({gl}) "
+                                "— не найдено в описаниях: "
+                                + ", ".join(f"«{m}»" for m in relax_info["missing"]) + ".")
+                reasons.append("Строгий проход пуст: условия по сюжету ослаблены (уверенность низкая).")
+            else:
+                reasons.append("После исключения отсутствующих в каталоге слов найдены совпадения "
+                               "по остальным условиям.")
         else:
-            msg += "."
-        reasons.append(msg)
-        tm["rank"] = (time.perf_counter() - t) * 1e3
-        tm["total"] = (time.perf_counter() - t0) * 1e3
-        trace["timings_ms"] = {k_: round(v, 3) for k_, v in tm.items()}
-        return RankedResult(hits=[], empty=True, low_confidence=True, reasons=reasons, warnings=warnings,
-                            trace=trace, n_total=0, semantic=res)
+            if unknown:
+                trace["unknown_in_catalog"] = unknown
+                reasons.append("В каталоге нет ни одной позиции, где упоминается: "
+                               + ", ".join(f"«{u}»" for u in unknown) + ".")
+            best_any = np.nonzero(sel)[0]
+            msg = (f"Фильтры дали {n_filter} позиций, но ни одна не прошла смысловой порог"
+                   if not c.is_empty() else "Ни одна позиция каталога не прошла смысловой порог")
+            if best_any.size:
+                # недостающие условия — у позиции с лучшим ПОКРЫТИЕМ (а не баллом)
+                cv = res.coverage[best_any]
+                j = int(best_any[int(np.argmax(cv))])
+                miss = res.missing_groups(j)
+                msg += (f" (лучшее покрытие запроса {float(cv.max()):.0%}"
+                        + (f"; не найдено: {', '.join(miss)}" if miss else "") + ").")
+            else:
+                msg += "."
+            reasons.append(msg)
+            tm["rank"] = (time.perf_counter() - t) * 1e3
+            _finish(tm, t0, trace)
+            return RankedResult(hits=[], empty=True, low_confidence=True, reasons=reasons, warnings=warnings,
+                                trace=trace, n_total=0, semantic=res)
+    elif unknown:
+        trace["unknown_in_catalog"] = unknown
+        reasons.append("В каталоге нет ни одной позиции, где упоминается: " + ", ".join(f"«{u}»" for u in unknown)
+                       + ".")
 
     docs = res.idx[passed]
     sem = res.score[passed]
+    if relaxed:
+        best = float(sem.max()) if sem.size else 0.0
+    soft_b = cfg.w_soft_genre * soft_mask[docs]
     if cfg.fusion == "rrf":
         fused = np.zeros(passed.size)
         comps = {name: res.parts[name][passed] for name in ("bm25", "concept", "lsa", "title")}
@@ -390,12 +520,19 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
                 rnk = np.empty(v.size)
                 rnk[np.lexsort((docs, -v))] = np.arange(1, v.size + 1)
                 fused += w / (cfg.rrf_k + rnk)
-        fused += strict[passed] * 1.0             # строгие совпадения всегда выше частичных
+        fused += strict[passed] * 1.0 + soft_b    # строгие совпадения всегда выше частичных
     else:
-        fused = sem + cfg.w_quality * qual[docs] + strict[passed] * 1.0
+        fused = sem + cfg.w_quality * qual[docs] + strict[passed] * 1.0 + soft_b
+    # ослабленный проход: сначала лучшее покрытие (по известным словам), затем балл (на показанный
+    # балл не влияет)
+    key = fused + 2.0 * _relax_cov(res, passed, hard_groups) if relaxed else fused
     pos_of = {int(d): int(p) for d, p in zip(docs, passed)}
     final_of = {int(d): float(f) for d, f in zip(docs, fused)}
-    order = _sort_order(index, docs, c.sort, fused)
+    tier = _rating_sort_tier(index, docs, c, cfg)
+    if tier is not None:
+        warnings.append("Сортировка по рейтингу Иви: числа голосов в каталоге нет, поэтому сначала идут "
+                        "позиции с описанием и жанром, а шоу и реалити — ниже (если их не запрашивали).")
+    order = _sort_order(index, docs, c.sort, key, tier)
     if c.sort:
         # явная сортировка не должна поднимать частичные совпадения над строгими
         order = np.concatenate([order[strict[[pos_of[int(d)] for d in order]]],
@@ -403,11 +540,15 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     order, n_dup = _dedup(index, order, cfg)
     if cfg.mmr and not c.sort:
         order = _mmr(index, order, final_of, cfg, k)
-    low_conf = (not strict.any()) or (best < cfg.low_conf_score and not (negation_only or soft_rerank))
-    if not strict.any():
+    if relaxed:
+        order = order[: cfg.relax_max]
+    low_conf = relaxed or (not strict.any()) or (best < cfg.low_conf_score and not (negation_only or soft_rerank))
+    if relaxed and not trace["relaxed"]["missing"]:
+        low_conf = best < cfg.low_conf_score
+    if not relaxed and not strict.any():
         reasons.append(f"Нет позиций, где найдены все понятия запроса; показаны частичные совпадения "
                        f"(покрытие ≥ {cfg.partial_coverage:.0%}).")
-    elif best < cfg.low_conf_score and not (negation_only or soft_rerank):
+    elif not relaxed and best < cfg.low_conf_score and not (negation_only or soft_rerank):
         reasons.append(f"Совпадения слабые (лучший балл {best:.2f} < {cfg.low_conf_score:.2f}).")
     hits: list[Hit] = []
     for r, d in enumerate(order[:k].tolist(), 1):
@@ -416,20 +557,87 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
         miss = res.missing_groups(j)
         sp = res.score_parts(j)
         sp["quality"] = round(float(qual[d]), 4)
+        if soft_genres:
+            sp["soft_genre"] = float(soft_mask[d])
         sp["final"] = round(final_of[d] - (1.0 if strict[j] else 0.0), 4)
         hits.append(Hit(item=it, score=sp["final"], rank=r,
                         reasons=_filter_reasons(it, c) + _text_reasons(it, res.evidence(j), miss)
-                        + _rating_reason(it),
+                        + _soft_genre_reasons(it, soft_genres, c) + _rating_reason(it),
                         score_parts=sp, matched_terms=res.matched(j)))
     n_total = int(order.size)
-    if n_total < k:
+    if n_total < k and not relaxed:
         reasons.append(f"Подходящих позиций найдено {n_total} (меньше запрошенных {k}); "
                        f"остальные не прошли порог релевантности.")
     reasons.insert(0, (f"Фильтр ({_describe_constraints(c)}): {n_filter}; " if not c.is_empty() else "")
-                   + f"смысловой поиск по {res.n_scored}: прошли порог {n_total}.")
+                   + f"смысловой поиск по {res.n_scored}: прошли порог {n_total}"
+                   + (" (после ослабления)" if relaxed else "") + ".")
     tm["rank"] = (time.perf_counter() - t) * 1e3
-    tm["total"] = (time.perf_counter() - t0) * 1e3
-    trace.update(n_dedup=n_dup, best_score=round(best, 4),
-                 timings_ms={k_: round(v, 3) for k_, v in tm.items()})
+    trace.update(n_dedup=n_dup, best_score=round(best, 4))
+    _finish(tm, t0, trace)
     return RankedResult(hits=hits, empty=False, low_confidence=bool(low_conf), reasons=reasons,
                         warnings=warnings, trace=trace, n_total=n_total, semantic=res)
+
+
+# ---------------------------------------------------------------- каскад ослабления
+
+def _known_hard(res: SemanticResult, hard_groups) -> list[int]:
+    return [j for j, g in enumerate(res.query.groups) if g.hard and g.n_docs != 0]
+
+
+def _relax_cov(res: SemanticResult, passed: np.ndarray, hard_groups) -> np.ndarray:
+    """Покрытие по обязательным группам, которые вообще встречаются в каталоге."""
+    kj = _known_hard(res, hard_groups)
+    if not kj or res._sat is None:
+        return np.zeros(passed.size)
+    return res._sat[passed][:, kj].mean(axis=1)
+
+
+def _relax(plan: QueryPlan, res: SemanticResult, sel: np.ndarray, hard_groups, negation_only: bool,
+           cfg: RankConfig, k: int) -> tuple[np.ndarray, dict]:
+    """Каскад при пустом строгом проходе (docs/SEARCH.md, «Каскад ослабления»):
+
+    (a) строгий проход уже пуст (вызывающий код);
+    (b) ослабление — ТОЛЬКО если запрошен жанр каталога (жанр — главное намерение, сюжетные слова —
+        уточнение), фильтры дали кандидатов, в запросе нет имён (UNSUPPORTED парсера) и имён
+        собственных среди обязательных групп. Слова, которых нет ни в одном описании каталога,
+        игнорируются с оговоркой; если по остальным словам есть полные совпадения — они и показываются,
+        иначе — лучшие по ослабленному покрытию (не более relax_max) с low_confidence;
+    (c) иначе — честный пустой ответ (ловушки: «аниме про подводные лодки», «сериалы про шахматы»,
+        актёры/режиссёры).
+    """
+    c = plan.constraints
+    info: dict = {"ignored": [], "missing": [], "mode": None}
+    empty = np.zeros(0, dtype=np.int64)
+    if not cfg.relax or negation_only or not hard_groups:
+        return empty, info
+    if not (c.genres_all or c.genres_any):
+        return empty, info
+    if any(str(r).startswith("UNSUPPORTED") for r in plan.reasons):
+        return empty, info
+    if any(g.entity for g in hard_groups) or res._sat is None:
+        return empty, info
+    pool = np.nonzero(sel)[0]
+    if pool.size == 0:
+        return empty, info
+    info["ignored"] = [g.display for g in hard_groups if g.n_docs == 0]
+    kj = _known_hard(res, hard_groups)
+    cov = res._sat[pool][:, kj].mean(axis=1) if kj else np.ones(pool.size)
+    full = pool[cov >= cfg.min_coverage]
+    if kj and full.size:
+        info["mode"] = "ignored_unknown"
+        return full, info
+    if not kj:
+        info["mode"] = "ignored_unknown"
+        return pool, info
+    # лучшие по ослабленному покрытию, затем по баллу (res уже отсортирован по баллу)
+    order = np.lexsort((np.arange(pool.size), -res.score[pool], -cov))
+    chosen = pool[order][: max(cfg.relax_max, 1) * 4]       # запас под дедуп; срез — после сортировки
+    miss: list[str] = []
+    top = pool[order][: cfg.relax_max]
+    for j in top.tolist():
+        for m in res.missing_groups(int(j)):
+            if m not in miss and m not in info["ignored"]:
+                miss.append(m)
+    info["missing"] = miss or [g.display for j, g in enumerate(res.query.groups) if j in kj]
+    info["mode"] = "relaxed"
+    return chosen, info

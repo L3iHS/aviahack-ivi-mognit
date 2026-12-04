@@ -111,6 +111,13 @@ QUERY_NOISE: frozenset[str] = frozenset(stem_word(w) for w in """
 мелких мелким мелкоты малышей малышам
 """.split())
 
+# поля обогащения, индексируемые в BM25 (поле "extra"); остальные extras — служебные
+EXTRA_INDEXED_FIELDS: tuple[str, ...] = ("mood", "audience", "decade", "era", "franchise_key")
+
+# маркеры not_terms, исключающие по полю каталога, а не по тексту: "cat:Мультфильмы"
+LABEL_NEG_PREFIXES: dict[str, str] = {"cat": "category", "genre": "genre", "tag": "tag"}
+_LABEL_NEG_RU = {"category": "категория", "genre": "жанр", "tag": "метка"}
+
 NEGATORS = frozenset({"без", "не", "кроме", "нет", "никаких", "никакой", "минус", "исключая"})
 NEG_SCOPE_END = frozenset({"а", "но", "зато", "однако", "только", "лишь"})
 NEG_TOPIC_RESTART = frozenset({"про", "о", "об", "где", "чтобы", "с"})
@@ -150,6 +157,7 @@ def _is_modifier(word: str) -> bool:
     return len(word) > 4 and word.endswith(_MODIFIER_ENDINGS)
 
 
+_LOWER_WORD = re.compile(r"(?<![A-Za-zА-Яа-яЁё])[a-zа-яё][a-zа-яё]+")
 _CAP_WORD = re.compile(r"[A-Za-zА-Яа-яЁё]+(?:-[A-Za-zА-Яа-яЁё]+)*")
 
 
@@ -166,6 +174,29 @@ def _entities(raw: str) -> set[str]:
         for part in normalize(w).split("-"):
             if part:
                 out.add(part)
+    return out
+
+
+_UNSUP_NAME = re.compile(r"акт[её]р|режисс|\bимен|\bстуди", re.I)
+_UNSUP_GAP = re.compile(r"длительн|сери[йия]|сезон|наград|рейтинг", re.I)
+
+
+def unsupported_names(plan: QueryPlan) -> set[str]:
+    """Слова имён/студий, которые парсер пометил как UNSUPPORTED: ищутся только буквально
+    (без исправления опечаток и усечения: «пиксар» не должен стать «Твин Пикс»)."""
+    out: set[str] = set()
+    for r in list(getattr(plan, "unparsed", []) or []) + list(getattr(plan, "reasons", []) or []):
+        r = str(r)
+        if not r.startswith("UNSUPPORTED"):
+            continue
+        body = r.split(":", 1)[1].strip()
+        if _UNSUP_GAP.search(body.split(" (")[0].split(" --")[0]) or not _UNSUP_NAME.search(body):
+            continue
+        m = re.search(r"«([^»]+)»", body)
+        lab = m.group(1) if m else body.split(" (")[0].split(" --")[0]
+        for w in normalize(lab).replace("-", " ").split():
+            if len(w) > 2:
+                out.add(w)
     return out
 
 
@@ -205,6 +236,13 @@ class QueryGroup:
     words: tuple[str, ...] = ()     # слова запроса, из которых построена группа
     entity: bool = False            # имя собственное (Гарри Поттер): засчитывается только буквально
     n_docs: int = -1                # сколько позиций всего каталога содержат группу (заполняет semantic)
+
+    @property
+    def display(self) -> str:
+        """Как показать группу пользователю: словами запроса («профессию»), иначе меткой понятия."""
+        if self.kind == "concept" and self.words and not self.entity:
+            return " ".join(self.words)
+        return self.label
 
 
 @dataclass
@@ -255,9 +293,10 @@ class SemanticResult:
         return d
 
     def missing_groups(self, j: int) -> list[str]:
+        """Обязательные группы запроса, не найденные у j-й позиции (как их назвал пользователь)."""
         if self._sat is None:
             return []
-        return [g.label for g, ok in zip(self.query.groups, self._sat[j]) if g.hard and not ok]
+        return [g.display for g, ok in zip(self.query.groups, self._sat[j]) if g.hard and not ok]
 
     def evidence(self, j: int) -> dict[str, Any]:
         """Структурированное объяснение: слова по полям, понятия с фрагментами-доказательствами."""
@@ -455,6 +494,9 @@ class SearchIndex:
         if c.rating_min is not None:
             with np.errstate(invalid="ignore"):
                 m["rating_min"] = self.rating >= float(c.rating_min) - 1e-9
+        if getattr(c, "rating_max", None) is not None:
+            with np.errstate(invalid="ignore"):
+                m["rating_max"] = self.rating <= float(c.rating_max) + 1e-9     # NaN (нет рейтинга) -> исключено
         return m
 
     def filter_mask(self, c: Constraints) -> np.ndarray:
@@ -506,7 +548,12 @@ class SearchIndex:
             e = (enrichment or {}).get(it.uid)
             ex = (e.get("extras") if isinstance(e, dict) else getattr(e, "extras", None)) if e is not None else None
             vals = []
-            for v in (ex or {}).values():
+            # в BM25 идут только содержательные поля обогащения; служебные (format_basis, *_rules,
+            # synopsis_len, related, flags…) давали ложные совпадения вида «в обогащении: «лет»»
+            for key in EXTRA_INDEXED_FIELDS:
+                v = (ex or {}).get(key)
+                if not v:
+                    continue
                 vals.extend(str(x) for x in v) if isinstance(v, (list, tuple)) else vals.append(str(v))
             self.extras.append(" ".join(vals))
 
@@ -532,6 +579,7 @@ class SearchIndex:
         per_field_tf: dict[str, list[dict[int, int]]] = {f: [] for f in _FIELDS}
         lens = {f: np.zeros(N) for f in _FIELDS}
         bigram_docs: dict[str, set[int]] = {}
+        self.lower_words: set[str] = set()
         self.doc_tokens: list[dict[str, list[tuple[str, str]]]] = []
         for i in range(N):
             texts = self._field_texts(i)
@@ -553,6 +601,11 @@ class SearchIndex:
                     for a, b in zip(seq, seq[1:]):
                         bigram_docs.setdefault(a[0] + " " + b[0], set()).add(i)
             self.doc_tokens.append(dtoks)
+            # слова, встречающиеся в каталоге со строчной буквы (не только как имя собственное):
+            # исправлять опечатку разрешено только в них («концовкой» не должна стать «Донцовой»)
+            for f in ("title", "synopsis"):
+                for m in _LOWER_WORD.finditer(texts[f]):
+                    self.lower_words.add(normalize(m.group()))
         self.vocab = vocab
         V = len(vocab)
         avg = {f: max(lens[f].mean(), 1e-9) for f in _FIELDS}
@@ -683,6 +736,8 @@ class SearchIndex:
             w = self.fz_words[j]
             if abs(len(w) - len(word)) > max_d:
                 continue
+            if w not in self.lower_words and w not in self.trigger_words:
+                continue        # встречается только с заглавной — имя собственное, не исправление
             d = _osa(word, w, max_d)
             if d <= max_d:
                 df = self._stem_df(self.surface_to_stem.get(w, stem_word(w)))
@@ -733,7 +788,7 @@ class SearchIndex:
         scfg = scfg or SemanticConfig()
         text = plan.semantic_text if plan.semantic_text and plan.semantic_text.strip() else plan.raw
         raw_words = _split_hyphens(_tokens(text, drop_stop=False))
-        entities = _entities(plan.raw or "") | _entities(plan.semantic_text or "")
+        entities = _entities(plan.raw or "") | _entities(plan.semantic_text or "") | unsupported_names(plan)
         pos_words: list[str] = []
         neg_words: list[str] = []
         # область отрицания: от «без/не/кроме…» до «а/но/зато» или до «про/о» после отрицаемого слова
@@ -760,7 +815,8 @@ class SearchIndex:
         corrections: dict[str, str] = {}
         notes: list[str] = []
         for w in pos_words:
-            r, cw, note = self._resolve_word(w, scfg)
+            # имена собственные не «исправляем» (Ди Каприо -> капли, Нолана -> ролана)
+            r, cw, note = ([(stem_word(w), 1.0)], w, "") if w in entities else self._resolve_word(w, scfg)
             resolved.append(r)
             corrected.append(cw)
             notes.append(note)
@@ -847,10 +903,11 @@ class SearchIndex:
         for i, w in enumerate(neg_words):
             if i not in ncons and len(w) > 2:
                 neg_groups.append(QueryGroup(label=w, kind="word", hard=True, stems=(nseq[i],)))
-        for t in plan.not_terms:
-            t = str(t).strip()
-            if t and all(g.concept != t and t not in g.stems for g in neg_groups):
-                neg_groups.append(self._term_group(t, scfg))
+        for g in self.not_term_groups(plan, scfg):
+            if any(x.label == g.label or (g.concept and x.concept == g.concept)
+                   or (g.kind == "word" and set(g.stems) & set(x.stems)) for x in neg_groups):
+                continue
+            neg_groups.append(g)
         weights: dict[str, float] = {}
         for g in groups:
             for s, w in g.terms.items():
@@ -895,14 +952,43 @@ class SearchIndex:
         st = tuple(dict.fromkeys(seq + ([t] if t not in seq and " " not in t else [])))
         return QueryGroup(label=t, kind="word", hard=True, stems=st, orig=st, terms={s: 1.0 for s in st})
 
+    def label_neg_group(self, t: str) -> Optional[QueryGroup]:
+        """not_terms-маркер вида 'cat:Мультфильмы' / 'genre:Ужасы' / 'tag:Аниме' -> группа-исключение
+        по полю каталога (None, если это не маркер)."""
+        pre, sep, val = str(t).partition(":")
+        kind = LABEL_NEG_PREFIXES.get(pre.strip().lower()) if sep else None
+        if not kind or not val.strip():
+            return None
+        val = val.strip()
+        return QueryGroup(label=f"{_LABEL_NEG_RU[kind]} «{val}»", kind="label", hard=True,
+                          words=(kind, val))
+
+    def not_term_groups(self, plan: QueryPlan, scfg: Optional[SemanticConfig] = None) -> list[QueryGroup]:
+        """Группы отрицания ТОЛЬКО из plan.not_terms (разбор отрицаний — дело парсера запроса)."""
+        scfg = scfg or SemanticConfig()
+        out: list[QueryGroup] = []
+        seen: set[str] = set()
+        for t in plan.not_terms or ():
+            t = str(t).strip()
+            if not t or t in seen:
+                continue
+            seen.add(t)
+            g = self.label_neg_group(t) or self._term_group(t, scfg)
+            if any(x.label == g.label or (g.concept and x.concept == g.concept) for x in out):
+                continue
+            out.append(g)
+        return out
+
     def exclusion_mask(self, plan: QueryPlan, cfg: Optional[SemanticConfig] = None) -> tuple[np.ndarray, list[str]]:
-        """Дешёвое исключение по отрицаниям плана (not_terms и «без …» в semantic_text) — только
-        инвертированный индекс и маски понятий, без BM25/LSA. Используется filter-стратегией."""
-        q = self.analyze(plan, cfg)
+        """Дешёвое исключение по отрицаниям плана — только ``plan.not_terms`` (сырой текст запроса
+        здесь НЕ разбирается: область «не …» определяет парсер). Маркеры 'cat:…'/'genre:…'/'tag:…'
+        исключают по маске поля каталога, остальные термины — по инвертированному индексу и маскам
+        понятий, без BM25/LSA. Используется filter-стратегией."""
         m = np.zeros(self.N, bool)
-        for g in q.neg_groups:
+        groups = self.not_term_groups(plan, cfg)
+        for g in groups:
             m |= self._group_mask(g)
-        return m, [g.label for g in q.neg_groups]
+        return m, [g.label for g in groups]
 
     # ------------------------------------------------------------ векторные примитивы
     def _postings(self, s: str):
@@ -928,6 +1014,8 @@ class SearchIndex:
         """(совпадение по тексту, совпадение только по жанру). Для понятия текстом считается:
         понятие найдено лексиконом/обогащением, однословная лексика понятия, либо ВСЕ слова
         исходной фразы запроса (одного слова из «подводные лодки» мало)."""
+        if g.kind == "label":
+            return self._mask_of(g.words[0], g.words[1]).copy(), np.zeros(self.N, bool)
         if not g.concept:
             return self._stems_mask(g.stems), np.zeros(self.N, bool)
         if g.entity:
@@ -1062,9 +1150,10 @@ class SearchIndex:
             cov = sat.mean(axis=1)              # только мягкие группы: доля совпавших
         else:
             cov = np.zeros(N)
+        # почти полное совпадение с названием засчитывает покрытие (запрос — это название), но НЕ
+        # отмечает группы найденными: непокрытые слова («…меняет профессию») остаются в оговорке
         full_title = title >= scfg.title_full_match
         cov = np.where(full_title, 1.0, cov)
-        sat[full_title] = True
         # --- отрицания
         excl = np.zeros(N, bool)
         for g in q.neg_groups:

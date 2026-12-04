@@ -20,7 +20,7 @@ from .data import load_catalog
 from .text import STOPWORDS, normalize
 from .types import Item
 
-ENRICHED_PATH = "data/enriched.jsonl"
+ENRICHED_PATH = str(Path(__file__).resolve().parent.parent / "data" / "enriched.jsonl")
 CURRENT_YEAR = 2026          # фиксированная константа (детерминизм), не datetime.now()
 
 # Чего в каталоге НЕТ: агент честно говорит об этом, а не выдумывает.

@@ -151,7 +151,8 @@ def _genre_claims() -> list[tuple[str, str]]:
     return GENRE_CLAIMS + extra
 
 
-_NEG = re.compile(r"(?:\bне\b|\bбез\b|\bкроме\b|\bнет\b)\s*(?:\w+\s+){0,1}$")
+# «нет жанра: Ужасы» — отрицание через одно слово с двоеточием тоже не утверждение жанра
+_NEG = re.compile(r"(?:\bне\b|\bбез\b|\bкроме\b|\bнет\b)\s*(?:\w+:?\s+){0,1}$")
 _YEAR = re.compile(r"\b(19[0-9]{2}|20[0-9]{2})\b")
 _RATING = re.compile(r"(?<![\d.])(\d{1,2}[.,]\d)(?![\d])")
 _AGE = re.compile(r"\b(0|6|12|16|18)\s*\+")
@@ -196,6 +197,10 @@ def verify_reason(reason: Any, rec: Optional[Rec], matched_terms=()) -> dict:
     text = str(_get(reason, "text", "") or "")
     source = str(_get(reason, "source", "") or "")
     url = _get(reason, "url")
+    if kind == "theme" and ":" in text:
+        # «тема «Война и армия»: …цитата…» — проверяется только фрагмент после «:» (доказательство);
+        # название понятия до двоеточия — не утверждение о карточке
+        text = text.split(":", 1)[1]
     low = text.lower().replace("ё", "е")
     res = {"caveat": kind == "caveat", "has_source": bool(source.strip()),
            "claims": [], "mentions": set(), "grounded": None}

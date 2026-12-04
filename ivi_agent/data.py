@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from .types import Item
 
-DEFAULT_DB = "data/ivi.db"
+DEFAULT_DB = str(__import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "ivi.db")
 URL_TEMPLATE = "https://www.ivi.ru/watch/{id}"
 
 # ---------------------------------------------------------------- жанры
