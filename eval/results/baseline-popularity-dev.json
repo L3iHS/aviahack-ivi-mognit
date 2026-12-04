@@ -6,7 +6,7 @@
   "k": 10,
   "n": 82,
   "types": null,
-  "timestamp": "2026-12-04T18:38:48"
+  "timestamp": "2026-12-04T18:41:45"
  },
  "summary": {
   "overall": {
@@ -118,19 +118,19 @@
    },
    "not_in_catalog": 0,
    "error_rate": 0.0,
-   "latency_p50_ms": 2.6064360000646047,
-   "latency_p95_ms": 3.5653589000844477,
+   "latency_p50_ms": 2.6027860000112923,
+   "latency_p95_ms": 3.70947569983855,
    "baseline_score": {
-    "score": 38.34114086686532,
+    "score": 33.90604471301916,
     "components": {
      "C1_relevance": 0.027001638426957835,
      "C2_constraints_honesty": 0.1274390243902439,
-     "C3_strategy": 0.5414634146341464,
+     "C3_strategy": 0.39146341463414636,
      "C4_enrichment": 0.0,
-     "C5_explanations": 0.7572115384615384,
+     "C5_explanations": 0.6115384615384616,
      "C6_prototype": 1.0
     },
-    "jury_equiv_30": 12.265578079564433
+    "jury_equiv_30": 10.787212694949048
    }
   },
   "by_type": {
@@ -233,8 +233,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.8208659998654184,
-    "latency_p95_ms": 3.678951600068103
+    "latency_p50_ms": 2.5943289999759145,
+    "latency_p95_ms": 3.623560999994878
    },
    "numeric": {
     "n": 10,
@@ -339,8 +339,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.477979999980562,
-    "latency_p95_ms": 3.722275949951381
+    "latency_p50_ms": 2.650405000053979,
+    "latency_p95_ms": 3.3677731000125273
    },
    "negation": {
     "n": 7,
@@ -441,8 +441,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.8703120001409843,
-    "latency_p95_ms": 3.7090806000378502
+    "latency_p50_ms": 2.534600999979375,
+    "latency_p95_ms": 4.59923810001328
    },
    "semantic": {
     "n": 14,
@@ -534,8 +534,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.8866574999710792,
-    "latency_p95_ms": 3.574180149928452
+    "latency_p50_ms": 2.9014579998829504,
+    "latency_p95_ms": 3.108069649954359
    },
    "hybrid": {
     "n": 13,
@@ -633,8 +633,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.5311480001164455,
-    "latency_p95_ms": 2.8515397999399283
+    "latency_p50_ms": 2.5162599999930535,
+    "latency_p95_ms": 2.6315036000141845
    },
    "mood": {
     "n": 7,
@@ -731,8 +731,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.6981450000675977,
-    "latency_p95_ms": 2.9115950999084816
+    "latency_p50_ms": 2.7225470000757923,
+    "latency_p95_ms": 2.7820528000574996
    },
    "trap": {
     "n": 11,
@@ -835,8 +835,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.4404709999998886,
-    "latency_p95_ms": 3.077627000038774
+    "latency_p50_ms": 2.384991000099035,
+    "latency_p95_ms": 5.736722000051486
    },
    "typo": {
     "n": 7,
@@ -936,8 +936,8 @@
     },
     "not_in_catalog": 0,
     "error_rate": 0.0,
-    "latency_p50_ms": 2.571795999983806,
-    "latency_p95_ms": 3.155462699919553
+    "latency_p50_ms": 2.8695040000457084,
+    "latency_p95_ms": 3.91618119983832
    }
   },
   "by_gold_source": {
@@ -982,7 +982,7 @@
    "gold_n": 51,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.8486700000248675,
+   "latency_ms": 2.5943289999759145,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -1071,12 +1071,12 @@
     [],
     [
      [
-      "label+",
-      "Комедии"
-     ],
-     [
       "country+",
       "Франция"
+     ],
+     [
+      "label+",
+      "Комедии"
      ]
     ]
    ],
@@ -1102,7 +1102,7 @@
    "gold_n": 136,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.9700529998990532,
+   "latency_ms": 2.504612000166162,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -1222,7 +1222,7 @@
    "gold_n": 171,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.846096999974179,
+   "latency_ms": 2.460481000071013,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -1311,12 +1311,12 @@
     [],
     [
      [
-      "country+",
-      "США"
-     ],
-     [
       "label+",
       "Боевики"
+     ],
+     [
+      "country+",
+      "США"
      ]
     ]
    ],
@@ -1342,7 +1342,7 @@
    "gold_n": 99,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.190641999935906,
+   "latency_ms": 2.641051000182415,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -1464,7 +1464,7 @@
    "gold_n": 34,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.740717999813569,
+   "latency_ms": 2.564519999850745,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -1584,7 +1584,7 @@
    "gold_n": 36,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.727360999870143,
+   "latency_ms": 3.0943350000143255,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -1684,16 +1684,16 @@
     [],
     [
      [
-      "kind",
-      "series"
-     ],
-     [
       "country+",
       "Китай"
      ],
      [
       "label+",
       "Исторические"
+     ],
+     [
+      "kind",
+      "series"
      ]
     ]
    ],
@@ -1719,7 +1719,7 @@
    "gold_n": 13,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.565806000096927,
+   "latency_ms": 2.5064250000923494,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -1819,16 +1819,16 @@
     [],
     [
      [
-      "kind",
-      "movie"
+      "country+",
+      "СССР"
      ],
      [
       "label+",
       "Военные"
      ],
      [
-      "country+",
-      "СССР"
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -1854,7 +1854,7 @@
    "gold_n": 21,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.0419899999287736,
+   "latency_ms": 2.6192610000634886,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -1943,12 +1943,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "country+",
       "Испания"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -1974,7 +1974,7 @@
    "gold_n": 46,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4645599999075785,
+   "latency_ms": 2.4707069999294617,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -2079,7 +2079,7 @@
    "gold_n": 42,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.7768689999447815,
+   "latency_ms": 4.210609999972803,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -2168,12 +2168,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "country+",
       "Казахстан"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -2199,7 +2199,7 @@
    "gold_n": 8,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.425061999929312,
+   "latency_ms": 3.2321950000095967,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -2325,20 +2325,20 @@
       "Мелодрамы"
      ],
      [
-      "year_min",
-      2022
-     ],
-     [
-      "year_max",
-      2022
+      "country+",
+      "Южная Корея"
      ],
      [
       "label+",
       "Дорамы"
      ],
      [
-      "country+",
-      "Южная Корея"
+      "year_min",
+      2022
+     ],
+     [
+      "year_max",
+      2022
      ]
     ]
    ],
@@ -2364,7 +2364,7 @@
    "gold_n": 32,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.8208659998654184,
+   "latency_ms": 2.6305990002128965,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -2453,12 +2453,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "country+",
       "Германия"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -2484,7 +2484,7 @@
    "gold_n": 57,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.531967000095392,
+   "latency_ms": 2.515228999982355,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -2604,7 +2604,7 @@
    "gold_n": 180,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4526999998215615,
+   "latency_ms": 2.689592000024277,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -2693,12 +2693,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "year_max",
       1999
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -2724,7 +2724,7 @@
    "gold_n": 299,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.358766999805084,
+   "latency_ms": 3.481147000002238,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -2815,12 +2815,12 @@
     [],
     [
      [
-      "label+",
-      "Комедии"
-     ],
-     [
       "rating_min",
       8.6
+     ],
+     [
+      "label+",
+      "Комедии"
      ]
     ]
    ],
@@ -2846,7 +2846,7 @@
    "gold_n": 12,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4525470000753558,
+   "latency_ms": 2.45150000000649,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -2946,12 +2946,12 @@
     [],
     [
      [
-      "kind",
-      "series"
-     ],
-     [
       "year_min",
       1990
+     ],
+     [
+      "kind",
+      "series"
      ],
      [
       "year_max",
@@ -2981,7 +2981,7 @@
    "gold_n": 225,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.3309780001454783,
+   "latency_ms": 2.7326590000029682,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -3081,16 +3081,16 @@
     [],
     [
      [
+      "year_max",
+      2019
+     ],
+     [
       "year_min",
       2010
      ],
      [
       "label+",
       "Боевики"
-     ],
-     [
-      "year_max",
-      2019
      ]
     ]
    ],
@@ -3116,7 +3116,7 @@
    "gold_n": 96,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.503260000139562,
+   "latency_ms": 2.676774000065052,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -3205,12 +3205,12 @@
     [],
     [
      [
-      "year_min",
-      2016
-     ],
-     [
       "label+",
       "Ужасы"
+     ],
+     [
+      "year_min",
+      2016
      ]
     ]
    ],
@@ -3236,7 +3236,7 @@
    "gold_n": 40,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.760801000022184,
+   "latency_ms": 2.458374999832813,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -3336,16 +3336,16 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "year_max",
       1989
      ],
      [
       "year_min",
       1980
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -3371,7 +3371,7 @@
    "gold_n": 26,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.372514000171577,
+   "latency_ms": 2.410142999906384,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -3482,8 +3482,8 @@
     [],
     [
      [
-      "kind",
-      "movie"
+      "year_min",
+      2024
      ],
      [
       "label+",
@@ -3494,8 +3494,8 @@
       2025
      ],
      [
-      "year_min",
-      2024
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -3521,7 +3521,7 @@
    "gold_n": 166,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.5568639998473373,
+   "latency_ms": 2.3917589999200572,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -3621,16 +3621,16 @@
     [],
     [
      [
-      "kind",
-      "series"
+      "age_max",
+      0
      ],
      [
       "label+",
       "Мультфильмы"
      ],
      [
-      "age_max",
-      0
+      "kind",
+      "series"
      ]
     ]
    ],
@@ -3656,7 +3656,7 @@
    "gold_n": 6,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.102326000089306,
+   "latency_ms": 2.6240360000429064,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -3771,16 +3771,16 @@
       1979
      ],
      [
-      "year_min",
-      1970
+      "country+",
+      "СССР"
      ],
      [
       "label+",
       "Комедии"
      ],
      [
-      "country+",
-      "СССР"
+      "year_min",
+      1970
      ]
     ]
    ],
@@ -3806,7 +3806,7 @@
    "gold_n": 105,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.8576130000365083,
+   "latency_ms": 3.229205000025104,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -3941,7 +3941,7 @@
    "gold_n": 1953,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.781800999855477,
+   "latency_ms": 2.534600999979375,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -4030,12 +4030,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "label-",
       "Ужасы"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -4061,7 +4061,7 @@
    "gold_n": 1320,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.049728999940271,
+   "latency_ms": 2.4500079998688307,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -4161,12 +4161,12 @@
     [],
     [
      [
-      "country-",
-      "Россия"
-     ],
-     [
       "kind",
       "series"
+     ],
+     [
+      "country-",
+      "Россия"
      ]
     ]
    ],
@@ -4192,7 +4192,7 @@
    "gold_n": 219,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.5499230000605166,
+   "latency_ms": 2.4615620000076888,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -4297,7 +4297,7 @@
    "gold_n": 835,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.8703120001409843,
+   "latency_ms": 2.4813219999941794,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -4422,7 +4422,7 @@
    "gold_n": 82,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.941073000078177,
+   "latency_ms": 2.6067500000408472,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -4511,12 +4511,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "label+",
       "Военные"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -4542,7 +4542,7 @@
    "gold_n": 1284,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.1677649999437563,
+   "latency_ms": 5.1089930000216555,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -4633,12 +4633,12 @@
     [],
     [
      [
-      "label+",
-      "Драмы"
-     ],
-     [
       "label-",
       "Мелодрамы"
+     ],
+     [
+      "label+",
+      "Драмы"
      ]
     ]
    ],
@@ -4664,7 +4664,7 @@
    "gold_n": 54,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.83109399993009,
+   "latency_ms": 3.4098099999937403,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -4768,16 +4768,16 @@
     [],
     [
      [
+      "country+",
+      "Южная Корея"
+     ],
+     [
       "kind",
       "series"
      ],
      [
       "label-",
       "Дорамы"
-     ],
-     [
-      "country+",
-      "Южная Корея"
      ]
     ]
    ],
@@ -4803,7 +4803,7 @@
    "gold_n": 4,
    "gold_n2": 4,
    "error": null,
-   "latency_ms": 3.506115999925896,
+   "latency_ms": 2.7566989999741054,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -4908,7 +4908,7 @@
    "gold_n": 7,
    "gold_n2": 2,
    "error": null,
-   "latency_ms": 2.8035719999479625,
+   "latency_ms": 2.7401509998981055,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5013,7 +5013,7 @@
    "gold_n": 11,
    "gold_n2": 1,
    "error": null,
-   "latency_ms": 2.812428999959593,
+   "latency_ms": 3.0183520000264252,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5118,7 +5118,7 @@
    "gold_n": 2,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.7005849999331986,
+   "latency_ms": 2.7379370001199277,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5223,7 +5223,7 @@
    "gold_n": 7,
    "gold_n2": 1,
    "error": null,
-   "latency_ms": 2.4665340001774894,
+   "latency_ms": 2.54622800002835,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5328,7 +5328,7 @@
    "gold_n": 11,
    "gold_n2": 10,
    "error": null,
-   "latency_ms": 2.4984419999327656,
+   "latency_ms": 2.6279419998900266,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5406,7 +5406,7 @@
    "gold_n": 4,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.614182000115761,
+   "latency_ms": 3.241292999973666,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5480,11 +5480,11 @@
    "query": "про пиратов",
    "answerable": true,
    "expected_strategy": "semantic",
-   "gold_source": "silver",
-   "gold_n": 11,
+   "gold_source": "silver+qrels",
+   "gold_n": 10,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.9405499999484164,
+   "latency_ms": 2.92337500013673,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5562,7 +5562,7 @@
    "gold_n": 33,
    "gold_n2": 9,
    "error": null,
-   "latency_ms": 3.0049220001728827,
+   "latency_ms": 2.9041269999652286,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5640,7 +5640,7 @@
    "gold_n": 52,
    "gold_n2": 42,
    "error": null,
-   "latency_ms": 2.9526960001931,
+   "latency_ms": 2.9421609999644716,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5718,7 +5718,7 @@
    "gold_n": 106,
    "gold_n2": 16,
    "error": null,
-   "latency_ms": 2.9586749999452877,
+   "latency_ms": 3.036333999943963,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5796,7 +5796,7 @@
    "gold_n": 4,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.9999099999713508,
+   "latency_ms": 2.898788999800672,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5874,7 +5874,7 @@
    "gold_n": 5,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.832764999993742,
+   "latency_ms": 2.9121360000772256,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -5948,11 +5948,11 @@
    "query": "про футбол",
    "answerable": true,
    "expected_strategy": "semantic",
-   "gold_source": "silver",
-   "gold_n": 20,
+   "gold_source": "silver+qrels",
+   "gold_n": 16,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.462102999970739,
+   "latency_ms": 2.7075110001533176,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6032,7 +6032,7 @@
    "gold_n": 12,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.5506540000606037,
+   "latency_ms": 2.6805679999597487,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6137,7 +6137,7 @@
    "gold_n": 4,
    "gold_n2": 2,
    "error": null,
-   "latency_ms": 2.5311480001164455,
+   "latency_ms": 2.572000000100161,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6226,12 +6226,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "country+",
       "Южная Корея"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -6253,11 +6253,11 @@
    "query": "американские фильмы про ограбления",
    "answerable": true,
    "expected_strategy": "hybrid",
-   "gold_source": "silver",
-   "gold_n": 15,
+   "gold_source": "silver+qrels",
+   "gold_n": 13,
    "gold_n2": 3,
    "error": null,
-   "latency_ms": 2.575155000158702,
+   "latency_ms": 2.5162599999930535,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6346,12 +6346,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "country+",
       "США"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -6377,7 +6377,7 @@
    "gold_n": 13,
    "gold_n2": 4,
    "error": null,
-   "latency_ms": 2.546448999964923,
+   "latency_ms": 2.49770699997498,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6482,7 +6482,7 @@
    "gold_n": 5,
    "gold_n2": 4,
    "error": null,
-   "latency_ms": 2.5574060000508325,
+   "latency_ms": 2.394722999952137,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6571,12 +6571,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "label+",
       "Военные"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -6602,7 +6602,7 @@
    "gold_n": 16,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.4823029998515267,
+   "latency_ms": 2.542432000154804,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6722,7 +6722,7 @@
    "gold_n": 5,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.486989000090034,
+   "latency_ms": 2.438836999999694,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6842,7 +6842,7 @@
    "gold_n": 8,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.453492000086044,
+   "latency_ms": 2.506856999843876,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -6943,11 +6943,11 @@
    "query": "фильмы ужасов про призраков",
    "answerable": true,
    "expected_strategy": "hybrid",
-   "gold_source": "silver",
-   "gold_n": 15,
+   "gold_source": "silver+qrels",
+   "gold_n": 14,
    "gold_n2": 3,
    "error": null,
-   "latency_ms": 2.340777999961574,
+   "latency_ms": 2.5602139999136853,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7036,12 +7036,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "label+",
       "Ужасы"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -7067,7 +7067,7 @@
    "gold_n": 24,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.8057889999217878,
+   "latency_ms": 2.538521000133187,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7156,12 +7156,12 @@
     [],
     [
      [
-      "kind",
-      "movie"
-     ],
-     [
       "label+",
       "Семейные"
+     ],
+     [
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -7187,7 +7187,7 @@
    "gold_n": 31,
    "gold_n2": 7,
    "error": null,
-   "latency_ms": 2.920165999967139,
+   "latency_ms": 2.43969999996807,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7276,12 +7276,12 @@
     [],
     [
      [
-      "country+",
-      "Южная Корея"
-     ],
-     [
       "label+",
       "Дорамы"
+     ],
+     [
+      "country+",
+      "Южная Корея"
      ]
     ]
    ],
@@ -7307,7 +7307,7 @@
    "gold_n": 1,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4859489999471407,
+   "latency_ms": 2.598794000050475,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7427,7 +7427,7 @@
    "gold_n": 5,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4923230000695185,
+   "latency_ms": 2.463499000214142,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7532,7 +7532,7 @@
    "gold_n": 2361,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.9418659999009833,
+   "latency_ms": 2.534673000127441,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7615,7 +7615,7 @@
    "gold_n": 770,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.6981450000675977,
+   "latency_ms": 2.7225470000757923,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7695,7 +7695,7 @@
    "gold_n": 177,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.840962999925978,
+   "latency_ms": 2.5988219999817375,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7773,7 +7773,7 @@
    "gold_n": 20,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4692740000773483,
+   "latency_ms": 2.8046110001014313,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7862,12 +7862,12 @@
     [],
     [
      [
-      "label+",
-      "Мелодрамы"
-     ],
-     [
       "country+",
       "Франция"
+     ],
+     [
+      "label+",
+      "Мелодрамы"
      ]
     ]
    ],
@@ -7893,7 +7893,7 @@
    "gold_n": 234,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.7406149999933405,
+   "latency_ms": 2.6881839999077783,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -7998,7 +7998,7 @@
    "gold_n": 106,
    "gold_n2": 106,
    "error": null,
-   "latency_ms": 2.264205999836122,
+   "latency_ms": 2.729416999954992,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8103,7 +8103,7 @@
    "gold_n": 604,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.5217800000518764,
+   "latency_ms": 2.723608999986027,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8210,7 +8210,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4037559999214864,
+   "latency_ms": 2.6956510000673006,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8307,7 +8307,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4274990000776597,
+   "latency_ms": 2.438863999941532,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8388,12 +8388,12 @@
     [],
     [
      [
-      "label+",
-      "Дорамы"
-     ],
-     [
       "country+",
       "Франция"
+     ],
+     [
+      "label+",
+      "Дорамы"
      ]
     ]
    ],
@@ -8419,7 +8419,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.2230559998206445,
+   "latency_ms": 2.3713570001291373,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8531,7 +8531,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4404709999998886,
+   "latency_ms": 2.384991000099035,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8623,16 +8623,16 @@
     [],
     [
      [
-      "kind",
-      "movie"
+      "year_min",
+      2030
      ],
      [
       "year_max",
       2030
      ],
      [
-      "year_min",
-      2030
+      "kind",
+      "movie"
      ]
     ]
    ],
@@ -8658,7 +8658,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.3878289998719993,
+   "latency_ms": 2.4373779999677936,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8728,7 +8728,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.46716399988145,
+   "latency_ms": 2.3435650000465102,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8825,7 +8825,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 3.345670000044265,
+   "latency_ms": 2.3088130001269747,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -8922,7 +8922,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.809584000033283,
+   "latency_ms": 2.2547300000042014,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9019,7 +9019,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.3704310001448903,
+   "latency_ms": 2.322883999795522,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9115,11 +9115,11 @@
       "Вестерн"
      ],
      [
-      "year_max",
+      "year_min",
       2025
      ],
      [
-      "year_min",
+      "year_max",
       2025
      ]
     ]
@@ -9146,7 +9146,7 @@
    "gold_n": 0,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.5642410000727978,
+   "latency_ms": 2.4095030000808038,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9243,7 +9243,7 @@
    "gold_n": 4,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.5986900000134483,
+   "latency_ms": 8.777793000035672,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9363,7 +9363,7 @@
    "gold_n": 51,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.491754999937257,
+   "latency_ms": 3.999618999841914,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9452,12 +9452,12 @@
     [],
     [
      [
-      "label+",
-      "Комедии"
-     ],
-     [
       "country+",
       "Франция"
+     ],
+     [
+      "label+",
+      "Комедии"
      ]
     ]
    ],
@@ -9483,7 +9483,7 @@
    "gold_n": 15,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.536571000064214,
+   "latency_ms": 2.5895150001815637,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9583,12 +9583,12 @@
     [],
     [
      [
-      "label+",
-      "Боевики"
-     ],
-     [
       "year_min",
       1990
+     ],
+     [
+      "label+",
+      "Боевики"
      ],
      [
       "year_max",
@@ -9618,7 +9618,7 @@
    "gold_n": 17,
    "gold_n2": 3,
    "error": null,
-   "latency_ms": 3.2789849999517173,
+   "latency_ms": 2.5612379999984114,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9696,7 +9696,7 @@
    "gold_n": 291,
    "gold_n2": 19,
    "error": null,
-   "latency_ms": 2.588417999959347,
+   "latency_ms": 3.1189930000437016,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9801,7 +9801,7 @@
    "gold_n": 17,
    "gold_n2": 3,
    "error": null,
-   "latency_ms": 2.8672439998445043,
+   "latency_ms": 2.8695040000457084,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -9906,7 +9906,7 @@
    "gold_n": 34,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.571795999983806,
+   "latency_ms": 3.721492999829934,
    "n_shown": 10,
    "shown": [
     "c:20899",
@@ -10026,7 +10026,7 @@
    "gold_n": 390,
    "gold_n2": 0,
    "error": null,
-   "latency_ms": 2.4857459998202103,
+   "latency_ms": 2.7855809998982295,
    "n_shown": 10,
    "shown": [
     "c:20899",

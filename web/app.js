@@ -129,6 +129,8 @@ function cardHtml(h) {
     ? `<a class="open-link" href="${esc(linkU)}" target="_blank" rel="noopener noreferrer" aria-label="Открыть на Иви: ${esc(it.title)}">Открыть на Иви ↗</a>` : "";
   const matchedHtml = terms.length
     ? `<div class="facts">Совпало: ${terms.map((t) => `<mark>${esc(t)}</mark>`).join(", ")}</div>` : "";
+  const moreHtml = (it.synopsis || "").length > 220
+    ? `<button type="button" class="linkbtn" data-act="more" data-uid="${esc(it.uid)}" aria-expanded="false">показать полностью</button>` : "";
   return `<article class="card${picked ? " sel" : ""}" data-uid="${esc(it.uid)}" aria-labelledby="t-${esc(it.uid)}">
     <div class="card-top">
       ${posterHtml(it, h.rank)}
@@ -143,7 +145,7 @@ function cardHtml(h) {
         </div>
         <div class="meta">${genresHtml || '<span class="facts">жанры не указаны</span>'}</div>
         <p class="syn" id="syn-${esc(it.uid)}">${highlightHtml(it.synopsis || "Описание отсутствует", terms)}</p>
-        ${(it.synopsis || "").length > 220 ? `<button type="button" class="linkbtn" data-act="more" data-uid="${esc(it.uid)}" aria-expanded="false">показать полностью</button>` : ""}
+        ${moreHtml}
         ${matchedHtml}
         <div class="card-act">${openHtml}
           <label class="cmp-check"><input type="checkbox" data-act="pick" data-uid="${esc(it.uid)}"${picked ? " checked" : ""}> сравнить</label>

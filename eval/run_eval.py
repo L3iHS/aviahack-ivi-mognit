@@ -416,7 +416,13 @@ def main(argv=None) -> int:
         compare(*args.compare)
         return 0
     spec = f"baseline:{args.baseline}" if args.baseline else args.agent
-    run(spec, args.split, args.k, args.out, args.name, args.types, args.limit)
+    try:
+        run(spec, args.split, args.k, args.out, args.name, args.types, args.limit)
+    except (ImportError, AttributeError) as e:
+        print(f"Не удалось загрузить агента {spec!r}: {e}\n"
+              f"Укажите --agent module:factory или --baseline random|popularity|keyword|"
+              f"constraints-only|oracle-filter", file=sys.stderr)
+        return 2
     return 0
 
 
