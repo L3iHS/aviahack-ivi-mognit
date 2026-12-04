@@ -188,7 +188,7 @@ def test_top_n():
     assert parse_query("топ 5 детективов").top_n == 5
     assert parse_query("топ-3 фильма").top_n == 3
     assert parse_query("10 лучших комедий").top_n == 10
-    assert not hasattr(parse_query("комедии"), "top_n")
+    assert parse_query("комедии").top_n is None
 
 
 # ---------------------------------------------------------------- ловушки
