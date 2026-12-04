@@ -154,7 +154,7 @@ _NOISE_RAW = """
 подобный подобное подобные такое такие вариант варианты вариантов штук штуки подборка подборку подборки список
 фильмец фильмчик фильмы сериальчик картинка лента ленту видео контент плз знаю знает помню помнит смотрю смотрел смотрела
 глянем поглядеть посмотрим посмотрю показать подсказать посоветовать подобрать найти искать выбрать давай давайте
-сам самому самим что-то какое ищу чтонибудь пойдет подойдет подойдёт
+слишком сильно особо сам самому самим что-то какое ищу чтонибудь пойдет подойдет подойдёт
 """.split()
 NOISE: frozenset[str] = frozenset(w.replace("ё", "е") for w in _NOISE_RAW)
 
@@ -208,7 +208,7 @@ _FUZZY_STOP = {"комета", "кометы", "комету", "комик", "к
                "тайна", "тайны", "тайну", "истории", "историю", "чешуя", "чешую", "русло", "руслан", "руслана",
                "русалка", "русалку", "русалки", "детство", "детства", "детстве", "нашей", "нашем", "нашу",
                "нашел", "нашла", "нашли", "боевых", "голливуд", "голливуде", "корень", "корнем", "корона", "короны",
-               "корону", "корова", "коровы", "корабль", "корабли", "японка", "японку", "японец", "советую",
+               "корону", "корова", "коровы", "корабль", "корабли", "японка", "японку", "японец", "советую", "детектор", "детекторы",
                "советуй", "советы", "совет", "ребенок", "ребенка", "ребенку", "спортсмен", "спортсмена",
                "спортсмены", "спортом", "спорте", "спорта", "спортивный", "фильмы", "фильма", "фильмов", "фильмом"}
 
@@ -247,7 +247,7 @@ class _Matcher:
             for p, ms, ent in self.prefix:
                 if len(p) < 5 or "-" in p:
                     continue
-                thr = 1 if len(p) < 10 else 2
+                thr = 1 if len(p) < 8 else 2
                 for L in (len(p) - 1, len(p), len(p) + 1):
                     if L < 4 or L > len(w) or len(w) - L > ms + 1:
                         continue
@@ -625,7 +625,7 @@ def parse_query(raw: str) -> QueryPlan:
         mx: Optional[int] = None
         if p1 in ("до", "раньше", "ранее", "старше"):
             # «от 2010 до 2020» -- включительно
-            incl = (p1 == "до" and p2 in ("от", "с", "из")) or False
+            incl = p1 == "до" and i >= 2 and toks[i - 2].used and _year(toks[i - 2].t) is not None
             mx = hi if incl else lo - 1
             used_prev = 1
             if p2 == "не" and p1 in ("раньше", "ранее", "старше"):
@@ -735,6 +735,12 @@ def parse_query(raw: str) -> QueryPlan:
         if t in ("про", "о", "об") and nxt in ("животных", "зверей", "зверушек"):
             ents[i] = (("genre", "Про животных"), "exact", 2)
             continue
+        if t == "всех" and nxt == "времен":
+            toks[i].used = toks[i + 1].used = True
+            continue
+        if t == "реалити" and nxt == "шоу":
+            ents[i] = (("genre", "Реальное ТВ"), "exact", 2)
+            continue
         if t == "реальное" and nxt == "тв":
             ents[i] = (("genre", "Реальное ТВ"), "exact", 2)
             continue
@@ -761,14 +767,19 @@ def parse_query(raw: str) -> QueryPlan:
             if mm and mm[0][0] in ("countryn", "country"):
                 ents[i] = (("country", mm[0][1]), mm[1], 2)
                 continue
+        if t in ("новые", "новая", "новый", "новое") and nxt not in ("год", "года", "году", "годом", "годе"):
+            ents[i] = (("recent", None), "exact", 1)
+            continue
         mm = _M.match(t)
         if mm is None:
             continue
         ent, how = mm
         if ent[0] == "countryn":
-            # существительное страны без «из» -- только однозначные сокращения
+            # существительное страны: сокращения -- всегда; «Франции» и т.п. -- только в отрицании/после «из»
             if t in ("сша", "ссср", "рф", "юар", "usa", "uk", "кнр"):
                 ents[i] = (("country", ent[1]), how, 1)
+            else:
+                ents[i] = (("country_noun", ent[1]), how, 1)
             continue
         if ent[0] == "genre" and ent[1] == "Путешествия" and nxt == "во" and i + 2 < n and toks[i + 2].t.startswith("времен"):
             continue
@@ -855,6 +866,7 @@ def parse_query(raw: str) -> QueryPlan:
     neg = False
     neg_via_ne = False
     content_run = 0
+    scope_items = 0
     i = 0
     while i < n:
         tk = toks[i]
@@ -868,7 +880,7 @@ def parse_query(raw: str) -> QueryPlan:
             continue
         # маркеры отрицания
         if w in _NEG_MARKERS:
-            neg, neg_via_ne, content_run = True, False, 0
+            neg, neg_via_ne, content_run, scope_items = True, False, 0, 0
             tk.used = True
             i += 1
             continue
@@ -880,7 +892,7 @@ def parse_query(raw: str) -> QueryPlan:
             if nxt in _NEG_DEGREE or nxt in ("", BND):
                 i += 1
                 continue
-            neg, neg_via_ne, content_run = True, True, 0
+            neg, neg_via_ne, content_run, scope_items = True, True, 0, 0
             tk.used = True
             for k in range(i + 1, j):
                 toks[k].used = True
@@ -889,19 +901,25 @@ def parse_query(raw: str) -> QueryPlan:
         if neg and (w in _NEG_TERMINATORS or w in ("но", "зато")) and i not in ents:
             neg = False
         e = ents.get(i)
+        if e is not None and e[0][0] == "country_noun":
+            if neg:
+                e = ((("country", e[0][1])), e[1], e[2])
+                e = (e[0], e[1], e[2])
+            else:
+                e = None
         if e is not None:
             ent, how, span = e
             apply(ent, neg, i, how, w if span == 1 else toks[i + span - 1].t)
             for k in range(i, min(n, i + span)):
                 toks[k].used = True
             content_run = 0
+            scope_items += 1
             i += span
             continue
         if neg:
             if w in _NEG_JOINERS:
-                if w in _OR_WORDS or w in ("и", "ни", "да", "про", "о", "об", "а", "также"):
-                    i += 1
-                    continue
+                if w in ("про", "о", "об", "а", "также") and scope_items > 0:
+                    neg = False      # «не грустное про любовь»: «про» открывает новую тему
                 i += 1
                 continue
             if w in STOPWORDS or w in NOISE:
@@ -917,6 +935,7 @@ def parse_query(raw: str) -> QueryPlan:
                 st.not_terms.append(stem_word(w))
                 tk.used = True
                 content_run += 1
+                scope_items += 1 if content_run == 1 else 0
             else:
                 neg = False
             i += 1
@@ -987,7 +1006,7 @@ def parse_query(raw: str) -> QueryPlan:
             continue
         for w in ev.split():
             s = stem_word(w)
-            if len(s) < 3:
+            if len(s) < 4:
                 s = w
             if s not in must:
                 must.append(s)
@@ -1037,7 +1056,8 @@ def parse_query(raw: str) -> QueryPlan:
     if not words:
         strategy = "semantic"
         reasons.append("Пустой запрос: условий нет, нечего ни фильтровать, ни искать по смыслу")
-        st.unparsed.append(raw)
+        if raw.strip():
+            st.unparsed.append(raw)
     elif strong_parts and not sig:
         strategy = "filter"
         extra = ""
