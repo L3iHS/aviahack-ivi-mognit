@@ -1,4 +1,8 @@
-"""Search and explanations for one turn of the Seans conversation."""
+"""Search and explanations for one turn of the Seans conversation.
+
+РЕЗЕРВНЫЙ ПУТЬ (T-0040): регулярные выражения разбора реплики в этом модуле дублируют планировщик LLM
+(ivi_agent/planner) и используются, если планировщик выключен или недоступен (docs/QUERY.md).
+"""
 
 from __future__ import annotations
 
@@ -36,6 +40,7 @@ LOG = logging.getLogger(__name__)
 EMPTY = "В текущей подборке ничего не нашли"
 SCENES_UNAVAILABLE = "Поиск по субтитрам сейчас недоступен. Совпадения в репликах и сценах не проверены."
 MAX_TURNS = 8
+# РЕЗЕРВНЫЙ ПУТЬ (T-0040): используется, если планировщик LLM недоступен
 FOLLOW_UP = re.compile(
     r"^(?:(?:а\s+|давай\s+|и\s+|можно\s+)?(?:только|без|желательно|обязательно|"
     r"не\s+(?:выше|ниже|дольше|старше|(?:в\s+)?(?:19|20)\d{2})|до|меньше|максимум|после|короче|поспокойнее|поновее|"

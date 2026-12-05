@@ -1,4 +1,8 @@
-"""Extract grounded viewer context and tone wishes before catalogue or plot search."""
+"""Extract grounded viewer context and tone wishes before catalogue or plot search.
+
+РЕЗЕРВНЫЙ ПУТЬ (T-0040): регулярные выражения разбора реплики в этом модуле дублируют планировщик LLM
+(ivi_agent/planner) и используются, если планировщик выключен или недоступен (docs/QUERY.md).
+"""
 
 from __future__ import annotations
 
@@ -45,6 +49,7 @@ def _words(pattern: str) -> re.Pattern:
     return re.compile(r"\b(?:" + pattern + r")\b", re.I)
 
 
+# РЕЗЕРВНЫЙ ПУТЬ (T-0040): используется, если планировщик LLM недоступен
 _QUOTES = re.compile(r'«[^»]+»|„[^“]+“|“[^”]+”|"[^"]+"')
 _SITUATION = _words(
     r"пока\s+(?:складываю\s+бель[её]|глажу\s+бель[её]|готовлю(?:\s+(?:ужин|обед|еду))?|"

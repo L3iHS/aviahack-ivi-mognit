@@ -1,4 +1,8 @@
-"""Recognize chat requests that do not change the search selection."""
+"""Recognize chat requests that do not change the search selection.
+
+РЕЗЕРВНЫЙ ПУТЬ (T-0040): регулярные выражения разбора реплики в этом модуле дублируют планировщик LLM
+(ivi_agent/planner) и используются, если планировщик выключен или недоступен (docs/QUERY.md).
+"""
 
 from __future__ import annotations
 
@@ -10,6 +14,7 @@ from .types import Hit
 
 OUT_OF_SCOPE = "Я помогаю искать фильмы и сериалы на Иви и обсуждать найденные варианты."
 
+# РЕЗЕРВНЫЙ ПУТЬ (T-0040): используется, если планировщик LLM недоступен
 _DIRECT_ADDRESS = re.compile(
     r"^(?:(?:а|ой|слушай|пожалуйста|плиз|а теперь|теперь|давай|ты|вы|можешь|можете|можно|"
     r"не мог(?:ли|ла)? бы|помоги(?:те)? мне)\s+)+"

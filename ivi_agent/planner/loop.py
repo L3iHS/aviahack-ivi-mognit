@@ -49,7 +49,6 @@ from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContex
 DEFAULT_BUDGET_S = 20.0
 DEFAULT_TIMEOUT_S = 8.0
 LOOP_TURNS = 3
-MAX_HITS = 500
 PLAN_CACHE = 256
 # Базовые веса источников в RRF. `RankConfig.rrf_weights` переопределяет их по имени инструмента.
 DEFAULT_WEIGHTS = {
@@ -488,7 +487,6 @@ class AgentLoop:
         top_n = next((c.top_n for c in calls if c.tool == "catalog_filter" and c.top_n), None)
         if top_n:
             fused = fused[:top_n]
-        fused = fused[:MAX_HITS]
         hits = self._hits(fused, execution)
         fusion = {"k": int(getattr(cfg, "rrf_k", RRF_K)), "weights": weights, "sort": sort, "top_n": top_n,
                   "lists": {name: len(uids) for name, uids in lists.items()}, "dedup_removed": removed,
@@ -497,17 +495,26 @@ class AgentLoop:
         return Outcome(hits, fusion, len(pool))
 
     def _dedup(self, fused: list, jaccard: float) -> tuple[list, int]:
+        """Почти-дубли: одно нормализованное название и похожее описание (как `rank._dedup`). Части серий
+        и одноимённые разные работы остаются."""
         kept, seen, removed = [], {}, 0
+        words: dict[str, set[str]] = {}
+
+        def synopsis(uid: str) -> set[str]:
+            if uid not in words:
+                words[uid] = set(stems(self.session.items[uid].synopsis))
+            return words[uid]
+
         for entry in fused:
-            item = self.session.items[entry.uid]
-            words = set(stems(item.synopsis))
-            key = title_key(item.title)
-            duplicate = any((not words and not other) or (words and other and len(words & other) / len(words | other) >= jaccard)
-                            for other in seen.get(key, ()))
+            key = title_key(self.session.items[entry.uid].title)
+            mine = synopsis(entry.uid) if key in seen else set()
+            duplicate = any((not mine and not (other := synopsis(uid))) or
+                            (mine and (other := synopsis(uid)) and len(mine & other) / len(mine | other) >= jaccard)
+                            for uid in seen.get(key, ()))
             if duplicate:
                 removed += 1
                 continue
-            seen.setdefault(key, []).append(words)
+            seen.setdefault(key, []).append(entry.uid)
             kept.append(entry)
         return kept, removed
 

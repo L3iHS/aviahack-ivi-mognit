@@ -3,6 +3,9 @@
 Scores describe textual evidence, not editing, psychology or guaranteed exclusions.
 Subtitle aggregates require lexical signals in three separated quarters of a track.
 No dialogue is stored in the derived artifact.
+
+РЕЗЕРВНЫЙ ПУТЬ (T-0040): регулярные выражения разбора реплики в этом модуле дублируют планировщик LLM
+(ivi_agent/planner) и используются, если планировщик выключен или недоступен (docs/QUERY.md).
 """
 from __future__ import annotations
 
@@ -38,6 +41,7 @@ class MoodMatch:
 
 
 # Canonical values deliberately align with enrich.py rule suffixes.
+# РЕЗЕРВНЫЙ ПУТЬ (T-0040): используется, если планировщик LLM недоступен
 TONE_PATTERNS = {
     "cozy": r"спокойн\w*|уютн\w*|расслаб\w*|ненапряж\w*|л[её]гк\w*|отдохнуть|без\s+напряжения",
     "tense": r"напряж[её]н\w*|нервн\w*|захватывающ\w*|адреналин\w*",
