@@ -127,12 +127,22 @@ class Tools:
         return set(self.session.items) if ctx.allowed is None else ctx.allowed
 
     def _excluded_by_terms(self, terms: list[str]) -> set[str]:
-        """Темы, которых в сюжете быть не должно: та же лексическая проверка, что у локального разбора."""
-        not_terms = list(dict.fromkeys(stem for term in terms for stem in stems(term)))
-        if not not_terms:
+        """Темы, которых в сюжете быть не должно: та же лексическая проверка, что у локального разбора.
+        Каждый элемент — фраза: её слова должны встретиться все вместе («Великая Отечественная война» не
+        исключает любой фильм со словом «война»); элементы объединяются."""
+        excluded = None
+        for term in terms:
+            words = list(dict.fromkeys(stems(term)))
+            if not words:
+                continue
+            mask = None
+            for word in words:
+                plan = QueryPlan(term, Constraints(), "", not_terms=[word])
+                part, _ = self.index.exclusion_mask(plan, self.session.cfg.semantic)
+                mask = part if mask is None else mask & part
+            excluded = mask if excluded is None else excluded | mask
+        if excluded is None:
             return set()
-        plan = QueryPlan(" ".join(terms), Constraints(), "", not_terms=not_terms)
-        excluded, _ = self.index.exclusion_mask(plan, self.session.cfg.semantic)
         return {item.uid for item, skip in zip(self.session.base.items, excluded) if skip}
 
     # ------------------------------------------------------------------ каталог

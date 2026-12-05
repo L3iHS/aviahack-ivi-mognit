@@ -246,3 +246,13 @@ def test_tools_run_in_parallel(planner_session):
     result = router.search(query)
     assert result.response.trace["planner"] == "llm" and len(spans) == 3
     assert max(start for start, _ in spans) < min(end for _, end in spans)   # все три шли одновременно
+
+
+def test_multiword_exclusion_requires_every_word_of_the_phrase(planner_session):
+    """Элемент exclude_terms — фраза: слово, общее со всей темой («война»), не исключает фильм само по себе."""
+    tools = Tools(planner_session)
+    word = tools._excluded_by_terms(["война"])
+    phrase = tools._excluded_by_terms(["Великая Отечественная война"])
+    assert word and phrase < word                                   # строго уже, чем одно общее слово
+    assert tools._excluded_by_terms(["война", "Великая Отечественная война"]) == word
+    assert tools._excluded_by_terms([]) == set() and tools._excluded_by_terms(["и"]) == set()

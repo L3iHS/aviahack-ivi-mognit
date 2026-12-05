@@ -71,7 +71,7 @@ class CatalogText(_Call):
     """Лексический поиск по описаниям каталога (BM25 + понятия лексикона)."""
     tool: Literal["catalog_text"] = "catalog_text"
     query: str
-    exclude_terms: list[str] = Field([], description="Темы, которых в сюжете быть не должно («без войны»)")
+    exclude_terms: list[str] = Field([], description="Темы, которых в сюжете быть не должно («без войны»); элемент — слово или фраза, исключаются фильмы, где встречаются все её слова")
 
 
 class PlotDense(_Call):
