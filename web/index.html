@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Иви · Агент подбора фильмов и сериалов</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#results">К результатам</a>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><span class="logo" aria-hidden="true">иви</span><span class="brand-t">Агент подбора</span></div>
+    <span id="stub-badge" class="badge badge-stub" hidden title="Подключена заглушка, а не настоящий агент">заглушка</span>
+    <span id="status-dot" class="muted small" aria-live="polite"></span>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="h1">
+    <h1 id="h1">Что хочется посмотреть?</h1>
+    <p class="muted">Опишите жанр, страну, настроение или сюжет. Агент покажет подборку из каталога Иви и объяснит, почему каждый вариант подходит.</p>
+    <form id="form" class="search" role="search" autocomplete="off">
+      <label for="q" class="sr">Запрос</label>
+      <input id="q" name="q" type="search" maxlength="500" placeholder="Например: корейские фильмы про зомби" required>
+      <label for="k" class="sr">Сколько показать</label>
+      <select id="k" title="Сколько показать"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select>
+      <button id="go" type="submit">Найти</button>
+    </form>
+    <div class="chips-row" id="examples" aria-label="Примеры запросов"></div>
+    <div class="chips-row" id="history" aria-label="История запросов" hidden></div>
+  </section>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <div class="layout" id="layout" hidden>
+    <section id="results" class="col-main" aria-label="Результаты" tabindex="-1"></section>
+    <aside class="col-side" aria-label="Как агент понял запрос" id="side"></aside>
+  </div>
+</main>
+
+<div id="compare-bar" class="compare-bar" hidden>
+  <span id="compare-info"></span>
+  <button type="button" id="compare-open" class="btn-primary">Сравнить</button>
+  <button type="button" id="compare-clear" class="btn-ghost">Сбросить</button>
+</div>
+
+<dialog id="compare-dlg" aria-labelledby="cmp-title">
+  <div class="dlg-head"><h2 id="cmp-title">Сравнение вариантов</h2><button type="button" id="cmp-close" class="btn-ghost" aria-label="Закрыть">Закрыть ✕</button></div>
+  <div id="cmp-body" class="cmp-scroll"></div>
+</dialog>
+
+<footer class="foot muted small">Данные: каталог Иви (топ-5000) и подтверждённые источники обогащения. Все ссылки ведут на страницы-источники.</footer>
+<script src="/app.js"></script>
+</body>
+</html>

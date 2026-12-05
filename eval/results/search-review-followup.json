@@ -1,0 +1,433 @@
+{
+  "suite": "eval/human_cases/human_cases_10.json",
+  "method": "Fresh dialog per query. Compared first three results and user-facing explanations through POST /api/search with k=6; these examples were used during development.",
+  "before": {
+    "commit": "01cf1598",
+    "build": "085dc037b594",
+    "snapshot_id": "e0b78258bab42c8554b4e3b0737a2d637a06f470c86f51e9f98448a3b4006326"
+  },
+  "after": {
+    "build": "22cc425a364d",
+    "snapshot_id": "084095e30d22b9e2da3ea5f249404b362240609ce6a11b05c8e6d8a511151cc0",
+    "modes": {
+      "scene_fts": "active",
+      "scene_e5": "off",
+      "plot_e5": "off",
+      "bge_m3": "active"
+    }
+  },
+  "cases": [
+    {
+      "id": "H01",
+      "before": {
+        "top3": [
+          {
+            "uid": "m:149877",
+            "title": "Приключения Паддингтона 2"
+          },
+          {
+            "uid": "m:122620",
+            "title": "Приключения Паддингтона"
+          },
+          {
+            "uid": "m:632797",
+            "title": "Родительский дом"
+          }
+        ],
+        "message": "В подборке: 434",
+        "warnings": [],
+        "bge": "no_story",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "m:149877",
+            "title": "Приключения Паддингтона 2"
+          },
+          {
+            "uid": "m:122620",
+            "title": "Приключения Паддингтона"
+          },
+          {
+            "uid": "m:632797",
+            "title": "Родительский дом"
+          }
+        ],
+        "message": "В подборке: 434",
+        "warnings": [],
+        "bge": "no_story",
+        "why_empty": null
+      }
+    },
+    {
+      "id": "H02",
+      "before": {
+        "top3": [
+          {
+            "uid": "m:170520",
+            "title": "Временные трудности"
+          },
+          {
+            "uid": "m:184652",
+            "title": "Ёлки новые"
+          },
+          {
+            "uid": "m:133303",
+            "title": "Урфин Джюс и его деревянные солдаты"
+          }
+        ],
+        "message": "В подборке: 5",
+        "warnings": [],
+        "bge": "no_story",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "m:170520",
+            "title": "Временные трудности"
+          },
+          {
+            "uid": "m:184652",
+            "title": "Ёлки новые"
+          },
+          {
+            "uid": "m:133303",
+            "title": "Урфин Джюс и его деревянные солдаты"
+          }
+        ],
+        "message": "В подборке: 5",
+        "warnings": [],
+        "bge": "no_story",
+        "why_empty": null
+      }
+    },
+    {
+      "id": "H03",
+      "before": {
+        "top3": [
+          {
+            "uid": "m:412631",
+            "title": "Прекрасная эпоха"
+          }
+        ],
+        "message": "В текущей подборке нашлось только одно совпадение.",
+        "warnings": [],
+        "bge": "used",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "m:412631",
+            "title": "Прекрасная эпоха"
+          }
+        ],
+        "message": "В текущей подборке нашлось только одно совпадение.",
+        "warnings": [],
+        "bge": "used",
+        "why_empty": null
+      }
+    },
+    {
+      "id": "H04",
+      "before": {
+        "top3": [
+          {
+            "uid": "m:412499",
+            "title": "Особенные"
+          }
+        ],
+        "message": "В текущей подборке нашлось только одно совпадение.",
+        "warnings": [
+          "Исправлены опечатки: аутистами → артистами"
+        ],
+        "bge": "used",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "m:412499",
+            "title": "Особенные"
+          }
+        ],
+        "message": "В текущей подборке нашлось только одно совпадение.",
+        "warnings": [],
+        "bge": "used",
+        "why_empty": null
+      }
+    },
+    {
+      "id": "H05",
+      "before": {
+        "top3": [
+          {
+            "uid": "m:479590",
+            "title": "Падение Луны"
+          }
+        ],
+        "message": "В текущей подборке нашлось только одно совпадение.",
+        "warnings": [],
+        "bge": "exact_quote_only",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "m:479590",
+            "title": "Падение Луны"
+          }
+        ],
+        "message": "Реплика найдена в доступных субтитрах.",
+        "warnings": [],
+        "bge": "exact_quote_only",
+        "why_empty": null
+      }
+    },
+    {
+      "id": "H06",
+      "before": {
+        "top3": [],
+        "message": "В текущей подборке ничего не нашли",
+        "warnings": [],
+        "bge": null,
+        "why_empty": "unsupported_required_condition"
+      },
+      "after": {
+        "top3": [],
+        "message": "В текущей подборке ничего не нашли",
+        "warnings": [],
+        "bge": null,
+        "why_empty": "no_catalogue_candidates"
+      }
+    },
+    {
+      "id": "H07",
+      "before": {
+        "top3": [
+          {
+            "uid": "c:7305",
+            "title": "Мастер и Маргарита"
+          },
+          {
+            "uid": "m:478494",
+            "title": "Мастер и Маргарита"
+          }
+        ],
+        "message": "В текущей подборке нашлось только 2 совпадения.",
+        "warnings": [],
+        "bge": "used",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "c:7305",
+            "title": "Мастер и Маргарита"
+          },
+          {
+            "uid": "m:478494",
+            "title": "Мастер и Маргарита"
+          }
+        ],
+        "message": "Какую версию хотите посмотреть?",
+        "warnings": [],
+        "bge": null,
+        "why_empty": null
+      }
+    },
+    {
+      "id": "H08",
+      "before": {
+        "top3": [
+          {
+            "uid": "c:13707",
+            "title": "Учитель Ким, доктор Романтик"
+          },
+          {
+            "uid": "c:16724",
+            "title": "Зарабатывая имя"
+          },
+          {
+            "uid": "c:17114",
+            "title": "Время Ккок Ду"
+          }
+        ],
+        "message": "В подборке: 14",
+        "warnings": [
+          "Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. Для оставшихся фильмов данных может быть недостаточно."
+        ],
+        "bge": "short_query",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "c:13707",
+            "title": "Учитель Ким, доктор Романтик"
+          },
+          {
+            "uid": "c:14910",
+            "title": "Врачи неотложки"
+          },
+          {
+            "uid": "c:13710",
+            "title": "Врачи (2016)"
+          }
+        ],
+        "message": "В подборке: 13",
+        "warnings": [
+          "Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. Для оставшихся фильмов данных может быть недостаточно."
+        ],
+        "bge": "used",
+        "why_empty": null
+      }
+    },
+    {
+      "id": "H09",
+      "before": {
+        "top3": [
+          {
+            "uid": "m:99990",
+            "title": "Секреты Лос-Анджелеса"
+          },
+          {
+            "uid": "m:100051",
+            "title": "Незнакомцы в поезде"
+          },
+          {
+            "uid": "m:226871",
+            "title": "Достать ножи"
+          }
+        ],
+        "message": "В подборке: 7",
+        "warnings": [],
+        "bge": "no_story",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "m:99990",
+            "title": "Секреты Лос-Анджелеса"
+          },
+          {
+            "uid": "m:100051",
+            "title": "Незнакомцы в поезде"
+          },
+          {
+            "uid": "m:226871",
+            "title": "Достать ножи"
+          }
+        ],
+        "message": "В подборке: 7",
+        "warnings": [],
+        "bge": "no_story",
+        "why_empty": null
+      }
+    },
+    {
+      "id": "H10",
+      "before": {
+        "top3": [
+          {
+            "uid": "m:114984",
+            "title": "Такси 2"
+          },
+          {
+            "uid": "m:559819",
+            "title": "Оскар"
+          },
+          {
+            "uid": "m:478306",
+            "title": "Мажоры на мели"
+          }
+        ],
+        "message": "В подборке: 13",
+        "warnings": [
+          "Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. Для оставшихся фильмов данных может быть недостаточно."
+        ],
+        "bge": "no_story",
+        "why_empty": null
+      },
+      "after": {
+        "top3": [
+          {
+            "uid": "m:114984",
+            "title": "Такси 2"
+          },
+          {
+            "uid": "m:559819",
+            "title": "Оскар"
+          },
+          {
+            "uid": "m:478306",
+            "title": "Мажоры на мели"
+          }
+        ],
+        "message": "В подборке: 13",
+        "warnings": [
+          "Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. Для оставшихся фильмов данных может быть недостаточно."
+        ],
+        "bge": "no_story",
+        "why_empty": null
+      }
+    }
+  ],
+  "quote_controls": {
+    "Qlong": {
+      "uid_before": [],
+      "uid_after": [
+        "m:33531"
+      ],
+      "match_kind": "lexical"
+    },
+    "Qshort": {
+      "uid_before": [],
+      "uid_after": [
+        "m:33531"
+      ],
+      "match_kind": "lexical"
+    },
+    "Qexact": {
+      "uid_before": [],
+      "uid_after": [
+        "m:33531"
+      ],
+      "match_kind": "exact"
+    },
+    "Missing": {
+      "uid_before": [],
+      "uid_after": [],
+      "match_kind": null
+    },
+    "Missing2": {
+      "uid_before": [],
+      "uid_after": [],
+      "match_kind": null
+    }
+  },
+  "control_labels": {
+    "Qlong": "Three-word remembered line with one misspelling",
+    "Qshort": "Two-word form with the same misspelling",
+    "Qexact": "Two-word verbatim form",
+    "Missing": "Живая сталь",
+    "Missing2": "Властелин колец"
+  },
+  "heldout": {
+    "queries": 9,
+    "identification_hit_at_3": {
+      "count": 4,
+      "total": 6,
+      "rate": 0.6667
+    },
+    "identification_grounded_hit_at_3": {
+      "count": 3,
+      "total": 6,
+      "rate": 0.5
+    }
+  },
+  "limitations": "The ten known cases measure regressions. The heldout set is a separate previously seen set. Neither result estimates quality on arbitrary new viewer queries."
+}

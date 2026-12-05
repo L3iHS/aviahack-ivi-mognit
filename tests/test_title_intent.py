@@ -1,0 +1,123 @@
+import pytest
+import csv
+from ivi_agent.agent import Agent
+from ivi_agent.data import load_catalog
+from ivi_agent.session_search import SessionSearch
+from scripts.ivi_scrape.export_original_titles import DATA, export_original_titles
+
+
+def test_original_title_snapshot_reproduces_from_ivi_meta(tmp_path):
+    output = tmp_path / 'titles.csv'
+    export_original_titles(load_catalog(), DATA / 'ivi_scrape/meta', output)
+    assert output.read_bytes() == (DATA / 'ivi_original_titles.csv').read_bytes()
+    with output.open(encoding='utf-8', newline='') as stream:
+        rows = list(csv.DictReader(stream))
+    assert len({row['uid'] for row in rows}) == len(rows)
+    assert any(row['uid'] == 'm:109726' and row['original_title'] == 'Intouchables' for row in rows)
+
+
+@pytest.fixture(scope='module')
+def session():
+    s = SessionSearch(Agent(), None)
+    yield s
+    s.close()
+
+
+@pytest.mark.parametrize('query', [
+    'фильм по названию Живая сталь', 'Название: Живая сталь',
+    'Ищу фильм «Живая сталь»', '«Живая сталь»',
+])
+def test_missing_title_never_returns_unrelated_movies(session, query):
+    result = session.search(query)
+    assert result.status == 'no_results'
+    assert not result.response.hits
+    assert result.response.trace['why_empty'] == 'title_not_in_catalog'
+    assert 'Живая сталь' in result.response.message
+    assert 'не найдено в доступном каталоге' in result.response.message
+
+
+@pytest.mark.parametrize(('query', 'uid'), [
+    ('фильм по названию Брат', 'm:33531'),
+    ('название Брат 2', 'm:33560'),
+    ('фильм «Брат»', 'm:33531'),
+    ('сериал по названию Граф Монте-Кристо', 'c:19881'),
+])
+def test_known_title_and_kind_are_preserved(session, query, uid):
+    result = session.search(query)
+    assert result.status == 'ok'
+    assert result.response.hits[0].item.uid == uid
+    assert result.response.hits[0].reasons[0].source == 'catalog:title'
+
+
+def test_title_homonyms_respect_kind_and_year(session):
+    for query, uid in [('фильм «Граф Монте-Кристо» 2024 года', 'm:543790'),
+                       ('сериал «Граф Монте-Кристо» 2024 года', 'c:19881')]:
+        result = session.search(query)
+        assert [hit.item.uid for hit in result.response.hits] == [uid]
+
+
+def test_normal_plot_query_keeps_its_search(session):
+    result = session.search('фильм где аристократ нанимает помощника')
+    assert any(hit.item.uid == 'm:109726' for hit in result.response.hits)
+    assert result.response.trace.get('why_empty') != 'title_not_in_catalog'
+
+
+def test_known_quoted_title_with_plot_is_not_reported_missing(session):
+    result = session.search('Ищу фильм «1+1», где аристократ нанимает помощника')
+    assert result.response.trace.get('why_empty') != 'title_not_in_catalog'
+    assert any(hit.item.uid == 'm:109726' for hit in result.response.hits)
+
+
+def test_quoted_dialogue_is_not_title(session):
+    result = session.search('«не брат ты мне»')
+    assert result.response.trace.get('why_empty') == 'subtitles_unavailable'
+    assert 'Дословная реплика' in result.interpretation['strict']
+
+
+def test_ambiguous_short_query_uses_neutral_empty_message(session):
+    result = session.search('живая сталь')
+    assert result.status == 'no_results'
+    assert result.response.message == 'По запросу «живая сталь» ничего не нашли. Можно уточнить название или описать сюжет.'
+    assert not any(value.startswith('Сюжет · ') for value in result.interpretation['preferences'])
+
+
+def test_original_titles_validate_identity_and_keep_collisions(session, tmp_path):
+    path = tmp_path / 'original.csv'
+    rows = [
+        {'uid': 'm:109726', 'title': '1+1', 'original_title': 'Intouchables', 'source_url': 'https://www.ivi.ru/watch/109726'},
+        {'uid': 'm:109726', 'title': '1+1', 'original_title': 'The Intouchables', 'source_url': 'https://www.ivi.ru/watch/1-plus-1'},
+        {'uid': 'm:109726', 'title': '1+1', 'original_title': 'Брат', 'source_url': 'https://www.ivi.ru/watch/109726'},
+        {'uid': 'm:109726', 'title': 'Другая работа', 'original_title': 'Bad Title', 'source_url': 'https://www.ivi.ru/watch/109726'},
+        {'uid': 'm:109726', 'title': '1+1', 'original_title': 'Bad Source', 'source_url': 'https://example.com/watch/109726'},
+        {'uid': 'm:109726', 'title': '1+1', 'original_title': 'Wrong Source', 'source_url': 'https://www.ivi.ru/watch/33531'},
+        {'uid': 'c:9999999', 'title': '1+1', 'original_title': 'Unknown UID', 'source_url': 'https://www.ivi.ru/watch/9999999'},
+    ]
+    with path.open('w', encoding='utf-8', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=['uid', 'title', 'original_title', 'source_url'])
+        writer.writeheader(); writer.writerows(rows)
+    search = SessionSearch(session.base, None, original_titles_path=path)
+    try:
+        for query in ('Intouchables', 'фильм по названию Intouchables', 'фильм «Intouchables» 2011 года'):
+            result = search.search(query)
+            hit = next(hit for hit in result.response.hits if hit.item.uid == 'm:109726')
+            assert hit.reasons[0].text == 'Совпадает оригинальное название'
+            assert hit.reasons[0].source == 'ivi:original_title'
+            assert hit.reasons[0].url == 'https://www.ivi.ru/watch/109726'
+        assert search.search('The Intouchables').response.hits[0].reasons[0].url == 'https://www.ivi.ru/watch/1-plus-1'
+        result = search.search('Брат')
+        reasons = {hit.item.uid: hit.reasons[0] for hit in result.response.hits}
+        assert reasons['m:33531'].source == 'catalog:title'
+        assert reasons['m:109726'].source == 'ivi:original_title'
+        for query in ('Bad Title', 'Bad Source', 'Wrong Source', 'Unknown UID'):
+            assert search.search(f'название {query}').response.trace['why_empty'] == 'title_not_in_catalog'
+    finally:
+        search.close()
+
+
+def test_absent_original_titles_file_preserves_catalog(session, tmp_path):
+    search = SessionSearch(session.base, None, original_titles_path=tmp_path / 'absent.csv')
+    try:
+        assert search.search('Брат').response.hits[0].item.uid == 'm:33531'
+        assert search.search('название Intouchables').response.trace['why_empty'] == 'title_not_in_catalog'
+    finally:
+        search.close()

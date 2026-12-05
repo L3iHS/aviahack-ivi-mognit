@@ -1,0 +1,18 @@
+{
+  "_comment": "SYNTHETIC FIXTURE: вымышленные записи для юнит-тестов; НЕ реальные факты и не данные внешних источников.",
+  "schema": 1,
+  "source_id": "wikidata",
+  "query": {"title": "Тестовый фильм", "year": 2001},
+  "status": "ok",
+  "fetched_at": null,
+  "candidates": [
+    {"title": "Тестовый фильм", "year": 2001, "url": "https://example.invalid/synthetic/1",
+     "description": "SYNTHETIC: вымышленное описание.", "genres": ["синтетическая драма"],
+     "directors": ["Вымышленный Режиссёр"], "cast": ["Вымышленный Актёр А", "Вымышленный Актёр Б"], "keywords": ["синтетика"]},
+    {"title": "Тестовый фильм", "year": 1950, "url": "https://example.invalid/synthetic/2",
+     "description": "SYNTHETIC: другой фильм с тем же названием.", "genres": [], "directors": ["Другой Режиссёр"],
+     "cast": [], "keywords": []},
+    {"title": "Совсем другое", "year": 2001, "url": "https://example.invalid/synthetic/3",
+     "description": "SYNTHETIC", "genres": [], "directors": [], "cast": [], "keywords": []}
+  ]
+}

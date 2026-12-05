@@ -1,0 +1,822 @@
+uid,ivi_id,kind,title,year,rt_url,tomatometer,popcornmeter
+m:551117,551117,movie,Вышка 2,2026,https://www.rottentomatoes.com/m/fall_2_deadpoint,51,63
+m:613573,613573,movie,Арахнид,2026,https://www.rottentomatoes.com/m/crawlers_2026,63,35
+m:634075,634075,movie,Укротитель шторма: Легенда о Молотоглавом,2026,https://www.rottentomatoes.com/m/storm_rider_legend_of_hammerhead,38,78
+m:527087,527087,movie,Голодные игры: Баллада о змеях и певчих птицах,2023,https://www.rottentomatoes.com/m/the_hunger_games_the_ballad_of_songbirds_and_snakes,64,89
+m:87490,87490,movie,Элвин и бурундуки,2007,https://www.rottentomatoes.com/m/1184827-alvin_and_the_chipmunks,28,64
+m:103300,103300,movie,Голодные игры: И вспыхнет пламя,2013,https://www.rottentomatoes.com/m/the_hunger_games_catching_fire,90,89
+m:608402,608402,movie,Грязные деньги,2026,https://www.rottentomatoes.com/m/in_the_grey,53,82
+m:493697,493697,movie,Вышка,2022,https://www.rottentomatoes.com/m/fall,80,79
+m:131270,131270,movie,Выживший,2015,https://www.rottentomatoes.com/m/the_revenant_2015,78,84
+m:645620,645620,movie,Закулисье реальности,2026,https://www.rottentomatoes.com/m/backrooms,85,74
+m:415677,415677,movie,Глубокие воды,2022,https://www.rottentomatoes.com/m/deep_water_2022,35,25
+m:112362,112362,movie,Голодные игры: Сойка-пересмешница. Часть I,2014,https://www.rottentomatoes.com/m/the_hunger_games_mockingjay_part_1,70,71
+m:123551,123551,movie,Кредо убийцы,2016,https://www.rottentomatoes.com/m/assassins_creed,18,42
+m:107194,107194,movie,Любовь и другие лекарства,2010,https://www.rottentomatoes.com/m/love-and-other-drugs,49,53
+m:642536,642536,movie,Майкл,2026,https://www.rottentomatoes.com/m/michael,38,97
+m:103458,103458,movie,Тревожный вызов,2013,https://www.rottentomatoes.com/m/the_call_2013,43,65
+m:617047,617047,movie,Убежище,2026,https://www.rottentomatoes.com/m/shelter_2026,64,87
+m:600639,600639,movie,Горничная,2025,https://www.rottentomatoes.com/m/the_housemaid_2025,74,92
+m:216926,216926,movie,Джентльмены,2019,https://www.rottentomatoes.com/m/the_gentlemen,75,84
+m:637442,637442,movie,Опасные отношения,2026,https://www.rottentomatoes.com/m/over_your_dead_body_2026,71,78
+m:105730,105730,movie,Время,2011,https://www.rottentomatoes.com/m/in_time,35,51
+m:115679,115679,movie,Исчезнувшая,2014,https://www.rottentomatoes.com/m/gone_girl,88,87
+m:109726,109726,movie,1+1,2011,https://www.rottentomatoes.com/m/the_intouchables,75,93
+m:613249,613249,movie,Дом большой мамочки,2000,https://www.rottentomatoes.com/m/big_mommas_house,32,57
+m:526133,526133,movie,Дыхание шторма,2025,https://www.rottentomatoes.com/m/last_breath_2025,78,91
+m:614727,614727,movie,Гренландия 2: Миграция,2026,https://www.rottentomatoes.com/m/greenland_2_migration,48,66
+m:654641,654641,movie,Зловещие мертвецы: Пекло,2026,https://www.rottentomatoes.com/m/evil_dead_burn,70,74
+m:133239,133239,movie,Элвин и бурундуки: Грандиозное бурундуключение,2015,https://www.rottentomatoes.com/m/alvin_and_the_chipmunks_the_road_chip,16,51
+m:99947,99947,movie,Гнев,2004,https://www.rottentomatoes.com/m/man_on_fire,38,89
+m:604804,604804,movie,Гринч. Ужасающий новый год,2022,https://www.rottentomatoes.com/m/the_mean_one,22,50
+m:631078,631078,movie,Вот это драма!,2026,https://www.rottentomatoes.com/m/the_drama,76,78
+m:74864,74864,movie,Прошлой ночью в Нью-Йорке,2009,https://www.rottentomatoes.com/m/1211199-last_night,54,46
+m:615372,615372,movie,Создатель,2023,https://www.rottentomatoes.com/m/the_creator_2023,67,75
+m:669416,669416,movie,Бегущая,2026,https://www.rottentomatoes.com/m/the_runner_2026,11,32
+m:138426,138426,movie,Врата тьмы,2015,https://www.rottentomatoes.com/m/pay_the_ghost,10,26
+m:288949,288949,movie,После,2019,https://www.rottentomatoes.com/m/after_2019,18,64
+m:241398,241398,movie,Звук свободы,2023,https://www.rottentomatoes.com/m/sound_of_freedom,57,99
+m:665675,665675,movie,Братья под огнём,2026,https://www.rottentomatoes.com/m/brothers_under_fire,,30
+m:105859,105859,movie,Неверная,2002,https://www.rottentomatoes.com/m/unfaithful,52,68
+m:90242,90242,movie,Гордость и предубеждение,2005,https://www.rottentomatoes.com/m/pride_and_prejudice,87,90
+m:415690,415690,movie,Гнев человеческий,2021,https://www.rottentomatoes.com/m/wrath_of_man,68,90
+m:540604,540604,movie,Пчеловод,2024,https://www.rottentomatoes.com/m/the_beekeeper_2024,71,92
+m:622537,622537,movie,Вверх по волшебному дереву,2026,https://www.rottentomatoes.com/m/the_magic_faraway_tree,80,81
+m:105773,105773,movie,Другие,2001,https://www.rottentomatoes.com/m/1109257-others,85,77
+m:219228,219228,movie,Гренландия,2020,https://www.rottentomatoes.com/m/greenland,78,63
+m:112586,112586,movie,"Угадай, кто?",2005,https://www.rottentomatoes.com/m/guess_who,41,49
+m:623410,623410,movie,Телепорт,2008,https://www.rottentomatoes.com/m/jumper,15,44
+m:622609,622609,movie,Соседка,2004,https://www.rottentomatoes.com/m/1130343-girl_next_door,56,69
+m:650533,650533,movie,Пасть,2026,https://www.rottentomatoes.com/m/hungry_2026,52,31
+m:625115,625115,movie,Наследник,2026,https://www.rottentomatoes.com/m/how_to_make_a_killing_2026,45,75
+m:500250,500250,movie,Зловещий свет,2022,https://www.rottentomatoes.com/m/prey_for_the_devil,15,69
+m:479590,479590,movie,Падение Луны,2022,https://www.rottentomatoes.com/m/moonfall,35,69
+m:87485,87485,movie,Бойцовский клуб,1999,https://www.rottentomatoes.com/m/fight_club,81,96
+m:647274,647274,movie,Во власти страха,2026,https://www.rottentomatoes.com/m/above_and_below_2026,46,
+m:136571,136571,movie,Лекарство от здоровья,2016,https://www.rottentomatoes.com/m/a_cure_for_wellness,42,42
+m:112358,112358,movie,Дивергент,2014,https://www.rottentomatoes.com/m/divergent,41,69
+m:591213,591213,movie,Убойная суббота,2025,https://www.rottentomatoes.com/m/playdate_2025,23,56
+m:439400,439400,movie,Зеленая книга,2018,https://www.rottentomatoes.com/m/green_book,77,92
+m:551119,551119,movie,Мастер,2025,https://www.rottentomatoes.com/m/a_working_man,46,87
+m:226871,226871,movie,Достать ножи,2019,https://www.rottentomatoes.com/m/knives_out,97,92
+m:632449,632449,movie,Время убивать,1996,https://www.rottentomatoes.com/m/1072381-time_to_kill,70,85
+m:625117,625117,movie,Пришельцы на чердаке,2009,https://www.rottentomatoes.com/m/aliens_in_the_attic,35,43
+m:250977,250977,movie,Взаперти,2020,https://www.rottentomatoes.com/m/run_2020,88,73
+m:131475,131475,movie,Золушка (1950),1950,https://www.rottentomatoes.com/m/cinderella,95,80
+m:106069,106069,movie,Соблазн,2001,https://www.rottentomatoes.com/m/original_sin,10,61
+m:107252,107252,movie,Цунами 3D,2011,https://www.rottentomatoes.com/m/bait_3d,46,29
+m:622540,622540,movie,Мститель,2025,https://www.rottentomatoes.com/m/protector_2026,17,73
+m:87488,87488,movie,Война невест,2009,https://www.rottentomatoes.com/m/bride_wars,11,51
+m:87489,87489,movie,Элвин и бурундуки 2,2009,https://www.rottentomatoes.com/m/10009926-alvin_and_the_chipmunks_2,21,49
+m:146500,146500,movie,Кукла,2016,https://www.rottentomatoes.com/m/the_boy,31,38
+m:128104,128104,movie,Легенда,2015,https://www.rottentomatoes.com/m/legend_2015,60,60
+m:621993,621993,movie,Схватка,1995,https://www.rottentomatoes.com/m/heat_1995,84,94
+m:119738,119738,movie,Монте-Карло,2011,https://www.rottentomatoes.com/m/monte_carlo_2011,40,50
+m:135935,135935,movie,Игра на понижение,2015,https://www.rottentomatoes.com/m/the_big_short,89,88
+m:613250,613250,movie,Дом большой мамочки 2,2006,https://www.rottentomatoes.com/m/1154157-big_mommas_house_2,6,57
+m:479136,479136,movie,Мой любимый враг,2021,https://www.rottentomatoes.com/m/the_hating_game,68,72
+m:170513,170513,movie,Дикий,2018,https://www.rottentomatoes.com/m/braven,80,78
+m:649497,649497,movie,Ночной бизнес,2026,https://www.rottentomatoes.com/m/the_get_out,50,50
+m:97804,97804,movie,Иллюзия обмана,2013,https://www.rottentomatoes.com/m/now_you_see_me,51,70
+m:151866,151866,movie,Тайна 7 сестёр,2017,https://www.rottentomatoes.com/m/what_happened_to_monday,62,67
+m:109239,109239,movie,Элвин и бурундуки 3,2011,https://www.rottentomatoes.com/m/alvin_and_the_chipmunks_chipwrecked_2011,11,51
+m:114996,114996,movie,Дневник Бриджит Джонс,2001,https://www.rottentomatoes.com/m/bridget_jones_diary,80,81
+m:634078,634078,movie,Давление,2026,https://www.rottentomatoes.com/m/pressure_2026,89,95
+m:613574,613574,movie,Последний рубеж,2026,https://www.rottentomatoes.com/m/lucky_strike_2026,65,69
+m:115339,115339,movie,Особо тяжкие преступления,2002,https://www.rottentomatoes.com/m/high_crimes,32,50
+m:126962,126962,movie,Вне/себя,2015,https://www.rottentomatoes.com/m/selfless_2015,17,46
+m:526164,526164,movie,Королевская нянька,2022,https://www.rottentomatoes.com/m/the_royal_nanny,,75
+m:542998,542998,movie,Открытое море: Игра на выживание,2024,https://www.rottentomatoes.com/m/dead_sea,,28
+m:548505,548505,movie,Тайна в её глазах,2024,https://www.rottentomatoes.com/m/magpie_2024,81,77
+m:438863,438863,movie,Творение Господне,2004,https://www.rottentomatoes.com/m/something_the_lord_made,,93
+m:666144,666144,movie,Мёртвая зона,2025,https://www.rottentomatoes.com/m/silent_zone,,82
+m:188921,188921,movie,451 градус по Фаренгейту,2018,https://www.rottentomatoes.com/m/fahrenheit_451,31,22
+m:131506,131506,movie,Леди и бродяга,1955,https://www.rottentomatoes.com/m/lady_and_the_tramp,93,80
+m:647273,647273,movie,Повелитель пустыни,2025,https://www.rottentomatoes.com/m/desert_warrior_2025,25,60
+m:99982,99982,movie,Апокалипсис,2006,https://www.rottentomatoes.com/m/apocalypto,65,79
+m:138321,138321,movie,Затерянный город Z,2016,https://www.rottentomatoes.com/m/the_lost_city_of_z,85,58
+m:103304,103304,movie,Волк с Уолл-стрит,2013,https://www.rottentomatoes.com/m/the_wolf_of_wall_street_2013,79,83
+m:87486,87486,movie,Рыцарь дня,2010,https://www.rottentomatoes.com/m/knight_and_day,51,49
+m:513664,513664,movie,Приглашение к убийству,2022,https://www.rottentomatoes.com/m/invitation_to_a_murder,,16
+m:122620,122620,movie,Приключения Паддингтона,2014,https://www.rottentomatoes.com/m/paddington,96,81
+m:156542,156542,movie,Матрица времени,2017,https://www.rottentomatoes.com/m/before_i_fall,64,57
+m:622539,622539,movie,Ограбить Лондон,2025,https://www.rottentomatoes.com/m/fuze,72,78
+m:131485,131485,movie,Бемби,1942,https://www.rottentomatoes.com/m/bambi,90,73
+m:114973,114973,movie,Ю-571,2000,https://www.rottentomatoes.com/m/u571,68,61
+m:634073,634073,movie,Бой со зверем,2026,https://www.rottentomatoes.com/m/the_beast_2026,48,49
+m:652846,652846,movie,Ночь с гризли,2026,https://www.rottentomatoes.com/m/grizzly_night,53,65
+m:47810,47810,movie,Белоснежка и семь гномов,1937,https://www.rottentomatoes.com/m/snow_white_and_the_seven_dwarfs,97,78
+m:182918,182918,movie,Вдовы,2018,https://www.rottentomatoes.com/m/widows_2018,91,62
+m:622607,622607,movie,Ничего себе поездочка,2001,https://www.rottentomatoes.com/m/joy_ride,73,66
+m:547455,547455,movie,Кошмарные каникулы,2024,https://www.rottentomatoes.com/m/monster_summer,59,84
+m:632450,632450,movie,Соммерсби,1993,https://www.rottentomatoes.com/m/sommersby,62,59
+m:211379,211379,movie,В осаде,1992,https://www.rottentomatoes.com/m/under_siege,83,62
+m:622608,622608,movie,Электра,2005,https://www.rottentomatoes.com/m/elektra,11,29
+m:208740,208740,movie,Профиль,2018,https://www.rottentomatoes.com/m/profile_2021,61,75
+m:47906,47906,movie,Я плюю на ваши могилы,2010,https://www.rottentomatoes.com/m/i_spit_on_your_grave_2010,32,48
+m:90251,90251,movie,Мистер Бин на отдыхе,2007,https://www.rottentomatoes.com/m/mr_beans_holiday,50,49
+m:103343,103343,movie,План побега,2013,https://www.rottentomatoes.com/m/escape_plan,50,55
+m:97812,97812,movie,Паркер,2013,https://www.rottentomatoes.com/m/parker_2012,42,48
+m:126881,126881,movie,Сомния,2016,https://www.rottentomatoes.com/m/before_i_wake,67,48
+m:126893,126893,movie,Последний охотник на ведьм,2015,https://www.rottentomatoes.com/m/the_last_witch_hunter,17,44
+m:89599,89599,movie,Остров проклятых,2009,https://www.rottentomatoes.com/m/1198124-shutter_island,69,77
+m:114921,114921,movie,Западня,1999,https://www.rottentomatoes.com/m/entrapment,41,50
+m:610883,610883,movie,Сколько у тебя?,2011,https://www.rottentomatoes.com/m/whats_your_number,23,44
+m:238370,238370,movie,Средневековье,2022,https://www.rottentomatoes.com/m/medieval,39,72
+m:531523,531523,movie,Министерство неджентльменских дел,2024,https://www.rottentomatoes.com/m/the_ministry_of_ungentlemanly_warfare,67,91
+m:207554,207554,movie,22 мили,2018,https://www.rottentomatoes.com/m/mile_22,23,44
+m:112648,112648,movie,И грянул гром,2005,https://www.rottentomatoes.com/m/sound_of_thunder,6,18
+m:138454,138454,movie,Колония Дигнидад,2015,https://www.rottentomatoes.com/m/colonia,29,61
+m:601615,601615,movie,Вечность,2025,https://www.rottentomatoes.com/m/eternity_2025,76,90
+m:90326,90326,movie,Искупление,2007,https://www.rottentomatoes.com/m/atonement,83,80
+m:121535,121535,movie,"С любовью, Рози",2014,https://www.rottentomatoes.com/m/love_rosie,31,63
+m:107488,107488,movie,Короли улиц,2008,https://www.rottentomatoes.com/m/street_kings,37,58
+m:132426,132426,movie,Оторва,2008,https://www.rottentomatoes.com/m/10008678-wild_child,36,62
+m:107173,107173,movie,Железный рыцарь,2011,https://www.rottentomatoes.com/m/ironclad,43,42
+m:652411,652411,movie,Стая,2015,https://www.rottentomatoes.com/m/the_pack_2016,55,20
+m:59097,59097,movie,Законопослушный гражданин,2009,https://www.rottentomatoes.com/m/law_abiding_citizen,26,75
+m:99937,99937,movie,Реальная любовь,2003,https://www.rottentomatoes.com/m/love_actually,65,72
+m:87481,87481,movie,Моя супер-бывшая,2006,https://www.rottentomatoes.com/m/my_super_ex_girlfriend,41,31
+m:49776,49776,movie,Астрал,2010,https://www.rottentomatoes.com/m/insidious,66,62
+m:109911,109911,movie,Ной,2014,https://www.rottentomatoes.com/m/noah_2014,75,41
+m:508528,508528,movie,Моё прекрасное несчастье,2023,https://www.rottentomatoes.com/m/beautiful_disaster_2023,25,75
+m:99990,99990,movie,Секреты Лос-Анджелеса,1997,https://www.rottentomatoes.com/m/la_confidential,99,94
+m:586317,586317,movie,Ужастики. Ожившие рисунки,2024,https://www.rottentomatoes.com/m/sketch_2024,95,83
+m:603669,603669,movie,Сожалею о тебе,2025,https://www.rottentomatoes.com/m/colleen_hoovers_regretting_you,29,83
+m:622037,622037,movie,Алфавитный убийца,2008,https://www.rottentomatoes.com/m/alphabet_killer,13,23
+m:100112,100112,movie,Однажды в Америке,1984,https://www.rottentomatoes.com/m/once_upon_a_time_in_america,87,93
+m:670188,670188,movie,Край света,2021,https://www.rottentomatoes.com/m/edge_of_the_world_2021,55,39
+m:115692,115692,movie,Тупой и еще тупее 2,2014,https://www.rottentomatoes.com/m/dumb_and_dumber_to,31,35
+m:88885,88885,movie,Закон доблести,2012,https://www.rottentomatoes.com/m/act_of_valor,28,72
+m:562774,562774,movie,Под огнём,2025,https://www.rottentomatoes.com/m/warfare,92,92
+m:106083,106083,movie,Большая игра,2009,https://www.rottentomatoes.com/m/1193230-state_of_play,84,73
+m:149877,149877,movie,Приключения Паддингтона 2,2017,https://www.rottentomatoes.com/m/paddington_2,99,89
+m:87478,87478,movie,Однажды в Вегасе,2008,https://www.rottentomatoes.com/m/10008760-what_happens_in_vegas,25,43
+m:204487,204487,movie,Анна,2019,https://www.rottentomatoes.com/m/anna_2019,33,81
+m:60441,60441,movie,Предчувствие,2007,https://www.rottentomatoes.com/m/premonition,8,50
+m:222474,222474,movie,Приговор,2010,https://www.rottentomatoes.com/m/conviction_2010,67,71
+m:439898,439898,movie,Добровольцы,2009,https://www.rottentomatoes.com/m/taking_chance,57,83
+m:539432,539432,movie,Викинги,2014,https://www.rottentomatoes.com/m/northmen_a_viking_saga,,34
+m:45375,45375,movie,Спуск,2005,https://www.rottentomatoes.com/m/descent,87,76
+m:100034,100034,movie,Унесённые ветром,1939,https://www.rottentomatoes.com/m/gone_with_the_wind,90,92
+m:99941,99941,movie,Облачный атлас,2012,https://www.rottentomatoes.com/m/cloud_atlas_2012,65,66
+m:176611,176611,movie,Скрюченный домишко,2017,https://www.rottentomatoes.com/m/crooked_house,57,54
+m:505898,505898,movie,13 минут,2021,https://www.rottentomatoes.com/m/13_minutes_2021,24,56
+m:81804,81804,movie,Зита и Гита,1972,https://www.rottentomatoes.com/m/seeta-aur-geeta-seeta-and-geeta,,85
+m:568776,568776,movie,Балерина,2025,https://www.rottentomatoes.com/m/ballerina_2025,75,92
+m:132008,132008,movie,Алиса в Стране Чудес,1951,https://www.rottentomatoes.com/m/alice_in_wonderland_1951,82,78
+m:132294,132294,movie,Боги Египта,2016,https://www.rottentomatoes.com/m/gods_of_egypt,15,37
+m:110292,110292,movie,Господин Никто,2009,https://www.rottentomatoes.com/m/mr_nobody,65,76
+m:630132,630132,movie,Хокум,2026,https://www.rottentomatoes.com/m/hokum,90,82
+m:167508,167508,movie,Джунгли,2017,https://www.rottentomatoes.com/m/jungle_2017,60,60
+m:109156,109156,movie,Мармадюк,2010,https://www.rottentomatoes.com/m/marmaduke,9,42
+m:87649,87649,movie,Счастливое число Слевина,2006,https://www.rottentomatoes.com/m/lucky_number_slevin,52,87
+m:99464,99464,movie,Три дня на убийство,2014,https://www.rottentomatoes.com/m/3_days_to_kill,27,43
+m:100105,100105,movie,Пятый элемент,1997,https://www.rottentomatoes.com/m/fifth_element,71,87
+m:190204,190204,movie,Круче некуда,2023,https://www.rottentomatoes.com/m/hidden_strike,20,54
+m:52652,52652,movie,Области тьмы,2011,https://www.rottentomatoes.com/m/limitless,68,74
+m:161060,161060,movie,Красавица для чудовища,2017,https://www.rottentomatoes.com/m/mary_shelley,40,48
+m:138279,138279,movie,Валериан и город тысячи планет,2017,https://www.rottentomatoes.com/m/valerian_and_the_city_of_a_thousand_planets,47,53
+m:127024,127024,movie,Век Адалин,2015,https://www.rottentomatoes.com/m/the_age_of_adaline,54,67
+m:105706,105706,movie,Чего хотят женщины,2000,https://www.rottentomatoes.com/m/what_women_want,55,54
+m:73014,73014,movie,Свадебный переполох,2001,https://www.rottentomatoes.com/m/wedding_planner,18,58
+m:132456,132456,movie,Мирный воин,2006,https://www.rottentomatoes.com/m/peaceful_warrior,26,76
+m:513694,513694,movie,Гипнотик,2023,https://www.rottentomatoes.com/m/hypnotic_2023,32,62
+m:57035,57035,movie,Няньки,1994,https://www.rottentomatoes.com/m/twin_sitters,,60
+m:61211,61211,movie,Линкольн для адвоката,2011,https://www.rottentomatoes.com/m/lincoln_lawyer,83,82
+m:60806,60806,movie,Хантер Киллер,2018,https://www.rottentomatoes.com/m/hunter_killer,38,67
+m:161386,161386,movie,My Little Pony в кино,2017,https://www.rottentomatoes.com/m/my_little_pony_the_movie_2017,49,76
+m:60552,60552,movie,Терминатор 2: Судный день,1991,https://www.rottentomatoes.com/m/terminator_2_judgment_day,91,95
+m:414650,414650,movie,Обратный отсчет,2019,https://www.rottentomatoes.com/m/countdown_2019,26,72
+m:103369,103369,movie,Орудия смерти: Город костей,2013,https://www.rottentomatoes.com/m/the_mortal_instruments_city_of_bones,13,58
+m:610882,610882,movie,Поцелуй на удачу,2006,https://www.rottentomatoes.com/m/just_my_luck,15,48
+m:158769,158769,movie,Телохранитель киллера,2017,https://www.rottentomatoes.com/m/the_hitmans_bodyguard,44,67
+m:528489,528489,movie,Территория зла,2024,https://www.rottentomatoes.com/m/land_of_bad,66,93
+m:92842,92842,movie,Призрачный гонщик 2,2011,https://www.rottentomatoes.com/m/ghost_rider_spirit_of_vengeance,18,31
+m:100108,100108,movie,Хатико: Самый верный друг,2009,https://www.rottentomatoes.com/m/hachi_a_dogs_tale,67,85
+m:666145,666145,movie,"Переспать, жениться, убить",2024,https://www.rottentomatoes.com/m/f_marry_kill,50,43
+m:419062,419062,movie,Секрет,2020,https://www.rottentomatoes.com/m/the_secret_dare_to_dream,28,72
+m:553490,553490,movie,Трансформация,2024,https://www.rottentomatoes.com/m/the_fix_2024,,70
+m:170240,170240,movie,Большая игра,2017,https://www.rottentomatoes.com/m/mollys_game,82,84
+m:123559,123559,movie,Игра в имитацию,2014,https://www.rottentomatoes.com/m/the_imitation_game,89,91
+m:145062,145062,movie,Выбор,2016,https://www.rottentomatoes.com/m/the_choice,11,61
+m:95438,95438,movie,Полночь в Париже,2011,https://www.rottentomatoes.com/m/midnight_in_paris,93,83
+m:181092,181092,movie,Падение ангела,2019,https://www.rottentomatoes.com/m/angel_has_fallen,38,93
+m:98389,98389,movie,Цель номер один,2012,https://www.rottentomatoes.com/m/zero_dark_thirty,91,80
+m:100104,100104,movie,Такси,1998,https://www.rottentomatoes.com/m/taxi_2000,,81
+m:165314,165314,movie,"Лжец, Великий и Ужасный",2017,https://www.rottentomatoes.com/m/the_wizard_of_lies,73,64
+m:105638,105638,movie,Помпеи,2014,https://www.rottentomatoes.com/m/pompeii_2013,27,34
+m:137353,137353,movie,Защитник,2016,https://www.rottentomatoes.com/m/the_whole_truth_2016,35,34
+m:126233,126233,movie,Лучшее во мне,2014,https://www.rottentomatoes.com/m/the_best_of_me,12,59
+m:123554,123554,movie,Лофт,2014,https://www.rottentomatoes.com/m/the_loft,14,37
+m:90248,90248,movie,Моя ужасная няня,2005,https://www.rottentomatoes.com/m/nanny_mcphee,74,64
+m:414439,414439,movie,После. Глава 2,2020,https://www.rottentomatoes.com/m/after_we_collided,13,93
+m:652841,652841,movie,"40 свиданий, 40 ночей",2026,https://www.rottentomatoes.com/m/40_dates_and_40_nights,60,
+m:74862,74862,movie,Механик,2010,https://www.rottentomatoes.com/m/mechanic,54,51
+m:528488,528488,movie,Одна жизнь,2023,https://www.rottentomatoes.com/m/one_life,91,98
+m:121107,121107,movie,Хоть раз в жизни,2013,https://www.rottentomatoes.com/m/begin_again_2013,83,81
+m:115361,115361,movie,Спеши любить,2002,https://www.rottentomatoes.com/m/walk_to_remember,31,78
+m:110171,110171,movie,Адреналин: Высокое напряжение,2009,https://www.rottentomatoes.com/m/crank_high_voltage,63,49
+m:509045,509045,movie,Остров иллюзий,2022,https://www.rottentomatoes.com/m/influencer,89,69
+m:121509,121509,movie,Шальная карта,2014,https://www.rottentomatoes.com/m/heat_2013,30,29
+m:106197,106197,movie,Семьянин,2000,https://www.rottentomatoes.com/m/family_man,54,68
+m:164131,164131,movie,Барби: Приключения Русалочки,2010,https://www.rottentomatoes.com/m/barbie-a-mermaid-tale,,75
+m:99416,99416,movie,Гостья,2013,https://www.rottentomatoes.com/m/the_host_2013,10,50
+m:131998,131998,movie,Питер Пэн,1953,https://www.rottentomatoes.com/m/peter_pan_1953,77,80
+m:609545,609545,movie,Джестер 2,2025,https://www.rottentomatoes.com/m/the_jester_2,,52
+m:573280,573280,movie,Пила X,2023,https://www.rottentomatoes.com/m/saw_x,81,88
+m:57284,57284,movie,Охотники за разумом,2004,https://www.rottentomatoes.com/m/mindhunters,26,57
+m:83361,83361,movie,Жестокие игры,1999,https://www.rottentomatoes.com/m/cruel_intentions,55,80
+m:123544,123544,movie,Алоха,2015,https://www.rottentomatoes.com/m/aloha_2015,21,29
+m:501019,501019,movie,Каспер. Легенда возвращается,2022,https://www.rottentomatoes.com/m/ghoster,,69
+m:121551,121551,movie,Прежде чем я усну,2014,https://www.rottentomatoes.com/m/before_i_go_to_sleep,37,40
+m:513744,513744,movie,Джон Уик 4,2023,https://www.rottentomatoes.com/m/john_wick_chapter_4,94,93
+m:550599,550599,movie,Ошибка времени. Мультивселенная,2024,https://www.rottentomatoes.com/m/parallel_2023,,69
+m:60546,60546,movie,Основной инстинкт,1992,https://www.rottentomatoes.com/m/basic_instinct,55,64
+m:460412,460412,movie,После. Глава 3,2021,https://www.rottentomatoes.com/m/after_we_fell,9,40
+m:112383,112383,movie,Запятнанная репутация,2003,https://www.rottentomatoes.com/m/human_stain,40,48
+m:517048,517048,movie,После. Навсегда,2023,https://www.rottentomatoes.com/m/after_everything_2023,,81
+m:144751,144751,movie,Глубоководный горизонт,2016,https://www.rottentomatoes.com/m/deepwater_horizon,82,82
+m:208428,208428,movie,Страшные истории для рассказа в темноте,2019,https://www.rottentomatoes.com/m/scary_stories_to_tell_in_the_dark,78,72
+m:548926,548926,movie,Еретик,2024,https://www.rottentomatoes.com/m/heretic_2024,89,76
+m:131258,131258,movie,Иллюзия обмана 2,2016,https://www.rottentomatoes.com/m/now_you_see_me_2,33,53
+m:89819,89819,movie,Осень в Нью-Йорке,2000,https://www.rottentomatoes.com/m/autumn_in_new_york,21,53
+m:432624,432624,movie,Нервный срыв,2024,https://www.rottentomatoes.com/m/blackwater_lane,10,41
+m:441932,441932,movie,Сумасшедшая любовь,2020,https://www.rottentomatoes.com/m/words_on_bathroom_walls,89,94
+m:131539,131539,movie,Гонка,2013,https://www.rottentomatoes.com/m/rush_2013,89,88
+m:133459,133459,movie,Ускорение,2015,https://www.rottentomatoes.com/m/momentum_2015,26,28
+m:187322,187322,movie,Дамбо,1941,https://www.rottentomatoes.com/m/dumbo,95,70
+m:206300,206300,movie,Начни сначала,2018,https://www.rottentomatoes.com/m/second_act_2018,44,44
+m:623226,623226,movie,Взлом на миллион,2026,https://www.rottentomatoes.com/m/wardriver,100,56
+m:183497,183497,movie,Тоня против всех,2017,https://www.rottentomatoes.com/m/i_tonya,90,88
+m:473134,473134,movie,Человек Божий,2021,https://www.rottentomatoes.com/m/man_of_god,,95
+m:601614,601614,movie,Клык 2: Город волков,2025,https://www.rottentomatoes.com/m/muzzle_city_of_wolves,,35
+m:151682,151682,movie,Барби и потайная дверь,2014,https://www.rottentomatoes.com/m/barbie_and_the_secret_door,,78
+m:174080,174080,movie,Дело храбрых,2017,https://www.rottentomatoes.com/m/only_the_brave_2017,87,91
+m:348930,348930,movie,Темные воды,2019,https://www.rottentomatoes.com/m/dark_waters_2019,89,95
+m:458385,458385,movie,Пчёлка Майя: Медовый движ,2020,https://www.rottentomatoes.com/m/maya_the_bee_3_the_golden_orb,,44
+m:87484,87484,movie,Марли и я,2008,https://www.rottentomatoes.com/m/marley_and_me,64,75
+m:95082,95082,movie,Семь психопатов,2012,https://www.rottentomatoes.com/m/seven_psychopaths,82,71
+m:570165,570165,movie,Материалистка,2025,https://www.rottentomatoes.com/m/materialists,77,65
+m:211385,211385,movie,Побег из Претории,2020,https://www.rottentomatoes.com/m/escape_from_pretoria,73,85
+m:535057,535057,movie,10 жизней,2024,https://www.rottentomatoes.com/m/10_lives,67,67
+m:623225,623225,movie,День всех невлюблённых,2026,https://www.rottentomatoes.com/m/f_valentines_day,,59
+m:138038,138038,movie,Никто не выжил,2012,https://www.rottentomatoes.com/m/no_one_lives,43,42
+m:107422,107422,movie,Сорвиголова,2003,https://www.rottentomatoes.com/m/daredevil,43,35
+m:155895,155895,movie,Лев,2016,https://www.rottentomatoes.com/m/lion_2016,84,91
+m:110595,110595,movie,Я плюю на ваши могилы 2,2013,https://www.rottentomatoes.com/m/i_spit_on_your_grave_2,0,30
+m:172171,172171,movie,Невидимка,2018,https://www.rottentomatoes.com/m/in_darkness_2018,47,57
+m:527370,527370,movie,Моё прекрасное несчастье 2,2024,https://www.rottentomatoes.com/m/beautiful_wedding,,26
+m:563363,563363,movie,Багровая отмель,2025,https://www.rottentomatoes.com/m/fear_below,,48
+m:50328,50328,movie,Нянька по вызову,2009,https://www.rottentomatoes.com/m/10009980-rebound,42,47
+m:59576,59576,movie,Самая длинная неделя,2014,https://www.rottentomatoes.com/m/the_longest_week,6,22
+m:132447,132447,movie,Васаби,2001,https://www.rottentomatoes.com/m/wasabi,45,69
+m:105728,105728,movie,Неудержимые,2010,https://www.rottentomatoes.com/m/the_expendables,41,64
+m:559025,559025,movie,В потерянных землях,2025,https://www.rottentomatoes.com/m/in_the_lost_lands,24,48
+m:170381,170381,movie,Ветреная река,2017,https://www.rottentomatoes.com/m/wind_river_2017,87,90
+m:51655,51655,movie,Санктум,2011,https://www.rottentomatoes.com/m/sanctum,29,37
+m:509195,509195,movie,Спящие псы,2024,https://www.rottentomatoes.com/m/sleeping_dogs_2024,44,79
+m:105714,105714,movie,Перевозчик 3,2008,https://www.rottentomatoes.com/m/transporter_3,39,48
+m:249389,249389,movie,В тихом омуте,2019,https://www.rottentomatoes.com/m/i_see_you_2019,73,74
+m:114395,114395,movie,Афера по-американски,2013,https://www.rottentomatoes.com/m/american_hustle,92,74
+m:65972,65972,movie,Плетёный человек,2006,https://www.rottentomatoes.com/m/the_wicker_man_2006,15,17
+m:181634,181634,movie,Кинг-Конг,1976,https://www.rottentomatoes.com/m/1011617-king_kong,55,32
+m:554939,554939,movie,Ночь в зоопарке,2024,https://www.rottentomatoes.com/m/night_of_the_zoopocalypse,88,81
+m:420468,420468,movie,Томирис,2019,https://www.rottentomatoes.com/m/the_legend_of_tomiris,,61
+m:143930,143930,movie,Пила 8,2017,https://www.rottentomatoes.com/m/jigsaw_2017,32,88
+m:151635,151635,movie,Девять жизней,2016,https://www.rottentomatoes.com/m/nine_lives_2016,14,41
+m:478046,478046,movie,Измена,2021,https://www.rottentomatoes.com/m/trust_2021,50,67
+m:546621,546621,movie,Ужасающий 3,2024,https://www.rottentomatoes.com/m/terrifier_3,78,85
+m:127029,127029,movie,Русалка и дочь короля,2022,https://www.rottentomatoes.com/m/the_kings_daughter_2022,20,80
+m:106217,106217,movie,12 лет рабства,2013,https://www.rottentomatoes.com/m/12_years_a_slave,95,90
+m:107464,107464,movie,Напролом,2012,https://www.rottentomatoes.com/m/lockout_2012,37,46
+m:136478,136478,movie,Ла-Ла Ленд,2016,https://www.rottentomatoes.com/m/la_la_land,91,82
+m:59451,59451,movie,Основной инстинкт 2: Жажда риска,2006,https://www.rottentomatoes.com/m/basic_instinct_2,6,26
+m:204392,204392,movie,По половому признаку,2018,https://www.rottentomatoes.com/m/on_the_basis_of_sex,72,76
+m:489113,489113,movie,После. Долго и счастливо,2022,https://www.rottentomatoes.com/m/after_ever_happy,0,92
+m:103341,103341,movie,Va-банк,2013,https://www.rottentomatoes.com/m/runner_runner,8,33
+m:121531,121531,movie,Пчёлка Майя,2014,https://www.rottentomatoes.com/m/maya_the_bee_movie,50,46
+m:587012,587012,movie,Убийство в Восточном экспрессе,1974,https://www.rottentomatoes.com/m/murder_on_the_orient_express,89,78
+m:606385,606385,movie,Бриджит Джонс. Без ума от мальчишки,2024,https://www.rottentomatoes.com/m/bridget_jones_4_mad_about_the_boy,88,72
+m:184180,184180,movie,Полночное солнце,2018,https://www.rottentomatoes.com/m/midnight_sun_2018,21,57
+m:60808,60808,movie,Красные огни,2012,https://www.rottentomatoes.com/m/red_lights_2012,30,36
+m:155917,155917,movie,Синяя бездна,2017,https://www.rottentomatoes.com/m/47_meters_down,53,36
+m:152702,152702,movie,Обещание,2016,https://www.rottentomatoes.com/m/the_promise_2017,51,91
+m:60779,60779,movie,Замёрзшая из Майами,2009,https://www.rottentomatoes.com/m/new_in_town,27,37
+m:171467,171467,movie,Выстрел в пустоту,2017,https://www.rottentomatoes.com/m/shot_caller,69,81
+m:60811,60811,movie,Белоснежка: Месть гномов,2012,https://www.rottentomatoes.com/m/mirror_mirror_2012,49,50
+m:177192,177192,movie,Кавалерия,2018,https://www.rottentomatoes.com/m/12_strong,50,62
+m:106773,106773,movie,Самый пьяный округ в мире,2012,https://www.rottentomatoes.com/m/lawless_2012,67,74
+m:137361,137361,movie,Молчание,2016,https://www.rottentomatoes.com/m/silence_2017,83,70
+m:125982,125982,movie,Крокодил Данди,1986,https://www.rottentomatoes.com/m/crocodile_dundee,87,60
+m:112399,112399,movie,Страсти Христовы (на английском языке с русскими субтитрами),2004,https://www.rottentomatoes.com/m/passion_of_the_christ,50,81
+m:568956,568956,movie,Жизнь Чака,2024,https://www.rottentomatoes.com/m/the_life_of_chuck,80,88
+m:103352,103352,movie,Риддик,2013,https://www.rottentomatoes.com/m/riddick,58,56
+m:548508,548508,movie,Очи,2025,https://www.rottentomatoes.com/m/the_legend_of_ochi,75,64
+m:173999,173999,movie,Поступь хаоса,2021,https://www.rottentomatoes.com/m/chaos_walking,21,71
+m:222173,222173,movie,Мидуэй,2019,https://www.rottentomatoes.com/m/midway_2019,42,92
+m:124642,124642,movie,Крокодил Данди 2,1988,https://www.rottentomatoes.com/m/crocodile_dundee_2,12,38
+m:132444,132444,movie,Вспомнить всё,1990,https://www.rottentomatoes.com/m/total_recall,81,79
+m:89794,89794,movie,Другой мир,2003,https://www.rottentomatoes.com/m/underworld,31,79
+m:145052,145052,movie,Рыжая Соня,1985,https://www.rottentomatoes.com/m/red_sonja_1985,25,29
+m:452771,452771,movie,"Девушка, которая боялась дождя",2020,https://www.rottentomatoes.com/m/fear_of_rain,50,59
+m:83418,83418,movie,Охотник на убийц,2004,https://www.rottentomatoes.com/m/suspect_zero,17,38
+m:133697,133697,movie,Левша,2015,https://www.rottentomatoes.com/m/southpaw_2015,59,75
+m:99942,99942,movie,Переговорщик,1998,https://www.rottentomatoes.com/m/1083481-negotiator,76,79
+m:121609,121609,movie,Шаг вперед: Все или ничего,2014,https://www.rottentomatoes.com/m/step_up_all_in,43,56
+m:81798,81798,movie,Ограбление на Бейкер-Стрит,2008,https://www.rottentomatoes.com/m/1189844-the_bank_job,79,74
+m:535056,535056,movie,"Шепни, если забуду",2014,https://www.rottentomatoes.com/m/unutursam_fisilda,,42
+m:122618,122618,movie,Бёрдмэн,2014,https://www.rottentomatoes.com/m/birdman_2014,91,78
+m:647272,647272,movie,Звёздный сигнал,2026,https://www.rottentomatoes.com/m/signal_one,80,53
+m:110273,110273,movie,Хлоя,2009,https://www.rottentomatoes.com/m/10011774-chloe,52,39
+m:63171,63171,movie,Трасса 60,2001,https://www.rottentomatoes.com/m/interstate_60,,86
+m:49723,49723,movie,Волшебник страны Оз,1939,https://www.rottentomatoes.com/m/the_wizard_of_oz_1939,98,89
+m:132402,132402,movie,Особо опасна,2015,https://www.rottentomatoes.com/m/barely_lethal,26,38
+m:137417,137417,movie,Равные,2015,https://www.rottentomatoes.com/m/equals_2016,36,43
+m:136525,136525,movie,Экстрасенсы,2015,https://www.rottentomatoes.com/m/solace,24,45
+m:110069,110069,movie,Вавилон Н.Э.,2008,https://www.rottentomatoes.com/m/babylon_ad,7,26
+m:60807,60807,movie,На грани,2012,https://www.rottentomatoes.com/m/man_on_a_ledge,31,52
+m:88879,88879,movie,Бронкская история,1993,https://www.rottentomatoes.com/m/bronx_tale,97,92
+m:98347,98347,movie,Заложница 2,2012,https://www.rottentomatoes.com/m/taken_2_2012,22,52
+m:127028,127028,movie,Простушка,2015,https://www.rottentomatoes.com/m/the_duff,72,66
+m:109818,109818,movie,Герцогиня,2008,https://www.rottentomatoes.com/m/10009493-duchess,62,67
+m:559819,559819,movie,Оскар,1967,https://www.rottentomatoes.com/m/1015704-oscar,13,31
+m:137293,137293,movie,Гордость и предубеждение и зомби,2015,https://www.rottentomatoes.com/m/pride_and_prejudice_and_zombies,47,45
+m:588866,588866,movie,Долгая прогулка,2025,https://www.rottentomatoes.com/m/the_long_walk_2025,88,85
+m:172178,172178,movie,Охота на воров,2018,https://www.rottentomatoes.com/m/den_of_thieves,42,64
+m:105911,105911,movie,Не брать живым,2009,https://www.rottentomatoes.com/m/1202804-green_zone,52,57
+m:112308,112308,movie,Последний рубеж,2013,https://www.rottentomatoes.com/m/homefront,42,61
+m:89612,89612,movie,Малышка на миллион,2004,https://www.rottentomatoes.com/m/million_dollar_baby,90,90
+m:535329,535329,movie,Челюсти. Кровавый риф,2024,https://www.rottentomatoes.com/m/something_in_the_water,46,25
+m:225484,225484,movie,Сэм: Песочный эльф,2020,https://www.rottentomatoes.com/m/four_kids_and_it,49,31
+m:96305,96305,movie,Драйв,2011,https://www.rottentomatoes.com/m/drive_2011,93,79
+m:52343,52343,movie,Твин Пикс: Сквозь огонь,1992,https://www.rottentomatoes.com/m/twin-peaks-fire-walk-with-me,67,78
+m:110048,110048,movie,Большой Стэн,2007,https://www.rottentomatoes.com/m/big-stan,11,45
+m:210467,210467,movie,Пчелка Майя и Кубок меда,2018,https://www.rottentomatoes.com/m/maya_the_bee_the_honey_games,,68
+m:89628,89628,movie,Просто друзья,2005,https://www.rottentomatoes.com/m/just_friends,43,71
+m:440781,440781,movie,Семейка Бигфутов,2020,https://www.rottentomatoes.com/m/bigfoot_family,,33
+m:520975,520975,movie,Из глубины,2024,https://www.rottentomatoes.com/m/no_way_up_2023,36,
+m:110323,110323,movie,Соломон Кейн,2009,https://www.rottentomatoes.com/m/solomon_kane,71,49
+m:223898,223898,movie,В метре друг от друга,2019,https://www.rottentomatoes.com/m/five_feet_apart,53,79
+m:502077,502077,movie,Крушение,2023,https://www.rottentomatoes.com/m/plane,79,94
+m:107253,107253,movie,Петля времени,2012,https://www.rottentomatoes.com/m/looper,93,82
+m:160987,160987,movie,"Человек, который познал бесконечность",2015,https://www.rottentomatoes.com/m/the_man_who_knew_infinity,62,71
+m:590520,590520,movie,Мир в огне,2025,https://www.rottentomatoes.com/m/afterburn_2025,10,58
+m:114572,114572,movie,Джейн Эйр,1996,https://www.rottentomatoes.com/m/jane_eyre_1996,,69
+m:574009,574009,movie,Воображаемый друг,2024,https://www.rottentomatoes.com/m/the_imaginary,91,78
+m:112506,112506,movie,Бриджит Джонс: Грани разумного,2004,https://www.rottentomatoes.com/m/bridget_jones_the_edge_of_reason,27,60
+m:212345,212345,movie,Звериная ярость,2019,https://www.rottentomatoes.com/m/primal,39,23
+m:225824,225824,movie,Форпост,2020,https://www.rottentomatoes.com/m/the_outpost_2020,91,82
+m:50382,50382,movie,Запретное царство,2008,https://www.rottentomatoes.com/m/forbidden_kingdom,63,60
+m:547771,547771,movie,Рождество с бывшей,2023,https://www.rottentomatoes.com/m/exmas,44,58
+m:103332,103332,movie,Паранойя,2013,https://www.rottentomatoes.com/m/paranoia_2013,8,35
+m:534514,534514,movie,На краю земли,2023,https://www.rottentomatoes.com/m/the_convert_2023,81,49
+m:109228,109228,movie,Иллюзионист,2006,https://www.rottentomatoes.com/m/illusionist,74,83
+m:114854,114854,movie,Ураган,1999,https://www.rottentomatoes.com/m/1093641-hurricane,83,87
+m:208245,208245,movie,Шоугелз,1995,https://www.rottentomatoes.com/m/showgirls,24,38
+m:57039,57039,movie,Планета Ка-Пэкс,2001,https://www.rottentomatoes.com/m/kpax,41,75
+m:112573,112573,movie,Пиджак,2005,https://www.rottentomatoes.com/m/jacket,44,73
+m:537391,537391,movie,Через год в это же время,2024,https://www.rottentomatoes.com/m/this_time_next_year_2024,,41
+m:123558,123558,movie,Номер 44,2015,https://www.rottentomatoes.com/m/child_44,30,42
+m:98398,98398,movie,Тихая гавань,2013,https://www.rottentomatoes.com/m/safe_haven,13,67
+m:67954,67954,movie,Профессионал,2011,https://www.rottentomatoes.com/m/killer_elite_2011,26,42
+m:132434,132434,movie,Жених напрокат,2005,https://www.rottentomatoes.com/m/wedding_date,12,67
+m:482279,482279,movie,Лулу и Бриггс,2022,https://www.rottentomatoes.com/m/dog_2022,77,89
+m:57041,57041,movie,Александр,2004,https://www.rottentomatoes.com/m/alexander,16,35
+m:438864,438864,movie,Однажды в апреле,2005,https://www.rottentomatoes.com/m/sometimes_in_april,,95
+m:60788,60788,movie,Время ведьм,2010,https://www.rottentomatoes.com/m/10010694-season_of_the_witch,11,31
+m:523572,523572,movie,Гномы. Новогодний беспредел,2023,https://www.rottentomatoes.com/m/theres_something_in_the_barn,81,51
+m:494831,494831,movie,Ужасающий 2,2022,https://www.rottentomatoes.com/m/terrifier_2,88,81
+m:234872,234872,movie,Интервью с Богом,2018,https://www.rottentomatoes.com/m/an_interview_with_god,,66
+m:494473,494473,movie,Дитя тьмы: Первая жертва,2022,https://www.rottentomatoes.com/m/orphan_first_kill,69,77
+m:518041,518041,movie,Подводный капкан,2023,https://www.rottentomatoes.com/m/the_dive_2023,65,39
+m:529139,529139,movie,"Артур, ты король",2024,https://www.rottentomatoes.com/m/arthur_the_king,71,97
+m:539435,539435,movie,Танцор диско,1982,https://www.rottentomatoes.com/m/disco-dancer,,84
+m:551143,551143,movie,Барби: Сила русалок,2022,https://www.rottentomatoes.com/m/barbie_mermaid_power,,42
+m:51313,51313,movie,Пиноккио,1940,https://www.rottentomatoes.com/m/pinocchio_1940,100,73
+m:89624,89624,movie,Король говорит!,2010,https://www.rottentomatoes.com/m/the_kings_speech,94,92
+m:563083,563083,movie,Оно. Новая глава,2025,https://www.rottentomatoes.com/m/it_feeds_2025,89,52
+m:561413,561413,movie,Смерть единорога,2025,https://www.rottentomatoes.com/m/death_of_a_unicorn,52,76
+m:107453,107453,movie,Опасный метод,2011,https://www.rottentomatoes.com/m/a_dangerous_method,78,50
+m:551897,551897,movie,P.S. Верю в любовь,2023,https://www.rottentomatoes.com/m/surprised_by_oxford,67,76
+m:107416,107416,movie,Схватка,2011,https://www.rottentomatoes.com/m/the_grey_2012,80,61
+m:100125,100125,movie,Пианист,2002,https://www.rottentomatoes.com/m/pianist,95,96
+m:138187,138187,movie,Гений,2016,https://www.rottentomatoes.com/m/genius_2016,51,47
+m:58777,58777,movie,На линии огня,2015,https://www.rottentomatoes.com/m/life_on_the_line_2016,0,36
+m:90231,90231,movie,Козырные тузы,2006,https://www.rottentomatoes.com/m/smokin_aces,31,62
+m:60745,60745,movie,Шпион по соседству,2009,https://www.rottentomatoes.com/m/spy_next_door,13,40
+m:134083,134083,movie,Основатель,2016,https://www.rottentomatoes.com/m/the_founder,80,82
+m:140703,140703,movie,Хеллбой,2019,https://www.rottentomatoes.com/m/hellboy_2019,17,47
+m:112542,112542,movie,Невеста и предрассудки,2004,https://www.rottentomatoes.com/m/bride_and_prejudice,64,70
+m:60810,60810,movie,Порочная страсть,2012,https://www.rottentomatoes.com/m/arbitrage,87,62
+m:604797,604797,movie,Отзвуки эха,2021,https://www.rottentomatoes.com/m/aftermath_2021,,60
+m:185333,185333,movie,Снегоуборщик,2019,https://www.rottentomatoes.com/m/cold_pursuit,68,44
+m:63145,63145,movie,Ворон,2011,https://www.rottentomatoes.com/m/the_raven_2012,21,46
+m:137539,137539,movie,Комната,2015,https://www.rottentomatoes.com/m/room_2015,93,93
+m:105779,105779,movie,Ромео и Джульетта,2013,https://www.rottentomatoes.com/m/romeo_and_juliet_2014,71,75
+m:125009,125009,movie,Центурион,2010,https://www.rottentomatoes.com/m/centurion,59,43
+m:280175,280175,movie,Уроки фарси,2020,https://www.rottentomatoes.com/m/persian_lessons,80,89
+m:98447,98447,movie,Реальные парни,2012,https://www.rottentomatoes.com/m/stand_up_guys,37,46
+m:126968,126968,movie,Перевозчик: Наследие,2015,https://www.rottentomatoes.com/m/the_transporter_refueled,15,30
+m:146323,146323,movie,Голос монстра,2016,https://www.rottentomatoes.com/m/a_monster_calls,86,82
+m:98614,98614,movie,Кадры,2013,https://www.rottentomatoes.com/m/the_internship_2013,34,51
+m:98397,98397,movie,Стукач,2013,https://www.rottentomatoes.com/m/snitch_2013,57,61
+m:45271,45271,movie,Дориан Грей,2009,https://www.rottentomatoes.com/m/1200873-dorian_gray,43,39
+m:536710,536710,movie,В плену огня,2023,https://www.rottentomatoes.com/m/on_fire_2023,50,86
+m:622538,622538,movie,Холостяк в Италии,2026,https://www.rottentomatoes.com/m/solo_mio,82,95
+m:114984,114984,movie,Такси 2,2000,https://www.rottentomatoes.com/m/taxi_2,,70
+m:548743,548743,movie,Доминика,2024,https://www.rottentomatoes.com/m/dominique,,71
+m:516989,516989,movie,Белая птица: Новое чудо,2023,https://www.rottentomatoes.com/m/white_bird,75,99
+m:224374,224374,movie,Скандал,2019,https://www.rottentomatoes.com/m/bombshell_2019,67,84
+m:103293,103293,movie,Разумное сомнение,2008,https://www.rottentomatoes.com/m/1212946-beyond_a_reasonable_doubt,7,35
+m:87673,87673,movie,Уличный боец,2009,https://www.rottentomatoes.com/m/street_fighter_the_legend_of_chun_li,3,18
+m:457415,457415,movie,Роберт – король Шотландии,2019,https://www.rottentomatoes.com/m/robert_the_bruce,43,59
+m:550969,550969,movie,Мария,2024,https://www.rottentomatoes.com/m/maria_2024,75,77
+m:608057,608057,movie,Смерть на Ниле,1978,https://www.rottentomatoes.com/m/death_on_the_nile,81,79
+m:106147,106147,movie,Очень опасная штучка,2012,https://www.rottentomatoes.com/m/one_for_the_money,2,42
+m:523157,523157,movie,Уцелевший,2023,https://www.rottentomatoes.com/m/warhorse_one,,69
+m:528431,528431,movie,Материнский инстинкт,2024,https://www.rottentomatoes.com/m/mothers_instinct_2024,55,46
+m:60815,60815,movie,"Я, Алекс Кросс",2012,https://www.rottentomatoes.com/m/alex_cross,11,47
+m:57034,57034,movie,К-19,2002,https://www.rottentomatoes.com/m/k19_the_widowmaker,59,53
+m:107216,107216,movie,Слова,2012,https://www.rottentomatoes.com/m/the_words,24,49
+m:106175,106175,movie,Мои черничные ночи,2007,https://www.rottentomatoes.com/m/my_blueberry_nights,47,61
+m:555403,555403,movie,Обезьяна,2025,https://www.rottentomatoes.com/m/the_monkey,77,55
+m:98531,98531,movie,Кровью и потом: Анаболики,2013,https://www.rottentomatoes.com/m/pain_and_gain,50,47
+m:634161,634161,movie,Зов предков,2009,https://www.rottentomatoes.com/m/call_of_the_wild_3d,,38
+m:45237,45237,movie,Викинги против пришельцев,2008,https://www.rottentomatoes.com/m/outlander,36,45
+m:89579,89579,movie,Самый быстрый Indian,2005,https://www.rottentomatoes.com/m/worlds_fastest_indian,83,89
+m:60798,60798,movie,Коломбиана,2011,https://www.rottentomatoes.com/m/colombiana,29,67
+m:184352,184352,movie,Необыкновенная история на Рождество,2017,https://www.rottentomatoes.com/m/the_man_who_invented_christmas,79,78
+m:217215,217215,movie,Телохранитель жены киллера,2021,https://www.rottentomatoes.com/m/the_hitmans_wifes_bodyguard,25,79
+m:587013,587013,movie,Лагерь,2008,https://www.rottentomatoes.com/m/boot_camp_2008,,44
+m:453239,453239,movie,"Ганзель, Гретель и Агентство Магии",2021,https://www.rottentomatoes.com/m/secret_magic_control_agency,,53
+m:208819,208819,movie,Место встречи,2017,https://www.rottentomatoes.com/m/the_place_2017,,62
+m:184614,184614,movie,Джон Уик 3,2019,https://www.rottentomatoes.com/m/john_wick_chapter_3_parabellum,89,95
+m:204079,204079,movie,Мирай из будущего,2018,https://www.rottentomatoes.com/m/mirai,90,80
+m:60551,60551,movie,Сердце ангела,1987,https://www.rottentomatoes.com/m/1000959-angel_heart,81,81
+m:109233,109233,movie,Убойные каникулы,2010,https://www.rottentomatoes.com/m/tucker_and_dale_vs_evil,86,85
+m:70073,70073,movie,Неоспоримый 3,2010,https://www.rottentomatoes.com/m/undisputed_iii_redemption,,75
+m:59596,59596,movie,Мой лучший любовник,2005,https://www.rottentomatoes.com/m/prime,50,52
+m:115340,115340,movie,40 дней и 40 ночей,2002,https://www.rottentomatoes.com/m/40_days_and_40_nights,40,43
+m:509935,509935,movie,Беглец,2023,https://www.rottentomatoes.com/m/kandahar_2023,46,82
+m:159026,159026,movie,Робин Гуд: Начало,2018,https://www.rottentomatoes.com/m/robin_hood_2018,15,39
+m:61107,61107,movie,Сердцеедки,2001,https://www.rottentomatoes.com/m/1105990-heartbreakers,55,51
+m:551145,551145,movie,Барби: Мечты большого города,2021,https://www.rottentomatoes.com/m/barbie_big_city_big_dreams,,50
+m:652844,652844,movie,Чья это собака?,2025,https://www.rottentomatoes.com/m/not_my_dog,,97
+m:102471,102471,movie,Защитник,2012,https://www.rottentomatoes.com/m/safe_2011,59,59
+m:491649,491649,movie,Пропавшая,2022,https://www.rottentomatoes.com/m/last_seen_alive,14,47
+m:112390,112390,movie,Вердикт за деньги,2003,https://www.rottentomatoes.com/m/runaway_jury,73,75
+m:109283,109283,movie,Агент Джонни Инглиш: Перезагрузка,2011,https://www.rottentomatoes.com/m/johnny_english_reborn,41,45
+m:416762,416762,movie,Союз зверей: Спасение двуногих,2019,https://www.rottentomatoes.com/m/pets_united,,10
+m:105809,105809,movie,Миллионер из трущоб,2008,https://www.rottentomatoes.com/m/slumdog_millionaire,92,90
+m:487690,487690,movie,Всё везде и сразу,2022,https://www.rottentomatoes.com/m/everything_everywhere_all_at_once,93,79
+m:138661,138661,movie,Славные парни,2016,https://www.rottentomatoes.com/m/the_nice_guys,91,79
+m:60796,60796,movie,Война Богов: Бессмертные,2011,https://www.rottentomatoes.com/m/immortals_2011,50,49
+m:133698,133698,movie,Иррациональный человек,2015,https://www.rottentomatoes.com/m/irrational_man,48,46
+m:186540,186540,movie,Обитель теней,2017,https://www.rottentomatoes.com/m/marrowbone,49,71
+m:251826,251826,movie,Пиноккио,2019,https://www.rottentomatoes.com/m/pinocchio_2020,84,40
+m:573135,573135,movie,Хищные твари,2025,https://www.rottentomatoes.com/m/dangerous_animals,87,74
+m:158940,158940,movie,Иностранец,2017,https://www.rottentomatoes.com/m/the_foreigner_2017,66,72
+m:192650,192650,movie,Конец света,1999,https://www.rottentomatoes.com/m/end_of_days,11,33
+m:527421,527421,movie,Кинг-Конг жив,1986,https://www.rottentomatoes.com/m/king_kong_lives,7,17
+m:107330,107330,movie,Принцесса Монако,2014,https://www.rottentomatoes.com/m/grace_of_monaco_2013,10,25
+m:496592,496592,movie,Любовь по вызову,2022,https://www.rottentomatoes.com/m/good_luck_to_you_leo_grande,93,85
+m:209687,209687,movie,В объятиях лжи,2018,https://www.rottentomatoes.com/m/greta_2019,61,42
+m:145099,145099,movie,Скрижали судьбы,2016,https://www.rottentomatoes.com/m/the_secret_scripture,34,68
+m:526132,526132,movie,Город тайн: Исчезнувшая,2024,https://www.rottentomatoes.com/m/force_of_nature_the_dry_2,66,43
+m:486608,486608,movie,Наёмник,2022,https://www.rottentomatoes.com/m/the_contractor_2022,45,72
+m:174722,174722,movie,Отель Мумбаи: Противостояние,2018,https://www.rottentomatoes.com/m/hotel_mumbai,76,88
+m:133793,133793,movie,Из темноты,2014,https://www.rottentomatoes.com/m/out_of_the_dark_2015,24,23
+m:241456,241456,movie,Ты умеешь хранить секреты?,2019,https://www.rottentomatoes.com/m/can_you_keep_a_secret,30,35
+m:90277,90277,movie,Типа крутые легавые,2007,https://www.rottentomatoes.com/m/hot_fuzz,91,89
+m:414651,414651,movie,Щенячья школа,2018,https://www.rottentomatoes.com/m/pick_of_the_litter,97,89
+m:515304,515304,movie,"Два, три, демон, приди!",2022,https://www.rottentomatoes.com/m/talk_to_me_2023,94,83
+m:87639,87639,movie,Вальмон,1989,https://www.rottentomatoes.com/m/valmont,50,69
+m:587016,587016,movie,Призраки в Коннектикуте,2009,https://www.rottentomatoes.com/m/1188732-haunting_in_connecticut,18,45
+m:121600,121600,movie,Неудержимые 3,2014,https://www.rottentomatoes.com/m/the_expendables_3,32,48
+m:174453,174453,movie,Игры разумов,2018,https://www.rottentomatoes.com/m/the_professor_and_the_madman,42,80
+m:99957,99957,movie,Разрисованная вуаль,2006,https://www.rottentomatoes.com/m/painted_veil,74,85
+m:494221,494221,movie,RRR: Рядом ревёт революция,2022,https://www.rottentomatoes.com/m/rrr,96,94
+m:138512,138512,movie,Приключения Икабода и Мистера Тоада,1949,https://www.rottentomatoes.com/m/adventures_of_ichabod_and_mr_toad,93,71
+m:115540,115540,movie,Сабрина,1995,https://www.rottentomatoes.com/m/1068326-sabrina,62,64
+m:95087,95087,movie,Место под соснами,2012,https://www.rottentomatoes.com/m/the_place_beyond_the_pines_2012,79,75
+m:160058,160058,movie,Хижина,2017,https://www.rottentomatoes.com/m/the_shack,20,76
+m:283627,283627,movie,Все псы попадают в рай,1989,https://www.rottentomatoes.com/m/all_dogs_go_to_heaven,48,63
+m:441566,441566,movie,Разрушение Хиросимы и Нагасаки,2007,https://www.rottentomatoes.com/m/white_light_black_rain,100,95
+m:578450,578450,movie,Амстердам,2022,https://www.rottentomatoes.com/m/amsterdam_2022,32,61
+m:493358,493358,movie,Первая любовь,2022,https://www.rottentomatoes.com/m/first_love_2022,33,34
+m:112327,112327,movie,Кровавая месть,2013,https://www.rottentomatoes.com/m/in_the_blood_2013,38,39
+m:534621,534621,movie,Последний дракон,2024,https://www.rottentomatoes.com/m/dragonkeeper,67,64
+m:224682,224682,movie,Детские игры,2019,https://www.rottentomatoes.com/m/childs_play_2019,64,57
+m:60794,60794,movie,Жених напрокат,2011,https://www.rottentomatoes.com/m/something_borrowed_2011,15,48
+m:99996,99996,movie,Столкновение,2004,https://www.rottentomatoes.com/m/1144992-crash,74,88
+m:106161,106161,movie,"Да, возможно...",2008,https://www.rottentomatoes.com/m/1174278-definitely_maybe,72,72
+m:109840,109840,movie,Потому что я так хочу,2006,https://www.rottentomatoes.com/m/because_i_said_so,3,65
+m:106193,106193,movie,Оружейный барон,2005,https://www.rottentomatoes.com/m/lord_of_war,62,85
+m:495658,495658,movie,Время между нами,2022,https://www.rottentomatoes.com/m/press_play_2022,67,61
+m:184357,184357,movie,Очень плохие мамочки 2,2017,https://www.rottentomatoes.com/m/a_bad_moms_christmas,32,43
+m:202267,202267,movie,Маленькая Италия,2018,https://www.rottentomatoes.com/m/little_italy_2018,13,65
+m:509196,509196,movie,Час тишины,2024,https://www.rottentomatoes.com/m/the_silent_hour,68,59
+m:98557,98557,movie,Падение Олимпа,2013,https://www.rottentomatoes.com/m/olympus_has_fallen_2013,49,66
+m:158752,158752,movie,Очень плохие мамочки,2016,https://www.rottentomatoes.com/m/bad_moms,59,63
+m:563285,563285,movie,Инстинкт выживания,2025,https://www.rottentomatoes.com/m/into_the_deep_2025,27,8
+m:100903,100903,movie,Другой мир 2: Эволюция,2006,https://www.rottentomatoes.com/m/underworld_evolution,17,72
+m:175047,175047,movie,Не/смотря ни на что,2017,https://www.rottentomatoes.com/m/mein_blind_date_mit_dem_leben,,53
+m:521945,521945,movie,Телохранитель на фрилансе,2023,https://www.rottentomatoes.com/m/freelance_2023,10,78
+m:136729,136729,movie,Уцелевшая,2015,https://www.rottentomatoes.com/m/survivor_2015,8,32
+m:143609,143609,movie,Несносные леди,2016,https://www.rottentomatoes.com/m/mothers_day_2016,8,43
+m:98405,98405,movie,Диномама 3D,2012,https://www.rottentomatoes.com/m/dino_time,,37
+m:126876,126876,movie,Дедушка лёгкого поведения,2016,https://www.rottentomatoes.com/m/dirty_grandpa,10,44
+m:462887,462887,movie,Ледяной драйв,2021,https://www.rottentomatoes.com/m/the_ice_road,42,31
+m:181632,181632,movie,Агент Джонни Инглиш,2003,https://www.rottentomatoes.com/m/johnny_english,34,51
+m:139493,139493,movie,Робинзон Крузо: Очень обитаемый остров,2016,https://www.rottentomatoes.com/m/robinzon_kruzo,,18
+m:103379,103379,movie,РЭД 2,2013,https://www.rottentomatoes.com/m/red_2,44,62
+m:575852,575852,movie,Сисси,1955,https://www.rottentomatoes.com/m/sissi,,86
+m:315567,315567,movie,Самоволка,1990,https://www.rottentomatoes.com/m/lionheart_1990,45,53
+m:412631,412631,movie,Прекрасная эпоха,2019,https://www.rottentomatoes.com/m/la_belle_epoque,90,85
+m:181635,181635,movie,Мой мальчик,2002,https://www.rottentomatoes.com/m/about_a_boy,93,55
+m:101174,101174,movie,Золотой век,2007,https://www.rottentomatoes.com/m/golden_age,34,59
+m:214003,214003,movie,Райские холмы,2019,https://www.rottentomatoes.com/m/paradise_hills,65,66
+m:107171,107171,movie,Как выйти замуж за миллиардера,2011,https://www.rottentomatoes.com/m/chalet_girl,74,53
+m:186978,186978,movie,"Куда ты пропала, Бернадетт?",2019,https://www.rottentomatoes.com/m/whered_you_go_bernadette,49,74
+m:540249,540249,movie,Узел смерти,2018,https://www.rottentomatoes.com/m/the_clovehitch_killer,79,66
+m:478968,478968,movie,Фукусима,2020,https://www.rottentomatoes.com/m/fukushima_50,67,68
+m:112168,112168,movie,Такси 3,2003,https://www.rottentomatoes.com/m/taxi_3,,51
+m:164368,164368,movie,Демон внутри,2016,https://www.rottentomatoes.com/m/the_autopsy_of_jane_doe,86,72
+m:180170,180170,movie,Хакер,2016,https://www.rottentomatoes.com/m/anonymous_2016,0,70
+m:114997,114997,movie,Репликант,2001,https://www.rottentomatoes.com/m/replicant,27,36
+m:105724,105724,movie,Такси 4,2007,https://www.rottentomatoes.com/m/1221536-taxi_4,,42
+m:531605,531605,movie,Сорвать банк,2024,https://www.rottentomatoes.com/m/cash_out,20,22
+m:492694,492694,movie,Индийские каникулы,2021,https://www.rottentomatoes.com/m/india_sweets_and_spices,83,78
+m:204880,204880,movie,"Салют, друзья!",1942,https://www.rottentomatoes.com/m/saludos_amigos,81,40
+m:112332,112332,movie,Этот неловкий момент,2014,https://www.rottentomatoes.com/m/that_awkward_moment,23,46
+m:2492,2492,movie,Вики Кристина Барселона,2008,https://www.rottentomatoes.com/m/vicky_cristina_barcelona,80,74
+m:114982,114982,movie,Добейся успеха,2000,https://www.rottentomatoes.com/m/bring_it_on,65,66
+m:216944,216944,movie,Игры шпионов,2020,https://www.rottentomatoes.com/m/the_courier,85,95
+m:70336,70336,movie,Лица в толпе,2011,https://www.rottentomatoes.com/m/faces_in_the_crowd,0,34
+m:63167,63167,movie,Онегин,1999,https://www.rottentomatoes.com/m/1093905-onegin,48,72
+m:622602,622602,movie,Байкеры,2023,https://www.rottentomatoes.com/m/the_bikeriders,79,74
+m:123561,123561,movie,Темные тайны,2015,https://www.rottentomatoes.com/m/dark_places_2015,22,33
+m:109833,109833,movie,Королева,2006,https://www.rottentomatoes.com/m/the_queen,97,76
+m:495676,495676,movie,Мама мафия,2023,https://www.rottentomatoes.com/m/mafia_mamma,21,67
+m:471048,471048,movie,После пробуждения,2021,https://www.rottentomatoes.com/m/time_is_up,,66
+m:244954,244954,movie,Честный вор,2020,https://www.rottentomatoes.com/m/honest_thief,41,87
+m:59561,59561,movie,Рэмбо IV,2007,https://www.rottentomatoes.com/m/john_rambo,38,69
+m:114987,114987,movie,Побег из курятника,2000,https://www.rottentomatoes.com/m/chicken_run,97,65
+m:547769,547769,movie,Мой сосед – пришелец,2024,https://www.rottentomatoes.com/m/ayalaan,33,77
+m:202773,202773,movie,Город кошек,2017,https://www.rottentomatoes.com/m/kedi_2017,98,85
+m:143925,143925,movie,Бриджит Джонс 3,2016,https://www.rottentomatoes.com/m/bridget_joness_baby_2016,78,64
+m:214766,214766,movie,Затерянные во льдах,2018,https://www.rottentomatoes.com/m/arctic_2019,91,78
+m:105851,105851,movie,Тэсс,1979,https://www.rottentomatoes.com/m/tess,81,77
+m:562777,562777,movie,Сорвать банк 2: Высокие ставки,2025,https://www.rottentomatoes.com/m/high_rollers,20,72
+m:171116,171116,movie,Роковая связь,2019,https://www.rottentomatoes.com/m/above_suspicion_2021,26,45
+m:60792,60792,movie,Боец,2010,https://www.rottentomatoes.com/m/the_fighter_2011,91,89
+m:4484,4484,movie,Кровавая графиня Батори,2008,https://www.rottentomatoes.com/m/10009153-bathory,,50
+m:60548,60548,movie,Рэмбо: Первая кровь,1982,https://www.rottentomatoes.com/m/first_blood,87,86
+m:110205,110205,movie,Бабник,2009,https://www.rottentomatoes.com/m/spread,23,29
+m:315938,315938,movie,Весёлые и беззаботные,1947,https://www.rottentomatoes.com/m/fun_and_fancy_free,78,57
+m:180501,180501,movie,Мы – монстры,2017,https://www.rottentomatoes.com/m/monster_family,10,24
+m:98424,98424,movie,Большие надежды,2012,https://www.rottentomatoes.com/m/great_expectations_2012,70,50
+m:185504,185504,movie,Игра Ганнибала,2018,https://www.rottentomatoes.com/m/night_hunter_2019,14,50
+m:138073,138073,movie,Онг Бак 3,2010,https://www.rottentomatoes.com/m/ong_bak_3,63,36
+m:60787,60787,movie,Путь воина,2010,https://www.rottentomatoes.com/m/the-warriors-way,34,47
+m:86038,86038,movie,Королевство полной Луны,2012,https://www.rottentomatoes.com/m/moonrise_kingdom,93,86
+m:112219,112219,movie,К чёрту любовь,2003,https://www.rottentomatoes.com/m/down_with_love,59,62
+m:568652,568652,movie,Верни её из мёртвых,2025,https://www.rottentomatoes.com/m/bring_her_back,89,79
+m:527256,527256,movie,Побег из Нью-Йорка,1981,https://www.rottentomatoes.com/m/1006717-escape_from_new_york,70,77
+m:45531,45531,movie,Спуск 2,2009,https://www.rottentomatoes.com/m/the_descent_2,48,34
+m:255245,255245,movie,Вальдо,2021,https://www.rottentomatoes.com/m/last_looks,70,71
+m:59501,59501,movie,Ганнибал: Восхождение,2007,https://www.rottentomatoes.com/m/hannibal_rising,16,55
+m:81721,81721,movie,Тело,2001,https://www.rottentomatoes.com/m/1107211-body,20,44
+m:115362,115362,movie,Мы были солдатами,2002,https://www.rottentomatoes.com/m/we_were_soldiers,62,84
+m:193390,193390,movie,Страна призраков,2017,https://www.rottentomatoes.com/m/incident_in_a_ghost_land_2018,52,61
+m:112361,112361,movie,"Я, Франкенштейн",2013,https://www.rottentomatoes.com/m/i_frankenstein,5,38
+m:511525,511525,movie,Догмен,2023,https://www.rottentomatoes.com/m/dogman_2023,58,84
+m:425220,425220,movie,Поколение Вояджер,2021,https://www.rottentomatoes.com/m/voyagers_2021,25,55
+m:172433,172433,movie,Пассажир,2018,https://www.rottentomatoes.com/m/the_commuter,55,41
+m:121515,121515,movie,Охотник на лис,2014,https://www.rottentomatoes.com/m/foxcatcher,88,66
+m:59549,59549,movie,Поезд на Юму,2007,https://www.rottentomatoes.com/m/310_to_yuma,90,86
+m:587019,587019,movie,Зло под солнцем,1982,https://www.rottentomatoes.com/m/evil_under_the_sun,86,73
+m:123539,123539,movie,Реальные упыри,2014,https://www.rottentomatoes.com/m/what_we_do_in_the_shadows,96,87
+m:103396,103396,movie,Мерзлая земля,2013,https://www.rottentomatoes.com/m/the_frozen_ground,61,50
+m:549487,549487,movie,Маменькин сынок,2017,https://www.rottentomatoes.com/m/mommys_little_boy,,33
+m:171084,171084,movie,Анон,2018,https://www.rottentomatoes.com/m/anon,38,36
+m:126895,126895,movie,Падение Лондона,2016,https://www.rottentomatoes.com/m/london_has_fallen,28,51
+m:472989,472989,movie,Эйфель,2021,https://www.rottentomatoes.com/m/eiffel,48,
+m:107385,107385,movie,"Шпион, выйди вон!",2011,https://www.rottentomatoes.com/m/tinker_tailor_soldier_spy,84,65
+m:209293,209293,movie,Такси 5,2018,https://www.rottentomatoes.com/m/taxi_5,,25
+m:572426,572426,movie,Рыбка-Унывака. Подводное приключение,2026,https://www.rottentomatoes.com/m/the_pout_pout_fish,61,73
+m:575950,575950,movie,Акира,1988,https://www.rottentomatoes.com/m/akira,88,90
+m:99466,99466,movie,Патруль,2012,https://www.rottentomatoes.com/m/end_of_watch,85,86
+m:190297,190297,movie,Агент Джонни Инглиш 3.0,2018,https://www.rottentomatoes.com/m/johnny_english_strikes_again_2018,37,51
+m:93754,93754,movie,Неудержимые 2,2012,https://www.rottentomatoes.com/m/the_expendables_2,68,67
+m:52646,52646,movie,Уличные танцы,2010,https://www.rottentomatoes.com/m/streetdance_3d,81,59
+m:409118,409118,movie,Ущерб,2009,https://www.rottentomatoes.com/m/1224632-damage,,45
+m:105863,105863,movie,9 1/2 недель,1985,https://www.rottentomatoes.com/m/9_12_weeks,58,55
+m:105685,105685,movie,Эта замечательная жизнь,1947,https://www.rottentomatoes.com/m/its_a_wonderful_life,94,95
+m:587024,587024,movie,Охотник на людей,1986,https://www.rottentomatoes.com/m/1013248-manhunter,82,77
+m:637107,637107,movie,Последний рейд,2024,https://www.rottentomatoes.com/m/long_gone_heroes,,50
+m:193400,193400,movie,Барашек Шон: Фермагеддон,2019,https://www.rottentomatoes.com/m/a_shaun_the_sheep_movie_farmageddon,96,79
+m:165321,165321,movie,Репродукция,2018,https://www.rottentomatoes.com/m/replicas_2019,9,33
+m:171119,171119,movie,Талли,2018,https://www.rottentomatoes.com/m/tully_2018,87,74
+m:160726,160726,movie,Слушание,2016,https://www.rottentomatoes.com/m/confirmation,84,73
+m:133520,133520,movie,Шеф Адам Джонс,2015,https://www.rottentomatoes.com/m/burnt,29,45
+m:133979,133979,movie,Эволюция,2015,https://www.rottentomatoes.com/m/pourquoi_jai_pas_mange_mon_pere,,35
+m:502084,502084,movie,Моя пиратская свадьба,2022,https://www.rottentomatoes.com/m/shotgun_wedding_2022,46,51
+m:87681,87681,movie,Скрытая угроза,2001,https://www.rottentomatoes.com/m/domestic_disturbance,24,37
+m:100051,100051,movie,Незнакомцы в поезде,1951,https://www.rottentomatoes.com/m/strangers_on_a_train,98,92
+m:98348,98348,movie,Судья Дредд,2012,https://www.rottentomatoes.com/m/dredd,80,72
+m:555637,555637,movie,Что скрывает Ирен?,2023,https://www.rottentomatoes.com/m/irenas_vow,86,84
+m:74865,74865,movie,Из Парижа с любовью,2009,https://www.rottentomatoes.com/m/from_paris_with_love,37,54
+m:106244,106244,movie,Геймер,2009,https://www.rottentomatoes.com/m/gamer,29,39
+m:184881,184881,movie,Убийства по открыткам,2020,https://www.rottentomatoes.com/m/the_postcard_killings,22,38
+m:574411,574411,movie,Бэмби: Лесной кошмар,2025,https://www.rottentomatoes.com/m/bambi_the_reckoning,59,56
+m:222564,222564,movie,21 мост,2019,https://www.rottentomatoes.com/m/21_bridges,55,91
+m:60444,60444,movie,Дорогой Джон,2010,https://www.rottentomatoes.com/m/dear_john,28,55
+m:669415,669415,movie,Шериф поневоле,2026,https://www.rottentomatoes.com/m/the_deputy_2026,53,
+m:415441,415441,movie,Легенды саванны,2018,https://www.rottentomatoes.com/m/yao,,75
+m:89621,89621,movie,Библиотекарь: В поисках копья судьбы,2004,https://www.rottentomatoes.com/m/librarian_quest_for_the_spear,60,57
+m:315855,315855,movie,Ловушка времени,2017,https://www.rottentomatoes.com/m/time_trap,67,62
+m:183527,183527,movie,Муза смерти,2017,https://www.rottentomatoes.com/m/muse_2017_2,,86
+m:119779,119779,movie,Джентльмены предпочитают блондинок,1953,https://www.rottentomatoes.com/m/gentlemen_prefer_blondes,88,83
+m:105965,105965,movie,Легенда Багера Ванса,2000,https://www.rottentomatoes.com/m/legend_of_bagger_vance,43,65
+m:110642,110642,movie,Принцесса специй,2005,https://www.rottentomatoes.com/m/1176223-mistress_of_spices,11,42
+m:176651,176651,movie,Необъяснимое,2017,https://www.rottentomatoes.com/m/inconceivable_2017,38,58
+m:550855,550855,movie,Как выйти замуж за миллионера,1953,https://www.rottentomatoes.com/m/how_to_marry_a_millionaire,81,77
+m:59553,59553,movie,Последний легион,2007,https://www.rottentomatoes.com/m/last_legion,15,34
+m:126994,126994,movie,Ватиканские записи,2015,https://www.rottentomatoes.com/m/the_vatican_tapes_2015,20,58
+m:102419,102419,movie,Малавита,2013,https://www.rottentomatoes.com/m/the_family_2013,28,41
+m:250918,250918,movie,Любовь не по сценарию,2014,https://www.rottentomatoes.com/m/the_rewrite,67,43
+m:547778,547778,movie,Робин Гуд и хранители леса,2024,https://www.rottentomatoes.com/m/robin_and_the_hoods,,84
+m:123687,123687,movie,Всё могу,2015,https://www.rottentomatoes.com/m/absolutely_anything,20,37
+m:106119,106119,movie,Белый шквал,1996,https://www.rottentomatoes.com/m/white_squall,56,65
+m:145096,145096,movie,Овердрайв,2017,https://www.rottentomatoes.com/m/overdrive_2017,29,37
+c:22749,22749,series,Остров сокровищ,2026,https://www.rottentomatoes.com/tv/treasure_island_2026,20,63
+c:17566,17566,series,Леди Баг и Супер-Кот,2015,https://www.rottentomatoes.com/tv/miraculous_tales_of_ladybug_and_cat_noir,,82
+c:15779,15779,series,Шершни,2021,https://www.rottentomatoes.com/tv/yellowjackets,91,69
+c:13695,13695,series,Игра престолов,2011,https://www.rottentomatoes.com/tv/game_of_thrones,89,85
+c:7951,7951,series,Ходячие мертвецы,2010,https://www.rottentomatoes.com/tv/the_walking_dead,79,78
+c:15646,15646,series,Декстер,2007,https://www.rottentomatoes.com/tv/dexter,71,81
+c:17552,17552,series,Санктуарий: История ведьмы,2024,https://www.rottentomatoes.com/tv/sanctuary_a_witchs_tale,,67
+c:9807,9807,series,Секс в большом городе,1998,https://www.rottentomatoes.com/tv/sex_and_the_city,70,81
+c:16155,16155,series,Дом Дракона,2022,https://www.rottentomatoes.com/tv/house_of_the_dragon,88,73
+c:13680,13680,series,Чернобыль,2019,https://www.rottentomatoes.com/tv/chernobyl,95,97
+c:22588,22588,series,Хрустальное озеро,2026,https://www.rottentomatoes.com/tv/crystal_lake,77,88
+c:13851,13851,series,Рим,2005,https://www.rottentomatoes.com/tv/rome,86,96
+c:16944,16944,series,Отправление,2019,https://www.rottentomatoes.com/tv/departure,,34
+c:18133,18133,series,Шальные карты,2024,https://www.rottentomatoes.com/tv/wild_cards,100,81
+c:22730,22730,series,Чёрный клевер,2017,https://www.rottentomatoes.com/tv/black_clover,,89
+c:9748,9748,series,Сопрано,1999,https://www.rottentomatoes.com/tv/the_sopranos,92,96
+c:9761,9761,series,Настоящий детектив,2014,https://www.rottentomatoes.com/tv/true_detective,78,60
+c:13798,13798,series,Почему женщины убивают,2019,https://www.rottentomatoes.com/tv/why_women_kill,77,89
+c:13682,13682,series,Эйфория,2019,https://www.rottentomatoes.com/tv/euphoria,79,74
+c:15975,15975,series,Позолоченный век,2022,https://www.rottentomatoes.com/tv/the_gilded_age,91,71
+c:21748,21748,series,Тьма (2026),2026,https://www.rottentomatoes.com/tv/the_dark,60,
+c:20943,20943,series,Дом с прислугой,2019,https://www.rottentomatoes.com/tv/servant,90,78
+c:16161,16161,series,Halo,2022,https://www.rottentomatoes.com/tv/halo,80,60
+c:13694,13694,series,Миллиарды,2016,https://www.rottentomatoes.com/tv/billions,87,68
+c:13894,13894,series,Зло,2019,https://www.rottentomatoes.com/tv/evil,96,85
+c:15370,15370,series,Белый лотос,2021,https://www.rottentomatoes.com/tv/the_white_lotus,90,78
+c:13965,13965,series,Чужак,2020,https://www.rottentomatoes.com/tv/the_outsider,91,81
+c:13841,13841,series,Тёмные начала,2019,https://www.rottentomatoes.com/tv/his_dark_materials,83,82
+c:13679,13679,series,Большая маленькая ложь,2017,https://www.rottentomatoes.com/tv/big_little_lies,89,89
+c:11341,11341,series,По волчьим законам,2016,https://www.rottentomatoes.com/tv/animal_kingdom,,89
+c:18831,18831,series,Бойтесь ходячих мертвецов,2015,https://www.rottentomatoes.com/tv/fear_the_walking_dead,74,57
+c:19179,19179,series,Форсайты,2025,https://www.rottentomatoes.com/tv/the_forsytes,77,49
+c:14927,14927,series,Мейр из Исттауна,2021,https://www.rottentomatoes.com/tv/mare_of_easttown,95,94
+c:17149,17149,series,В пустыне смерти,2015,https://www.rottentomatoes.com/tv/into_the_badlands,84,87
+c:18670,18670,series,Убийство в маленьком городке,2024,https://www.rottentomatoes.com/tv/murder_in_a_small_town,,67
+c:17952,17952,series,Горячая точка,2008,https://www.rottentomatoes.com/tv/flashpoint,,86
+c:17661,17661,series,Сын,2017,https://www.rottentomatoes.com/tv/the_son,52,87
+c:13744,13744,series,Твин Пикс,1989,https://www.rottentomatoes.com/tv/twin_peaks,77,92
+c:13889,13889,series,Воин,2019,https://www.rottentomatoes.com/tv/warrior_2019,93,95
+c:17920,17920,series,Багровое озеро,2022,https://www.rottentomatoes.com/tv/troppo,100,83
+c:16853,16853,series,Клуб плохих матерей,2019,https://www.rottentomatoes.com/tv/bad_mothers,,83
+c:9243,9243,series,Ганнибал,2013,https://www.rottentomatoes.com/tv/hannibal,93,93
+c:15514,15514,series,Сплетница (2021),2021,https://www.rottentomatoes.com/tv/gossip_girl_2021,63,64
+c:15568,15568,series,Ночной администратор,2016,https://www.rottentomatoes.com/tv/the_night_manager,88,75
+c:15215,15215,series,Убежище,2008,https://www.rottentomatoes.com/tv/sanctuary,,84
+c:21089,21089,series,Семья шпиона,2022,https://www.rottentomatoes.com/tv/spy_x_family,,93
+c:13758,13758,series,Мир Дикого Запада,2016,https://www.rottentomatoes.com/tv/westworld,80,75
+c:19452,19452,series,Заколдованное королевство,2007,https://www.rottentomatoes.com/tv/tin_man,,76
+c:17712,17712,series,Террор,2018,https://www.rottentomatoes.com/tv/the_terror,87,77
+c:15556,15556,series,Воспитанные волками,2021,https://www.rottentomatoes.com/tv/raised_by_wolves_2020,81,81
+c:15271,15271,series,Сквозь снег,2020,https://www.rottentomatoes.com/tv/snowpiercer,75,62
+c:21728,21728,series,Книжный,2025,https://www.rottentomatoes.com/tv/bookish,100,65
+c:15670,15670,series,Призраки,2021,https://www.rottentomatoes.com/tv/ghosts_2021,,87
+c:13991,13991,series,Однажды ночью,2016,https://www.rottentomatoes.com/tv/the_night_of,94,93
+c:22586,22586,series,Убить Джеки,2026,https://www.rottentomatoes.com/tv/kill_jackie,47,81
+c:14065,14065,series,Отыграть назад,2020,https://www.rottentomatoes.com/tv/the_undoing,75,66
+c:13721,13721,series,Убивая Еву,2018,https://www.rottentomatoes.com/tv/killing_eve,79,73
+c:14881,14881,series,Невероятные,2021,https://www.rottentomatoes.com/tv/the_nevers,48,82
+c:18123,18123,series,Нормальные люди,2020,https://www.rottentomatoes.com/tv/normal_people,91,92
+c:9497,9497,series,По долгу службы,2012,https://www.rottentomatoes.com/tv/line_of_duty,96,94
+c:15448,15448,series,Обречённые на славу,2024,https://www.rottentomatoes.com/tv/those_about_to_die,46,68
+c:15721,15721,series,Декстер: Новая кровь,2021,https://www.rottentomatoes.com/tv/dexter_new_blood,77,74
+c:13756,13756,series,Наследники,2018,https://www.rottentomatoes.com/tv/succession,95,88
+c:13799,13799,series,Подпольная империя,2010,https://www.rottentomatoes.com/tv/boardwalk-empire,92,95
+c:13727,13727,series,Прослушка,2002,https://www.rottentomatoes.com/tv/the-wire,94,96
+c:13731,13731,series,Банши,2013,https://www.rottentomatoes.com/tv/banshee,90,92
+c:15859,15859,series,И просто так,2021,https://www.rottentomatoes.com/tv/and_just_like_that,52,33
+c:11940,11940,series,Ярмарка тщеславия,2018,https://www.rottentomatoes.com/tv/vanity_fair,89,90
+c:13849,13849,series,Светила,2020,https://www.rottentomatoes.com/tv/the_luminaries,65,43
+c:18696,18696,series,Дандадан,2024,https://www.rottentomatoes.com/tv/dan_da_dan,100,92
+c:19431,19431,series,Воскрешение,2025,https://www.rottentomatoes.com/tv/revival,90,85
+c:16778,16778,series,Молодой Морс,2012,https://www.rottentomatoes.com/tv/endeavour,90,93
+c:13832,13832,series,Пять дней,2007,https://www.rottentomatoes.com/tv/five_days,78,19
+c:16521,16521,series,Академия сверхъестественного,2022,https://www.rottentomatoes.com/tv/supernatural_academy,,80
+c:17509,17509,series,Ходячие мертвецы: Мёртвый город,2023,https://www.rottentomatoes.com/tv/the_walking_dead_dead_city,78,52
+c:16177,16177,series,Предложение,2022,https://www.rottentomatoes.com/tv/the_offer,57,95
+c:18656,18656,series,Человек-бензопила,2022,https://www.rottentomatoes.com/tv/chainsaw_man,97,91
+c:19248,19248,series,Холодные воды,2025,https://www.rottentomatoes.com/tv/coldwater,73,59
+c:17615,17615,series,Босх,2014,https://www.rottentomatoes.com/tv/bosch,97,94
+c:17549,17549,series,Бывшая жена,2022,https://www.rottentomatoes.com/tv/the_ex_wife,80,
+c:18244,18244,series,Расскажи мне свои секреты,2021,https://www.rottentomatoes.com/tv/tell_me_your_secrets,55,90
+c:18132,18132,series,Клан,2021,https://www.rottentomatoes.com/tv/kin,94,90
+c:7642,7642,series,Сага о Форсайтах,2002,https://www.rottentomatoes.com/tv/the_forsyte_saga,86,71
+c:13814,13814,series,Во тьме,2019,https://www.rottentomatoes.com/tv/in_the_dark_2019,,50
+c:14003,14003,series,Милдред Пирс,2011,https://www.rottentomatoes.com/tv/mildred_pierce,81,88
+c:15590,15590,series,Сцены из супружеской жизни,2021,https://www.rottentomatoes.com/tv/scenes_from_a_marriage,83,81
+c:16066,16066,series,Предшественница,2021,https://www.rottentomatoes.com/tv/the_girl_before,57,68
+c:13755,13755,series,Настоящая кровь,2008,https://www.rottentomatoes.com/tv/true_blood,68,73
+c:18878,18878,series,Микстейп,2025,https://www.rottentomatoes.com/tv/mix_tape,56,87
+c:17990,17990,series,Полиция Токио,2022,https://www.rottentomatoes.com/tv/tokyo_vice,89,91
+c:15919,15919,series,Вокруг света за 80 дней,2021,https://www.rottentomatoes.com/tv/around_the_world_in_80_days,82,74
+c:16753,16753,series,Отель Портофино,2021,https://www.rottentomatoes.com/tv/hotel_portofino,,58
+c:17513,17513,series,Ходячие мертвецы: Дэрил Диксон,2023,https://www.rottentomatoes.com/tv/the_walking_dead_daryl_dixon,74,52
+c:13857,13857,series,Молодой папа,2016,https://www.rottentomatoes.com/tv/the_young_pope,79,87
+c:13754,13754,series,Острые предметы,2018,https://www.rottentomatoes.com/tv/sharp_objects,92,83
+c:17516,17516,series,Ходячие мертвецы: Выжившие,2024,https://www.rottentomatoes.com/tv/the_walking_dead_the_ones_who_live,88,76
+c:19449,19449,series,Библиотекари: Следующая глава,2025,https://www.rottentomatoes.com/tv/the_librarians_the_next_chapter,100,65
+c:16175,16175,series,Звёздный путь: Странные новые миры,2022,https://www.rottentomatoes.com/tv/star_trek_strange_new_worlds,93,61
+c:18658,18658,series,Гачиакута,2025,https://www.rottentomatoes.com/tv/gachiakuta,100,91
+c:12096,12096,series,Хемлок Гроув,2013,https://www.rottentomatoes.com/tv/hemlock_grove,38,64
+c:18252,18252,series,Ночной экспресс,2024,https://www.rottentomatoes.com/tv/nightsleeper,53,43
+c:15950,15950,series,Миротворец,2022,https://www.rottentomatoes.com/tv/peacemaker_2022,93,83
+c:17561,17561,series,"Человек, который упал на Землю",2022,https://www.rottentomatoes.com/tv/the_man_who_fell_to_earth,87,78
+c:18669,18669,series,Жестокая любовь: История Рут Эллис,2025,https://www.rottentomatoes.com/tv/a_cruel_love_the_ruth_ellis_story,94,
+c:9591,9591,series,Библиотекари,2014,https://www.rottentomatoes.com/tv/the_librarians,89,87
+c:13825,13825,series,Страйк,2017,https://www.rottentomatoes.com/tv/c_b_strike,,89
+c:19567,19567,series,Синяя Тюрьма: Блю Лок,2022,https://www.rottentomatoes.com/tv/blue_lock,,80
+c:13306,13306,series,Война Фойла,2002,https://www.rottentomatoes.com/tv/foyles_war,,96
+c:16467,16467,series,Королева красоты Иерусалима,2021,https://www.rottentomatoes.com/tv/the_beauty_queen_of_jerusalem,,89
+c:16482,16482,series,Тёмные ветра,2022,https://www.rottentomatoes.com/tv/dark_winds,100,75
+c:13742,13742,series,Развод,2016,https://www.rottentomatoes.com/tv/divorce,78,73
+c:13792,13792,series,Клиент всегда мертв,2001,https://www.rottentomatoes.com/tv/six-feet-under,81,95
+c:18538,18538,series,Расследование,2020,https://www.rottentomatoes.com/tv/efterforskningen,84,77
+c:16440,16440,series,Лестница,2022,https://www.rottentomatoes.com/tv/the_staircase_2022,92,59
+c:17662,17662,series,Интервью с вампиром,2022,https://www.rottentomatoes.com/tv/interview_with_the_vampire,99,79
+c:12150,12150,series,Вавилон-Берлин,2017,https://www.rottentomatoes.com/tv/babylon_berlin,100,90
+c:16452,16452,series,Жена путешественника во времени,2022,https://www.rottentomatoes.com/tv/the_time_travelers_wife,36,84
+c:17328,17328,series,Маяк 23,2023,https://www.rottentomatoes.com/tv/beacon_23,55,41
+c:13866,13866,series,Хорошая борьба,2017,https://www.rottentomatoes.com/tv/the_good_fight,95,67
+c:19279,19279,series,Отель «Костьера»,2025,https://www.rottentomatoes.com/tv/hotel_costiera,89,65
+c:13812,13812,series,Хранители,2019,https://www.rottentomatoes.com/tv/watchmen,96,57
+c:20138,20138,series,Сен-Пьер,2025,https://www.rottentomatoes.com/tv/saint_pierre,80,
+c:15524,15524,series,Выскочка,2019,https://www.rottentomatoes.com/tv/shrill,88,65
+c:15536,15536,series,Бортпроводница,2020,https://www.rottentomatoes.com/tv/the_flight_attendant,91,62
+c:13891,13891,series,Дублинские убийства,2019,https://www.rottentomatoes.com/tv/dublin_murders,79,73
+c:21761,21761,series,Вестис,2026,https://www.rottentomatoes.com/tv/the_westies,74,75
+c:17390,17390,series,Первая леди,2022,https://www.rottentomatoes.com/tv/the_first_lady,41,59
+c:11271,11271,series,Необычные подозреваемые,2021,https://www.rottentomatoes.com/tv/the_unusual_suspects_filipino,,87
+c:14004,14004,series,Что знает Оливия,2014,https://www.rottentomatoes.com/tv/olive_kitteridge,94,95
+c:13749,13749,series,Больница Никербокер,2014,https://www.rottentomatoes.com/tv/the-knick,92,96
+c:19226,19226,series,Гостья (The Guest),2025,https://www.rottentomatoes.com/tv/the_guest,100,
+c:21032,21032,series,Дорохедоро,2020,https://www.rottentomatoes.com/tv/dorohedoro,100,96
+c:13985,13985,series,Миссис Флетчер,2019,https://www.rottentomatoes.com/tv/mrs_fletcher,82,77
+c:13816,13816,series,Авеню 5,2020,https://www.rottentomatoes.com/tv/avenue_5,78,70
+c:20014,20014,series,Всё исправить,2013,https://www.rottentomatoes.com/tv/rectify,96,92
+c:16433,16433,series,Джулия,2022,https://www.rottentomatoes.com/tv/julia,96,89
+c:16476,16476,series,Волк (2024),2024,https://www.rottentomatoes.com/tv/wolf_2023_2,53,71
+c:13739,13739,series,Барри,2018,https://www.rottentomatoes.com/tv/barry,98,89
+c:18543,18543,series,Шерлок и дочь,2025,https://www.rottentomatoes.com/tv/sherlock_and_daughter,63,88
+c:12735,12735,series,Детектив Вистинг,2019,https://www.rottentomatoes.com/tv/wisting,,86
+c:17483,17483,series,Раскопки,2015,https://www.rottentomatoes.com/tv/dig_2014,33,70
+c:17445,17445,series,Месье Спейд,2024,https://www.rottentomatoes.com/tv/monsieur_spade,77,66
+c:20013,20013,series,Тайна острова Скриббли-Гам,2025,https://www.rottentomatoes.com/tv/the_last_anniversary,78,68
+c:16149,16149,series,Под подозрением,2022,https://www.rottentomatoes.com/tv/suspicion,46,24
+c:19571,19571,series,Родственные души,2020,https://www.rottentomatoes.com/tv/soulmates,74,69
+c:17093,17093,series,Хроники Шаннары,2016,https://www.rottentomatoes.com/tv/the_shannara_chronicles,79,79
+c:13024,13024,series,Спасти Фэйт,2017,https://www.rottentomatoes.com/tv/keeping_faith,100,61
+c:13757,13757,series,Убить скуку,2009,https://www.rottentomatoes.com/tv/bored-to-death,79,82
+c:13730,13730,series,Девочки (2012),2012,https://www.rottentomatoes.com/tv/girls,89,76
+c:17971,17971,series,Волк как я,2022,https://www.rottentomatoes.com/tv/wolf_like_me,79,91
+c:9506,9506,series,Борджиа (2011),2011,https://www.rottentomatoes.com/tv/borgia,,84
+c:13686,13686,series,Силиконовая долина,2014,https://www.rottentomatoes.com/tv/silicon_valley,94,93
+c:21733,21733,series,Веди себя прилично,2025,https://www.rottentomatoes.com/tv/playing_nice,63,57
+c:16335,16335,series,Место преступления: Канны,2023,https://www.rottentomatoes.com/tv/cannes_confidential,,60
+c:18284,18284,series,"Хороший коп, плохой коп",2025,https://www.rottentomatoes.com/tv/good_cop_bad_cop_2025,91,92
+c:13859,13859,series,Новый папа,2020,https://www.rottentomatoes.com/tv/the_new_pope,90,82
+c:16450,16450,series,Мы владеем этим городом,2022,https://www.rottentomatoes.com/tv/we_own_this_city,93,79
+c:15951,15951,series,Хорошая Сэм,2022,https://www.rottentomatoes.com/tv/good_sam,63,49
+c:15136,15136,series,Плач,2018,https://www.rottentomatoes.com/tv/the_cry,,86
+c:16942,16942,series,Богомол,2017,https://www.rottentomatoes.com/tv/la_mante,,76
+c:16447,16447,series,Хроники пышки,2022,https://www.rottentomatoes.com/tv/gordita_chronicles,100,81
+c:20710,20710,series,Профессор Т,2021,https://www.rottentomatoes.com/tv/professor_t,,88
+c:15873,15873,series,День мертвецов,2021,https://www.rottentomatoes.com/tv/day_of_the_dead,,26
+c:19637,19637,series,Айрис,2025,https://www.rottentomatoes.com/tv/the_iris_affair,100,37
+c:18724,18724,series,Арт-детективы,2025,https://www.rottentomatoes.com/tv/art_detectives,89,
+c:15543,15543,series,Маленькая барабанщица,2018,https://www.rottentomatoes.com/tv/the_little_drummer_girl,95,80
+c:18432,18432,series,Элис и Джек,2023,https://www.rottentomatoes.com/tv/alice_and_jack,38,50
+c:9303,9303,series,Перевозчик,2012,https://www.rottentomatoes.com/tv/transporter_the_series,,59
+c:19462,19462,series,Мисс Остин,2025,https://www.rottentomatoes.com/tv/miss_austen_on_masterpiece,92,78

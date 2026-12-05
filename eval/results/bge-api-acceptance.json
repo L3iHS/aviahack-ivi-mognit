@@ -1,0 +1,854 @@
+{
+  "schema": "bge-api-acceptance-v1",
+  "scope": "Diagnostic, not independent population-level relevance evaluation. No raw user requests or response bodies.",
+  "input_provenance": {
+    "before_report_sha256": "2c70d7de9fb8a228590fe7d5b22826a4b6143ee0c1447e764d97188aa8fc5024",
+    "after_report_sha256": "55e9ba9331df0cd026e21d5f7ba87cde0d842a4cf806d446ba3f19cacbf4e08e",
+    "paired_report_sha256": "67009dd8df691a80a8275e53d336039ab63618eaea2df6ce9364b570f7e38861",
+    "cases_sha256": "5c093fd5c2908d7b9b646dbc8189f352f11602c42727d19177bd93b6bcace8e3",
+    "judge_data_sha256": {
+      "ivi.db": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+      "credits.ivi.jsonl": "f04d88eb49bd916c60f29b91ca8c2ca48d34f709b02f4c21c63d44840b9674b8",
+      "cast.wikidata.jsonl": "1ede34cfb2377cac14bd96517fc67680d3fd0ce481670f369a2740d9e8548ab0",
+      "story_facts.jsonl": "e30025df131668d0eba671789cec7267769647f25f952ff36e9990568eed3838"
+    },
+    "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+    "judge_protocol": "mvp-free-text-v2-strict-grounding",
+    "k": 10,
+    "reproduction": "python -m eval.mvp_search --url http://127.0.0.1:8765 --split all --repeats 3 --output /tmp/bge-mvp.json; python -m eval.bge_http --url http://127.0.0.1:8765 --output /tmp/bge-http.json. Reproduce both sides using the recorded deployment snapshots and matching source data.",
+    "caveat": "Reports have the same judging inputs and FTS hash but different deployed code and modes; improvement cannot be attributed solely to the BGE index."
+  },
+  "deployment": {
+    "before": {
+      "snapshot_id": "089798942e5f3fc0465b034dd900bc1b2f40b3d9eccddb8ac09bc445fe5d60d3",
+      "build": "75e562a3fcc0",
+      "code_sha256": "75e562a3fcc009b2b86691652f44b56b21547d96ea5939f9cfebffb51412ae9e",
+      "modes": {
+        "scene_fts": "active",
+        "scene_e5": "off",
+        "plot_e5": "off"
+      },
+      "scene_fts_sha256": "cefc7044096543678d0111291324f64f1831725ba3cfdde3a83faa721e6c62f7"
+    },
+    "after": {
+      "snapshot_id": "137cb380f4d2d9b7de0e9d0b9def461ac1f63eee9b5b640a033557874f335316",
+      "build": "4ad3ce127947",
+      "code_sha256": "4ad3ce1279473deb1bb4a9a5b4404eadfc0c8637c2e876c43c8d2dcc44b92651",
+      "modes": {
+        "scene_fts": "active",
+        "scene_e5": "off",
+        "plot_e5": "off",
+        "bge_m3": "active"
+      },
+      "scene_fts_sha256": "cefc7044096543678d0111291324f64f1831725ba3cfdde3a83faa721e6c62f7"
+    }
+  },
+  "index": {
+    "model": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "corpus_sha256": "39f06fe8cd4b2428cd8f16f2db2a32e9cfb5f4bb80eb30ca0e64ac44b914d55e",
+    "sqlite_sha256": "b5aa543e1ea28e5a7990782f475fc7a9ad187ee3fb47cfc49e020d2a2dc54ab9",
+    "sqlite_size_bytes": 750465024,
+    "documents": 153329,
+    "encoded": 153329,
+    "framed_tokens": 16387281,
+    "uid_count": 5000,
+    "subtitle_tracks": 700,
+    "valid_cues": 839166,
+    "subtitle_source_windows": 72901,
+    "subtitle_passages": 75565,
+    "series_episode_subtitle_tracks": 0,
+    "dimensions": 1024,
+    "vector_storage": "float16",
+    "norm_min": 0.9998846650123596,
+    "norm_max": 1.0000959634780884,
+    "norm_method": "eval.bge_index verify on all stored float16 vectors",
+    "all_finite": true,
+    "median_passages_by_uid": {
+      "movie_with_subtitles": 122,
+      "movie_without_subtitles": 13,
+      "series": 12
+    },
+    "continuation_timing": {
+      "documents": 82945,
+      "seconds": 465,
+      "documents_per_second_approx": 178,
+      "hardware": "Apple M5 Pro, MPS",
+      "scope": "last resumed portion only; reported by indexing run, not time for entire build"
+    }
+  },
+  "mvp": {
+    "cases": 21,
+    "before_repeats": 1,
+    "after_repeats": 3,
+    "before_metrics": {
+      "dev": {
+        "queries": 12,
+        "identification_hit_at_3": {
+          "count": 5,
+          "total": 6,
+          "rate": 0.8333
+        },
+        "identification_grounded_hit_at_3": {
+          "count": 5,
+          "total": 6,
+          "rate": 0.8333
+        },
+        "discovery_known_hit_at_3": {
+          "count": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "discovery_known_grounded_hit_at_3": {
+          "count": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "direct_control_hit_at_3": {
+          "count": 1,
+          "total": 1,
+          "rate": 1.0
+        },
+        "shown_cards": 15,
+        "required_pass_all": {
+          "count": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "condition_checks": {
+          "pass": 15,
+          "violated": 0,
+          "unverified": 0
+        },
+        "negative_false_show": {
+          "count": 0,
+          "total": 2,
+          "rate": 0.0
+        },
+        "negative_false_cards": 0,
+        "negative_empty": {
+          "count": 2,
+          "total": 2,
+          "rate": 1.0
+        },
+        "unexpected_clarifications": 0,
+        "p95_ms": 57.149,
+        "server_p95_ms": 54.9
+      },
+      "heldout": {
+        "queries": 9,
+        "identification_hit_at_3": {
+          "count": 3,
+          "total": 6,
+          "rate": 0.5
+        },
+        "identification_grounded_hit_at_3": {
+          "count": 3,
+          "total": 6,
+          "rate": 0.5
+        },
+        "discovery_known_hit_at_3": {
+          "count": 1,
+          "total": 1,
+          "rate": 1.0
+        },
+        "discovery_known_grounded_hit_at_3": {
+          "count": 1,
+          "total": 1,
+          "rate": 1.0
+        },
+        "direct_control_hit_at_3": {
+          "count": 0,
+          "total": 0,
+          "rate": null
+        },
+        "shown_cards": 4,
+        "required_pass_all": {
+          "count": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "condition_checks": {
+          "pass": 11,
+          "violated": 0,
+          "unverified": 0
+        },
+        "negative_false_show": {
+          "count": 0,
+          "total": 2,
+          "rate": 0.0
+        },
+        "negative_false_cards": 0,
+        "negative_empty": {
+          "count": 2,
+          "total": 2,
+          "rate": 1.0
+        },
+        "unexpected_clarifications": 0,
+        "p95_ms": 60.594,
+        "server_p95_ms": 58.7
+      }
+    },
+    "after_metrics": {
+      "dev": {
+        "queries": 12,
+        "identification_hit_at_3": {
+          "count": 5,
+          "total": 6,
+          "rate": 0.8333
+        },
+        "identification_grounded_hit_at_3": {
+          "count": 5,
+          "total": 6,
+          "rate": 0.8333
+        },
+        "discovery_known_hit_at_3": {
+          "count": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "discovery_known_grounded_hit_at_3": {
+          "count": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "direct_control_hit_at_3": {
+          "count": 1,
+          "total": 1,
+          "rate": 1.0
+        },
+        "shown_cards": 16,
+        "required_pass_all": {
+          "count": 8,
+          "total": 8,
+          "rate": 1.0
+        },
+        "condition_checks": {
+          "pass": 16,
+          "violated": 0,
+          "unverified": 0
+        },
+        "negative_false_show": {
+          "count": 0,
+          "total": 2,
+          "rate": 0.0
+        },
+        "negative_false_cards": 0,
+        "negative_empty": {
+          "count": 2,
+          "total": 2,
+          "rate": 1.0
+        },
+        "unexpected_clarifications": 0,
+        "p95_ms": 274.302,
+        "server_p95_ms": 271.6
+      },
+      "heldout": {
+        "queries": 9,
+        "identification_hit_at_3": {
+          "count": 4,
+          "total": 6,
+          "rate": 0.6667
+        },
+        "identification_grounded_hit_at_3": {
+          "count": 3,
+          "total": 6,
+          "rate": 0.5
+        },
+        "discovery_known_hit_at_3": {
+          "count": 1,
+          "total": 1,
+          "rate": 1.0
+        },
+        "discovery_known_grounded_hit_at_3": {
+          "count": 1,
+          "total": 1,
+          "rate": 1.0
+        },
+        "direct_control_hit_at_3": {
+          "count": 0,
+          "total": 0,
+          "rate": null
+        },
+        "shown_cards": 5,
+        "required_pass_all": {
+          "count": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "condition_checks": {
+          "pass": 15,
+          "violated": 0,
+          "unverified": 0
+        },
+        "negative_false_show": {
+          "count": 0,
+          "total": 2,
+          "rate": 0.0
+        },
+        "negative_false_cards": 0,
+        "negative_empty": {
+          "count": 2,
+          "total": 2,
+          "rate": 1.0
+        },
+        "unexpected_clarifications": 0,
+        "p95_ms": 178.167,
+        "server_p95_ms": 176.8
+      }
+    },
+    "case_comparison": [
+      {
+        "before": {
+          "id": "D01",
+          "split": "dev",
+          "kind": "discovery",
+          "status": "ok",
+          "known_rank": 3,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D01",
+          "split": "dev",
+          "kind": "discovery",
+          "status": "ok",
+          "known_rank": 3,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D02",
+          "split": "dev",
+          "kind": "discovery",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D02",
+          "split": "dev",
+          "kind": "discovery",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D03",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D03",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D04",
+          "split": "dev",
+          "kind": "control",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D04",
+          "split": "dev",
+          "kind": "control",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D05",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D05",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D06",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D06",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D07",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D07",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D08",
+          "split": "dev",
+          "kind": "identification",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": false,
+          "grounded_hit_at_3": false,
+          "false_show": null
+        },
+        "after": {
+          "id": "D08",
+          "split": "dev",
+          "kind": "identification",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": false,
+          "grounded_hit_at_3": false,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D09",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D09",
+          "split": "dev",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D10",
+          "split": "dev",
+          "kind": "discovery",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "D10",
+          "split": "dev",
+          "kind": "discovery",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "D11",
+          "split": "dev",
+          "kind": "negative",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": null,
+          "grounded_hit_at_3": null,
+          "false_show": false
+        },
+        "after": {
+          "id": "D11",
+          "split": "dev",
+          "kind": "negative",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": null,
+          "grounded_hit_at_3": null,
+          "false_show": false
+        }
+      },
+      {
+        "before": {
+          "id": "D12",
+          "split": "dev",
+          "kind": "negative",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": null,
+          "grounded_hit_at_3": null,
+          "false_show": false
+        },
+        "after": {
+          "id": "D12",
+          "split": "dev",
+          "kind": "negative",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": null,
+          "grounded_hit_at_3": null,
+          "false_show": false
+        }
+      },
+      {
+        "before": {
+          "id": "H01",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "H01",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "H02",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": false,
+          "grounded_hit_at_3": false,
+          "false_show": null
+        },
+        "after": {
+          "id": "H02",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": false,
+          "grounded_hit_at_3": false,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "H03",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": false,
+          "grounded_hit_at_3": false,
+          "false_show": null
+        },
+        "after": {
+          "id": "H03",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": false,
+          "grounded_hit_at_3": false,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "H04",
+          "split": "heldout",
+          "kind": "discovery",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "H04",
+          "split": "heldout",
+          "kind": "discovery",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "H05",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": false,
+          "grounded_hit_at_3": false,
+          "false_show": null
+        },
+        "after": {
+          "id": "H05",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": false,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "H06",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "H06",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "H07",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        },
+        "after": {
+          "id": "H07",
+          "split": "heldout",
+          "kind": "identification",
+          "status": "ok",
+          "known_rank": 1,
+          "eligible_hit_at_3": true,
+          "grounded_hit_at_3": true,
+          "false_show": null
+        }
+      },
+      {
+        "before": {
+          "id": "H08",
+          "split": "heldout",
+          "kind": "negative",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": null,
+          "grounded_hit_at_3": null,
+          "false_show": false
+        },
+        "after": {
+          "id": "H08",
+          "split": "heldout",
+          "kind": "negative",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": null,
+          "grounded_hit_at_3": null,
+          "false_show": false
+        }
+      },
+      {
+        "before": {
+          "id": "H09",
+          "split": "heldout",
+          "kind": "negative",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": null,
+          "grounded_hit_at_3": null,
+          "false_show": false
+        },
+        "after": {
+          "id": "H09",
+          "split": "heldout",
+          "kind": "negative",
+          "status": "no_results",
+          "known_rank": null,
+          "eligible_hit_at_3": null,
+          "grounded_hit_at_3": null,
+          "false_show": false
+        }
+      }
+    ],
+    "latency_after": {
+      "samples": 63,
+      "p50_ms": 131.1,
+      "p95_ms": 243.691,
+      "definition": "nearest-rank warm HTTP wall time, 3 repeats for 21 cases",
+      "caveat": "Before had one repeat and after had three; not a controlled latency comparison."
+    },
+    "limitations": [
+      "H05 target m:158920 became rank 1, but new ivi:description and subtitle reasons do not satisfy the pre-annotated catalog:synopsis ground.",
+      "D08 remains empty for the broad scene description."
+    ]
+  },
+  "targeted_http": {
+    "cases": 14,
+    "before_passed": 6,
+    "after_passed": 14,
+    "outcomes": [
+      {
+        "name": "synopsis",
+        "before_passed": false,
+        "after_passed": true
+      },
+      {
+        "name": "episode-garden",
+        "before_passed": false,
+        "after_passed": true
+      },
+      {
+        "name": "episode-will",
+        "before_passed": false,
+        "after_passed": true
+      },
+      {
+        "name": "episode-film-id-collision",
+        "before_passed": false,
+        "after_passed": true
+      },
+      {
+        "name": "subtitle-paraphrase",
+        "before_passed": false,
+        "after_passed": true
+      },
+      {
+        "name": "literal-quote",
+        "before_passed": true,
+        "after_passed": true
+      },
+      {
+        "name": "literal-wrong-country",
+        "before_passed": true,
+        "after_passed": true
+      },
+      {
+        "name": "invented-quote",
+        "before_passed": true,
+        "after_passed": true
+      },
+      {
+        "name": "absent-title",
+        "before_passed": true,
+        "after_passed": true
+      },
+      {
+        "name": "bare-absent-title",
+        "before_passed": false,
+        "after_passed": true
+      },
+      {
+        "name": "quoted-absent-title",
+        "before_passed": true,
+        "after_passed": true
+      },
+      {
+        "name": "unsupported-scene",
+        "before_passed": true,
+        "after_passed": true
+      },
+      {
+        "name": "dialog-filter",
+        "before_passed": false,
+        "after_passed": true
+      },
+      {
+        "name": "legacy-api",
+        "before_passed": false,
+        "after_passed": true
+      }
+    ],
+    "interpretation": "Targeted acceptance checks, not a population sample."
+  }
+}

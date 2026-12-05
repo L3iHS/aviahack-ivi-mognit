@@ -18,6 +18,11 @@ venv/
 build/
 dist/
 *.egg-info/
+/frontend/node_modules/
+/data/scenes.db
+/data/scenes.db.building
+/data/scene-vectors.npz
+/data/plot-vectors.npz
 
 # Editors and OS files
 .idea/

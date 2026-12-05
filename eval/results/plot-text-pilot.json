@@ -1,0 +1,192 @@
+{
+  "model": {
+    "id": "intfloat/multilingual-e5-small",
+    "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "device": "cpu",
+    "max_tokens": 384
+  },
+  "catalog_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+  "description_files_sha256": "7defd0a0de95af06a63ea54244a8b762b06b7938a70db754160707bf9886c6a9",
+  "method": {
+    "pool": "All catalogue UIDs with a nonempty original synopsis, ordered by UID.",
+    "synopsis": "passage: {title}. {catalogue synopsis}",
+    "description": "passage: {title}. {Ivi description}; fallback to synopsis unless the description is longer after text normalization and kind, id and normalized title match.",
+    "normalization": "Remove HTML markup and normalize whitespace and literal CR/LF escapes in both texts.",
+    "query": "query: {original query}",
+    "ranking": "Cosine from normalized embeddings, then UID for ties. The movies pool filters only kind. The paired pools include only UIDs represented by two different texts."
+  },
+  "coverage": {
+    "missing": 2349,
+    "longer": 2643,
+    "identity_mismatch": 1,
+    "not_longer": 5
+  },
+  "longer_by_kind": {
+    "series": 739,
+    "movie": 1904
+  },
+  "pool_sizes": {
+    "all": 4998,
+    "movies": 1916,
+    "paired": 2643,
+    "paired_movies": 1904
+  },
+  "normalized_synopses": 38,
+  "descriptions_truncated": 34,
+  "comparisons": [
+    {
+      "id": "R1",
+      "query": "хочу фильм, где человека оставили на верную смерть на безлюдном небесном теле, но он отбился от зверей и решил поквитаться с теми, кто его преследует",
+      "query_source": "Riddick retrieval diagnostic",
+      "uid": "m:103352",
+      "title": "Риддик",
+      "description_source": "data/ivi_scrape/description/movie/103352.md#description",
+      "description_tokens": 266,
+      "cosine": {
+        "synopsis": 0.811333,
+        "description": 0.829485
+      },
+      "ranks": {
+        "all": {
+          "synopsis": 410,
+          "description": 9
+        },
+        "movies": {
+          "synopsis": 217,
+          "description": 1
+        },
+        "paired": {
+          "synopsis": 264,
+          "description": 1
+        },
+        "paired_movies": {
+          "synopsis": 217,
+          "description": 1
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "query": "хочу фильм, где выживший на безлюдной планете использует преследующих его наёмных бойцов ради возмездия",
+      "query_source": "Riddick retrieval diagnostic",
+      "uid": "m:103352",
+      "title": "Риддик",
+      "description_source": "data/ivi_scrape/description/movie/103352.md#description",
+      "description_tokens": 266,
+      "cosine": {
+        "synopsis": 0.816046,
+        "description": 0.845388
+      },
+      "ranks": {
+        "all": {
+          "synopsis": 316,
+          "description": 1
+        },
+        "movies": {
+          "synopsis": 178,
+          "description": 1
+        },
+        "paired": {
+          "synopsis": 213,
+          "description": 1
+        },
+        "paired_movies": {
+          "synopsis": 178,
+          "description": 1
+        }
+      }
+    },
+    {
+      "id": "D05",
+      "query": "фильм где темнокожий парень становится помощником богатого мужчины в инвалидной коляске",
+      "query_source": "eval/mvp_cases.jsonl#D05",
+      "uid": "m:109726",
+      "title": "1+1",
+      "description_source": "data/ivi_scrape/description/movie/109726.md#description",
+      "description_tokens": 231,
+      "cosine": {
+        "synopsis": 0.86849,
+        "description": 0.870437
+      },
+      "ranks": {
+        "all": {
+          "synopsis": 1,
+          "description": 1
+        },
+        "movies": {
+          "synopsis": 1,
+          "description": 1
+        },
+        "paired": {
+          "synopsis": 1,
+          "description": 1
+        },
+        "paired_movies": {
+          "synopsis": 1,
+          "description": 1
+        }
+      }
+    },
+    {
+      "id": "H03",
+      "query": "Ищу французский фильм 2024 года, где моряка подставляют, он бежит из заточения и наказывает предателей.",
+      "query_source": "eval/mvp_cases.jsonl#H03",
+      "uid": "m:543790",
+      "title": "Граф Монте-Кристо",
+      "description_source": "data/ivi_scrape/description/movie/543790.md#description",
+      "description_tokens": 318,
+      "cosine": {
+        "synopsis": 0.816401,
+        "description": 0.823748
+      },
+      "ranks": {
+        "all": {
+          "synopsis": 317,
+          "description": 50
+        },
+        "movies": {
+          "synopsis": 156,
+          "description": 13
+        },
+        "paired": {
+          "synopsis": 201,
+          "description": 13
+        },
+        "paired_movies": {
+          "synopsis": 156,
+          "description": 13
+        }
+      }
+    }
+  ],
+  "metrics": {
+    "all": {
+      "synopsis": {
+        "queries": 4,
+        "hits_at_1": 1,
+        "hits_at_10": 1,
+        "mean_reciprocal_rank": 0.25219
+      },
+      "description": {
+        "queries": 4,
+        "hits_at_1": 2,
+        "hits_at_10": 3,
+        "mean_reciprocal_rank": 0.532778
+      }
+    },
+    "movies": {
+      "synopsis": {
+        "queries": 4,
+        "hits_at_1": 1,
+        "hits_at_10": 1,
+        "mean_reciprocal_rank": 0.254159
+      },
+      "description": {
+        "queries": 4,
+        "hits_at_1": 3,
+        "hits_at_10": 3,
+        "mean_reciprocal_rank": 0.769231
+      }
+    }
+  }
+}

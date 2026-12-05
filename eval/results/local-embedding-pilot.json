@@ -1,0 +1,333 @@
+{
+  "runtime": {
+    "python": "3.14.6",
+    "platform": "arm64",
+    "device": "cpu",
+    "batch_size": 8,
+    "threads": 4,
+    "torch": "2.15.0",
+    "numpy": "2.5.5",
+    "transformers": "5.26.0",
+    "sentence-transformers": "6.3.0"
+  },
+  "catalog_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+  "description_files_sha256": "389481d98f32acae753625a4a0da74aa2c9c807f1536c00c9613939cc2d41ed0",
+  "pool": {
+    "size": 96,
+    "movie_uids": [
+      "m:100075",
+      "m:103300",
+      "m:103352",
+      "m:109726",
+      "m:115686",
+      "m:11698",
+      "m:123559",
+      "m:124642",
+      "m:126962",
+      "m:131255",
+      "m:133250",
+      "m:133528",
+      "m:137539",
+      "m:143930",
+      "m:15016",
+      "m:155801",
+      "m:157236",
+      "m:159026",
+      "m:160089",
+      "m:161913",
+      "m:166956",
+      "m:168196",
+      "m:168226",
+      "m:172411",
+      "m:173999",
+      "m:174722",
+      "m:184044",
+      "m:184614",
+      "m:184652",
+      "m:185849",
+      "m:186993",
+      "m:191425",
+      "m:204997",
+      "m:208819",
+      "m:216944",
+      "m:220975",
+      "m:222173",
+      "m:224920",
+      "m:315938",
+      "m:31951",
+      "m:33553",
+      "m:40555",
+      "m:41191",
+      "m:438864",
+      "m:457778",
+      "m:478494",
+      "m:51313",
+      "m:517194",
+      "m:522833",
+      "m:524913",
+      "m:540978",
+      "m:543301",
+      "m:543790",
+      "m:543792",
+      "m:548683",
+      "m:550467",
+      "m:550640",
+      "m:563307",
+      "m:573653",
+      "m:585092",
+      "m:601816",
+      "m:602510",
+      "m:604797",
+      "m:604798",
+      "m:606381",
+      "m:60787",
+      "m:608329",
+      "m:608842",
+      "m:61107",
+      "m:612051",
+      "m:622087",
+      "m:622539",
+      "m:62635",
+      "m:63171",
+      "m:641683",
+      "m:642535",
+      "m:651936",
+      "m:652095",
+      "m:660059",
+      "m:660060",
+      "m:666148",
+      "m:673452",
+      "m:673459",
+      "m:689739",
+      "m:70157",
+      "m:87485",
+      "m:88885",
+      "m:89358",
+      "m:90242",
+      "m:92842",
+      "m:93558",
+      "m:95030",
+      "m:95087",
+      "m:97812",
+      "m:98424",
+      "m:99936"
+    ],
+    "method": "Known targets, top 8 per query by shared weighted synopsis stems, then fill by seeded UID hash. Only films with a verified longer editorial description."
+  },
+  "cases": [
+    {
+      "id": "R1",
+      "uid": "m:103352",
+      "query": "хочу фильм, где человека оставили на верную смерть на безлюдном небесном теле, но он отбился от зверей и решил поквитаться с теми, кто его преследует",
+      "source": "Riddick retrieval diagnostic"
+    },
+    {
+      "id": "R2",
+      "uid": "m:103352",
+      "query": "хочу фильм, где выживший на безлюдной планете использует преследующих его наёмных бойцов ради возмездия",
+      "source": "Riddick retrieval diagnostic"
+    },
+    {
+      "id": "D05",
+      "uid": "m:109726",
+      "query": "фильм где темнокожий парень становится помощником богатого мужчины в инвалидной коляске",
+      "source": "eval/mvp_cases.jsonl#D05"
+    },
+    {
+      "id": "H03",
+      "uid": "m:543790",
+      "query": "Ищу французский фильм 2024 года, где моряка подставляют, он бежит из заточения и наказывает предателей.",
+      "source": "eval/mvp_cases.jsonl#H03"
+    }
+  ],
+  "limit": "Four diagnostic queries for three films, enriched by construction. The ranked pilot covers plot only. Scene counts measure input tokens only.",
+  "models": {
+    "intfloat/multilingual-e5-small": {
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "dimensions": 384,
+      "max_tokens": 384,
+      "query_prefix": "query: ",
+      "document_prefix": "passage: ",
+      "token_lengths": {
+        "synopsis": {
+          "max": 81,
+          "truncated": 0
+        },
+        "description": {
+          "max": 416,
+          "truncated": 2
+        }
+      },
+      "ranks": {
+        "synopsis": {
+          "R1": 14,
+          "R2": 12,
+          "D05": 1,
+          "H03": 10
+        },
+        "description": {
+          "R1": 1,
+          "R2": 1,
+          "D05": 1,
+          "H03": 2
+        }
+      },
+      "metrics": {
+        "synopsis": {
+          "hits_at_1": 1,
+          "hits_at_3": 1,
+          "mrr": 0.31369
+        },
+        "description": {
+          "hits_at_1": 3,
+          "hits_at_3": 4,
+          "mrr": 0.875
+        }
+      }
+    },
+    "Qwen/Qwen3-Embedding-0.6B": {
+      "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+      "dimensions": 1024,
+      "max_tokens": 384,
+      "query_prefix": "Instruct: Given a plot description in Russian, retrieve movie descriptions that match the described events.\nQuery:",
+      "document_prefix": "",
+      "token_lengths": {
+        "synopsis": {
+          "max": 109,
+          "truncated": 0
+        },
+        "description": {
+          "max": 528,
+          "truncated": 23
+        }
+      },
+      "ranks": {
+        "synopsis": {
+          "R1": 2,
+          "R2": 4,
+          "D05": 1,
+          "H03": 2
+        },
+        "description": {
+          "R1": 20,
+          "R2": 13,
+          "D05": 1,
+          "H03": 1
+        }
+      },
+      "metrics": {
+        "synopsis": {
+          "hits_at_1": 1,
+          "hits_at_3": 3,
+          "mrr": 0.5625
+        },
+        "description": {
+          "hits_at_1": 2,
+          "hits_at_3": 2,
+          "mrr": 0.531731
+        }
+      },
+      "longer_context": {
+        "dimensions": 1024,
+        "max_tokens": 1024,
+        "query_prefix": "Instruct: Given a plot description in Russian, retrieve movie descriptions that match the described events.\nQuery:",
+        "document_prefix": "",
+        "token_lengths": {
+          "synopsis": {
+            "max": 109,
+            "truncated": 0
+          },
+          "description": {
+            "max": 528,
+            "truncated": 0
+          }
+        },
+        "ranks": {
+          "synopsis": {
+            "R1": 2,
+            "R2": 4,
+            "D05": 1,
+            "H03": 2
+          },
+          "description": {
+            "R1": 20,
+            "R2": 13,
+            "D05": 1,
+            "H03": 2
+          }
+        },
+        "metrics": {
+          "synopsis": {
+            "hits_at_1": 1,
+            "hits_at_3": 3,
+            "mrr": 0.5625
+          },
+          "description": {
+            "hits_at_1": 1,
+            "hits_at_3": 2,
+            "mrr": 0.406731
+          }
+        }
+      }
+    }
+  },
+  "token_coverage": {
+    "scene_db_sha256": "87fef2722d09be63734468e41aebccbd9a30ccda19bae8838cd6f48fd0c5dec1",
+    "subtitle_manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+    "tracks": 700,
+    "models": {
+      "BAAI/bge-m3": {
+        "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+        "tokenizer_sha256": "21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08",
+        "document_prefix": "",
+        "context_tokens": 8192,
+        "counts": {
+          "scenes": {
+            "documents": 72809,
+            "model_input_tokens": 9740713,
+            "max_tokens": 10296,
+            "above_context": 1
+          },
+          "pilot_synopses": {
+            "documents": 96,
+            "model_input_tokens": 5659,
+            "max_tokens": 79,
+            "above_context": 0
+          },
+          "pilot_descriptions": {
+            "documents": 96,
+            "model_input_tokens": 24255,
+            "max_tokens": 414,
+            "above_context": 0
+          }
+        }
+      },
+      "ai-forever/FRIDA": {
+        "revision": "850455b605544a944739b25f81ddf812b6e3d0d5",
+        "tokenizer_sha256": "fad60ebecad875f146cac79ab7774047b9896a050bd6a1ed4362bfbdb0ffb503",
+        "document_prefix": "search_document: ",
+        "context_tokens": 512,
+        "counts": {
+          "scenes": {
+            "documents": 72809,
+            "model_input_tokens": 8775714,
+            "max_tokens": 11420,
+            "above_context": 17
+          },
+          "pilot_synopses": {
+            "documents": 96,
+            "model_input_tokens": 5025,
+            "max_tokens": 68,
+            "above_context": 0
+          },
+          "pilot_descriptions": {
+            "documents": 96,
+            "model_input_tokens": 19846,
+            "max_tokens": 327,
+            "above_context": 0
+          }
+        }
+      }
+    }
+  }
+}

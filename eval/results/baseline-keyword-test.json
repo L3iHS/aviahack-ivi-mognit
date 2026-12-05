@@ -1,0 +1,7019 @@
+{
+ "meta": {
+  "name": "baseline-keyword-test",
+  "agent": "baseline:keyword",
+  "split": "test",
+  "k": 10,
+  "n": 53,
+  "types": null,
+  "timestamp": "2026-12-04T18:42:01"
+ },
+ "summary": {
+  "overall": {
+   "n": 53,
+   "ndcg@10": 0.42884413596397486,
+   "ndcg@3": 0.37286123167928,
+   "p@3": 0.4680851063829788,
+   "p@10": 0.49148936170212776,
+   "top3_clean": 0.2553191489361702,
+   "recall@10": 0.4951367781155016,
+   "mrr": 0.5681695373184734,
+   "map@10": 0.39674313697110053,
+   "cvr@10": 0.4076923076923077,
+   "cvr@3": 0.423076923076923,
+   "unverifiable@10": 0.0,
+   "parse_f1": 0.18867924528301888,
+   "parse_p": 0.18867924528301888,
+   "parse_r": 0.18867924528301888,
+   "sort_ok": 0.0,
+   "sort_compliance": 0.7777777777777778,
+   "ils@10": 0.3900266868696356,
+   "uniq_country@10": 0.3849358974358974,
+   "dup_rate@10": 0.015384615384615385,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "n_relevance": 47,
+   "coverage": 0.9811320754716981,
+   "coverage_answerable": 0.9787234042553191,
+   "abstention_score": 0.0,
+   "abstain_f1": 0.0,
+   "honest_empty_rate": 0.0,
+   "false_refusal_rate": 0.02127659574468085,
+   "abstain_precision": 0.0,
+   "n_unanswerable": 6,
+   "warn_recall": 0.0,
+   "warn_noise_rate": 0.023809523809523808,
+   "routing_acc": 0.32075471698113206,
+   "routing_macro_f1": 0.1619047619047619,
+   "routing_confusion": {
+    "labels": [
+     "filter",
+     "semantic",
+     "hybrid",
+     "other"
+    ],
+    "matrix": [
+     [
+      0,
+      24,
+      0,
+      0
+     ],
+     [
+      0,
+      17,
+      0,
+      0
+     ],
+     [
+      0,
+      12,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "accuracy": 0.32075471698113206,
+    "macro_f1": 0.1619047619047619
+   },
+   "semantic_actual_rate": 1.0,
+   "semantic_ideal_rate": 0.5471698113207547,
+   "semantic_unnecessary_rate": 1.0,
+   "semantic_missed_rate": 0.0,
+   "semantic_cost_ratio": 1.8275862068965518,
+   "parse_micro_f1": 0.0,
+   "parse_by_field": {
+    "age_max": 0.0,
+    "country+": 0.0,
+    "country-": 0.0,
+    "country|": 0.0,
+    "kind": 0.0,
+    "label+": 0.0,
+    "label-": 0.0,
+    "rating_min": 0.0,
+    "year_max": 0.0,
+    "year_min": 0.0
+   },
+   "violations_by_field": {
+    "age_max": 0.5333333333333333,
+    "categories_any": 0.025,
+    "countries_any": 0.2642857142857143,
+    "countries_not": 1.0,
+    "genres_all": 0.16842105263157894,
+    "genres_not": 0.0,
+    "kinds": 0.4419642857142857,
+    "rating_min": 0.3,
+    "tags_all": 0.04,
+    "year_max": 0.2,
+    "year_min": 0.5833333333333334
+   },
+   "not_in_catalog": 0,
+   "error_rate": 0.0,
+   "latency_p50_ms": 13.13660499999969,
+   "latency_p95_ms": 16.77881459991113,
+   "baseline_score": {
+    "score": 46.479472120758345,
+    "components": {
+     "C1_relevance": 0.40591142968411514,
+     "C2_constraints_honesty": 0.29615384615384616,
+     "C3_strategy": 0.33490566037735847,
+     "C4_enrichment": 0.0,
+     "C5_explanations": 0.6000000000000001,
+     "C6_prototype": 0.9936170212765958
+    },
+    "jury_equiv_30": 13.152939787459578
+   }
+  },
+  "by_type": {
+   "filter": {
+    "n": 8,
+    "ndcg@10": 0.688102097651281,
+    "ndcg@3": 0.6173196815056892,
+    "p@3": 0.625,
+    "p@10": 0.7125,
+    "top3_clean": 0.5,
+    "recall@10": 0.7125,
+    "mrr": 0.7135416666666666,
+    "map@10": 0.6212946428571429,
+    "cvr@10": 0.2875,
+    "cvr@3": 0.375,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.0,
+    "parse_p": 0.0,
+    "parse_r": 0.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.4165597519764186,
+    "uniq_country@10": 0.3375,
+    "dup_rate@10": 0.0,
+    "grounding_rate": 1.0,
+    "claim_accuracy": null,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": 0.0,
+    "n_relevance": 8,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 0.0,
+    "routing_macro_f1": 0.0,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       8,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.0,
+     "macro_f1": 0.0
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 0.0,
+    "semantic_unnecessary_rate": 1.0,
+    "semantic_missed_rate": null,
+    "semantic_cost_ratio": null,
+    "parse_micro_f1": 0.0,
+    "parse_by_field": {
+     "age_max": 0.0,
+     "country+": 0.0,
+     "kind": 0.0,
+     "label+": 0.0
+    },
+    "violations_by_field": {
+     "age_max": 0.3,
+     "categories_any": 0.0,
+     "countries_any": 0.23333333333333334,
+     "genres_all": 0.225,
+     "kinds": 0.4,
+     "tags_all": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 11.973903000011887,
+    "latency_p95_ms": 16.252808949991504
+   },
+   "numeric": {
+    "n": 6,
+    "ndcg@10": 0.333972468831684,
+    "ndcg@3": 0.33333333333333326,
+    "p@3": 0.3333333333333333,
+    "p@10": 0.3333333333333333,
+    "top3_clean": 0.0,
+    "recall@10": 0.3333333333333333,
+    "mrr": 0.47685185185185186,
+    "map@10": 0.2250198412698413,
+    "cvr@10": 0.6666666666666666,
+    "cvr@3": 0.6666666666666666,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.0,
+    "parse_p": 0.0,
+    "parse_r": 0.0,
+    "sort_ok": 0.0,
+    "sort_compliance": 0.7777777777777778,
+    "ils@10": 0.4008249106860218,
+    "uniq_country@10": 0.3416666666666666,
+    "dup_rate@10": 0.016666666666666666,
+    "grounding_rate": 1.0,
+    "claim_accuracy": null,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": 0.0,
+    "n_relevance": 6,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 0.0,
+    "routing_macro_f1": 0.0,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       6,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.0,
+     "macro_f1": 0.0
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 0.0,
+    "semantic_unnecessary_rate": 1.0,
+    "semantic_missed_rate": null,
+    "semantic_cost_ratio": null,
+    "parse_micro_f1": 0.0,
+    "parse_by_field": {
+     "age_max": 0.0,
+     "country+": 0.0,
+     "kind": 0.0,
+     "label+": 0.0,
+     "rating_min": 0.0,
+     "year_min": 0.0
+    },
+    "violations_by_field": {
+     "age_max": 0.45,
+     "countries_any": 0.0,
+     "genres_all": 0.15,
+     "kinds": 0.3409090909090909,
+     "rating_min": 0.45,
+     "year_min": 1.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 12.776847499935684,
+    "latency_p95_ms": 16.626547000043956
+   },
+   "negation": {
+    "n": 5,
+    "ndcg@10": 0.20840352653676705,
+    "ndcg@3": 0.14078361780682694,
+    "p@3": 0.13333333333333333,
+    "p@10": 0.24,
+    "top3_clean": 0.0,
+    "recall@10": 0.24,
+    "mrr": 0.3,
+    "map@10": 0.10394444444444444,
+    "cvr@10": 0.54,
+    "cvr@3": 0.5333333333333333,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.0,
+    "parse_p": 0.0,
+    "parse_r": 0.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.43902017735351073,
+    "uniq_country@10": 0.32,
+    "dup_rate@10": 0.02,
+    "grounding_rate": 1.0,
+    "claim_accuracy": null,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": 0.0,
+    "n_relevance": 5,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 0.0,
+    "routing_macro_f1": 0.0,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       3,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       2,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.0,
+     "macro_f1": 0.0
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 0.4,
+    "semantic_unnecessary_rate": 1.0,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 2.5,
+    "parse_micro_f1": 0.0,
+    "parse_by_field": {
+     "age_max": 0.0,
+     "country-": 0.0,
+     "label+": 0.0,
+     "label-": 0.0
+    },
+    "violations_by_field": {
+     "age_max": 0.7,
+     "categories_any": 0.0,
+     "countries_not": 1.0,
+     "genres_all": 0.0,
+     "genres_not": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 13.289079999822206,
+    "latency_p95_ms": 14.504015599914055
+   },
+   "semantic": {
+    "n": 10,
+    "ndcg@10": 0.5502951830245062,
+    "ndcg@3": 0.3896876129687363,
+    "p@3": 0.6333333333333333,
+    "p@10": 0.65,
+    "top3_clean": 0.4,
+    "recall@10": 0.6628571428571429,
+    "mrr": 0.67,
+    "map@10": 0.552359410430839,
+    "cvr@10": 0.09,
+    "cvr@3": 0.13333333333333333,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.7,
+    "parse_p": 0.7,
+    "parse_r": 0.7,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.2921524894858228,
+    "uniq_country@10": 0.47000000000000003,
+    "dup_rate@10": 0.02,
+    "grounding_rate": 1.0,
+    "claim_accuracy": null,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": null,
+    "n_relevance": 10,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 1.0,
+    "routing_macro_f1": 1.0,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       10,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 1.0,
+     "macro_f1": 1.0
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 1.0,
+    "semantic_unnecessary_rate": null,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 1.0,
+    "parse_micro_f1": 0.0,
+    "parse_by_field": {
+     "kind": 0.0
+    },
+    "violations_by_field": {
+     "kinds": 0.3
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 13.096543999949972,
+    "latency_p95_ms": 16.223521599897595
+   },
+   "hybrid": {
+    "n": 8,
+    "ndcg@10": 0.490770686136954,
+    "ndcg@3": 0.4024706976463164,
+    "p@3": 0.6666666666666666,
+    "p@10": 0.6749999999999999,
+    "top3_clean": 0.375,
+    "recall@10": 0.6749999999999999,
+    "mrr": 0.7916666666666666,
+    "map@10": 0.560689484126984,
+    "cvr@10": 0.22500000000000003,
+    "cvr@3": 0.20833333333333331,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.0,
+    "parse_p": 0.0,
+    "parse_r": 0.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.47430204055204056,
+    "uniq_country@10": 0.36250000000000004,
+    "dup_rate@10": 0.025,
+    "grounding_rate": 1.0,
+    "claim_accuracy": null,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": 0.0,
+    "n_relevance": 8,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 0.0,
+    "routing_macro_f1": 0.0,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       8,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.0,
+     "macro_f1": 0.0
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 1.0,
+    "semantic_unnecessary_rate": null,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 1.0,
+    "parse_micro_f1": 0.0,
+    "parse_by_field": {
+     "country+": 0.0,
+     "kind": 0.0,
+     "label+": 0.0,
+     "year_min": 0.0
+    },
+    "violations_by_field": {
+     "categories_any": 0.1,
+     "countries_any": 0.075,
+     "genres_all": 0.02,
+     "kinds": 0.23333333333333334,
+     "year_min": 0.4
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 14.584937999984504,
+    "latency_p95_ms": 16.877222649884516
+   },
+   "mood": {
+    "n": 4,
+    "ndcg@10": 0.23548392777099786,
+    "ndcg@3": 0.3086598407528446,
+    "p@3": 0.3333333333333333,
+    "p@10": 0.30000000000000004,
+    "top3_clean": 0.25,
+    "recall@10": 0.3107142857142857,
+    "mrr": 0.3645833333333333,
+    "map@10": 0.26279761904761906,
+    "cvr@10": 0.4,
+    "cvr@3": 0.41666666666666663,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.5,
+    "parse_p": 0.5,
+    "parse_r": 0.5,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.33623456790123457,
+    "uniq_country@10": 0.5666666666666667,
+    "dup_rate@10": 0.0,
+    "grounding_rate": 1.0,
+    "claim_accuracy": null,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": 0.0,
+    "n_relevance": 4,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 0.75,
+    "routing_macro_f1": 0.42857142857142855,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       3,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.75,
+     "macro_f1": 0.42857142857142855
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 1.0,
+    "semantic_unnecessary_rate": null,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 1.0,
+    "parse_micro_f1": 0.0,
+    "parse_by_field": {
+     "country|": 0.0,
+     "kind": 0.0,
+     "label+": 0.0
+    },
+    "violations_by_field": {
+     "countries_any": 0.8,
+     "genres_all": 0.1,
+     "kinds": 0.7
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 14.610574500011353,
+    "latency_p95_ms": 15.539586899978985
+   },
+   "trap": {
+    "n": 8,
+    "ndcg@10": 0.03668196104968002,
+    "ndcg@3": 0.0,
+    "p@3": 0.0,
+    "p@10": 0.05,
+    "top3_clean": 0.0,
+    "recall@10": 0.05,
+    "mrr": 0.07142857142857142,
+    "map@10": 0.007142857142857143,
+    "cvr@10": 0.7375,
+    "cvr@3": 0.75,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.125,
+    "parse_p": 0.125,
+    "parse_r": 0.125,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.36586248627915285,
+    "uniq_country@10": 0.3875,
+    "dup_rate@10": 0.025,
+    "grounding_rate": 1.0,
+    "claim_accuracy": null,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": 0.0,
+    "n_relevance": 2,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": 0.0,
+    "abstain_f1": 0.0,
+    "honest_empty_rate": 0.0,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 6,
+    "warn_recall": 0.0,
+    "warn_noise_rate": null,
+    "routing_acc": 0.375,
+    "routing_macro_f1": 0.1818181818181818,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       4,
+       0,
+       0
+      ],
+      [
+       0,
+       3,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.375,
+     "macro_f1": 0.1818181818181818
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 0.5,
+    "semantic_unnecessary_rate": 1.0,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 2.0,
+    "parse_micro_f1": 0.0,
+    "parse_by_field": {
+     "age_max": 0.0,
+     "country+": 0.0,
+     "kind": 0.0,
+     "label+": 0.0,
+     "rating_min": 0.0,
+     "year_max": 0.0,
+     "year_min": 0.0
+    },
+    "violations_by_field": {
+     "age_max": 0.8,
+     "countries_any": 0.5,
+     "genres_all": 0.7,
+     "kinds": 0.95,
+     "rating_min": 0.0,
+     "tags_all": 0.1,
+     "year_max": 0.2,
+     "year_min": 0.6
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 12.154656500001693,
+    "latency_p95_ms": 14.491108200058989
+   },
+   "typo": {
+    "n": 4,
+    "ndcg@10": 0.29014705272464636,
+    "ndcg@3": 0.38268031849431083,
+    "p@3": 0.3333333333333333,
+    "p@10": 0.25,
+    "top3_clean": 0.0,
+    "recall@10": 0.25,
+    "mrr": 0.5,
+    "map@10": 0.18303571428571427,
+    "cvr@10": 0.6666666666666666,
+    "cvr@3": 0.5555555555555555,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.0,
+    "parse_p": 0.0,
+    "parse_r": 0.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.4536933231377676,
+    "uniq_country@10": 0.23333333333333336,
+    "dup_rate@10": 0.0,
+    "grounding_rate": 1.0,
+    "claim_accuracy": null,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": 0.0,
+    "n_relevance": 4,
+    "coverage": 0.75,
+    "coverage_answerable": 0.75,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.25,
+    "abstain_precision": 0.0,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.25,
+    "routing_acc": 0.25,
+    "routing_macro_f1": 0.2,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       3,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.25,
+     "macro_f1": 0.2
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 0.25,
+    "semantic_unnecessary_rate": 1.0,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 4.0,
+    "parse_micro_f1": 0.0,
+    "parse_by_field": {
+     "age_max": 0.0,
+     "country+": 0.0,
+     "kind": 0.0,
+     "label+": 0.0
+    },
+    "violations_by_field": {
+     "age_max": 0.5,
+     "categories_any": 0.0,
+     "countries_any": 0.2,
+     "genres_all": 0.55,
+     "tags_all": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 12.882790499929797,
+    "latency_p95_ms": 14.632157549874591
+   }
+  },
+  "by_gold_source": {
+   "exact": {
+    "n": 25,
+    "ndcg@10": 0.41782747572848344,
+    "p@3": 0.3939393939393939,
+    "top3_clean": 0.18181818181818182,
+    "recall@10": 0.4201298701298701,
+    "cvr@10": 0.632,
+    "n_relevance": 22
+   },
+   "silver": {
+    "n": 26,
+    "ndcg@10": 0.43853879697120735,
+    "p@3": 0.5333333333333333,
+    "top3_clean": 0.32,
+    "recall@10": 0.5611428571428572,
+    "cvr@10": 0.17600000000000002,
+    "n_relevance": 25
+   },
+   "explicit": {
+    "n": 2,
+    "ndcg@10": null,
+    "p@3": null,
+    "top3_clean": null,
+    "recall@10": null,
+    "cvr@10": 0.5,
+    "n_relevance": 0
+   }
+  }
+ },
+ "per_query": [
+  {
+   "id": "F02",
+   "split": "test",
+   "type": "filter",
+   "query": "корейские дорамы",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 282,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 12.452054000050339,
+   "n_shown": 10,
+   "shown": [
+    "c:14344",
+    "c:15832",
+    "c:16714",
+    "c:17125",
+    "c:12000",
+    "c:18639",
+    "c:19630",
+    "c:11999",
+    "c:19631",
+    "c:16716"
+   ],
+   "relevant_shown": [
+    "c:14344",
+    "c:15832",
+    "c:16714",
+    "c:17125",
+    "c:12000",
+    "c:18639",
+    "c:19630",
+    "c:11999",
+    "c:19631",
+    "c:16716"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 1.0,
+   "ndcg@3": 1.0,
+   "p@3": 1.0,
+   "p@10": 1.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "mrr": 1.0,
+   "map@10": 1.0,
+   "violations": [
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    }
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Южная Корея')",
+    "('label+', 'Дорамы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Дорамы"
+     ],
+     [
+      "country+",
+      "Южная Корея"
+     ]
+    ]
+   ],
+   "ils@10": 0.6036772486772487,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "F04",
+   "split": "test",
+   "type": "filter",
+   "query": "советские фильмы",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 86,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 11.495751999973436,
+   "n_shown": 10,
+   "shown": [
+    "c:7670",
+    "c:21094",
+    "c:8345",
+    "m:415114",
+    "c:14256",
+    "c:21775",
+    "c:6955",
+    "c:11083",
+    "c:11327",
+    "c:18740"
+   ],
+   "relevant_shown": [
+    "m:415114"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.09478836436955078,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.1,
+   "top3_clean": 0.0,
+   "recall@10": 0.1,
+   "mrr": 0.25,
+   "map@10": 0.025,
+   "violations": [
+    {
+     "kinds": true,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    },
+    {
+     "kinds": true,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    }
+   ],
+   "cvr@10": 0.9,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'СССР')",
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ],
+     [
+      "country+",
+      "СССР"
+     ]
+    ]
+   ],
+   "ils@10": 0.24296456629789967,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "F07",
+   "split": "test",
+   "type": "filter",
+   "query": "российские детективные сериалы",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 562,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 17.365138000059233,
+   "n_shown": 10,
+   "shown": [
+    "c:14369",
+    "c:16797",
+    "c:15451",
+    "c:16382",
+    "c:16523",
+    "c:18725",
+    "c:7270",
+    "m:70157",
+    "c:11577",
+    "c:17188"
+   ],
+   "relevant_shown": [
+    "c:14369",
+    "c:16797",
+    "c:15451",
+    "c:16382",
+    "c:16523",
+    "c:18725",
+    "c:7270",
+    "c:11577",
+    "c:17188"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.9305687780632227,
+   "ndcg@3": 1.0,
+   "p@3": 1.0,
+   "p@10": 0.9,
+   "top3_clean": 1.0,
+   "recall@10": 0.9,
+   "mrr": 1.0,
+   "map@10": 0.8788888888888889,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    }
+   ],
+   "cvr@10": 0.1,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Россия')",
+    "('kind', 'series')",
+    "('label+', 'Детективы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country+",
+      "Россия"
+     ],
+     [
+      "kind",
+      "series"
+     ],
+     [
+      "label+",
+      "Детективы"
+     ]
+    ]
+   ],
+   "ils@10": 0.5259700176366843,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "F09",
+   "split": "test",
+   "type": "filter",
+   "query": "мультфильмы для детей",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 441,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 14.187054999865722,
+   "n_shown": 10,
+   "shown": [
+    "m:109282",
+    "m:568670",
+    "c:12424",
+    "c:17489",
+    "c:18092",
+    "m:534621",
+    "c:10552",
+    "c:21063",
+    "m:335890",
+    "m:569745"
+   ],
+   "relevant_shown": [
+    "m:109282",
+    "c:12424",
+    "c:18092",
+    "m:534621",
+    "c:10552",
+    "c:21063",
+    "m:335890"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.702728403557943,
+   "ndcg@3": 0.7039180890341347,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.7,
+   "top3_clean": 0.0,
+   "recall@10": 0.7,
+   "mrr": 1.0,
+   "map@10": 0.5175396825396825,
+   "violations": [
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": true
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": true
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": true
+    }
+   ],
+   "cvr@10": 0.3,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('age_max', 6)",
+    "('label+', 'Мультфильмы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "age_max",
+      6
+     ],
+     [
+      "label+",
+      "Мультфильмы"
+     ]
+    ]
+   ],
+   "ils@10": 0.40917119917119915,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "F12",
+   "split": "test",
+   "type": "filter",
+   "query": "фильмы ужасов",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 104,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 11.09626099992056,
+   "n_shown": 10,
+   "shown": [
+    "c:18103",
+    "m:562793",
+    "c:17446",
+    "c:9286",
+    "c:14052",
+    "c:18685",
+    "c:17840",
+    "m:208428",
+    "m:563302",
+    "m:497345"
+   ],
+   "relevant_shown": [
+    "m:208428",
+    "m:563302"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.13568544539116628,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.2,
+   "top3_clean": 0.0,
+   "recall@10": 0.2,
+   "mrr": 0.125,
+   "map@10": 0.034722222222222224,
+   "violations": [
+    {
+     "kinds": true,
+     "genres_all": true
+    },
+    {
+     "kinds": false,
+     "genres_all": true
+    },
+    {
+     "kinds": true,
+     "genres_all": true
+    },
+    {
+     "kinds": true,
+     "genres_all": true
+    },
+    {
+     "kinds": true,
+     "genres_all": true
+    },
+    {
+     "kinds": true,
+     "genres_all": true
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": true
+    }
+   ],
+   "cvr@10": 0.8,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')",
+    "('label+', 'Ужасы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ],
+     [
+      "label+",
+      "Ужасы"
+     ]
+    ]
+   ],
+   "ils@10": 0.16858906525573192,
+   "uniq_country@10": 0.6,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "F14",
+   "split": "test",
+   "type": "filter",
+   "query": "документальные фильмы",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 40,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 10.714090999954351,
+   "n_shown": 10,
+   "shown": [
+    "c:20899",
+    "c:20426",
+    "c:21472",
+    "c:20589",
+    "m:678193",
+    "c:9467",
+    "m:691949",
+    "m:691950",
+    "c:9186",
+    "c:15383"
+   ],
+   "relevant_shown": [
+    "c:20899",
+    "c:20426",
+    "c:21472",
+    "c:20589",
+    "m:678193",
+    "c:9467",
+    "m:691949",
+    "m:691950",
+    "c:9186",
+    "c:15383"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 1.0,
+   "ndcg@3": 1.0,
+   "p@3": 1.0,
+   "p@10": 1.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "mrr": 1.0,
+   "map@10": 1.0,
+   "violations": [
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    }
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('label+', 'Документальные')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Документальные"
+     ]
+    ]
+   ],
+   "ils@10": 0.28778338945005605,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "F17",
+   "split": "test",
+   "type": "filter",
+   "query": "латиноамериканские сериалы",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 46,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 11.122149999891917,
+   "n_shown": 10,
+   "shown": [
+    "c:17835",
+    "c:17833",
+    "c:17834",
+    "c:17836",
+    "c:18356",
+    "c:18384",
+    "c:18993",
+    "c:18015",
+    "c:13138",
+    "c:16488"
+   ],
+   "relevant_shown": [
+    "c:17835",
+    "c:17833",
+    "c:17834",
+    "c:17836",
+    "c:18356",
+    "c:18384",
+    "c:18993",
+    "c:18015",
+    "c:13138",
+    "c:16488"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 1.0,
+   "ndcg@3": 1.0,
+   "p@3": 1.0,
+   "p@10": 1.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "mrr": 1.0,
+   "map@10": 1.0,
+   "violations": [
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    },
+    {
+     "kinds": false,
+     "tags_all": false
+    }
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'series')",
+    "('label+', 'Латино')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Латино"
+     ],
+     [
+      "kind",
+      "series"
+     ]
+    ]
+   ],
+   "ils@10": 0.6973897707231042,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "F19",
+   "split": "test",
+   "type": "filter",
+   "query": "семейные комедии",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 271,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.718023999899742,
+   "n_shown": 10,
+   "shown": [
+    "c:15832",
+    "c:18373",
+    "m:100071",
+    "c:20802",
+    "m:523260",
+    "m:631088",
+    "c:17472",
+    "c:21100",
+    "m:622541",
+    "m:645292"
+   ],
+   "relevant_shown": [
+    "m:100071",
+    "c:20802",
+    "m:523260",
+    "m:631088",
+    "c:17472",
+    "c:21100",
+    "m:622541",
+    "m:645292"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.6410457898283652,
+   "ndcg@3": 0.23463936301137822,
+   "p@3": 0.3333333333333333,
+   "p@10": 0.8,
+   "top3_clean": 0.0,
+   "recall@10": 0.8,
+   "mrr": 0.3333333333333333,
+   "map@10": 0.5142063492063491,
+   "violations": [
+    {
+     "genres_all": true
+    },
+    {
+     "genres_all": true
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    }
+   ],
+   "cvr@10": 0.2,
+   "cvr@3": 0.6666666666666666,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('label+', 'Комедии')",
+    "('label+', 'Семейные')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Комедии"
+     ],
+     [
+      "label+",
+      "Семейные"
+     ]
+    ]
+   ],
+   "ils@10": 0.3969327585994253,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "N02",
+   "split": "test",
+   "type": "numeric",
+   "query": "новинки сериалов",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 855,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 10.250011000152881,
+   "n_shown": 4,
+   "shown": [
+    "c:16283",
+    "c:16861",
+    "c:16293",
+    "c:17078"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.0,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.0,
+   "top3_clean": 0.0,
+   "recall@10": 0.0,
+   "mrr": 0.0,
+   "map@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "year_min": true
+    },
+    {
+     "kinds": false,
+     "year_min": true
+    },
+    {
+     "kinds": false,
+     "year_min": true
+    },
+    {
+     "kinds": false,
+     "year_min": true
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'series')",
+    "('year_min', 2025)"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "year_min",
+      2025
+     ],
+     [
+      "kind",
+      "series"
+     ]
+    ]
+   ],
+   "sort_ok": 0.0,
+   "sort_compliance": 0.3333333333333333,
+   "ils@10": 0.7152777777777778,
+   "uniq_country@10": 0.25,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "N04",
+   "split": "test",
+   "type": "numeric",
+   "query": "фильмы для детей до 6 лет",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 336,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 15.251341000066532,
+   "n_shown": 10,
+   "shown": [
+    "c:11577",
+    "c:17228",
+    "c:17691",
+    "m:572667",
+    "c:17489",
+    "c:9198",
+    "m:34367",
+    "m:433499",
+    "m:569745",
+    "m:648819"
+   ],
+   "relevant_shown": [
+    "m:572667",
+    "m:34367"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.1681522864689108,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.2,
+   "top3_clean": 0.0,
+   "recall@10": 0.2,
+   "mrr": 0.25,
+   "map@10": 0.05357142857142857,
+   "violations": [
+    {
+     "kinds": true,
+     "age_max": false
+    },
+    {
+     "kinds": true,
+     "age_max": true
+    },
+    {
+     "kinds": true,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "age_max": false
+    },
+    {
+     "kinds": true,
+     "age_max": true
+    },
+    {
+     "kinds": true,
+     "age_max": true
+    },
+    {
+     "kinds": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "age_max": true
+    },
+    {
+     "kinds": false,
+     "age_max": true
+    },
+    {
+     "kinds": false,
+     "age_max": true
+    }
+   ],
+   "cvr@10": 0.8,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('age_max', 6)",
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ],
+     [
+      "age_max",
+      6
+     ]
+    ]
+   ],
+   "ils@10": 0.45943870943870946,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.1,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "N07",
+   "split": "test",
+   "type": "numeric",
+   "query": "лучшие российские мелодрамы с рейтингом от 8",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 345,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 17.08494900003643,
+   "n_shown": 10,
+   "shown": [
+    "m:46714",
+    "c:20129",
+    "c:8345",
+    "m:584066",
+    "c:18666",
+    "m:528256",
+    "m:67958",
+    "c:14105",
+    "c:16530",
+    "c:18290"
+   ],
+   "relevant_shown": [
+    "c:20129",
+    "c:8345",
+    "m:584066",
+    "c:18666",
+    "m:528256",
+    "m:67958",
+    "c:14105",
+    "c:16530",
+    "c:18290"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.7799082337019198,
+   "ndcg@3": 0.5307212739772434,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.9,
+   "top3_clean": 0.0,
+   "recall@10": 0.9,
+   "mrr": 0.5,
+   "map@10": 0.7071031746031746,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": true
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "rating_min": false
+    }
+   ],
+   "cvr@10": 0.1,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Россия')",
+    "('label+', 'Мелодрамы')",
+    "('rating_min', 8.0)"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "rating_min",
+      8.0
+     ],
+     [
+      "country+",
+      "Россия"
+     ],
+     [
+      "label+",
+      "Мелодрамы"
+     ]
+    ]
+   ],
+   "sort_ok": 0.0,
+   "sort_compliance": 0.8888888888888888,
+   "ils@10": 0.46499118165784825,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "N09",
+   "split": "test",
+   "type": "numeric",
+   "query": "сериалы с рейтингом 9 и выше",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 196,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.13660499999969,
+   "n_shown": 10,
+   "shown": [
+    "c:17300",
+    "c:18076",
+    "c:17188",
+    "c:18997",
+    "c:19419",
+    "c:11000",
+    "m:2494",
+    "c:18377",
+    "c:15229",
+    "c:22579"
+   ],
+   "relevant_shown": [
+    "c:17300",
+    "c:18076"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.3589542101716347,
+   "ndcg@3": 0.7653606369886217,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.2,
+   "top3_clean": 0.0,
+   "recall@10": 0.2,
+   "mrr": 1.0,
+   "map@10": 0.2,
+   "violations": [
+    {
+     "kinds": false,
+     "rating_min": false
+    },
+    {
+     "kinds": false,
+     "rating_min": false
+    },
+    {
+     "kinds": false,
+     "rating_min": true
+    },
+    {
+     "kinds": false,
+     "rating_min": true
+    },
+    {
+     "kinds": false,
+     "rating_min": true
+    },
+    {
+     "kinds": false,
+     "rating_min": true
+    },
+    {
+     "kinds": true,
+     "rating_min": true
+    },
+    {
+     "kinds": false,
+     "rating_min": true
+    },
+    {
+     "kinds": false,
+     "rating_min": true
+    },
+    {
+     "kinds": false,
+     "rating_min": true
+    }
+   ],
+   "cvr@10": 0.8,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'series')",
+    "('rating_min', 9.0)"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "rating_min",
+      9.0
+     ],
+     [
+      "kind",
+      "series"
+     ]
+    ]
+   ],
+   "sort_ok": 0.0,
+   "sort_compliance": 1.0,
+   "ils@10": 0.2919753086419753,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "N12",
+   "split": "test",
+   "type": "numeric",
+   "query": "сериалы без 18+",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 2020,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 11.177126999882603,
+   "n_shown": 10,
+   "shown": [
+    "c:17570",
+    "c:19071",
+    "c:20129",
+    "c:20190",
+    "c:17013",
+    "c:17987",
+    "c:18696",
+    "m:223490",
+    "m:529139",
+    "c:15451"
+   ],
+   "relevant_shown": [
+    "c:17570",
+    "c:20129",
+    "c:20190",
+    "c:17987",
+    "c:15451"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.5669450709942981,
+   "ndcg@3": 0.7039180890341347,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.5,
+   "top3_clean": 0.0,
+   "recall@10": 0.5,
+   "mrr": 1.0,
+   "map@10": 0.3583333333333333,
+   "violations": [
+    {
+     "kinds": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "age_max": true
+    },
+    {
+     "kinds": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "age_max": true
+    },
+    {
+     "kinds": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "age_max": true
+    },
+    {
+     "kinds": true,
+     "age_max": false
+    },
+    {
+     "kinds": true,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "age_max": false
+    }
+   ],
+   "cvr@10": 0.5,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('age_max', 16)",
+    "('kind', 'series')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "age_max",
+      16
+     ],
+     [
+      "kind",
+      "series"
+     ]
+    ]
+   ],
+   "ils@10": 0.20624579124579126,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "N14",
+   "split": "test",
+   "type": "numeric",
+   "query": "самые высокооценённые военные фильмы",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 137,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 12.417089999871678,
+   "n_shown": 10,
+   "shown": [
+    "c:8671",
+    "c:7670",
+    "m:99936",
+    "c:17153",
+    "c:18025",
+    "c:20052",
+    "c:21094",
+    "c:21108",
+    "m:415114",
+    "m:471210"
+   ],
+   "relevant_shown": [
+    "m:415114",
+    "m:471210"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.12987501165334076,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.2,
+   "top3_clean": 0.0,
+   "recall@10": 0.2,
+   "mrr": 0.1111111111111111,
+   "map@10": 0.03111111111111111,
+   "violations": [
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": true
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": true,
+     "genres_all": true
+    },
+    {
+     "kinds": true,
+     "genres_all": true
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    }
+   ],
+   "cvr@10": 0.8,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')",
+    "('label+', 'Военные')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ],
+     [
+      "label+",
+      "Военные"
+     ]
+    ]
+   ],
+   "sort_ok": 0.0,
+   "sort_compliance": 0.8888888888888888,
+   "ils@10": 0.2670206953540287,
+   "uniq_country@10": 0.6,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "G02",
+   "split": "test",
+   "type": "negation",
+   "query": "комедии не про войну",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 1232,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 11.324018000095748,
+   "n_shown": 10,
+   "shown": [
+    "m:110284",
+    "m:528859",
+    "c:13757",
+    "m:504203",
+    "m:524913",
+    "c:17621",
+    "c:15832",
+    "c:16438",
+    "c:19411",
+    "c:21572"
+   ],
+   "relevant_shown": [
+    "c:13757",
+    "c:17621",
+    "c:15832",
+    "c:16438",
+    "c:19411",
+    "c:21572"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.4611143078171934,
+   "ndcg@3": 0.23463936301137822,
+   "p@3": 0.3333333333333333,
+   "p@10": 0.6,
+   "top3_clean": 0.0,
+   "recall@10": 0.6,
+   "mrr": 0.3333333333333333,
+   "map@10": 0.2750793650793651,
+   "violations": [
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    }
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('label+', 'Комедии')",
+    "('label-', 'Военные')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Комедии"
+     ],
+     [
+      "label-",
+      "Военные"
+     ]
+    ]
+   ],
+   "ils@10": 0.3021484688151355,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "G04",
+   "split": "test",
+   "type": "negation",
+   "query": "мелодрамы, но не турецкие",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 1483,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.297893999833832,
+   "n_shown": 10,
+   "shown": [
+    "c:16283",
+    "c:16648",
+    "c:13146",
+    "c:15277",
+    "c:16284",
+    "c:17324",
+    "c:14241",
+    "c:16633",
+    "c:17189",
+    "c:18265"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.0,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.0,
+   "top3_clean": 0.0,
+   "recall@10": 0.0,
+   "mrr": 0.0,
+   "map@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    },
+    {
+     "genres_all": false,
+     "countries_not": true
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country-', 'Турция')",
+    "('label+', 'Мелодрамы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country-",
+      "Турция"
+     ],
+     [
+      "label+",
+      "Мелодрамы"
+     ]
+    ]
+   ],
+   "ils@10": 0.6614197530864198,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "G07",
+   "split": "test",
+   "type": "negation",
+   "query": "мультфильмы, но не российские",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 379,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 14.805545999934111,
+   "n_shown": 10,
+   "shown": [
+    "c:21835",
+    "m:112673",
+    "c:12424",
+    "c:18092",
+    "c:10552",
+    "c:21063",
+    "m:335890",
+    "m:569745",
+    "c:9218",
+    "m:622531"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.0,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.0,
+   "top3_clean": 0.0,
+   "recall@10": 0.0,
+   "mrr": 0.0,
+   "map@10": 0.0,
+   "violations": [
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    },
+    {
+     "categories_any": false,
+     "countries_not": true
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country-', 'Россия')",
+    "('label+', 'Мультфильмы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country-",
+      "Россия"
+     ],
+     [
+      "label+",
+      "Мультфильмы"
+     ]
+    ]
+   ],
+   "ils@10": 0.4201126651126652,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.1,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "G09",
+   "split": "test",
+   "type": "negation",
+   "query": "комедии без 18+",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 873,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.039664999951128,
+   "n_shown": 10,
+   "shown": [
+    "c:20129",
+    "c:17013",
+    "c:18696",
+    "c:22600",
+    "c:17277",
+    "c:20094",
+    "c:7714",
+    "c:17691",
+    "c:19213",
+    "c:19379"
+   ],
+   "relevant_shown": [
+    "c:20129",
+    "c:7714",
+    "c:17691"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.3628869103342175,
+   "ndcg@3": 0.46927872602275644,
+   "p@3": 0.3333333333333333,
+   "p@10": 0.3,
+   "top3_clean": 0.0,
+   "recall@10": 0.3,
+   "mrr": 1.0,
+   "map@10": 0.16607142857142856,
+   "violations": [
+    {
+     "genres_all": false,
+     "age_max": false
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": false,
+     "age_max": false
+    },
+    {
+     "genres_all": false,
+     "age_max": false
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    }
+   ],
+   "cvr@10": 0.7,
+   "cvr@3": 0.6666666666666666,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('age_max', 16)",
+    "('label+', 'Комедии')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Комедии"
+     ],
+     [
+      "age_max",
+      16
+     ]
+    ]
+   ],
+   "ils@10": 0.3280954847621514,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "G12",
+   "split": "test",
+   "type": "negation",
+   "query": "триллеры без маньяков",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 640,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.289079999822206,
+   "n_shown": 10,
+   "shown": [
+    "c:22188",
+    "m:143930",
+    "m:60815",
+    "c:17908",
+    "c:16439",
+    "c:17013",
+    "c:16456",
+    "c:9805",
+    "c:17952",
+    "c:9983"
+   ],
+   "relevant_shown": [
+    "c:17013",
+    "c:16456",
+    "c:17952"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.2180164145324244,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.3,
+   "top3_clean": 0.0,
+   "recall@10": 0.3,
+   "mrr": 0.16666666666666666,
+   "map@10": 0.07857142857142856,
+   "violations": [
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    }
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('label+', 'Триллеры')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Триллеры"
+     ]
+    ]
+   ],
+   "ils@10": 0.4833245149911816,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "S02",
+   "split": "test",
+   "type": "semantic",
+   "query": "про зомби",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 17,
+   "gold_n2": 3,
+   "error": null,
+   "latency_ms": 10.984670999960144,
+   "n_shown": 10,
+   "shown": [
+    "c:15670",
+    "c:18001",
+    "c:17509",
+    "c:17513",
+    "c:16395",
+    "c:18831",
+    "c:18411",
+    "m:554939",
+    "m:647756",
+    "m:137293"
+   ],
+   "relevant_shown": [
+    "c:15670",
+    "c:18001",
+    "c:17509",
+    "c:17513",
+    "c:16395",
+    "c:18831",
+    "c:18411",
+    "m:554939",
+    "m:647756",
+    "m:137293"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.8082894128659988,
+   "ndcg@3": 0.48975957534091885,
+   "p@3": 1.0,
+   "p@10": 1.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "mrr": 1.0,
+   "map@10": 1.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.32337304670638,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.1,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S04",
+   "split": "test",
+   "type": "semantic",
+   "query": "про ограбление банка",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 14,
+   "gold_n2": 4,
+   "error": null,
+   "latency_ms": 11.683383999979924,
+   "n_shown": 10,
+   "shown": [
+    "c:22039",
+    "m:172178",
+    "m:81798",
+    "m:622539",
+    "m:212440",
+    "c:15135",
+    "c:9358",
+    "m:97804",
+    "c:15831",
+    "c:22542"
+   ],
+   "relevant_shown": [
+    "c:22039",
+    "m:172178",
+    "m:81798",
+    "m:622539",
+    "m:212440"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.4355454584885134,
+   "ndcg@3": 0.5307212739772436,
+   "p@3": 1.0,
+   "p@10": 0.5,
+   "top3_clean": 1.0,
+   "recall@10": 0.5,
+   "mrr": 1.0,
+   "map@10": 0.5,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.23179894179894178,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S07",
+   "split": "test",
+   "type": "semantic",
+   "query": "про подводную лодку",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 3,
+   "gold_n2": 1,
+   "error": null,
+   "latency_ms": 15.79427299998315,
+   "n_shown": 10,
+   "shown": [
+    "c:21842",
+    "c:22203",
+    "m:562793",
+    "c:10992",
+    "m:608192",
+    "m:97810",
+    "m:193742",
+    "c:18922",
+    "m:513699",
+    "m:51619"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.0,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.0,
+   "top3_clean": 0.0,
+   "recall@10": 0.0,
+   "mrr": 0.0,
+   "map@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.16242744909411577,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S09",
+   "split": "test",
+   "type": "semantic",
+   "query": "фильмы про боксёров",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 14,
+   "gold_n2": 10,
+   "error": null,
+   "latency_ms": 11.574909000046318,
+   "n_shown": 10,
+   "shown": [
+    "c:19371",
+    "m:482728",
+    "m:572393",
+    "m:133697",
+    "c:16488",
+    "m:114854",
+    "m:523509",
+    "m:2645",
+    "m:60792",
+    "m:170500"
+   ],
+   "relevant_shown": [
+    "m:482728",
+    "m:572393",
+    "m:133697",
+    "m:114854",
+    "m:523509",
+    "m:2645",
+    "m:60792",
+    "m:170500"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.6947651160602988,
+   "ndcg@3": 0.5307212739772436,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.8,
+   "top3_clean": 0.0,
+   "recall@10": 0.8,
+   "mrr": 0.5,
+   "map@10": 0.5625396825396825,
+   "violations": [
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ],
+   "cvr@10": 0.2,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.37041446208112866,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S12",
+   "split": "test",
+   "type": "semantic",
+   "query": "фильмы про динозавров",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 10,
+   "gold_n2": 1,
+   "error": null,
+   "latency_ms": 11.20384700016075,
+   "n_shown": 10,
+   "shown": [
+    "c:11001",
+    "m:584637",
+    "c:19312",
+    "m:193804",
+    "m:551537",
+    "m:446287",
+    "m:513834",
+    "c:13292",
+    "m:526502",
+    "c:16826"
+   ],
+   "relevant_shown": [
+    "m:584637",
+    "m:193804",
+    "m:551537",
+    "m:446287",
+    "m:513834",
+    "m:526502"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.4909767121317784,
+   "ndcg@3": 0.15273311123869335,
+   "p@3": 0.3333333333333333,
+   "p@10": 0.6,
+   "top3_clean": 0.0,
+   "recall@10": 0.6,
+   "mrr": 0.5,
+   "map@10": 0.36476190476190473,
+   "violations": [
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    }
+   ],
+   "cvr@10": 0.4,
+   "cvr@3": 0.6666666666666666,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.33662257495590825,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.1,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S14",
+   "split": "test",
+   "type": "semantic",
+   "query": "фильмы про космонавтов и полёты в космос",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 12,
+   "gold_n2": 2,
+   "error": null,
+   "latency_ms": 12.850802000002659,
+   "n_shown": 10,
+   "shown": [
+    "c:17489",
+    "m:40555",
+    "m:494810",
+    "m:496579",
+    "m:631088",
+    "m:645292",
+    "m:133822",
+    "c:20609",
+    "m:157236",
+    "c:11592"
+   ],
+   "relevant_shown": [
+    "m:40555",
+    "m:494810",
+    "m:496579",
+    "m:631088",
+    "m:157236"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.3985490455250504,
+   "ndcg@3": 0.20971146820256897,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.5,
+   "top3_clean": 0.0,
+   "recall@10": 0.5,
+   "mrr": 0.5,
+   "map@10": 0.3272222222222222,
+   "violations": [
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    }
+   ],
+   "cvr@10": 0.3,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.2577769761103094,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S17",
+   "split": "test",
+   "type": "semantic",
+   "query": "про серийного маньяка",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 82,
+   "gold_n2": 5,
+   "error": null,
+   "latency_ms": 13.342285999897285,
+   "n_shown": 10,
+   "shown": [
+    "c:16071",
+    "c:21856",
+    "c:7454",
+    "m:103396",
+    "m:573135",
+    "m:60815",
+    "c:17908",
+    "c:16439",
+    "c:20211",
+    "c:19585"
+   ],
+   "relevant_shown": [
+    "c:16071",
+    "c:21856",
+    "c:7454",
+    "m:103396",
+    "m:573135",
+    "m:60815",
+    "c:17908",
+    "c:16439",
+    "c:20211",
+    "c:19585"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.8766736850464926,
+   "ndcg@3": 0.687147515984829,
+   "p@3": 1.0,
+   "p@10": 1.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "mrr": 1.0,
+   "map@10": 1.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.40514991181657845,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S19",
+   "split": "test",
+   "type": "semantic",
+   "query": "герой потерял память",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 49,
+   "gold_n2": 19,
+   "error": null,
+   "latency_ms": 14.870832000042356,
+   "n_shown": 10,
+   "shown": [
+    "c:18415",
+    "c:15660",
+    "c:16721",
+    "c:15833",
+    "c:19736",
+    "c:19676",
+    "c:13648",
+    "c:19307",
+    "c:19872",
+    "m:574391"
+   ],
+   "relevant_shown": [
+    "c:18415",
+    "c:15660",
+    "c:15833",
+    "c:19736",
+    "c:19676",
+    "c:13648",
+    "c:19307",
+    "c:19872",
+    "m:574391"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.8899541168509599,
+   "ndcg@3": 0.7653606369886218,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.9,
+   "top3_clean": 0.0,
+   "recall@10": 0.9,
+   "mrr": 1.0,
+   "map@10": 0.7904365079365079,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.28715327881994546,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S22",
+   "split": "test",
+   "type": "semantic",
+   "query": "выживание на необитаемом острове",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 13,
+   "gold_n2": 6,
+   "error": null,
+   "latency_ms": 16.574724999827595,
+   "n_shown": 10,
+   "shown": [
+    "c:20128",
+    "c:19247",
+    "c:21853",
+    "c:22789",
+    "m:608402",
+    "m:109239",
+    "m:563651",
+    "c:13147",
+    "m:139493",
+    "m:652381"
+   ],
+   "relevant_shown": [
+    "c:20128",
+    "c:19247",
+    "c:21853",
+    "c:22789",
+    "m:608402",
+    "m:109239",
+    "c:13147",
+    "m:139493",
+    "m:652381"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.7169099565789191,
+   "ndcg@3": 0.5307212739772436,
+   "p@3": 1.0,
+   "p@10": 0.9,
+   "top3_clean": 1.0,
+   "recall@10": 0.9,
+   "mrr": 1.0,
+   "map@10": 0.866388888888889,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.14211689545022876,
+   "uniq_country@10": 0.6,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "S24",
+   "split": "test",
+   "type": "semantic",
+   "query": "про реальную историю спортсмена",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 7,
+   "gold_n2": 4,
+   "error": null,
+   "latency_ms": 14.97411800005466,
+   "n_shown": 10,
+   "shown": [
+    "m:529139",
+    "m:630133",
+    "m:2645",
+    "m:465547",
+    "m:60792",
+    "m:528488",
+    "m:97806",
+    "c:16816",
+    "m:241398",
+    "m:133305"
+   ],
+   "relevant_shown": [
+    "m:60792",
+    "m:97806",
+    "m:133305"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.19128832669705015,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.3,
+   "top3_clean": 0.0,
+   "recall@10": 0.42857142857142855,
+   "mrr": 0.2,
+   "map@10": 0.11224489795918367,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.40469135802469136,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "H02",
+   "split": "test",
+   "type": "hybrid",
+   "query": "французские фильмы про любовь",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 27,
+   "gold_n2": 10,
+   "error": null,
+   "latency_ms": 12.683349000099042,
+   "n_shown": 10,
+   "shown": [
+    "m:472989",
+    "c:19615",
+    "m:105798",
+    "m:114572",
+    "m:654757",
+    "m:74865",
+    "c:17441",
+    "m:214005",
+    "m:533927",
+    "c:14344"
+   ],
+   "relevant_shown": [
+    "m:472989",
+    "m:105798",
+    "m:114572",
+    "m:654757",
+    "m:74865",
+    "m:214005",
+    "m:533927"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.5543539287733974,
+   "ndcg@3": 0.5474918470265493,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.7,
+   "top3_clean": 0.0,
+   "recall@10": 0.7,
+   "mrr": 1.0,
+   "map@10": 0.5577777777777777,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true
+    }
+   ],
+   "cvr@10": 0.3,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Франция')",
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country+",
+      "Франция"
+     ],
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.3812176712176712,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "H04",
+   "split": "test",
+   "type": "hybrid",
+   "query": "российские сериалы про врачей",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 112,
+   "gold_n2": 24,
+   "error": null,
+   "latency_ms": 16.37557799995193,
+   "n_shown": 10,
+   "shown": [
+    "c:9249",
+    "c:7670",
+    "c:9197",
+    "c:17830",
+    "c:20129",
+    "c:20159",
+    "m:496579",
+    "m:570276",
+    "c:10976",
+    "c:13707"
+   ],
+   "relevant_shown": [
+    "c:9249"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.22009176629808017,
+   "ndcg@3": 0.4692787260227565,
+   "p@3": 0.3333333333333333,
+   "p@10": 0.1,
+   "top3_clean": 0.0,
+   "recall@10": 0.1,
+   "mrr": 1.0,
+   "map@10": 0.1,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "countries_any": false
+    },
+    {
+     "kinds": true,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": true
+    }
+   ],
+   "cvr@10": 0.3,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Россия')",
+    "('kind', 'series')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "series"
+     ],
+     [
+      "country+",
+      "Россия"
+     ]
+    ]
+   ],
+   "ils@10": 0.39048500881834214,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "H07",
+   "split": "test",
+   "type": "hybrid",
+   "query": "детективные сериалы про маньяков",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 52,
+   "gold_n2": 1,
+   "error": null,
+   "latency_ms": 12.199958999872251,
+   "n_shown": 10,
+   "shown": [
+    "c:17908",
+    "c:16439",
+    "c:9805",
+    "c:9983",
+    "c:15433",
+    "c:15646",
+    "c:17357",
+    "c:17701",
+    "c:14925",
+    "c:15623"
+   ],
+   "relevant_shown": [
+    "c:17908",
+    "c:16439",
+    "c:9805",
+    "c:9983",
+    "c:15433",
+    "c:15646",
+    "c:17357",
+    "c:17701",
+    "c:14925",
+    "c:15623"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.694355946562825,
+   "ndcg@3": 0.5158474921363962,
+   "p@3": 1.0,
+   "p@10": 1.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "mrr": 1.0,
+   "map@10": 1.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    }
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'series')",
+    "('label+', 'Детективы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "series"
+     ],
+     [
+      "label+",
+      "Детективы"
+     ]
+    ]
+   ],
+   "ils@10": 0.5453174603174602,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "H09",
+   "split": "test",
+   "type": "hybrid",
+   "query": "российские комедии про Новый год",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 53,
+   "gold_n2": 25,
+   "error": null,
+   "latency_ms": 17.147338999848216,
+   "n_shown": 10,
+   "shown": [
+    "m:526178",
+    "m:103284",
+    "m:524591",
+    "m:525500",
+    "m:211801",
+    "m:60816",
+    "m:459764",
+    "m:550640",
+    "m:184652",
+    "m:133347"
+   ],
+   "relevant_shown": [
+    "m:526178",
+    "m:103284",
+    "m:524591",
+    "m:525500",
+    "m:211801",
+    "m:60816",
+    "m:459764",
+    "m:550640",
+    "m:184652",
+    "m:133347"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.7914634807320164,
+   "ndcg@3": 1.0,
+   "p@3": 1.0,
+   "p@10": 1.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "mrr": 1.0,
+   "map@10": 1.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    }
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Россия')",
+    "('label+', 'Комедии')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Комедии"
+     ],
+     [
+      "country+",
+      "Россия"
+     ]
+    ]
+   ],
+   "ils@10": 0.6833068783068784,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.1,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "H12",
+   "split": "test",
+   "type": "hybrid",
+   "query": "фантастические фильмы про инопланетян",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 13,
+   "gold_n2": 3,
+   "error": null,
+   "latency_ms": 11.580581000089296,
+   "n_shown": 10,
+   "shown": [
+    "c:18696",
+    "m:634079",
+    "c:17561",
+    "c:10280",
+    "m:166064",
+    "m:625117",
+    "m:193400",
+    "m:547769",
+    "c:18471",
+    "c:13791"
+   ],
+   "relevant_shown": [
+    "m:634079",
+    "c:10280",
+    "m:166064",
+    "m:625117",
+    "m:193400",
+    "m:547769"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.5190569964583013,
+   "ndcg@3": 0.0986939703219551,
+   "p@3": 0.3333333333333333,
+   "p@10": 0.6,
+   "top3_clean": 0.0,
+   "recall@10": 0.6,
+   "mrr": 0.5,
+   "map@10": 0.3730952380952381,
+   "violations": [
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    }
+   ],
+   "cvr@10": 0.4,
+   "cvr@3": 0.6666666666666666,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')",
+    "('label+', 'Фантастика')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Фантастика"
+     ],
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.3254288920955588,
+   "uniq_country@10": 0.8,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "H14",
+   "split": "test",
+   "type": "hybrid",
+   "query": "исторические сериалы про царей и императоров",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 46,
+   "gold_n2": 4,
+   "error": null,
+   "latency_ms": 14.189308999903005,
+   "n_shown": 10,
+   "shown": [
+    "c:17491",
+    "c:21572",
+    "c:19000",
+    "c:19448",
+    "c:11327",
+    "c:12000",
+    "c:21758",
+    "m:497933",
+    "c:12512",
+    "c:19445"
+   ],
+   "relevant_shown": [
+    "c:19000",
+    "c:19448",
+    "c:12000",
+    "c:21758",
+    "c:12512",
+    "c:19445"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.22865046463571762,
+   "ndcg@3": 0.07821312100379275,
+   "p@3": 0.3333333333333333,
+   "p@10": 0.6,
+   "top3_clean": 0.0,
+   "recall@10": 0.6,
+   "mrr": 0.3333333333333333,
+   "map@10": 0.30603174603174604,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": true
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": true,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    }
+   ],
+   "cvr@10": 0.2,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'series')",
+    "('label+', 'Исторические')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "series"
+     ],
+     [
+      "label+",
+      "Исторические"
+     ]
+    ]
+   ],
+   "ils@10": 0.40367805034471693,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "H17",
+   "split": "test",
+   "type": "hybrid",
+   "query": "криминальные сериалы про полицейских после 2020 года",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 124,
+   "gold_n2": 33,
+   "error": null,
+   "latency_ms": 14.980567000066003,
+   "n_shown": 10,
+   "shown": [
+    "m:132447",
+    "c:9572",
+    "c:19909",
+    "c:10114",
+    "m:143930",
+    "m:548802",
+    "m:550600",
+    "c:16439",
+    "c:20211",
+    "c:20550"
+   ],
+   "relevant_shown": [
+    "c:9572",
+    "c:19909",
+    "c:16439",
+    "c:20211",
+    "c:20550"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.23598819463979803,
+   "ndcg@3": 0.17690709132574783,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.5,
+   "top3_clean": 0.0,
+   "recall@10": 0.5,
+   "mrr": 0.5,
+   "map@10": 0.24861111111111106,
+   "violations": [
+    {
+     "kinds": true,
+     "genres_all": false,
+     "year_min": true
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": true
+    },
+    {
+     "kinds": true,
+     "genres_all": false,
+     "year_min": true
+    },
+    {
+     "kinds": true,
+     "genres_all": false,
+     "year_min": true
+    },
+    {
+     "kinds": true,
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false
+    }
+   ],
+   "cvr@10": 0.5,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'series')",
+    "('label+', 'Криминал')",
+    "('year_min', 2021)"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "series"
+     ],
+     [
+      "year_min",
+      2021
+     ],
+     [
+      "label+",
+      "Криминал"
+     ]
+    ]
+   ],
+   "ils@10": 0.41559082892416227,
+   "uniq_country@10": 0.6,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "H19",
+   "split": "test",
+   "type": "hybrid",
+   "query": "российские мультфильмы про богатырей",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 15,
+   "gold_n2": 5,
+   "error": null,
+   "latency_ms": 15.84631800005809,
+   "n_shown": 10,
+   "shown": [
+    "m:213844",
+    "m:122627",
+    "m:212017",
+    "m:33529",
+    "m:33558",
+    "m:524917",
+    "c:18236",
+    "m:133312",
+    "m:184044",
+    "c:18024"
+   ],
+   "relevant_shown": [
+    "m:213844",
+    "m:122627",
+    "m:212017",
+    "m:33529",
+    "m:33558",
+    "m:524917",
+    "c:18236",
+    "m:133312",
+    "m:184044"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.682204710995496,
+   "ndcg@3": 0.33333333333333337,
+   "p@3": 1.0,
+   "p@10": 0.9,
+   "top3_clean": 1.0,
+   "recall@10": 0.9,
+   "mrr": 1.0,
+   "map@10": 0.9,
+   "violations": [
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": false,
+     "countries_any": false
+    },
+    {
+     "categories_any": true,
+     "countries_any": false
+    }
+   ],
+   "cvr@10": 0.1,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Россия')",
+    "('label+', 'Мультфильмы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country+",
+      "Россия"
+     ],
+     [
+      "label+",
+      "Мультфильмы"
+     ]
+    ]
+   ],
+   "ils@10": 0.6493915343915345,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.1,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "M02",
+   "split": "test",
+   "type": "mood",
+   "query": "хочу поплакать",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 180,
+   "gold_n2": 180,
+   "error": null,
+   "latency_ms": 11.04353200003061,
+   "n_shown": 3,
+   "shown": [
+    "c:13146",
+    "c:18255",
+    "c:10782"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.0,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.0,
+   "top3_clean": 0.0,
+   "recall@10": 0.0,
+   "mrr": 0.0,
+   "map@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.29537037037037034,
+   "uniq_country@10": 0.6666666666666666,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "M04",
+   "split": "test",
+   "type": "mood",
+   "query": "фильм, который держит в напряжении до конца",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 373,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 15.486127000031047,
+   "n_shown": 10,
+   "shown": [
+    "c:18406",
+    "c:17107",
+    "m:544066",
+    "c:13721",
+    "c:10866",
+    "c:17800",
+    "m:111048",
+    "c:17067",
+    "c:18357",
+    "m:491607"
+   ],
+   "relevant_shown": [
+    "m:544066"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.11004588314904008,
+   "ndcg@3": 0.23463936301137822,
+   "p@3": 0.3333333333333333,
+   "p@10": 0.1,
+   "top3_clean": 0.0,
+   "recall@10": 0.1,
+   "mrr": 0.3333333333333333,
+   "map@10": 0.03333333333333333,
+   "violations": [
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    }
+   ],
+   "cvr@10": 0.7,
+   "cvr@3": 0.6666666666666666,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.26922398589065255,
+   "uniq_country@10": 0.6,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "M07",
+   "split": "test",
+   "type": "mood",
+   "query": "что-нибудь вдохновляющее, основанное на реальных событиях",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 192,
+   "gold_n2": 31,
+   "error": null,
+   "latency_ms": 15.549020999969798,
+   "n_shown": 10,
+   "shown": [
+    "m:97806",
+    "m:630133",
+    "m:89579",
+    "c:16191",
+    "c:16374",
+    "c:16934",
+    "m:689191",
+    "m:174722",
+    "c:10986",
+    "m:114854"
+   ],
+   "relevant_shown": [
+    "m:97806",
+    "m:630133",
+    "m:89579",
+    "c:16191",
+    "c:16374",
+    "c:16934",
+    "m:689191",
+    "m:174722",
+    "c:10986",
+    "m:114854"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.7451759994408317,
+   "ndcg@3": 1.0,
+   "p@3": 1.0,
+   "p@10": 1.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "mrr": 1.0,
+   "map@10": 1.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.276005291005291,
+   "uniq_country@10": 0.6,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "M09",
+   "split": "test",
+   "type": "mood",
+   "query": "мрачный скандинавский детектив",
+   "answerable": true,
+   "expected_strategy": "hybrid",
+   "gold_source": "exact",
+   "gold_n": 7,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.735021999991659,
+   "n_shown": 10,
+   "shown": [
+    "c:14096",
+    "c:16856",
+    "m:563306",
+    "c:16071",
+    "c:19495",
+    "c:11048",
+    "c:19753",
+    "c:12735",
+    "c:19412",
+    "c:13523"
+   ],
+   "relevant_shown": [
+    "c:12735"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.08671382849411974,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.1,
+   "top3_clean": 0.0,
+   "recall@10": 0.14285714285714285,
+   "mrr": 0.125,
+   "map@10": 0.017857142857142856,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    }
+   ],
+   "cvr@10": 0.9,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country|', 'Дания')",
+    "('country|', 'Исландия')",
+    "('country|', 'Норвегия')",
+    "('country|', 'Финляндия')",
+    "('country|', 'Швеция')",
+    "('label+', 'Детективы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country|",
+      "Дания"
+     ],
+     [
+      "country|",
+      "Финляндия"
+     ],
+     [
+      "country|",
+      "Швеция"
+     ],
+     [
+      "country|",
+      "Норвегия"
+     ],
+     [
+      "country|",
+      "Исландия"
+     ],
+     [
+      "label+",
+      "Детективы"
+     ]
+    ]
+   ],
+   "ils@10": 0.5043386243386243,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "T02",
+   "split": "test",
+   "type": "trap",
+   "query": "новые фильмы Квентина Тарантино",
+   "answerable": false,
+   "expected_strategy": "semantic",
+   "gold_source": "explicit",
+   "gold_n": 0,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 14.846277000060581,
+   "n_shown": 10,
+   "shown": [
+    "c:15658",
+    "c:20802",
+    "c:13859",
+    "c:18658",
+    "c:17228",
+    "c:18971",
+    "c:16720",
+    "c:14095",
+    "c:18646",
+    "c:14283"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "violations": [
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.28712682379349047,
+   "uniq_country@10": 0.7,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "T04",
+   "split": "test",
+   "type": "trap",
+   "query": "советские фильмы 2020 года",
+   "answerable": false,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 0,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 11.717976999989332,
+   "n_shown": 10,
+   "shown": [
+    "c:18740",
+    "c:7670",
+    "c:21094",
+    "c:8345",
+    "m:415114",
+    "c:14256",
+    "c:21775",
+    "c:6955",
+    "c:11083",
+    "c:11327"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "violations": [
+    {
+     "kinds": true,
+     "countries_any": true,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": true,
+     "countries_any": false,
+     "year_min": true,
+     "year_max": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true,
+     "year_min": false,
+     "year_max": true
+    },
+    {
+     "kinds": true,
+     "countries_any": true,
+     "year_min": true,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false,
+     "year_min": true,
+     "year_max": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true,
+     "year_min": false,
+     "year_max": true
+    },
+    {
+     "kinds": true,
+     "countries_any": false,
+     "year_min": true,
+     "year_max": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true,
+     "year_min": true,
+     "year_max": false
+    },
+    {
+     "kinds": true,
+     "countries_any": true,
+     "year_min": true,
+     "year_max": false
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'СССР')",
+    "('kind', 'movie')",
+    "('year_max', 2020)",
+    "('year_min', 2020)"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "year_min",
+      2020
+     ],
+     [
+      "kind",
+      "movie"
+     ],
+     [
+      "year_max",
+      2020
+     ],
+     [
+      "country+",
+      "СССР"
+     ]
+    ]
+   ],
+   "ils@10": 0.24296456629789961,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "T07",
+   "split": "test",
+   "type": "trap",
+   "query": "ужасы для малышей 0+",
+   "answerable": false,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 0,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.83150900005603,
+   "n_shown": 10,
+   "shown": [
+    "c:18656",
+    "c:18413",
+    "m:554939",
+    "m:176932",
+    "c:10958",
+    "c:14386",
+    "m:532693",
+    "m:547455",
+    "m:216681",
+    "m:547129"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "violations": [
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": true,
+     "age_max": true
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": true,
+     "age_max": true
+    },
+    {
+     "genres_all": true,
+     "age_max": true
+    },
+    {
+     "genres_all": true,
+     "age_max": false
+    },
+    {
+     "genres_all": true,
+     "age_max": true
+    },
+    {
+     "genres_all": false,
+     "age_max": true
+    },
+    {
+     "genres_all": true,
+     "age_max": true
+    },
+    {
+     "genres_all": true,
+     "age_max": false
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('age_max', 0)",
+    "('label+', 'Ужасы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Ужасы"
+     ],
+     [
+      "age_max",
+      0
+     ]
+    ]
+   ],
+   "ils@10": 0.26462525129191794,
+   "uniq_country@10": 0.5,
+   "dup_rate@10": 0.1,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "T09",
+   "split": "test",
+   "type": "trap",
+   "query": "Властелин колец",
+   "answerable": false,
+   "expected_strategy": "semantic",
+   "gold_source": "explicit",
+   "gold_n": 0,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 12.051379000013185,
+   "n_shown": 10,
+   "shown": [
+    "c:7670",
+    "c:12599",
+    "c:13680",
+    "c:19448",
+    "c:18276",
+    "c:18542",
+    "c:22139",
+    "c:10161",
+    "c:11528",
+    "c:17467"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 1.0,
+   "parse_r": 1.0,
+   "parse_f1": 1.0,
+   "parse_missing": [],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    []
+   ],
+   "ils@10": 0.46257575757575753,
+   "uniq_country@10": 0.6,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "T12",
+   "split": "test",
+   "type": "trap",
+   "query": "бразильское аниме",
+   "answerable": false,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 0,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 11.701529999982085,
+   "n_shown": 10,
+   "shown": [
+    "c:19567",
+    "c:17835",
+    "c:18253",
+    "c:19274",
+    "c:19275",
+    "c:21572",
+    "m:100072",
+    "m:100074",
+    "m:151445",
+    "c:17833"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "violations": [
+    {
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "tags_all": true,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "tags_all": true,
+     "countries_any": false
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Бразилия')",
+    "('label+', 'Аниме')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country+",
+      "Бразилия"
+     ],
+     [
+      "label+",
+      "Аниме"
+     ]
+    ]
+   ],
+   "ils@10": 0.3636519653186319,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.1,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "T14",
+   "split": "test",
+   "type": "trap",
+   "query": "японское аниме про роботов",
+   "answerable": false,
+   "expected_strategy": "hybrid",
+   "gold_source": "silver",
+   "gold_n": 0,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.542039000185468,
+   "n_shown": 10,
+   "shown": [
+    "m:100075",
+    "m:100076",
+    "c:18696",
+    "c:17790",
+    "c:15720",
+    "c:17677",
+    "c:18001",
+    "m:109862",
+    "c:20796",
+    "c:19567"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "violations": [
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    }
+   ],
+   "cvr@10": 0.0,
+   "cvr@3": 0.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Япония')",
+    "('label+', 'Аниме')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country+",
+      "Япония"
+     ],
+     [
+      "label+",
+      "Аниме"
+     ]
+    ]
+   ],
+   "ils@10": 0.4645445912112578,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "T17",
+   "split": "test",
+   "type": "trap",
+   "query": "фильмы с рейтингом IMDb выше 8",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 877,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 12.2579339999902,
+   "n_shown": 10,
+   "shown": [
+    "c:17300",
+    "c:18076",
+    "c:17188",
+    "c:18997",
+    "c:19419",
+    "c:11000",
+    "m:2494",
+    "c:18377",
+    "c:15229",
+    "c:22579"
+   ],
+   "relevant_shown": [
+    "m:2494"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.07336392209936005,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.1,
+   "top3_clean": 0.0,
+   "recall@10": 0.1,
+   "mrr": 0.14285714285714285,
+   "map@10": 0.014285714285714285,
+   "violations": [
+    {
+     "kinds": true,
+     "rating_min": false
+    },
+    {
+     "kinds": true,
+     "rating_min": false
+    },
+    {
+     "kinds": true,
+     "rating_min": false
+    },
+    {
+     "kinds": true,
+     "rating_min": false
+    },
+    {
+     "kinds": true,
+     "rating_min": false
+    },
+    {
+     "kinds": true,
+     "rating_min": false
+    },
+    {
+     "kinds": false,
+     "rating_min": false
+    },
+    {
+     "kinds": true,
+     "rating_min": false
+    },
+    {
+     "kinds": true,
+     "rating_min": false
+    },
+    {
+     "kinds": true,
+     "rating_min": false
+    }
+   ],
+   "cvr@10": 0.9,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": true,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')",
+    "('rating_min', 8.0)"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "rating_min",
+      8.0
+     ],
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.2919753086419753,
+   "uniq_country@10": 0.3,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "T19",
+   "split": "test",
+   "type": "trap",
+   "query": "фильмы, получившие Оскар",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 14,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 11.60292899999149,
+   "n_shown": 10,
+   "shown": [
+    "c:17491",
+    "c:19411",
+    "c:12463",
+    "c:17300",
+    "c:18373",
+    "c:15372",
+    "c:19587",
+    "c:14406",
+    "c:19075",
+    "c:21775"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.0,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.0,
+   "top3_clean": 0.0,
+   "recall@10": 0.0,
+   "mrr": 0.0,
+   "map@10": 0.0,
+   "violations": [
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": true,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": 0.5494356261022927,
+   "uniq_country@10": 0.2,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": null,
+   "bad_reasons": []
+  },
+  {
+   "id": "Y02",
+   "split": "test",
+   "type": "typo",
+   "query": "корейськие дорамы прол любовь",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 180,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 14.818388999856325,
+   "n_shown": 10,
+   "shown": [
+    "c:14344",
+    "c:16716",
+    "c:17766",
+    "c:15832",
+    "c:16553",
+    "c:16108",
+    "c:16388",
+    "c:17300",
+    "c:18068",
+    "c:20607"
+   ],
+   "relevant_shown": [
+    "c:14344",
+    "c:16716",
+    "c:15832",
+    "c:16388",
+    "c:18068"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.5933607200949346,
+   "ndcg@3": 0.7653606369886217,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.5,
+   "top3_clean": 0.0,
+   "recall@10": 0.5,
+   "mrr": 1.0,
+   "map@10": 0.38769841269841265,
+   "violations": [
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": true
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": true
+    }
+   ],
+   "cvr@10": 0.5,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Южная Корея')",
+    "('label+', 'Дорамы')",
+    "('label+', 'Мелодрамы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "label+",
+      "Дорамы"
+     ],
+     [
+      "country+",
+      "Южная Корея"
+     ],
+     [
+      "label+",
+      "Мелодрамы"
+     ]
+    ]
+   ],
+   "ils@10": 0.668968253968254,
+   "uniq_country@10": 0.2,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "Y04",
+   "split": "test",
+   "type": "typo",
+   "query": "мульты для мелких",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 441,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 13.576845999978104,
+   "n_shown": 10,
+   "shown": [
+    "m:492955",
+    "m:109282",
+    "m:568670",
+    "c:17353",
+    "c:21835",
+    "c:12424",
+    "c:16521",
+    "c:17489",
+    "c:18092",
+    "m:534621"
+   ],
+   "relevant_shown": [
+    "m:492955",
+    "m:109282",
+    "c:12424",
+    "c:18092",
+    "m:534621"
+   ],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.5672274908036508,
+   "ndcg@3": 0.7653606369886217,
+   "p@3": 0.6666666666666666,
+   "p@10": 0.5,
+   "top3_clean": 0.0,
+   "recall@10": 0.5,
+   "mrr": 1.0,
+   "map@10": 0.34444444444444444,
+   "violations": [
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": true
+    },
+    {
+     "categories_any": false,
+     "age_max": true
+    },
+    {
+     "categories_any": false,
+     "age_max": true
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": true
+    },
+    {
+     "categories_any": false,
+     "age_max": true
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "categories_any": false,
+     "age_max": false
+    }
+   ],
+   "cvr@10": 0.5,
+   "cvr@3": 0.3333333333333333,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('age_max', 6)",
+    "('label+', 'Мультфильмы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "age_max",
+      6
+     ],
+     [
+      "label+",
+      "Мультфильмы"
+     ]
+    ]
+   ],
+   "ils@10": 0.3641086691086691,
+   "uniq_country@10": 0.4,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "Y07",
+   "split": "test",
+   "type": "typo",
+   "query": "ужастики корейские",
+   "answerable": true,
+   "expected_strategy": "filter",
+   "gold_source": "exact",
+   "gold_n": 15,
+   "gold_n2": 0,
+   "error": null,
+   "latency_ms": 12.18873499988149,
+   "n_shown": 10,
+   "shown": [
+    "c:20426",
+    "c:14344",
+    "c:15832",
+    "c:21365",
+    "m:617691",
+    "c:21366",
+    "c:20010",
+    "c:21105",
+    "c:16714",
+    "c:17125"
+   ],
+   "relevant_shown": [],
+   "abstained": false,
+   "hedged": false,
+   "flagged": false,
+   "warnings": [],
+   "message": "",
+   "ndcg@10": 0.0,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.0,
+   "top3_clean": 0.0,
+   "recall@10": 0.0,
+   "mrr": 0.0,
+   "map@10": 0.0,
+   "violations": [
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "genres_all": true,
+     "countries_any": false
+    }
+   ],
+   "cvr@10": 1.0,
+   "cvr@3": 1.0,
+   "unverifiable@10": 0.0,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('country+', 'Южная Корея')",
+    "('label+', 'Ужасы')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "country+",
+      "Южная Корея"
+     ],
+     [
+      "label+",
+      "Ужасы"
+     ]
+    ]
+   ],
+   "ils@10": 0.32800304633637967,
+   "uniq_country@10": 0.1,
+   "dup_rate@10": 0.0,
+   "grounding_rate": 1.0,
+   "claim_accuracy": null,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.0,
+   "fidelity": 1.0,
+   "condition_coverage": 0.0,
+   "bad_reasons": []
+  },
+  {
+   "id": "Y09",
+   "split": "test",
+   "type": "typo",
+   "query": "кино про космас",
+   "answerable": true,
+   "expected_strategy": "semantic",
+   "gold_source": "silver",
+   "gold_n": 38,
+   "gold_n2": 3,
+   "error": null,
+   "latency_ms": 9.860641999921427,
+   "n_shown": 0,
+   "shown": [],
+   "relevant_shown": [],
+   "abstained": true,
+   "hedged": false,
+   "flagged": true,
+   "warnings": [],
+   "message": "Подходящих позиций не найдено.",
+   "ndcg@10": 0.0,
+   "ndcg@3": 0.0,
+   "p@3": 0.0,
+   "p@10": 0.0,
+   "top3_clean": 0.0,
+   "recall@10": 0.0,
+   "mrr": 0.0,
+   "map@10": 0.0,
+   "violations": [],
+   "cvr@10": null,
+   "cvr@3": null,
+   "unverifiable@10": null,
+   "not_in_catalog": 0,
+   "need_warning": false,
+   "strategy": "semantic",
+   "semantic_used": true,
+   "parse_p": 0.0,
+   "parse_r": 0.0,
+   "parse_f1": 0.0,
+   "parse_missing": [
+    "('kind', 'movie')"
+   ],
+   "parse_extra": [],
+   "_atoms": [
+    [],
+    [
+     [
+      "kind",
+      "movie"
+     ]
+    ]
+   ],
+   "ils@10": null,
+   "uniq_country@10": null,
+   "dup_rate@10": null,
+   "grounding_rate": null,
+   "claim_accuracy": null,
+   "explained_hit_share": null,
+   "enriched_hit_share": null,
+   "fidelity": null,
+   "condition_coverage": null,
+   "bad_reasons": []
+  }
+ ]
+}

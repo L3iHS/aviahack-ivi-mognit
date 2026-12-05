@@ -1,0 +1,795 @@
+{
+  "protocol": "mvp-free-text-v1",
+  "revision": "b9756f9",
+  "transport": "SessionSearch in process",
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.6",
+  "k": 10,
+  "repeats": 1,
+  "warmup_queries_excluded": 1,
+  "warmup_query": "Помню сцену, где героя случайно заперли в гараже на набережной.",
+  "latency_definition": "Wall-clock warm request, nearest-rank p95. Excludes startup and judging.",
+  "cases_sha256": "614c77a23328c53decd6be8682fabdb668a52d0eb311664276fcabe57cb753aa",
+  "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+  "judge_data_sha256": {
+    "ivi.db": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "credits.ivi.jsonl": "d8b7f4c3f296caac6b2e3307a6a3217b070452795ef6c5e42e884ae27750fead",
+    "cast.wikidata.jsonl": "1ede34cfb2377cac14bd96517fc67680d3fd0ce481670f369a2740d9e8548ab0",
+    "story_facts.jsonl": "e30025df131668d0eba671789cec7267769647f25f952ff36e9990568eed3838"
+  },
+  "scene_corpus": {
+    "version": "scene-fts5-v1",
+    "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+    "saved_tracks": 712,
+    "indexed_tracks": 700,
+    "excluded_source_tracks": 12,
+    "missing_tracks": 0,
+    "invalid_cues": 517,
+    "valid_cues": 837980,
+    "windows": 837980
+  },
+  "vector_configuration": {},
+  "scene_model": null,
+  "metrics": {
+    "dev": {
+      "queries": 12,
+      "identification_hit_at_3": {
+        "count": 2,
+        "total": 6,
+        "rate": 0.3333
+      },
+      "identification_grounded_hit_at_3": {
+        "count": 2,
+        "total": 6,
+        "rate": 0.3333
+      },
+      "discovery_known_hit_at_3": {
+        "count": 1,
+        "total": 3,
+        "rate": 0.3333
+      },
+      "discovery_known_grounded_hit_at_3": {
+        "count": 1,
+        "total": 3,
+        "rate": 0.3333
+      },
+      "direct_control_hit_at_3": {
+        "count": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "shown_cards": 4,
+      "required_pass_all": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "condition_checks": {
+        "pass": 10,
+        "violated": 0,
+        "unverified": 0
+      },
+      "negative_false_show": {
+        "count": 0,
+        "total": 2,
+        "rate": 0.0
+      },
+      "negative_false_cards": 0,
+      "negative_empty": {
+        "count": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "unexpected_clarifications": 0,
+      "p95_ms": 31.576,
+      "server_p95_ms": null
+    },
+    "heldout": {
+      "queries": 9,
+      "identification_hit_at_3": {
+        "count": 1,
+        "total": 6,
+        "rate": 0.1667
+      },
+      "identification_grounded_hit_at_3": {
+        "count": 1,
+        "total": 6,
+        "rate": 0.1667
+      },
+      "discovery_known_hit_at_3": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "discovery_known_grounded_hit_at_3": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "direct_control_hit_at_3": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "shown_cards": 1,
+      "required_pass_all": {
+        "count": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "condition_checks": {
+        "pass": 2,
+        "violated": 0,
+        "unverified": 0
+      },
+      "negative_false_show": {
+        "count": 0,
+        "total": 2,
+        "rate": 0.0
+      },
+      "negative_false_cards": 0,
+      "negative_empty": {
+        "count": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "unexpected_clarifications": 0,
+      "p95_ms": 37.527,
+      "server_p95_ms": null
+    }
+  },
+  "cases": [
+    {
+      "id": "D01",
+      "split": "dev",
+      "kind": "discovery",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        12.979
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "D02",
+      "split": "dev",
+      "kind": "discovery",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        11.546
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "D03",
+      "split": "dev",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        12.29
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "D04",
+      "split": "dev",
+      "kind": "control",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        3.459
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "title"
+      },
+      "shown": [
+        {
+          "uid": "m:109726",
+          "rank": 1,
+          "title": "1+1",
+          "required": {
+            "title": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "title",
+            "text": "Совпадает название",
+            "source": "catalog:title",
+            "url": "https://www.ivi.ru/watch/109726"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "split": "dev",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        25.972
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "D06",
+      "split": "dev",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        13.425
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "disabled"
+      },
+      "shown": [
+        {
+          "uid": "m:109726",
+          "rank": 1,
+          "title": "1+1",
+          "required": {},
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "text",
+            "text": "в описании: «инвалидному», «креслу», «аристократ»",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/109726"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D07",
+      "split": "dev",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        24.106
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "D08",
+      "split": "dev",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        31.576
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "D09",
+      "split": "dev",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        25.899
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled"
+      },
+      "shown": [
+        {
+          "uid": "m:573916",
+          "rank": 1,
+          "title": "Рыцари неба",
+          "required": {
+            "kind": "pass",
+            "country": "pass",
+            "actor": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Лётчики преследуют пропавший Mirage 2000. Истребитель скрывается под пассажирским Airbus.",
+            "source": "pathe:plot",
+            "url": "https://www.pathehome.com/fr/fr/film/phf-4BBFLSBMGB/les-chevaliers-du-ciel"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D10",
+      "split": "dev",
+      "kind": "discovery",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        12.143
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "filter",
+        "scene_vector_search": "disabled"
+      },
+      "shown": [
+        {
+          "uid": "m:19761",
+          "rank": 1,
+          "title": "Полосатый рейс",
+          "required": {
+            "kind": "pass",
+            "country": "pass",
+            "year": "pass",
+            "genre": "pass",
+            "runtime_max": "pass",
+            "actor": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "actor",
+            "text": "В ролях — Евгений Леонов",
+            "source": "ivi:cast",
+            "url": "https://www.ivi.ru/watch/19761/person"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D11",
+      "split": "dev",
+      "kind": "negative",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        24.68
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": null,
+      "grounded_hit_at_3": null,
+      "false_show": false,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "D12",
+      "split": "dev",
+      "kind": "negative",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        9.188
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": null,
+      "grounded_hit_at_3": null,
+      "false_show": false,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "why_empty": "no_catalogue_candidates"
+      },
+      "shown": []
+    },
+    {
+      "id": "H01",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        26.499
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "disabled"
+      },
+      "shown": [
+        {
+          "uid": "m:255354",
+          "rank": 1,
+          "title": "Паразиты",
+          "required": {
+            "kind": "pass",
+            "literal_quote": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "scene",
+            "text": "Судя по тому, что мне рассказала Да-Я, у неё чудовищная аллергия на персики. Знаете эти ворсинки на персиковой кожуре?",
+            "source": "subtitles:OpenSubtitles",
+            "url": null,
+            "start_ms": 2423861,
+            "end_ms": 2442553,
+            "time_label": "время в дорожке",
+            "release": "Gisaengchung [Bong Joon-ho].WEB-DL.1080p",
+            "manifest_ref": "subtitles/manifest.csv#L858",
+            "match_kind": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        23.572
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H03",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        37.527
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H04",
+      "split": "heldout",
+      "kind": "discovery",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        12.991
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H05",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        22.768
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H06",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        22.852
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "why_empty": "unsupported_required_condition"
+      },
+      "shown": []
+    },
+    {
+      "id": "H07",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        28.853
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H08",
+      "split": "heldout",
+      "kind": "negative",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        35.342
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": null,
+      "grounded_hit_at_3": null,
+      "false_show": false,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "disabled",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H09",
+      "split": "heldout",
+      "kind": "negative",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        9.701
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": null,
+      "grounded_hit_at_3": null,
+      "false_show": false,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": null
+        },
+        "why_empty": "no_catalogue_candidates"
+      },
+      "shown": []
+    }
+  ]
+}

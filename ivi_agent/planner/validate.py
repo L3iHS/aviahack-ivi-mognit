@@ -1,0 +1,465 @@
+"""Проверка плана модели кодом (T-0040): схема, справочники каталога, основания в реплике.
+
+Принцип: модель предлагает, код решает. Невалидное значение отбрасывается ПО ПОЛЮ и записывается в
+`ValidatedStep.dropped` с причиной; остальной вызов остаётся. Вызов, в котором после этого ничего не
+осталось, отбрасывается целиком (`field="*"`). Если не осталось ни одного вызова у `new_search`/`refine`
+(или `discuss` без `discuss_selection`, `clarify` без вопроса), `usable=False` и оркестратор уходит в
+локальный разбор. Исключение `PlanRejected` — только для ответа, который не разобрать как `AgentStep`.
+
+Коды причин в `Dropped.reason`: source_not_in_utterance, empty_source, not_in_catalog, wrong_field:<поле>,
+out_of_range, year_min_gt_year_max, rating_min_gt_rating_max, minutes_min_gt_max, empty_after_validation,
+quote_not_in_utterance, unknown_uid, no_open_selection, name_is_catalog_value, person_without_cue,
+empty_query, duplicate, over_limit.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Any, Iterable, Optional, Sequence
+
+from pydantic import ValidationError
+
+from .schema import (AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
+                     SceneDense, SceneExact, TitleLookup, ToneProfile)
+
+MAX_CALLS = 6
+MAX_TEXT = 300
+MAX_EXCLUDE_TERMS = 8
+YEAR_FLOOR = 1880
+YEAR_CEIL = 2100
+MINUTES_MAX = 600
+TOP_N_MAX = 50
+STANDARD_AGES = (0, 6, 12, 16, 18)
+
+# Признаки того, что в реплике речь о человеке; без них неопознанное «имя» (город, студия) отбрасывается.
+_PERSON_CUE = re.compile(
+    r"(?<!\w)(?:с|со|от|актер\w*|актрис\w*|режисс\w*|снят\w*|снял\w*|сыграл\w*|игра\w*|участи\w*|роль|роли|"
+    r"главн\w*|звезд\w*|фильмограф\w*)(?!\w)")
+
+
+def norm(text: str) -> str:
+    """Регистр, ё→е, знаки препинания и пробелы — для сравнения дословности."""
+    return " ".join(re.sub(r"[^\w]+", " ", str(text).lower().replace("ё", "е")).split())
+
+
+class PlanRejected(ValueError):
+    """Ответ не разобрать как AgentStep. reason ∈ {'bad_json', 'schema'}."""
+
+    def __init__(self, reason: str, detail: str = ""):
+        self.reason = reason
+        self.detail = detail
+        super().__init__(f"{reason}: {detail}" if detail else reason)
+
+
+def parse_step(raw: str) -> AgentStep:
+    text = (raw or "").strip()
+    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.S)
+    if fence:
+        text = fence.group(1)
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise PlanRejected("bad_json", f"{type(exc).__name__}: {str(exc)[:120]}") from None
+    if not isinstance(data, dict):
+        raise PlanRejected("schema", "корень ответа не объект")
+    try:
+        return AgentStep.model_validate(data)
+    except ValidationError as exc:
+        errors = exc.errors(include_url=False, include_input=False)
+        detail = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {e['type']}" for e in errors[:6])
+        raise PlanRejected("schema", f"{len(errors)} ошибок: {detail}") from None
+
+
+# --- справочники --------------------------------------------------------------------------------
+
+class _Vocab:
+    """Допустимые значения: точное совпадение без регистра/ё, затем единственное совпадение по основе (Комедия≈Комедии)."""
+
+    def __init__(self, values: Iterable[str]):
+        self.values = sorted({v for v in values if v})
+        self._exact = {norm(v): v for v in self.values}
+        stems: dict[str, set[str]] = {}
+        for v in self.values:
+            stems.setdefault(self._stem(v), set()).add(v)
+        self._stems = stems
+
+    @staticmethod
+    def _stem(value: str) -> str:
+        return norm(value).rstrip("аяиыеьйуюо")
+
+    def __contains__(self, value: str) -> bool:
+        return norm(value) in self._exact
+
+    def match(self, value: str) -> Optional[str]:
+        key = norm(value)
+        if key in self._exact:
+            return self._exact[key]
+        stem = self._stem(value)
+        found = self._stems.get(stem, ())
+        return next(iter(found)) if len(found) == 1 and len(stem) >= 4 else None
+
+
+class CatalogDictionary:
+    """Справочники текущего каталога для проверки плана. Строится один раз."""
+
+    def __init__(self, *, genres: Counter, tags: Counter, countries: Counter, categories: Counter, ages: set[int],
+                 year_range: tuple[int, int], rating_range: tuple[float, float], uids: frozenset[str],
+                 titles: frozenset[str], credit_index=None):
+        self.genre_counts, self.tag_counts = genres, tags
+        self.country_counts, self.category_counts = countries, categories
+        self.genres = _Vocab(genres)
+        self.tags = _Vocab(tags)
+        self.countries = _Vocab(countries)
+        self.categories = _Vocab(categories)
+        self.ages = tuple(sorted(ages | set(STANDARD_AGES)))
+        self.year_range = year_range
+        self.rating_range = rating_range
+        self.uids = uids
+        self.titles = titles
+        self.credit_index = credit_index
+
+    @classmethod
+    def from_items(cls, items: Iterable, credit_index=None) -> "CatalogDictionary":
+        genres, tags, countries, categories = Counter(), Counter(), Counter(), Counter()
+        ages: set[int] = set()
+        years: list[int] = []
+        ratings: list[float] = []
+        uids, titles = set(), set()
+        for item in items:
+            uids.add(item.uid)
+            titles.add(norm(item.title))
+            genres.update(item.genres)
+            tags.update(item.tags)
+            categories.update(item.categories)
+            if item.country:
+                countries[item.country] += 1
+            if item.age is not None:
+                ages.add(item.age)
+            years += [y for y in (item.year_from, item.year_to) if y]
+            if item.rating is not None:
+                ratings.append(item.rating)
+        return cls(genres=genres, tags=tags, countries=countries, categories=categories, ages=ages,
+                   year_range=(min(years), max(years)) if years else (YEAR_FLOOR, 2100),
+                   rating_range=(min(ratings), max(ratings)) if ratings else (0.0, 10.0),
+                   uids=frozenset(uids), titles=frozenset(titles), credit_index=credit_index)
+
+    def hint(self) -> dict:
+        """Справочники для промпта (`prompts.build_messages(dictionary_hint=...)`): самые частые значения первыми."""
+        def ordered(counter: Counter) -> list[str]:
+            return [v for v, _ in sorted(counter.items(), key=lambda p: (-p[1], p[0]))]
+        return {"genres": ordered(self.genre_counts), "tags": ordered(self.tag_counts),
+                "countries": ordered(self.country_counts), "categories": ordered(self.category_counts),
+                "ages": list(self.ages), "year_range": list(self.year_range),
+                "rating_range": [self.rating_range[0], self.rating_range[1]]}
+
+    def resolve_person(self, name: str):
+        """CreditResolution или None, если индекса кредитов нет."""
+        return self.credit_index.resolve(name) if self.credit_index is not None else None
+
+
+# --- результат ----------------------------------------------------------------------------------
+
+@dataclass
+class Dropped:
+    call_id: str
+    field: str            # имя поля или "*" — вызов отброшен целиком
+    value: Any
+    reason: str
+
+    def to_dict(self) -> dict:
+        return {"call_id": self.call_id, "field": self.field, "value": _jsonable(self.value), "reason": self.reason}
+
+
+@dataclass
+class ValidatedStep:
+    step: AgentStep
+    dropped: list[Dropped] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    usable: bool = True
+    original: Optional[AgentStep] = None
+    unresolved_people: list[str] = field(default_factory=list)
+
+    def to_trace(self) -> dict:
+        return {
+            "usable": self.usable,
+            "action": self.step.action,
+            "done": self.step.done,
+            "clarification": self.step.clarification,
+            "note": self.step.note,
+            "calls": [c.model_dump(mode="json") for c in self.step.calls],
+            "model_calls": [c.model_dump(mode="json") for c in self.original.calls] if self.original else None,
+            "dropped": [d.to_dict() for d in self.dropped],
+            "notes": list(self.notes),
+            "unresolved_people": list(self.unresolved_people),
+        }
+
+
+def _jsonable(value):
+    try:
+        json.dumps(value, ensure_ascii=False)
+        return value
+    except TypeError:
+        return str(value)
+
+
+# --- проверка -----------------------------------------------------------------------------------
+
+_LIST_FIELDS = {
+    "genres_all": "genres", "genres_any": "genres", "genres_not": "genres",
+    "tags_all": "tags", "tags_not": "tags",
+    "countries_any": "countries", "countries_not": "countries",
+    "categories_any": "categories",
+}
+
+
+class _Check:
+    def __init__(self, step: AgentStep, query: str, history: Sequence[str], dictionary: CatalogDictionary,
+                 selection_uids: Iterable[str]):
+        self.step, self.dictionary = step, dictionary
+        self.query_n = norm(query)
+        self.query = query
+        self.haystack = " ".join(filter(None, [self.query_n, *(norm(h) for h in history)]))
+        self.selection = set(selection_uids)
+        self.dropped: list[Dropped] = []
+        self.notes: list[str] = []
+        self.unresolved: list[str] = []
+
+    def drop(self, call, field_name: str, value, reason: str) -> None:
+        self.dropped.append(Dropped(call.id, field_name, value, reason))
+
+    # общие
+
+    def source_ok(self, call) -> bool:
+        source = norm(call.source)
+        if not source:
+            if self.step.action in ("refine", "discuss"):
+                return True
+            self.drop(call, "source", call.source, "empty_source")
+            return False
+        if source not in self.haystack:
+            self.drop(call, "source", call.source, "source_not_in_utterance")
+            return False
+        return True
+
+    def check_vocab(self, call, update: dict, name: str, values: list[str], vocab: _Vocab, kind: str) -> None:
+        kept: list[str] = []
+        for value in values:
+            matched = vocab.match(value)
+            if matched is None:
+                other = next((n for n, v in (("genres", self.dictionary.genres), ("tags", self.dictionary.tags),
+                                             ("countries", self.dictionary.countries),
+                                             ("categories", self.dictionary.categories)) if n != kind and value in v), None)
+                self.drop(call, name, value, f"wrong_field:{other}" if other else "not_in_catalog")
+                continue
+            if matched != value:
+                self.notes.append(f"{call.id}.{name}: «{value}» приведено к «{matched}»")
+            if matched not in kept:
+                kept.append(matched)
+        if kept != values:
+            update[name] = kept
+
+    def bounded(self, call, update: dict, name: str, value, low, high) -> bool:
+        if value is None:
+            return True
+        if not (low <= value <= high):
+            self.drop(call, name, value, "out_of_range")
+            update[name] = None
+            return False
+        return True
+
+    # инструменты
+
+    def catalog_filter(self, call: CatalogFilter) -> Optional[CatalogFilter]:
+        d, update = self.dictionary, {}
+        for name, kind in _LIST_FIELDS.items():
+            self.check_vocab(call, update, name, list(getattr(call, name)), getattr(d, kind), kind)
+        year_high = YEAR_CEIL
+        for name in ("year_min", "year_max"):
+            self.bounded(call, update, name, getattr(call, name), YEAR_FLOOR, year_high)
+        lo, hi = update.get("year_min", call.year_min), update.get("year_max", call.year_max)
+        if lo is not None and hi is not None and lo > hi:
+            self.drop(call, "year_min", lo, "year_min_gt_year_max")
+            self.drop(call, "year_max", hi, "year_min_gt_year_max")
+            update["year_min"] = update["year_max"] = None
+        ranges = [r for r in call.excluded_year_ranges if YEAR_FLOOR <= r[0] <= r[1] <= year_high]
+        for r in call.excluded_year_ranges:
+            if r not in ranges:
+                self.drop(call, "excluded_year_ranges", list(r), "out_of_range")
+        if ranges != list(call.excluded_year_ranges):
+            update["excluded_year_ranges"] = ranges
+        if call.age_max is not None and call.age_max not in d.ages:
+            self.drop(call, "age_max", call.age_max, "out_of_range")
+            update["age_max"] = None
+        for name in ("rating_min", "rating_max"):
+            self.bounded(call, update, name, getattr(call, name), 0, 10)
+        lo, hi = update.get("rating_min", call.rating_min), update.get("rating_max", call.rating_max)
+        if lo is not None and hi is not None and lo > hi:
+            self.drop(call, "rating_min", lo, "rating_min_gt_rating_max")
+            self.drop(call, "rating_max", hi, "rating_min_gt_rating_max")
+            update["rating_min"] = update["rating_max"] = None
+        for name in ("min_minutes", "max_minutes"):
+            self.bounded(call, update, name, getattr(call, name), 1, MINUTES_MAX)
+        lo, hi = update.get("min_minutes", call.min_minutes), update.get("max_minutes", call.max_minutes)
+        if lo is not None and hi is not None and lo > hi:
+            self.drop(call, "min_minutes", lo, "minutes_min_gt_max")
+            self.drop(call, "max_minutes", hi, "minutes_min_gt_max")
+            update["min_minutes"] = update["max_minutes"] = None
+        self.bounded(call, update, "top_n", call.top_n, 1, TOP_N_MAX)
+        result = call.model_copy(update=update)
+        constrained = any((result.kinds, result.categories_any, result.genres_all, result.genres_any, result.genres_not,
+                           result.tags_all, result.tags_not, result.countries_any, result.countries_not,
+                           result.excluded_year_ranges)) or any(
+            getattr(result, n) is not None for n in ("year_min", "year_max", "age_max", "rating_min", "rating_max",
+                                                     "min_minutes", "max_minutes", "sort", "top_n"))
+        if not constrained:
+            self.drop(call, "*", call.model_dump(mode="json", exclude={"id", "source", "tool"}), "empty_after_validation")
+            return None
+        if call.required and result != call and any(x.call_id == call.id and x.field != "source" for x in self.dropped):
+            self.notes.append(f"{call.id}: жёсткое условие ослаблено после отбрасывания полей, см. dropped")
+        return result
+
+    def title_lookup(self, call: TitleLookup) -> Optional[TitleLookup]:
+        title = call.title.strip()
+        if not title or len(title) > MAX_TEXT:
+            self.drop(call, "title", call.title, "empty_query" if not title else "out_of_range")
+            return None
+        update = {"title": title}
+        self.bounded(call, update, "year", call.year, YEAR_FLOOR, YEAR_CEIL)
+        key = norm(title)
+        if key and not any(key in t for t in self.dictionary.titles):
+            self.notes.append(f"{call.id}: тайтла «{title}» нет в каталоге (поиск вернёт «не найдено»)")
+        return call.model_copy(update=update)
+
+    def person_search(self, call: PersonSearch) -> Optional[PersonSearch]:
+        name = call.name.strip()
+        if not name or len(name) > 120:
+            self.drop(call, "name", call.name, "empty_query")
+            return None
+        d = self.dictionary
+        key = norm(name)
+        for vocab in (d.genres, d.tags, d.countries, d.categories):
+            if key in vocab:
+                self.drop(call, "*", name, "name_is_catalog_value")
+                return None
+        resolution = d.resolve_person(name)
+        if resolution is not None and (resolution.matches or resolution.ambiguous):
+            found = [m.name for m in (*resolution.matches, *resolution.ambiguous)]
+            self.notes.append(f"{call.id}: «{name}» → {', '.join(found)}" + (" (неоднозначно)" if resolution.ambiguous and not resolution.matches else ""))
+        else:
+            cue_text = norm(call.source) or self.query_n
+            if d.credit_index is not None and not _PERSON_CUE.search(cue_text):
+                self.drop(call, "*", name, "person_without_cue")
+                return None
+            self.unresolved.append(name)
+            self.notes.append(f"{call.id}: «{name}» не найден среди актёров и режиссёров каталога")
+        return call.model_copy(update={"name": name})
+
+    def text_call(self, call):
+        query = call.query.strip()
+        terms: list[str] = []
+        for term in call.exclude_terms:
+            term = term.strip()
+            if term and norm(term) not in {norm(t) for t in terms}:
+                terms.append(term)
+        if len(terms) > MAX_EXCLUDE_TERMS:
+            for term in terms[MAX_EXCLUDE_TERMS:]:
+                self.drop(call, "exclude_terms", term, "over_limit")
+            terms = terms[:MAX_EXCLUDE_TERMS]
+        if not query and not terms:
+            self.drop(call, "*", call.query, "empty_query")
+            return None
+        if len(query) > MAX_TEXT:
+            self.drop(call, "query", query[:80] + "…", "out_of_range")
+            query = query[:MAX_TEXT]
+        return call.model_copy(update={"query": query, "exclude_terms": terms})
+
+    def scene_exact(self, call: SceneExact) -> Optional[SceneExact]:
+        quote = norm(call.quote)
+        if not quote:
+            self.drop(call, "*", call.quote, "empty_query")
+            return None
+        if quote not in self.haystack:
+            self.drop(call, "*", call.quote, "quote_not_in_utterance")
+            return None
+        return call
+
+    def scene_dense(self, call: SceneDense) -> Optional[SceneDense]:
+        text = call.description.strip()
+        if not text:
+            self.drop(call, "*", call.description, "empty_query")
+            return None
+        if len(text) > MAX_TEXT:
+            self.drop(call, "description", text[:80] + "…", "out_of_range")
+        return call.model_copy(update={"description": text[:MAX_TEXT]})
+
+    def tone_profile(self, call: ToneProfile) -> Optional[ToneProfile]:
+        return call.model_copy(update={"situation": call.situation.strip()[:MAX_TEXT]})
+
+    def external_rating(self, call: ExternalRating) -> Optional[ExternalRating]:
+        update = {}
+        self.bounded(call, update, "min_percent", call.min_percent, 0, 100)
+        return call.model_copy(update=update)
+
+    def discuss_selection(self, call: DiscussSelection) -> Optional[DiscussSelection]:
+        if not self.selection:
+            self.drop(call, "*", call.uids, "no_open_selection")
+            return None
+        uids = [u for u in dict.fromkeys(call.uids) if u in self.selection]
+        for uid in call.uids:
+            if uid not in self.selection:
+                self.drop(call, "uids", uid, "unknown_uid")
+        if call.uids and not uids:
+            self.drop(call, "*", list(call.uids), "unknown_uid")
+            return None
+        question = call.question.strip()
+        if not question:
+            question = self.query.strip()
+            self.notes.append(f"{call.id}: пустой question заменён репликой")
+        return call.model_copy(update={"uids": uids, "question": question})
+
+    def run(self, call):
+        if not self.source_ok(call):
+            self.drop(call, "*", call.source, "source_not_in_utterance" if norm(call.source) else "empty_source")
+            return None
+        return getattr(self, "text_call" if isinstance(call, (CatalogText, PlotDense)) else call.tool)(call)
+
+
+def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
+                  selection_uids: Iterable[str] = (), history: Sequence[str] = ()) -> ValidatedStep:
+    check = _Check(step, query, history, dictionary, selection_uids)
+    calls, seen = [], set()
+    for call in step.calls:
+        result = check.run(call)
+        if result is None:
+            continue
+        key = json.dumps(result.model_dump(mode="json", exclude={"id", "source"}), sort_keys=True, ensure_ascii=False)
+        if key in seen:
+            check.drop(result, "*", result.model_dump(mode="json", exclude={"id", "source", "tool"}), "duplicate")
+            continue
+        seen.add(key)
+        calls.append(result)
+    for extra in calls[MAX_CALLS:]:
+        check.drop(extra, "*", extra.tool, "over_limit")
+    calls = calls[:MAX_CALLS]
+    used: set[str] = set()
+    for index, call in enumerate(calls):
+        if call.id in used or not call.id:
+            new_id = next(f"c{n}" for n in range(index + 1, index + 100) if f"c{n}" not in used)
+            check.notes.append(f"id вызова {call.id!r} заменён на {new_id}")
+            calls[index] = call = call.model_copy(update={"id": new_id})
+        used.add(call.id)
+    result_step = step.model_copy(update={"calls": calls})
+    if step.action in ("new_search", "refine"):
+        usable = bool(calls)
+    elif step.action == "discuss":
+        usable = any(c.tool == "discuss_selection" for c in calls)
+    elif step.action == "clarify":
+        usable = bool(step.clarification.strip())
+    else:
+        usable = True
+    if not usable:
+        check.notes.append(f"после проверки не осталось применимых вызовов для action={step.action}")
+    return ValidatedStep(step=result_step, dropped=check.dropped, notes=check.notes, usable=usable,
+                         original=step, unresolved_people=check.unresolved)

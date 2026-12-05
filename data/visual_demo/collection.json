@@ -1,0 +1,35 @@
+{
+  "version": "visual-demo-stills-v1",
+  "created_at": "2026-12-05T16:52:14+03:00",
+  "movies": [
+    {
+      "folder": "intouchables_2011",
+      "uid": "m:109726",
+      "title": "1+1",
+      "year": 2011,
+      "images": 8
+    },
+    {
+      "folder": "green_book_2018",
+      "uid": "m:439400",
+      "title": "Зеленая книга",
+      "year": 2018,
+      "images": 8
+    },
+    {
+      "folder": "brat_1997",
+      "uid": "m:33531",
+      "title": "Брат",
+      "year": 1997,
+      "images": 8
+    }
+  ],
+  "total_images": 24,
+  "corpus_sha256": "7ecb362c02d69bba9e1254b2cf0469e7c04bf9e47018b1397b482cdb855b4032",
+  "image_root": "images",
+  "manifest": "manifest.jsonl",
+  "selection": "Eight visually distinct stills per film, mixing actions, interactions and everyday settings. Posters and production photographs excluded.",
+  "provenance": "Published gallery stills and press illustrations, not frames extracted from a verified video release. Exact video timestamps are unknown.",
+  "caption_status": "pending",
+  "search_index_status": "not_indexed"
+}

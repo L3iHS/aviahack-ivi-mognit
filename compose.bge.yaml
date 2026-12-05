@@ -1,0 +1,19 @@
+services:
+  seans:
+    build:
+      args:
+        SEANS_PYTHON_BASE: python-bge
+    environment:
+      IVI_BGE_INDEX: /models/bge/full.sqlite
+      IVI_BGE_MODEL: /models/bge/model
+      IVI_BGE_DEVICE: cpu
+      OPENBLAS_NUM_THREADS: "2"
+    volumes:
+      - type: bind
+        source: ${IVI_BGE_DIR:-./build/bge-m3}
+        target: /models/bge
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      start_period: 120s
