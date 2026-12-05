@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DetailSheet } from '../components/Detail'
 import { SkeletonCards } from '../components/FilmCard'
-import { HoverPoster } from '../components/HoverPoster'
+import { LeadCard } from '../components/LeadCard'
 import { Landing } from '../components/Landing'
 import { PosterCell } from '../components/PosterCell'
 import { SmartField } from '../components/SmartField'
@@ -30,8 +30,6 @@ export function ConceptB() {
 
   const top3 = layout === 'top3'
   const [lead, ...rest] = s.shown
-  const side = rest.slice(0, 2)
-  const tail = rest.slice(2)
   const topThree = s.shown.slice(0, 3)
   const afterTop = s.shown.slice(3)
 
@@ -81,51 +79,24 @@ export function ConceptB() {
 
       {top3 && topThree.length > 0 && (
         <section aria-label="Лучшие совпадения" className={`${EDGE} mb-10 grid grid-cols-1 items-start gap-6 sm:grid-cols-[1.3fr_1fr_1fr] sm:gap-8`}>
-          {topThree.map((f, i) => (
-            <TopCard key={f.id} film={f} rank={i as 0 | 1 | 2} onOpen={s.openDetail} active={s.detail?.id === f.id} />
-          ))}
+          {topThree.map((f, i) =>
+            i === 0 ? (
+              <LeadCard key={f.id} film={f} onOpen={s.openDetail} active={s.detail?.id === f.id} />
+            ) : (
+              <TopCard key={f.id} film={f} rank={i as 1 | 2} onOpen={s.openDetail} active={s.detail?.id === f.id} />
+            ),
+          )}
         </section>
       )}
 
       {!top3 && lead && (
-        <section aria-label="Лучшее совпадение" className={`${EDGE} mb-10 flex flex-col gap-8 lg:flex-row lg:items-start`}>
-          <div className="flex min-w-0 flex-1 gap-5 sm:gap-8">
-            <HoverPoster
-              film={lead}
-              onOpen={s.openDetail}
-              active={s.detail?.id === lead.id}
-              className="w-32 shrink-0 sm:w-44 lg:w-60"
-            />
-            <div className="flex min-w-0 flex-col justify-center gap-2 sm:gap-3">
-              <p className="text-sm font-medium text-accent">Лучшее совпадение</p>
-              <h3 className="font-display text-2xl font-semibold leading-tight text-balance sm:text-4xl">{lead.title}</h3>
-              <p className="text-sm text-muted">
-                {lead.year} · {lead.kind} · {lead.durationMin} мин
-              </p>
-              <p className="max-w-prose text-base leading-relaxed text-pretty sm:text-lg">{lead.reason}</p>
-              <button
-                type="button"
-                onClick={() => s.openDetail(lead.id)}
-                className="mt-1 w-fit rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-bg transition hover:brightness-90"
-              >
-                Подробности
-              </button>
-            </div>
-          </div>
-          <div className="hidden gap-5 lg:flex">
-            {side.map((f, i) => (
-              <PosterCell key={f.id} film={f} index={i + 1} onOpen={s.openDetail} className="w-40 xl:w-44" active={s.detail?.id === f.id} />
-            ))}
-          </div>
+        <section aria-label="Лучшее совпадение" className={`${EDGE} mb-10`}>
+          <LeadCard film={lead} onOpen={s.openDetail} active={s.detail?.id === lead.id} className="h-[clamp(26rem,48vw,34rem)]" />
         </section>
       )}
 
       <div className={`${EDGE} grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]`}>
-        {!top3 &&
-          side.map((f, i) => (
-            <PosterCell key={f.id} film={f} index={i + 1} onOpen={s.openDetail} className="lg:hidden" active={s.detail?.id === f.id} />
-          ))}
-        {(top3 ? afterTop : tail).map((f, i) => (
+        {(top3 ? afterTop : rest).map((f, i) => (
           <PosterCell key={f.id} film={f} index={Math.max(0, i - s.freshFrom + 3)} onOpen={s.openDetail} active={s.detail?.id === f.id} />
         ))}
       </div>

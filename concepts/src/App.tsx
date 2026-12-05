@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Backdrop, ReviewPanel, ReviewProvider } from './components/Review'
+import { ReviewPanel, ReviewProvider } from './components/Review'
 import { ConceptB } from './concepts/ConceptB'
 
 export default function App() {
@@ -8,7 +8,6 @@ export default function App() {
   return (
     <ReviewProvider>
     <div className="relative isolate flex min-h-dvh flex-col">
-      <Backdrop />
       {showReview && <ReviewPanel />}
       <nav className="sticky top-0 z-50 flex h-20 items-center gap-3 border-b border-white/10 bg-bg/70 px-4 backdrop-blur-md sm:px-6" aria-label="Навигация">
         <span className="hidden font-display text-lg font-medium sm:block">Сеанс</span>

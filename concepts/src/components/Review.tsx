@@ -88,7 +88,6 @@ export function ReviewPanel() {
   return (
     <aside aria-label="Панель ревью" className="fixed right-3 top-24 z-[70] flex max-h-[calc(100dvh-7rem)] w-72 animate-pop flex-col gap-5 overflow-y-auto rounded-2xl border border-white/10 bg-surface/95 p-4 shadow-2xl backdrop-blur-xl">
       <Choice label="Верх выдачи" value={layout} onChange={setLayout} options={layoutOptions} />
-      <Choice label="Фон афиши" value={bg} onChange={setBg} options={bgOptions} />
     </aside>
   )
 }

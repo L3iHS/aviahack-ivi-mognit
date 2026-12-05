@@ -17,16 +17,22 @@ export function Tip({ text, children, className = '', side = 'bottom' }: { text:
   )
 }
 
+export function BotIcon({ className = 'size-[60%]' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <rect x="4.5" y="8" width="15" height="11" rx="4" />
+      <path d="M12 8V5" />
+      <circle cx="12" cy="4" r="0.8" fill="currentColor" />
+      <circle cx="9" cy="13.5" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="13.5" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 export function BotAvatar({ className = 'size-9' }: { className?: string }) {
   return (
     <span className={`inline-flex shrink-0 items-center justify-center rounded-full bg-accent text-bg ${className}`}>
-      <svg viewBox="0 0 24 24" className="size-[60%]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        <rect x="4.5" y="8" width="15" height="11" rx="4" />
-        <path d="M12 8V5" />
-        <circle cx="12" cy="4" r="0.8" fill="currentColor" />
-        <circle cx="9" cy="13.5" r="0.9" fill="currentColor" stroke="none" />
-        <circle cx="15" cy="13.5" r="0.9" fill="currentColor" stroke="none" />
-      </svg>
+      <BotIcon />
     </span>
   )
 }

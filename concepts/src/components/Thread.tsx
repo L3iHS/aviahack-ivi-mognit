@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import type { Message } from '../data/types'
 
-export function MessageBubble({ m }: { m: Message }) {
+export function MessageBubble({ m, showScope = true }: { m: Message; showScope?: boolean }) {
   const user = m.role === 'user'
   return (
     <div className={`flex animate-rise flex-col gap-1 ${user ? 'items-end' : 'items-start'}`}>
-      {m.scope && <span className="text-sm text-muted">{m.scope}</span>}
+      {showScope && m.scope && <span className="text-sm text-muted">{m.scope}</span>}
       <div
         className={`max-w-[92%] rounded-2xl px-4 py-3 text-base leading-relaxed text-pretty ${user ? 'bg-raised' : 'border border-line bg-surface'}`}
       >
@@ -38,11 +38,13 @@ export function Thread({
   thinking,
   empty,
   className = '',
+  showScope = true,
 }: {
   messages: Message[]
   thinking: boolean
   empty?: string
   className?: string
+  showScope?: boolean
 }) {
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -52,7 +54,7 @@ export function Thread({
     <div className={`flex flex-col gap-3 ${className}`} aria-live="polite">
       {messages.length === 0 && empty && <p className="text-base text-muted">{empty}</p>}
       {messages.map((m) => (
-        <MessageBubble key={m.id} m={m} />
+        <MessageBubble key={m.id} m={m} showScope={showScope} />
       ))}
       {thinking && <Thinking />}
       <div ref={end} />
