@@ -11,6 +11,6 @@ const protoRoot = {
 
 export default defineConfig({
   plugins: [protoRoot],
-  server: { proxy: { '/api': process.env.IVI_API_ORIGIN || 'http://127.0.0.1:8765' } },
+  server: { allowedHosts: ['.vercel.run', '.vusercontent.net', '.v0.build'], proxy: { '/api': process.env.IVI_API_ORIGIN || 'http://127.0.0.1:8765' } },
   build: { rollupOptions: { input: { main: 'index.html', prototype: 'prototype.html', compare: 'compare.html' } } },
 });
