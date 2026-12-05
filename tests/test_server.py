@@ -80,13 +80,29 @@ def _post(url, payload):
 
 def test_health_and_static(base_url):
     st, _, body = _get(base_url + "/api/health")
-    assert st == 200 and json.loads(body)["status"] == "ok"
+    health = json.loads(body)
+    assert st == 200 and health["status"] == "ok"
+    assert health["service"] == "ivi-foundation" and health["ui"] == "legacy"
+    assert len(bytes.fromhex(health["build"])) == 6
+    assert health["modes"]["scene_e5"] == health["modes"]["plot_e5"] == "off"
     st, hdr, body = _get(base_url + "/")
     assert st == 200 and "text/html" in hdr["Content-Type"] and "<html" in body.decode()
     assert _get(base_url + "/app.js")[0] == 200
     with pytest.raises(urllib.error.HTTPError) as ei:
         _get(base_url + "/..%2f..%2fetc/passwd")
     assert ei.value.code == 404
+
+
+def test_optional_modes_before_and_after_loading(tmp_path):
+    from types import SimpleNamespace
+
+    scene_db = tmp_path / "scenes.db"
+    state = server.State(scenes_path=scene_db, scene_vectors=tmp_path / "scene",
+                         plot_vectors=tmp_path / "plot", scene_model=tmp_path / "model")
+    assert state.modes() == {"scene_fts": "off", "scene_e5": "pending", "plot_e5": "pending"}
+    scene_db.touch()
+    state._dialog = SimpleNamespace(vectors=None, plot=SimpleNamespace(vector_version="v1"))
+    assert state.modes() == {"scene_fts": "active", "scene_e5": "off", "plot_e5": "active"}
 
 
 def test_examples(base_url):

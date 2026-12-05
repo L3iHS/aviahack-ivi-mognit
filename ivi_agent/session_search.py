@@ -56,6 +56,7 @@ SCENE_FILTER_TAIL = re.compile(
 )
 TITLE_PREFIX = re.compile(r"^(?:хочу посмотреть|посоветуй|покажи|найди|ищу)\s+(?:(?:фильм|сериал)\s+)?", re.I)
 TITLE_YEAR = re.compile(r"^(.*?)\s*[, (]\s*((?:19|20)\d\d)(?:\s*года?)?\s*\)?$")
+YEAR_PREPOSITIONS = {"в", "до", "от", "по", "после", "с"}
 AGE_BOUND = re.compile(r"\bне\s+(?:выше|старше|больше)\s+(\d{1,2})\s*\+", re.I)
 RELEASE_YEAR_MARKER = re.compile(
     r"\b(?:вышедш\w+|снят\w+|выпущенн\w+)\s+(?=(?:(?:в|до|после|с)\s+)?(?:19|20)\d{2}\b)", re.I,
@@ -118,7 +119,8 @@ def continuation(query: str, context: dict | None) -> list[str]:
         isinstance(turn, str) and 0 < len(turn) <= 500 for turn in previous
     ):
         raise InvalidContext("Некорректный контекст поиска.")
-    if not previous or not (context.get("awaiting") is True or FOLLOW_UP.match(query)):
+    keep_previous = bool(context and (context.get("refine") is True or context.get("awaiting") is True))
+    if not previous or not (keep_previous or FOLLOW_UP.match(query)):
         return [query]
     if len(previous) >= MAX_TURNS:
         raise InvalidContext("Для новой подборки начните новый поиск.")
@@ -264,7 +266,7 @@ class SessionSearch:
             if items:
                 return items, ""
         year = TITLE_YEAR.fullmatch(candidate)
-        if year:
+        if year and year[1].casefold() not in YEAR_PREPOSITIONS:
             items = self.by_title.get(normalize(year[1]), [])
             if items:
                 return items, f"{year[2]} года"

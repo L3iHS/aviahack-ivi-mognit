@@ -76,7 +76,8 @@ _EQUIVALENTS = (
     ("нанимает", "нанял", "нанимать", "берет на работу", "взял на работу"),
     ("богач", "богатый", "богатей", "состоятельный", "миллионер"),
     ("помощник", "ассистент"),
-    ("темнокожий", "чернокожий"),
+    ("темнокожий", "чернокожий", "негр", "негритянка"),
+    ("инвалид", "человек с инвалидностью", "человек с ограниченными возможностями"),
     ("зэк", "заключенный", "арестант"),
     ("полицейский", "коп", "мент", "милиционер"),
     ("таксист", "водитель такси"),
@@ -98,7 +99,7 @@ _MAX_PHRASE = max(map(len, _PHRASES))
 _QUERY_FILLER = set(stems("помню запомнилось назывался название герой главный кажется там был история сюжет который"))
 
 
-def _units(text: str) -> set[str]:
+def _units(text: str, *, is_synopsis: bool = False) -> set[str]:
     words = stems(text)
     result = set()
     i = 0
@@ -112,6 +113,10 @@ def _units(text: str) -> set[str]:
         else:
             result.add(words[i])
             i += 1
+    # A wheelchair supports a broader disability query. The reverse would
+    # introduce a specific detail that the synopsis does not establish.
+    if is_synopsis and "колясочник" in result:
+        result.add("инвалид")
     return result - _QUERY_FILLER
 
 
@@ -119,7 +124,7 @@ class PlotSearch:
     def __init__(self, items: Iterable[Item], *, index_path: str | Path | None = None,
                  model_path: str | Path | None = None):
         self._docs = _documents(items)
-        self._terms = [_units(doc.synopsis) for doc in self._docs]
+        self._terms = [_units(doc.synopsis, is_synopsis=True) for doc in self._docs]
         self._countries = [frozenset(stems(doc.country or "")) for doc in self._docs]
         self._country_terms = {word for country in self._countries for word in country}
         counts = Counter(unit for terms in self._terms for unit in terms)

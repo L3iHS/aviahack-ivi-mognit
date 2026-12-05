@@ -37,6 +37,25 @@ function SearchBox({ id, value, change, submit, pending, large }) {
     <button className="go" type="submit" disabled={pending || !value.trim()}>Найти</button></form>;
 }
 
+function BuildInfo({ response }) {
+  const [label, setLabel] = useState('Проверяем сборку…');
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch('/api/health', { signal: abort.signal, cache: 'no-store' })
+      .then(r => r.json()).then(info => {
+        if (info.service !== 'ivi-foundation' || info.ui !== 'seans') {
+          setLabel('Открыт другой сервер');
+          return;
+        }
+        const modes = [['scene_fts', 'FTS'], ['scene_e5', 'E5 сцен'], ['plot_e5', 'E5 сюжетов']];
+        const active = modes.filter(([key]) => info.modes[key] === 'active').map(([, name]) => name);
+        setLabel(['Сеанс ' + info.build, 'Каталог', ...active].join(' · '));
+      }).catch(() => { if (!abort.signal.aborted) setLabel('Сборка недоступна'); });
+    return () => abort.abort();
+  }, [response]);
+  return <div className="build-info">{label}</div>;
+}
+
 function App() {
   const [history, setHistory] = useState(readHistory);
   const [snapshot, setSnapshot] = useState(null);
@@ -114,7 +133,7 @@ function App() {
     if (!query || pending) return;
     const previous = snapshot;
     const request = { query, k: 3, conversation_id: previous?.conversation || newId() };
-    if (previous?.response.context != null) request.context = previous.response.context;
+    if (previous?.response.context != null) request.context = { ...previous.response.context, refine: true };
     run(request);
     window.scrollTo(0, 0);
   }
@@ -147,6 +166,7 @@ function App() {
     <div className="hchips">{showSnapshot && chips.slice(0, 3).map((s, i) => <span className="chip" key={i}>{s}</span>)}</div>
     <button className="iconbtn" aria-label="История поисков" onClick={e => openPanel('history', e.currentTarget)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.5H5M8 5v3l2 1.5"/></svg><span className="label">История</span></button>
   </div></header>
+  <BuildInfo response={response}/>
   {!showResults && <main className="landing"><div className="wrap land-in"><h1>Опишите вечер — <em>мы подберём кино</em></h1>
     <p>Название, актёр, сцена или настроение — просто напишите, как есть.</p><SearchBox {...box} id="landingQuery" large/>
     <div className="examples">{examples.map(([category, query]) => <button className="ex" key={query} onClick={() => { setDraft(query); document.getElementById('landingQuery').focus(); }}>

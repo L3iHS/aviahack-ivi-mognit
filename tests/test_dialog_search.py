@@ -264,6 +264,32 @@ def test_catalogue_year_and_rating_stay_structured(search):
     assert all(hit["item"]["rating"] >= 7 for hit in rated["hits"])
 
 
+@pytest.mark.parametrize("with_mood", [False, True])
+def test_colloquial_plot_after_optional_mood(search, with_mood):
+    session = "colloquial-plot"
+    context = {**search("Хочу поплакать", session)[1]["context"], "refine": True} if with_mood else None
+    status, result = search("негр с инвалидом", session, context=context)
+    assert status == 200 and result["status"] == "ok"
+    assert result["hits"][0]["item"]["uid"] == "m:109726"
+    reasons = result["hits"][0]["reasons"]
+    assert any(reason["source"] == "catalog:synopsis" and "темнокож" in reason["text"] for reason in reasons)
+    if with_mood:
+        assert result["context"] == {"turns": ["Хочу поплакать", "негр с инвалидом"]}
+        assert "Настроение · трогательное" in result["interpretation"]["preferences"]
+
+
+@pytest.mark.parametrize("query", ["Ищу фильм после 2018 года", "После 2018 года"])
+def test_standalone_year_bound_is_not_a_title(search, query):
+    status, filtered = search(query, "after-year")
+    assert status == 200 and filtered["status"] == "ok"
+    assert filtered["plan"]["constraints"]["year_min"] == 2019
+    assert all(not label.startswith("Название ·") for label in filtered["interpretation"]["strict"])
+    assert all(hit["item"]["year_to"] >= 2019 for hit in filtered["hits"])
+    status, named = search("Ищу фильм «После» 2019 года", "named-after")
+    assert status == 200 and named["hits"][0]["item"]["title"] == "После"
+    assert named["hits"][0]["item"]["year_from"] == 2019
+
+
 def test_strict_duration_uses_verified_seconds(search):
     status, short = search("Такси 2", "runtime-seconds")
     assert status == 200 and short["hits"][0]["item"]["uid"] == "m:114984"
