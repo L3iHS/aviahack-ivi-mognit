@@ -33,7 +33,7 @@ from .rank import quality
 from .rotten_tomatoes import load_ratings, parse_dual_rating_request
 from .scene_search import SceneIndex, number_phrase, supports_quantities
 from .scene_vectors import SceneVectorIndex
-from .text import normalize, stems, tokens
+from .text import normalize, normalize_numbers, stems, tokens
 from .title_parts import verified_parts
 from .types import Constraints, Hit, Item, QueryPlan, Reason, Response
 from .viewer_intent import TonePreference, detect_viewer_intent
@@ -216,6 +216,16 @@ def _minutes(amount: str) -> int:
 
 
 def parse_duration(query: str) -> tuple[str, Duration | None, Duration | None]:
+    # «восемьдесят восемь минут» -> 88 минут. Остаток запроса возвращается в исходной записи,
+    # если в нём не нашлось длительности.
+    numeric = normalize_numbers(query)
+    if numeric != query:
+        rest, hard, soft = _parse_duration(numeric)
+        return (rest, hard, soft) if hard or soft else _parse_duration(query)
+    return _parse_duration(query)
+
+
+def _parse_duration(query: str) -> tuple[str, Duration | None, Duration | None]:
     limits = []
     for pattern in (TIME, TIME_POSTFIX):
         spans = []

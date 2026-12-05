@@ -14,7 +14,7 @@ from ..data import TAG_VALUES
 from ..discussion import _NUMBERED_PAIR, _ORDINAL, _PAIR, discussion_kind
 from ..query import _COUNTRY_SPECS, parse_query
 from ..session_search import QUOTED_TEXT, parse_duration, split_story
-from ..text import stem_word
+from ..text import normalize_numbers, stem_word
 from ..viewer_intent import detect_viewer_intent
 
 DialogAct = Literal["new_search", "refine", "discuss", "clarify", "out_of_scope"]
@@ -211,14 +211,16 @@ def format_values(text: str) -> tuple[set[str], set[str]]:
         return {code}, set()
     catalog = parse_query(text).constraints
     kinds = set(catalog.kinds)
-    if not kinds and not catalog.categories_any and _MOVIE_WORDS.intersection(_words(text)):
+    # «полнометражную», «полнометражный» задают формат фильма, а не только метку каталога.
+    feature = "Полнометражные" in catalog.tags_all
+    if not kinds and not catalog.categories_any and (feature or _MOVIE_WORDS.intersection(_words(text))):
         kinds.add("movie")
     return kinds, catalog.categories_any
 
 
 def numeric_fields(intent: Intent) -> dict:
     """Безопасные каталожные значения по дословной формулировке."""
-    source = intent.source
+    source = normalize_numbers(intent.source)       # «восемьдесят восемь минут», «после 2020-го»
     if intent.kind == "duration":
         _, hard, soft = parse_duration(source)
         duration = soft if intent.strength == "prefer" and soft else hard or soft
@@ -277,7 +279,7 @@ def _number_grounded(intent: Intent) -> bool:
         return False
     if intent.kind not in _NUMERIC_KINDS:
         return False
-    stated = {float(match[0].replace(",", ".")) for match in _NUMBER.finditer(intent.source)}
+    stated = {float(match[0].replace(",", ".")) for match in _NUMBER.finditer(normalize_numbers(intent.source))}
     derived = {value for value in numeric_fields(intent).values() if type(value) in (int, float)}
     return number in stated or number in derived
 
