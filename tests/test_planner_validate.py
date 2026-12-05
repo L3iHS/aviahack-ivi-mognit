@@ -252,3 +252,12 @@ def test_build_messages_keeps_user_data_out_of_system(dictionary):
 
 def test_schema_is_json_serialisable():
     assert json.dumps(json_schema())
+
+
+def test_source_with_ellipsis_accepts_verbatim_pieces(dictionary):
+    call = {"tool": "catalog_filter", "id": "c1", "source": "детектив ... до 1990 года", "year_max": 1990}
+    v = run(dictionary, "Хочу детектив про маяк, до 1990 года", call)
+    assert v.usable and not v.dropped
+    bad = dict(call, source="детектив ... до 1980 года")
+    v = run(dictionary, "Хочу детектив про маяк, до 1990 года", bad)
+    assert any(d.reason == "source_not_in_utterance" for d in v.dropped)

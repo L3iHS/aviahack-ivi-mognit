@@ -238,7 +238,10 @@ class _Check:
                 return True
             self.drop(call, "source", call.source, "empty_source")
             return False
-        if source not in self.haystack:
+        # Модель иногда склеивает два фрагмента реплики многоточием: каждый кусок должен быть дословным.
+        parts = [norm(part) for part in re.split(r"…|\.{2,}", call.source)]
+        parts = [part for part in parts if part]
+        if not parts or any(part not in self.haystack for part in parts):
             self.drop(call, "source", call.source, "source_not_in_utterance")
             return False
         return True
