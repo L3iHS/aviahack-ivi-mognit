@@ -12,7 +12,7 @@ from .scene_search import number_phrase
 from .session_search import QUOTED_TEXT, ConversationResult, _context_turns
 from .text import normalize, stems
 from .types import Constraints, Hit, QueryPlan, Response, SearchIntent
-from .viewer_intent import TonePreference
+from .viewer_intent import TonePreference, detect_viewer_intent
 
 
 OPERATIONS = ("search", "details", "comparison", "explanation", "clarification", "out_of_scope")
@@ -100,6 +100,11 @@ def _span(text, value, limit=380):
     raise ModelUnavailable("unbound_span")
 
 
+def _overlap(first: str, second: str) -> bool:
+    first, second = normalize(first), normalize(second)
+    return bool(first and second and (first in second or second in first))
+
+
 @dataclass(frozen=True)
 class Plan:
     operation: str
@@ -141,12 +146,15 @@ def parse_plan(data, query, count):
         if not source or (route == "quote" and source in focus):
             raise ModelUnavailable("unbound_tone")
         # A description of the current situation cannot justify a desired tone.
-        if situation and normalize(source) in normalize(situation):
+        if _overlap(source, situation):
             continue
         preferences.append(TonePreference(item["tone"], item["part"], item["excluded"], source))
-    if route == "mood" and focus and any(normalize(focus) in normalize(span)
-                                         for span in (situation, goal, *(tone.text for tone in preferences))):
-        focus = ""
+    if route == "mood":
+        if goal and not preferences:
+            preferences = [pref for pref in detect_viewer_intent(query).preferences
+                           if normalize(pref.text) in normalize(goal)]
+        if any(_overlap(focus, span) for span in (situation, goal, *(tone.text for tone in preferences))):
+            focus = ""
     if route == "quote":
         quoted = [next(group for group in match.groups() if group is not None).strip()
                   for match in QUOTED_TEXT.finditer(query)]

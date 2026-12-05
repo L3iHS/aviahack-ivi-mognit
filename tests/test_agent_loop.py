@@ -163,6 +163,11 @@ def test_model_interprets_desired_effect_and_open_situation(engine):
     assert turn.response.trace["viewer_intent"]["preferences"][0]["tone"] == "cozy"
     assert not turn.response.trace["viewer_intent"]["open_situation"]
 
+    client = Planner(plan(route="mood", focus=goal, situation=situation, goal="наконец выдохнуть"), cite_first)
+    corrected = AgentLoop(client).run(engine, f"{situation} {goal}", None)
+    assert corrected.response.hits and not corrected.response.plan.semantic_text
+    assert corrected.response.trace["viewer_intent"]["preferences"][0]["tone"] == "cozy"
+
     open_query = "Наконец сдал последний экзамен, уже дома"
     client = Planner(plan(route="mood", focus=open_query, situation=open_query, tones=[
         {"tone": "cozy", "part": "whole", "excluded": False, "source": "уже дома"},
