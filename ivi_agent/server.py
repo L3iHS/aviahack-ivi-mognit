@@ -410,9 +410,8 @@ class State:
         if self._langfuse is not None:
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
-            planner = {key: trace.get(key) for key in ("planner", "fallback_reason")} if trace is not None else None
             self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval,
-                                  planner=planner)
+                                  planner=trace)
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
