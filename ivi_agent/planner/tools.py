@@ -287,7 +287,16 @@ class Tools:
                 continue
             dense.append(uid)
             reasons.setdefault(uid, []).append(reason)
-        sublists = {"plot_lexical": lexical, "bge_synopses": dense}
+        # Подтверждённые внешние факты о сюжете — тот же источник, что у локального поиска (`story_facts`).
+        requested = set(stems(call.query))
+        facts = []
+        for uid, words, reason in session.story_facts:
+            if (uid in excluded or uid in facts or (ctx.allowed is not None and uid not in ctx.allowed)
+                    or len(requested & words) < max(2, (len(requested) + 1) // 2)):
+                continue
+            facts.append(uid)
+            reasons.setdefault(uid, []).insert(0, reason)
+        sublists = {"plot_lexical": lexical, "bge_synopses": dense, "story_facts": facts}
         uids = [fused.uid for fused in rrf_fuse({k: v for k, v in sublists.items() if v})]
         return ToolResult(call.tool, call.id, uids, reasons, exclude=excluded, status="ok" if uids else "empty",
                           extra={"sublists": {k: len(v) for k, v in sublists.items()},

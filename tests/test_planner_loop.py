@@ -12,7 +12,7 @@ import pytest
 from ivi_agent.planner.loop import AgentLoop
 from ivi_agent.planner.router import PlannerRouter
 from ivi_agent.planner.testing import ScriptedClient
-from ivi_agent.planner.tools import NO_SELECTION, Tools
+from ivi_agent.planner.tools import NO_SELECTION, ToolContext, Tools
 
 
 def step(action="new_search", *calls, done=True, clarification="", note=""):
@@ -246,6 +246,20 @@ def test_tools_run_in_parallel(planner_session):
     result = router.search(query)
     assert result.response.trace["planner"] == "llm" and len(spans) == 3
     assert max(start for start, _ in spans) < min(end for _, end in spans)   # все три шли одновременно
+
+
+def test_plot_dense_uses_confirmed_story_facts_like_the_local_search(planner_session):
+    """Внешние факты о сюжете (`story_facts`) — источник и локального поиска; без них инструмент теряет цель."""
+    facts = planner_session.story_facts
+    assert facts
+    uid, words, reason = facts[0]
+    tools = Tools(planner_session)
+    from ivi_agent.planner.schema import PlotDense
+    result = tools.run(PlotDense(id="c1", source="x", query=reason.text), ToolContext(reason.text, {uid}))
+    assert result.uids == [uid] and result.extra["sublists"]["story_facts"] == 1
+    assert result.reasons[uid][0].source == reason.source
+    outside = tools.run(PlotDense(id="c1", source="x", query=reason.text), ToolContext(reason.text, set()))
+    assert outside.uids == []
 
 
 def test_multiword_exclusion_requires_every_word_of_the_phrase(planner_session):
