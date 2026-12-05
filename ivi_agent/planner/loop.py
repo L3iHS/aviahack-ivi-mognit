@@ -36,7 +36,8 @@ from ..film_tone import VERSION as FILM_TONE_VERSION
 from ..index import title_key
 from ..langfuse_trace import ACTIVE_TRACE
 from ..mood import VERSION as MOOD_VERSION
-from ..occasions import OCCASIONS, clean_occasion_query, detect_occasions, occasion_mode
+from ..occasions import (OCCASIONS, OCCASION_WEIGHT, clean_occasion_query, detect_occasions, occasion_mode,
+                         occasion_presentation)
 from ..rank import _filter_reasons, _rating_reason
 from ..session_search import (EMPTY, FOLLOW_UP, MAX_TURNS, OPEN_TONES, ConversationResult, Duration, InvalidContext,
                               _context_turns, _interpretation)
@@ -515,11 +516,16 @@ class AgentLoop:
                 record["hard_kept"] = [c.model_dump(mode="json") for c in kept]
                 calls = [*calls, *kept]
             tools_started = perf_counter()
-            execution_options = {"occasions": active_occasions} if active_occasions else {}
             try:
-                execution = self._execute(calls, query, selection, deadline, **execution_options)
+                execution = self._execute(calls, query, selection, deadline)
             except PlannerFailure as exc:
                 raise PlannerFailure(exc.reason, trace) from exc
+            if active_occasions:
+                vote, preference_result, preferences = make_vote(self.session, self.tools, calls,
+                                                                  execution.allowed, active_occasions)
+                execution.pairs.append((vote, preference_result))
+                execution.occasions = active_occasions
+                execution.occasion_view = occasion_presentation(active_occasions, preferences, path="llm")
             fusion_started_ns = time_ns() if debug is not None else 0
             outcome = self._fuse(execution, calls)
             if debug is not None:
@@ -630,7 +636,7 @@ class AgentLoop:
             results.append(future.result())
         return results
 
-    def _execute(self, calls: list, query: str, selection: list[Hit], deadline: float, *, occasions: tuple = ()) -> Execution:
+    def _execute(self, calls: list, query: str, selection: list[Hit], deadline: float) -> Execution:
         hard = [c for c in calls if is_hard(c)]
         soft = [c for c in calls if not is_hard(c)]
         pairs = list(zip(hard, self._parallel(hard, ToolContext(query, None, selection), deadline)))
@@ -646,14 +652,7 @@ class AgentLoop:
         pairs += list(zip(soft, self._parallel(soft, ToolContext(query, allowed, selection), deadline)))
         for _, result in pairs[len(hard):]:
             excluded |= result.exclude
-        occasion_view = None
-        if occasions:
-            from ..occasions import occasion_presentation
-
-            vote, result, preferences = make_vote(self.session, self.tools, calls, allowed - excluded, occasions)
-            pairs.append((vote, result))
-            occasion_view = occasion_presentation(occasions, preferences, path="llm")
-        return Execution(pairs, mask, excluded, allowed - excluded, occasions, occasion_view)
+        return Execution(pairs, mask, excluded, allowed - excluded)
 
     def _fuse(self, execution: Execution, calls: list) -> Outcome:
         allowed = execution.allowed
@@ -682,18 +681,16 @@ class AgentLoop:
         weights: dict[str, float] = {}
         names: dict[str, str] = {}
         for call, result in execution.pairs:
+            if call.id == OCCASION_CALL_ID and result.extra.get("derived_from"):
+                lists["occasion_pref"] = [uid for uid in result.uids if uid in pool]
+                weights["occasion_pref"] = float(weights_cfg.get("occasion_pref", OCCASION_WEIGHT))
+                continue
             ranked = call.tool in RETRIEVAL_TOOLS or result.soft or call.tool == "person_search"
             if not ranked or (call.tool == "title_lookup" and call.exclude):
                 continue
-            if call.id == OCCASION_CALL_ID:
-                from ..occasions import OCCASION_WEIGHT
-
-                name, weight = "occasion_pref", OCCASION_WEIGHT
-            else:
-                name = call.tool if call.tool not in lists else f"{call.tool}#{call.id}"
-                weight = DEFAULT_WEIGHTS[call.tool]
+            name = call.tool if call.tool not in lists else f"{call.tool}#{call.id}"
             lists[name] = [uid for uid in result.uids if uid in pool]
-            weights[name] = float(weights_cfg.get(name if call.id == OCCASION_CALL_ID else call.tool, weight))
+            weights[name] = float(weights_cfg.get(call.tool, DEFAULT_WEIGHTS[call.tool]))
             names[name] = call.tool
         for call, _ in tones:
             # Мягкий жанр настроения, как `soft_genres` у локального разбора: «смешное» ≈ комедии.
@@ -948,8 +945,6 @@ class AgentLoop:
                                                 "candidate_uids": r.uids[:12], "ms": round(r.ms, 2)}
                           for c, r in pairs},
         }
-        if why_empty:
-            response_trace["why_empty"] = why_empty
         suggestions = outcome.suggestions
         if view := execution.occasion_view:
             response_trace["occasion"] = view.trace
@@ -959,6 +954,8 @@ class AgentLoop:
             if hits:
                 message = view.message(len(hits))
                 suggestions = view.suggestions
+        if why_empty:
+            response_trace["why_empty"] = why_empty
         response = Response(query, plan, hits, not hits, message, warnings, response_trace)
         if outcome.open_selection:
             response_trace["strategy_detail"] = "open_tone_selection"

@@ -304,12 +304,14 @@ class _Check:
         self.step, self.dictionary = step, dictionary
         self.query_n = norm(query)
         self.query = query
-        self.occasions = occasions
-        self.catalogue_query = clean_occasion_query(query, occasions)
-        self.frames = [_catalog_frame(text) for text in (self.catalogue_query, *history)]
+        self.frames = [_catalog_frame(text) for text in (query, *history)]
         self.haystack = " ".join(filter(None, [self.query_n, *(norm(h) for h in history)]))
         self.selection = set(selection_uids)
         self.restore_fields = restore_fields
+        self.occasions = occasions
+        self.catalogue_query = clean_occasion_query(query, occasions)
+        if occasions:
+            self.frames[0] = _catalog_frame(self.catalogue_query)
         self.dropped: list[Dropped] = []
         self.notes: list[str] = []
         self.unresolved: list[str] = []

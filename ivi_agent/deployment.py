@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 
 DATA_FILES = {
+    "viewing_occasions": "viewing-occasions-v1.json",
     "catalog": "ivi.db", "enrichment": "enriched.jsonl", "cast_wikidata": "cast.wikidata.jsonl",
     "credits_ivi": "credits.ivi.jsonl", "cast_runtime_ivi": "cast_runtime.ivi.jsonl.gz",
     "rotten_tomatoes_ratings": "rotten_tomatoes/ratings.csv",
@@ -268,7 +269,6 @@ def deployment_inputs(root: Path, web: Path, scenes: Path, scene_vectors: Path |
                      e5_model=model_record(model), requirements=file_record(root / "requirements.txt"),
                      bge_m3=sqlite_record(bge_index) if bge_index is not None else {"status": "off"},
                      bge_model=bge_model_record(bge_model), rerank_model=rerank_model_record(rerank_model))
-    artifacts["viewing_occasions"] = file_record(root / "data/viewing-occasions-v1.json")
     include_bge = bge_index is not None or bge_model is not None
     packages = ["numpy", "snowballstemmer"]
     if model is not None or rerank_model is not None:

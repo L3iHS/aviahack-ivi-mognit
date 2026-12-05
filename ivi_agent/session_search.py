@@ -755,12 +755,12 @@ class SessionSearch:
             if filters:
                 search_turns.append(filters)
         credit, search_turns, choice = self._resolve_actors(search_turns, bool(context and context.get("awaiting") is True))
+        parse_viewer = (partial(_occasion_viewer_intent, with_occasion=bool(occasion_matches))
+                        if occasions_enabled else detect_viewer_intent)
         if choice and query == choice[0]:
             turns[-1] = choice[1]
         legacy = self.tone_mode == "legacy"
-        parse_intent = detect_mood if legacy else detect_viewer_intent
-        if occasions_enabled:
-            parse_intent = partial(_occasion_viewer_intent, with_occasion=bool(occasion_matches))
+        parse_intent = detect_mood if legacy else parse_viewer
         mood = parse_intent(credit.remaining_query)
         if legacy:
             tone_preferences = (TonePreference(mood.tone, "whole", False, ""),) if mood.tone else ()
@@ -840,10 +840,13 @@ class SessionSearch:
             concepts = lexicon.concept_ids_in_query(story)
             if len(concepts) == 1 and concepts[0] in PROFESSION_TOPICS:
                 topic = concepts[0]
-        open_selection = not legacy and mood.open_situation and not (story or direct or negative or rt_request or occasion_matches)
+        open_selection = not legacy and mood.open_situation and not (story or direct or negative or rt_request)
         interpretation = _interpretation(plan, credit.matches, strict_duration, preferred_duration, tone_preferences)
+        if rt_request:
+            interpretation["strict"].append(rt_request.label)
         occasion_view = None
         if occasion_matches:
+            open_selection = False
             catalog_genres = {genre for _, criteria in catalog_preferences for genre in criteria.genres_all | criteria.genres_any}
             occasion_hint = occasion_preferences(
                 occasion_matches, explicit_tones=(preference.tone for preference in positive),
@@ -855,8 +858,6 @@ class SessionSearch:
             viewer_trace["occasion"] = occasion_view.trace
             interpretation["occasion"] = list(occasion_view.labels)
             interpretation["preferences"].extend(occasion_view.preferences)
-        if rt_request:
-            interpretation["strict"].append(rt_request.label)
         interpretation["preferences"].extend(text for text, _ in catalog_preferences)
         if GENTLE_AGE.search(mood.remaining_query):
             interpretation["preferences"].append("«Не жёсткое» учтено по возрастной метке Иви")
@@ -948,8 +949,8 @@ class SessionSearch:
         has_requirements = not plan.constraints.is_empty() or bool(
             credit.matches or strict_duration or direct or plan.not_terms or rt_request
         )
-        explicit = has_requirements or bool(preferred_duration or catalog_preferences)
-        if not (explicit or tone_preferences or story or plan.constraints.sort or open_selection or occasion_matches):
+        explicit = has_requirements or bool(preferred_duration or catalog_preferences or occasion_matches)
+        if not (explicit or tone_preferences or story or plan.constraints.sort or open_selection):
             return reply(clarification={
                 "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
                 "options": [label for _, label in OPEN_TONES],
