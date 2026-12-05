@@ -27,3 +27,8 @@ Thumbs.db
 
 # Hackathon participant list
 /IVI_участники.docx
+
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
