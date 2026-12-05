@@ -391,6 +391,7 @@ class State:
         self.prepare()
         if self._startup_error in {"catalog_unavailable", "inputs_changed_during_startup"}:
             raise SearchUnavailable
+        start_ns = time.time_ns()
         t0 = time.perf_counter()
         with self._search_scope():
             agent, stub = self.agent()
@@ -403,15 +404,16 @@ class State:
                 resp = agent.search(query, k=k)
         elapsed = time.perf_counter() - t0
         data = serialize_response(resp, stub=stub, took_ms=elapsed * 1000)
-        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace)
+        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace, start_ns=start_ns)
         return {**data, "snapshot_id": self.deployment["snapshot_id"]}
 
     def _record_local_metrics(self, operation: Operation, channel: Channel, elapsed: float, count: int,
-                              trace: dict | None = None, debug: DialogTrace | None = None) -> None:
+                              trace: dict | None = None, debug: DialogTrace | None = None,
+                              *, start_ns: int) -> None:
         if self._langfuse is not None:
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
-            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval,
+            self._langfuse.record(operation, channel, start_ns, elapsed_ns, count, retrieval,
                                   planner=trace, debug=debug)
 
     def _dialog_agent(self) -> SessionSearch:
@@ -511,6 +513,7 @@ class State:
         self.prepare()
         if self._startup_error:
             raise SearchUnavailable
+        start_ns = time.time_ns()
         t0 = time.perf_counter()
         conversation_id = conversation_id or secrets.token_hex(16)
         selection_query, has_cursor = None, True
@@ -563,11 +566,14 @@ class State:
                         selection_unchanged=bool(result.context["turns"]))
         if cursor is None:
             if debug is not None:
-                debug.finish(result.response.trace, result.status)
+                debug_trace = result.response.trace
+                if "planner" not in debug_trace:
+                    debug_trace = {**self.planner(), **debug_trace}
+                debug.finish(debug_trace, result.status)
             self._record_local_metrics(Operation.DIALOG, Channel.SESSION, elapsed, len(page.hits),
-                                       result.response.trace, debug)
+                                       result.response.trace, debug, start_ns=start_ns)
         else:
-            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits))
+            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits), start_ns=start_ns)
         return data
 
 

@@ -16,7 +16,7 @@ _PREFIX = "langfuse.observation."
 _HIDDEN_FIELDS = {"apikey", "authorization", "cookie", "headers", "password", "reasoningcontent", "secretkey",
                   "subtitletext", "subtitles", "xapikey", "providertoken"}
 _KEY_PATTERN = re.compile(r"(?i)\b(?:bearer\s+|(?:sk|pk)-lf-|sk-|ghp_)[a-z0-9._-]{8,}")
-_FIELD_LABEL = re.compile(r'["\x27]([a-zA-Z_-]+)["\x27]\s*:')
+_FIELD_LABEL = re.compile(r'(?<![\w-])["\x27]?([a-zA-Z_-]+)["\x27]?\s*[:=]')
 _MAX_CHILDREN = 96
 _MAX_STRING = 160_000
 
@@ -155,6 +155,24 @@ class DialogTrace:
     def _json_attr(self, field: str, value) -> dict:
         return attribute(_PREFIX + field, json.dumps(self._clean(value), ensure_ascii=False, default=str))
 
+    def _generation_output(self, value):
+        # Only structured objects can be safely stripped of protected fields.
+        # Never export arbitrary model prose, truncated JSON or JSON scalars.
+        if isinstance(value, str) and len(value) <= _MAX_STRING:
+            text = value.strip()
+            fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.IGNORECASE | re.DOTALL)
+            if fence:
+                text = fence.group(1)
+            try:
+                parsed = json.loads(text)
+            except (ValueError, RecursionError):
+                pass
+            else:
+                if isinstance(parsed, dict):
+                    return self._clean(parsed)
+        return {"redacted": "unstructured_or_oversized_model_output",
+                "characters": len(value) if isinstance(value, str) else None}
+
     def _shared(self) -> list[dict]:
         attributes = [attribute("langfuse.session.id", self._redact_text(self.session_id)),
                       attribute("langfuse.trace.name", "search_dialog"), attribute("langfuse.environment", ENVIRONMENT)]
@@ -170,12 +188,7 @@ class DialogTrace:
         for field in ("input", "output"):
             if (value := getattr(child, field)) is not None:
                 if field == "output" and child.kind == "generation":
-                    # Отдаём объект плана, когда модель вернула JSON. Некорректный ответ остаётся строкой.
-                    value = self._clean(value)
-                    try:
-                        value = json.loads(value)
-                    except (ValueError, RecursionError):
-                        pass
+                    value = self._generation_output(value)
                 attributes.append(self._json_attr(field, value))
         metadata = child.metadata or {}
         if child.kind == "generation":
@@ -216,6 +229,7 @@ class DialogTrace:
         outcome = {"empty_plan": "empty_plan", "unusable_followup": "empty_plan", "budget_exceeded": "budget_exceeded",
                    "budget_exhausted": "budget_exceeded"}.get(reason)
         if outcome is None:
-            outcome = "fallback" if self._metadata.get("planner") == "fallback" else "ok"
+            mode = self._metadata.get("planner")
+            outcome = mode if mode in {"fallback", "off"} else "ok"
         return spans, [{"name": "planner_outcome", "dataType": "CATEGORICAL", "value": outcome,
                         "traceId": root["traceId"], "environment": ENVIRONMENT}]
