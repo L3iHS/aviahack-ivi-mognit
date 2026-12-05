@@ -58,7 +58,7 @@ export async function refine(
   all: Film[],
 ): Promise<{ films: Film[]; note: string }> {
   await wait(700)
-  if (/корот|до\s*100|быстр/i.test(text)) {
+  if (/коротк|короче|до\s*100|быстр/i.test(text)) {
     const films = all.filter((f) => f.durationMin <= 100)
     return { films, note: `Оставил фильмы до 100 минут: ${films.length} из ${all.length}.` }
   }
