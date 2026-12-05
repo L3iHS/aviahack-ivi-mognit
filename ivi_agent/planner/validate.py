@@ -35,8 +35,13 @@ _PERSON_CUE = re.compile(
 _MOVIE = re.compile(r"\b(?:фильм(?:а|у|ом|е|ы|ов|ам|ами|ах)?|кино(?=\s+(?:про|о|об|где)\b))\b")
 _SERIES = re.compile(r"\bсериал(?:а|у|ом|е|ы|ов|ам|ами|ах)?\b")
 _KIDS = re.compile(r"\bдля\s+(?:детей|ребенка)\b")
-_NEGATION = re.compile(r"\b(?:не(?:\s+(?:хочу|ищу|предлагай|показывай)(?:\s+смотреть)?)?|без|кроме)\s+$")
-_PREFERENCE = re.compile(r"\b(?:желательно|предпочтительно|лучше|скорее)\s+(?:\w+\s+){0,3}$")
+# Восстановление требует положительного обязательного запроса. Область отрицания/пожелания
+# продолжается до границы части фразы: «без фильмов для детей» не задаёт ни формат, ни возраст.
+_CLAUSES = re.compile(r"[,.;:!?]|\b(?:но|зато|а)\b", re.I)
+_NEGATION = re.compile(r"\b(?:не|без|кроме)\b")
+_PREFERENCE = re.compile(r"\b(?:желательно|предпочтительно|лучше|скорее)\b")
+_TOPIC = re.compile(r"\b(?:про|о|об)\b")
+_RELEASE = re.compile(r"\b(?:вышедш\w*|выход\w*|выпущенн\w*|выпуск\w*|снят\w*)\b")
 _YEAR_BOUND = re.compile(r"\b(?:после|позже|до|раньше)\s+(?:18|19|20|21)\d{2}\b")
 
 
@@ -58,7 +63,7 @@ def _catalog_frame(text: str, literals: Iterable[str] = ()) -> str:
 
 
 def _requests(text: str, pattern: re.Pattern) -> bool:
-    for clause in re.split(r"[,.;:!?]", text):
+    for clause in _CLAUSES.split(text):
         clause = norm(clause)
         for match in pattern.finditer(clause):
             prefix = clause[:match.start()]
@@ -74,16 +79,22 @@ def _requested_kind(text: str) -> str | None:
     return "movie" if movie else "series"
 
 
-def _year_bound_phrases(text: str) -> set[str]:
+def _year_bound_phrases(text: str, *, allow_topic: bool = False) -> set[str]:
     phrases = set()
-    for clause in re.split(r"[,.;:!?]", text):
+    for clause in _CLAUSES.split(text):
         clause = norm(clause)
         if clause.startswith(("не хочу ", "не ищу ", "в каком фильме ", "в каком сериале ")):
             continue
         for match in _YEAR_BOUND.finditer(clause):
             prefix = clause[:match.start()]
-            if not (_NEGATION.search(prefix) or _PREFERENCE.search(prefix)):
-                phrases.add(match[0])
+            if _NEGATION.search(prefix) or _PREFERENCE.search(prefix):
+                continue
+            # Без маркера выпуска дата внутри темы может описывать время действия.
+            # Даже «про полицейских после 2020» не доказывает год выпуска.
+            topics = list(_TOPIC.finditer(prefix))
+            if topics and not allow_topic and not _RELEASE.search(prefix[topics[-1].end():]):
+                continue
+            phrases.add(match[0])
     return phrases
 
 
@@ -91,6 +102,10 @@ def _duration_bounds(text: str) -> dict[bool, tuple[int, str]]:
     limits: dict[bool, tuple[int, str]] = {}
     for pattern in (TIME, TIME_POSTFIX, LONG_EVENING):
         for match in pattern.finditer(text):
+            # Не делим саму длительность по точкам: «до 1 ч. 30 минут» — один предел.
+            prefix = norm(_CLAUSES.split(text[:match.start()])[-1])
+            if _NEGATION.search(prefix) or _PREFERENCE.search(prefix):
+                continue
             source = match[0].strip()
             _, hard, soft = parse_duration(source)
             for duration in (hard, soft):
@@ -405,9 +420,15 @@ class _Check:
             return call.model_copy(update={field: value})
         return call
 
-    def grounded_year_bound(self, source: str) -> tuple[str, int] | None:
+    def grounded_year_bound(self, source: str, *, proposed: bool = False) -> tuple[str, int] | None:
+        source_frame = _catalog_frame(source)
         uttered = _year_bound_phrases(self.frames[0])
-        if len(uttered) != 1 or not uttered <= _year_bound_phrases(_catalog_frame(source)):
+        # Составное основание могло опустить тему между форматом и годом. При уже
+        # предложенной моделью границе сохраняем её только с прямой привязкой к формату
+        # в основании; пропущенное поле по такой неоднозначной реплике не восстанавливаем.
+        if not uttered and proposed and _requested_kind(source_frame):
+            uttered = _year_bound_phrases(self.frames[0], allow_topic=True)
+        if len(uttered) != 1 or not uttered <= _year_bound_phrases(source_frame):
             return None
         phrase, = uttered
         constraints = parse_query(phrase).constraints
@@ -425,7 +446,7 @@ class _Check:
         for call in self.step.calls:
             if not isinstance(call, CatalogFilter) or not call.required or (call.id, call.source) not in rejected:
                 continue
-            if bound := self.grounded_year_bound(call.source):
+            if bound := self.grounded_year_bound(call.source, proposed=True):
                 field, value = bound
                 if getattr(call, field) == value:
                     return {field: value}
