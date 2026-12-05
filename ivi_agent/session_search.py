@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import csv
 import logging
 import re
+from urllib.parse import urlsplit
 from zipfile import BadZipFile
 from copy import copy
 from dataclasses import asdict, dataclass, fields, replace
@@ -75,6 +77,15 @@ SCENE_FILTER_TAIL = re.compile(
 )
 TITLE_PREFIX = re.compile(r"^(?:(?:хочу посмотреть|посоветуй|покажи|найди|ищу)\s+)?"
                           r"(?:(только)\s+)?(?:(фильм|сериал)\s+)?", re.I)
+NAMED_TITLE = re.compile(
+    r"^(?:(?:хочу посмотреть|посоветуй|покажи|найди|ищу)\s+)?"
+    r"(?:(?:только)\s+)?(?:(фильм|сериал)\s+)?"
+    r"(?:по\s+названию|под\s+названием|с\s+названием|название)\s*[:\-–—]?\s*(.+)$", re.I,
+)
+QUOTED_TITLE_FRAME = re.compile(
+    r"^(?:(?:хочу посмотреть|посоветуй|покажи|найди|ищу)\s+)?"
+    r"(?:(?:только)\s+)?(фильм|сериал)\s*$", re.I,
+)
 TITLE_YEAR = re.compile(r"^(.*?)\s*[, (]\s*((?:19|20)\d\d)(?:\s*года?)?\s*\)?$")
 TITLE_EXCLUSION = re.compile(r"^(?:без|кроме|исключи(?:ть)?|не)\s+(.+)$", re.I)
 YEAR_PREPOSITIONS = {"в", "до", "от", "по", "после", "с"}
@@ -301,7 +312,8 @@ def _interpretation(plan, actors, strict_duration, preferred_duration, tone_pref
 class SessionSearch:
     def __init__(self, base: Agent, scenes_path: Path | None = DATA_DIR / "scenes.db", *,
                  scene_vectors: Path | None = None, scene_model: Path | None = None,
-                 plot_vectors: Path | None = None, tone_mode: str = "profile"):
+                 plot_vectors: Path | None = None, tone_mode: str = "profile",
+                 original_titles_path: Path | None = None):
         if tone_mode not in {"legacy", "structured_legacy", "profile"}:
             raise ValueError(f"Unknown tone mode: {tone_mode}")
         self.base = base
@@ -328,6 +340,32 @@ class SessionSearch:
         self.movie_ids = {item.id for item in base.items if item.kind == "movie"}
         for item in base.items:
             self.by_title.setdefault(normalize(item.title), []).append(item)
+        self.original_title_sources: dict[tuple[str, str], str] = {}
+        aliases_path = original_titles_path if original_titles_path is not None else DATA_DIR / "ivi_original_titles.csv"
+        if aliases_path.is_file():
+            with aliases_path.open(encoding="utf-8-sig", newline="") as stream:
+                for row in csv.DictReader(stream):
+                    item = self.items.get(row.get("uid"))
+                    original = (row.get("original_title") or "").strip()
+                    source = (row.get("source_url") or "").strip()
+                    try:
+                        url = urlsplit(source)
+                        path_match = re.fullmatch(r"/watch/([A-Za-z0-9][A-Za-z0-9_-]*)/?", url.path)
+                        slug = path_match[1] if path_match else ""
+                        valid_url = (url.scheme == "https" and url.hostname in {"ivi.ru", "www.ivi.ru"}
+                                     and not url.username and not url.password and url.port in (None, 443)
+                                     and item is not None and bool(slug) and (not slug.isdigit() or int(slug) == item.id)
+                                     and not url.query and not url.fragment)
+                    except ValueError:
+                        valid_url = False
+                    if not item or row.get("title") != item.title or not original or not valid_url:
+                        continue
+                    key = normalize(original)
+                    if not key:
+                        continue
+                    if item.uid not in {candidate.uid for candidate in self.by_title.get(key, [])}:
+                        self.by_title.setdefault(key, []).append(item)
+                    self.original_title_sources[key, item.uid] = source
         self.related_parts = verified_parts(base.items, self.credit)
         stories_path = DATA_DIR / "story_facts.jsonl"
         self.story_facts = []
@@ -368,20 +406,23 @@ class SessionSearch:
                     break
         return selected, tuple(suggestions), offered
 
-    def _title(self, query: str) -> tuple[list[Item], str, bool]:
-        if items := self.by_title.get(normalize(query)):
-            return items, "", False
+    def _title(self, query: str) -> tuple[list[Item], str, bool, str]:
+        key = normalize(query)
+        if items := self.by_title.get(key):
+            return items, "", False, key
         prefix = TITLE_PREFIX.match(query)
         only, kind = prefix.groups()
         candidate = query[prefix.end():]
-        if items := self.by_title.get(normalize(candidate)):
-            return items, kind or "", bool(only)
+        key = normalize(candidate)
+        if items := self.by_title.get(key):
+            return items, kind or "", bool(only), key
         year = TITLE_YEAR.fullmatch(candidate)
         if year and year[1].casefold() not in YEAR_PREPOSITIONS:
-            items = self.by_title.get(normalize(year[1]), [])
+            key = normalize(year[1])
+            items = self.by_title.get(key, [])
             if items:
-                return items, f"{kind or ''} {year[2]} года".strip(), True
-        return [], query, False
+                return items, f"{kind or ''} {year[2]} года".strip(), True, key
+        return [], query, False, ""
 
     def _bare_quote(self, query: str) -> bool:
         """Recognize short dialogue without taking over a catalogue or mood request."""
@@ -398,6 +439,32 @@ class SessionSearch:
             return False
         # A first-person sentence can also describe the viewer. Require a track match.
         return addressed or bool(self.scene and self.scene.search(query, limit=1, exact_only=True))
+
+    def _title_intent(self, query: str) -> tuple[str, str, str] | None:
+        """Explicit title, optionally followed by existing kind/year constraints."""
+        named = NAMED_TITLE.fullmatch(query.strip())
+        if named:
+            kind, candidate = named.groups()
+            candidate = candidate.strip(" ,.:;?!")
+            quoted = QUOTED_TEXT.match(candidate)
+            if quoted:
+                title = next(part.strip() for part in quoted.groups() if part is not None)
+                return title, kind or "", candidate[quoted.end():].strip(" ,.;")
+            return candidate, kind or "", ""
+        quoted = QUOTED_TEXT.search(query)
+        if not quoted:
+            return None
+        before = query[:quoted.start()].strip()
+        after = query[quoted.end():].strip(" ,.;")
+        frame = QUOTED_TITLE_FRAME.fullmatch(before)
+        if frame:
+            return next(part.strip() for part in quoted.groups() if part is not None), frame[1], after
+        if not before and not after:
+            title = next(part.strip() for part in quoted.groups() if part is not None)
+            if self._bare_quote(title) or (self.scene and self.scene.search(title, limit=1, exact_only=True)):
+                return None
+            return title, "", ""
+        return None
 
     def _actor_options(self, actors: tuple[ActorMatch, ...]) -> dict[str, ActorMatch]:
         options = {}
@@ -441,20 +508,34 @@ class SessionSearch:
         literal_quote = ""
         quoted_story = ""
         excluded_titles = {}
+        missing_title = None
+        title_key = ""
         for index, text in enumerate(turns):
-            titles, remainder, only = self._title(text)
+            titles, remainder, only, matched_key = self._title(text)
+            if not titles and (intent := self._title_intent(text)):
+                candidate, kind, tail = intent
+                if candidate:
+                    lookup = " ".join(part for part in (kind, candidate, tail) if part)
+                    titles, remainder, only, matched_key = self._title(lookup)
+                    if not titles and (known := self.by_title.get(normalize(candidate))):
+                        titles, remainder, only, matched_key = known, " ".join(part for part in (kind, tail) if part), True, normalize(candidate)
+                    if not titles:
+                        direct, missing_title = [], candidate
+                        continue
             if not titles and "," in text:
                 head, tail = text.split(",", 1)
                 if FOLLOW_UP.match(tail.strip()):
-                    titles, remainder, only = self._title(head)
+                    titles, remainder, only, matched_key = self._title(head)
                     if titles:
                         remainder = " ".join(filter(None, (remainder, tail.strip())))
             if not titles and (limit := TIME.search(text)):
-                titles, remainder, only = self._title(text[:limit.start()].rstrip(" ,"))
+                titles, remainder, only, matched_key = self._title(text[:limit.start()].rstrip(" ,"))
                 if titles:
                     remainder = f"{remainder} {text[limit.start():]}".strip()
             if titles:
+                missing_title = None
                 direct, exact_only = titles, only
+                title_key = matched_key
                 if not remainder:
                     continue
                 text = remainder
@@ -534,7 +615,13 @@ class SessionSearch:
             interpretation["preferences"].append(f"Сюжет · {story}")
         if strict_quote:
             interpretation["strict"].append("Дословная реплика")
-        title_reasons = {item.uid: Reason("title", "Совпадает название", "catalog:title", item.url) for item in direct}
+        title_reasons = {}
+        for item in direct:
+            original_url = self.original_title_sources.get((title_key, item.uid))
+            if original_url and title_key != normalize(item.title):
+                title_reasons[item.uid] = Reason("title", "Совпадает оригинальное название", "ivi:original_title", original_url)
+            else:
+                title_reasons[item.uid] = Reason("title", "Совпадает название", "catalog:title", item.url)
         if len(direct) == 1 and not (exact_only or story):
             title_reasons.update(self.related_parts.get(direct[0].uid, {}))
         if direct:
@@ -544,13 +631,15 @@ class SessionSearch:
             interpretation["strict"].append(f"Исключить название · {title}")
         next_context = {"turns": turns}
 
-        def reply(hits=None, clarification=None, trace=None, warnings=None, suggestions=()):
+        def reply(hits=None, clarification=None, trace=None, warnings=None, suggestions=(), message_override=None):
             hits = hits or []
             message = clarification["question"] if clarification else (
                 f"В подборке: {len(hits)}" if hits else EMPTY
             )
             if not hits and not clarification and SCENES_UNAVAILABLE in (warnings or ()):
                 message = "Не удалось проверить совпадения в субтитрах"
+            if message_override:
+                message = message_override
             if open_selection and hits:
                 message = "Подборка с разным настроением" if len(hits) > 1 else "Вариант для просмотра"
             elif 0 < len(hits) < 5:
@@ -566,6 +655,9 @@ class SessionSearch:
                                 {"indexes": versions, **viewer_trace, **(trace or {})})
             return ConversationResult(response, next_context, interpretation, clarification, suggestions)
 
+        if missing_title:
+            return reply(trace={"why_empty": "title_not_in_catalog"},
+                         message_override=f"Название «{missing_title}» не найдено в доступном каталоге")
         if credit.ambiguous:
             return reply(clarification={
                 "question": "Какого актёра вы имеете в виду?",
@@ -727,8 +819,14 @@ class SessionSearch:
             hit.score = round(hit.score, 4)
         if not hits:
             trace["why_empty"] = "subtitles_unavailable" if SCENES_UNAVAILABLE in warnings else "no_supported_match"
+        ambiguous_short = (not hits and len(turns) == 1 and 1 <= len(tokens(query, drop_stop=False)) <= 4
+                           and bool(story) and not (explicit or scene_intent or strict_quote or tone_preferences)
+                           and not any(cue.search(query) for cue in (VIEWING_REQUEST, FOLLOW_UP, RECALL, PERSON_CUE)))
+        if ambiguous_short:
+            interpretation["preferences"] = [value for value in interpretation["preferences"] if not value.startswith("Сюжет · ")]
         trace["selected_uids"] = [hit.item.uid for hit in hits[:10]]
-        return reply(hits, trace=trace, warnings=warnings, suggestions=suggestions)
+        return reply(hits, trace=trace, warnings=warnings, suggestions=suggestions,
+                     message_override=f"По запросу «{query}» ничего не нашли. Можно уточнить название или описать сюжет." if ambiguous_short else None)
 
     def _eligible(self, plan, actors) -> set[str]:
         mask = self.base.index.filter_mask(plan.constraints)

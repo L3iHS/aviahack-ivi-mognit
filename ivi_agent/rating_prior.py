@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from .data import load_catalog
+from .data import load_catalog, scrape_header
 from .types import Item
 
 
@@ -33,16 +33,7 @@ def build_snapshot(items: list[Item], raw_dir: Path, output: Path) -> Counter:
                 if not path.is_file():
                     counts["missing"] += 1
                     continue
-                with path.open(encoding="utf-8") as source:
-                    if next(source, "").strip() != "---":
-                        raise ValueError(f"Missing metadata header: {path}")
-                    meta = {}
-                    for line in source:
-                        if line.strip() == "---":
-                            break
-                        key, _, value = line.partition(": ")
-                        if key in META_FIELDS:
-                            meta[key] = value.strip()
+                meta = scrape_header(path, META_FIELDS)
                 if (meta.get("id"), meta.get("kind"), json.loads(meta["title"])) != (
                     str(item.id), item.kind, item.title
                 ):

@@ -32,7 +32,7 @@ COPY ivi_agent/ ivi_agent/
 COPY web/ web/
 COPY --from=frontend-build /app/frontend/dist frontend/dist/
 COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/film_tone_profiles.jsonl data/story_facts.jsonl data/
-COPY data/ivi_rating_votes.csv data/
+COPY data/ivi_rating_votes.csv data/ivi_original_titles.csv data/
 COPY eval/queries.jsonl eval/
 COPY subtitles/manifest.csv subtitles/
 

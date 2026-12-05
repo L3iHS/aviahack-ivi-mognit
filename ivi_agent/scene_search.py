@@ -7,7 +7,8 @@ track, never an Ivi player edition. Concept matching is lexical, not E5.
 
 Windows contain up to three consecutive cues, at most 30 seconds with gaps
 at most 8 seconds. Every surface query stem must match, unless all query
-words belong to lexicon concepts; unknown names are never dropped. This
+words belong to lexicon concepts. Two-word lexical matches also need local
+phrase evidence; unknown names are never dropped. This
 is candidate evidence, not proof of an event or actor credit. Stored full
 windows remain local; callers should expose SceneHit.text only. Manifest
 references preserve the source row; download URLs are not copied to results.
@@ -90,6 +91,50 @@ def _concepts(text: str, query: bool = False) -> str:
     return " ".join("concept" + re.sub(r"[^a-z0-9]", "", c) for c in ids)
 
 
+_CLAUSE_BREAK = re.compile(r"[.!?…;:,]|(?<!\w)[—–-](?!\w)")
+# Declension endings after the final soft sign is removed (конь/коням,
+# сталь/сталью). Snowball also strips unrelated verb endings to the same stem.
+_SOFT_NOUN_ENDINGS = {
+    "ь", "и", "ей", "е", "ю", "я", "ем", "ью", "ам", "ами", "ах", "ям", "ями", "ях",
+    "ьев", "ья", "ьям", "ьями", "ьях",
+}
+
+
+def _short_term_matches(term, word):
+    if term == word:
+        return True
+    if stem_word(term) != stem_word(word):
+        return False
+    if term.endswith("ь") and not term.endswith(("ть", "чь")) and word.startswith(term[:-1]):
+        return word[len(term) - 1:] in _SOFT_NOUN_ENDINGS
+    return True
+
+
+def _supports_word_pair(query, text, concepts, indexed_concepts):
+    """Two stems anywhere in a three-cue window are weak standalone evidence."""
+    if concepts and set(concepts.split()).issubset(indexed_concepts.split()):
+        return True
+    if " " + query + " " in " " + normalize(text) + " ":
+        return True
+    first, second = tokens(query)
+    surface_query = tokens(query, drop_stop=False)
+    for clause in _CLAUSE_BREAK.split(text):
+        words = tokens(clause, drop_stop=False)
+        # Fully inflected matches must form a phrase, including its prepositions.
+        for start in range(len(words) - len(surface_query) + 1):
+            if all(_short_term_matches(term, words[start + k]) if term in (first, second)
+                   else term == words[start + k] for k, term in enumerate(surface_query)):
+                return True
+        # A literal word can anchor the other term nearby in either order.
+        for i, word in enumerate(words):
+            if word in (first, second):
+                other = second if word == first else first
+                if any(i != j and _short_term_matches(other, words[j])
+                       for j in range(max(0, i - 3), min(len(words), i + 4))):
+                    return True
+    return False
+
+
 def build_scene_index(manifest_path: str | Path = "subtitles/manifest.csv",
                       srt_dir: str | Path = "subtitles", output_path: str | Path = "data/scenes.db") -> dict:
     """Build atomically from local files, recording corpus hash and coverage."""
@@ -158,6 +203,7 @@ class SceneIndex:
         self.path = Path(path)
         self.db = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
+        self.db.create_function("supports_word_pair", 4, _supports_word_pair, deterministic=True)
         self.metadata = json.loads(self.db.execute("SELECT value FROM metadata WHERE key='build'").fetchone()[0])
 
     def close(self) -> None:
@@ -178,7 +224,8 @@ class SceneIndex:
         # Concepts can replace query words only when all words belong to concepts.
         concept_stems = {s for _, evidence in lexicon.find_concepts(query, side="q")
                          for s in _terms(evidence).split()}
-        if concepts and all(w in concept_stems for w in words):
+        fully_mapped = bool(concepts) and all(w in concept_stems for w in words)
+        if fully_mapped:
             expression += " OR (" + " AND ".join('concepts:"' + c + '"' for c in concepts) + ")"
         params: list = [expression]
         where = ""
@@ -187,6 +234,11 @@ class SceneIndex:
                 return []
             where = " AND uid IN (" + ",".join("?" for _ in allowed_uids) + ")"
             params.extend(sorted(allowed_uids))
+        # Apply the evidence check before LIMIT so incidental windows cannot
+        # crowd out a supported phrase. Exact quote retrieval has its own check.
+        if len(words) == 2 and not exact_only:
+            where += " AND supports_word_pair(?, s.text, ?, scene_fts.concepts)"
+            params.extend((phrase, " ".join(concepts) if fully_mapped else ""))
         # SQL applies scope before candidate limit; no catalogue preselection needed.
         params.append(max(100, limit * 20))
         exact_match = "instr(' ' || normalized || ' ', ' ' || ? || ' ') > 0"

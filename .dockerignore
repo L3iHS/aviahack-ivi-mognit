@@ -16,6 +16,7 @@
 !data/
 !data/ivi.db
 !data/ivi_rating_votes.csv
+!data/ivi_original_titles.csv
 !data/enriched.jsonl
 !data/cast.wikidata.jsonl
 !data/credits.ivi.jsonl

@@ -109,3 +109,30 @@ def test_exact_search_requires_word_order_and_respects_scope(tmp_path):
     assert index.search('не брат ты мне', {'m:2'}, exact_only=True) == []
     assert index.search('ты мне', exact_only=True)[0].match_kind == 'exact'
     index.close()
+
+
+def test_short_query_requires_local_evidence_beyond_colliding_stems(tmp_path):
+    index, _ = fixture_index(tmp_path, [
+        cue('Я стал лучше, умнее стал. Живу чище.'),
+        cue('Наше поле живым стало.'),
+        cue('Балку выковали из живой стали.'),
+        cue('Живая сталь выдерживает нагрузку.'),
+        cue('Редкий металл привезли. Мы долго ждали. Все живы.'),
+        cue('Этот живой редкий металл выдерживает нагрузку.'),
+        cue('Чемодан был набит редкими вещами.'),
+    ])
+    hits = index.search('живая сталь')
+    assert [h.uid for h in hits] == ['m:4', 'm:3']
+    assert [h.match_kind for h in hits] == ['exact', 'lexical']
+    assert [h.uid for h in index.search('из живой стали')] == ['m:3']
+    assert [h.uid for h in index.search('живой металл')] == ['m:6']
+    assert [h.uid for h in index.search('редкая вещь')] == ['m:7']
+    assert [h.uid for h in index.search('умнее стал', exact_only=True)] == ['m:1']
+    index.close()
+
+
+def test_short_concept_query_preserves_source_paraphrase_and_does_not_drop_unknown_word(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue('Солдаты отправились на фронт. В небе показался истребитель.')])
+    assert [h.uid for h in index.search('военный самолет')] == ['m:1']
+    assert not index.search('Наполеон самолет')
+    index.close()
