@@ -9,7 +9,7 @@ export default function App() {
     <ReviewProvider>
     <div className="relative isolate flex min-h-dvh flex-col">
       {showReview && <ReviewPanel />}
-      <nav className="sticky top-0 z-50 flex h-20 items-center gap-3 border-b border-white/10 bg-bg/70 px-4 backdrop-blur-md sm:px-6" aria-label="Навигация">
+      <nav data-pinned className="sticky top-0 z-50 flex h-20 items-center gap-3 border-b border-white/10 bg-bg/70 px-4 backdrop-blur-md sm:px-6" aria-label="Навигация">
         <span className="hidden font-display text-lg font-medium sm:block">Сеанс</span>
         <button
           type="button"

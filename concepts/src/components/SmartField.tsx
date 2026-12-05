@@ -40,10 +40,12 @@ export function SmartField({ open, onOpenChange, label, icon, collapsedRem, expa
   }
 
   return (
-    <div className="relative h-11 w-11 shrink-0 sm:w-(--cw)" style={{ '--cw': `${collapsedRem}rem` } as CSSProperties}>
+    <div
+      className={`relative h-11 shrink-0 ${open ? 'max-sm:order-last max-sm:w-full max-sm:basis-full sm:w-(--cw)' : 'w-11 sm:w-(--cw)'}`}
+      style={{ '--cw': `${collapsedRem}rem`, '--ew': `min(${expandedRem}rem, calc(100vw - 2rem))` } as CSSProperties}
+    >
       <div
-        className={`absolute right-0 top-0 flex flex-col items-end transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${open ? 'z-40' : 'z-10'}`}
-        style={{ width: open ? `min(${expandedRem}rem, calc(100vw - 2rem))` : '100%' }}
+        className={`absolute right-0 top-0 flex flex-col items-end transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${open ? 'z-40 w-full sm:w-(--ew)' : 'z-10 w-full'}`}
       >
         <form
           onSubmit={(e) => {

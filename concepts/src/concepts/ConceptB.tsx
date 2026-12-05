@@ -36,13 +36,11 @@ export function ConceptB() {
 
   return (
     <div className="w-full pb-24">
-      {!top3 && lead && <LeadBanner film={lead} onOpen={s.openDetail} />}
-      <header className="sticky top-20 z-40 bg-bg/60 backdrop-blur-md">
-        <div className={`${EDGE} flex items-center justify-between gap-3 py-3`}>
-          <h2 className="min-w-0 truncate font-display text-lg font-semibold sm:text-xl">
+      <header data-pinned className="sticky top-20 z-40 bg-bg/85 backdrop-blur-md">
+        <div className={`${EDGE} flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3`}>
+          <h2 className="min-w-0 flex-1 truncate font-display text-lg font-semibold sm:text-xl">
             Нашёл {s.total} {plural(s.total)}
           </h2>
-          <div className="flex items-center gap-2">
             <SmartField
               open={field === 'search'}
               onOpenChange={(v) => setField(v ? 'search' : null)}
@@ -61,23 +59,30 @@ export function ConceptB() {
                 void s.search(t)
               }}
             />
-          </div>
         </div>
+        <ul className={`${EDGE} flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none]`} aria-label="Условия поиска">
+          {s.result.conditions.map((c) => (
+            <li key={c} className="shrink-0 rounded-full bg-white/[0.06] px-3 py-1 text-sm text-muted">
+              {c}
+            </li>
+          ))}
+        </ul>
       </header>
 
-      <div className={`${EDGE} mb-6 flex flex-wrap items-center gap-x-3 gap-y-2`}>
-        {s.result.conditions.map((c) => (
-          <span key={c} className="rounded-full bg-white/[0.06] px-3 py-1 text-sm text-muted">
-            {c}
-          </span>
-        ))}
-        {s.result.story && <span className="text-base italic text-fg/80">{s.result.story}</span>}
-        {s.notice && (
-          <span role="status" className="animate-fade text-sm text-accent">
-            {s.notice}
-          </span>
-        )}
-      </div>
+      {!top3 && lead && <LeadBanner film={lead} onOpen={s.openDetail} />}
+
+      {(s.result.story || s.notice) && (
+        <div className={`${EDGE} flex flex-wrap items-center gap-x-3 gap-y-1 pt-4`}>
+          {s.result.story && <span className="text-base italic text-fg/80">{s.result.story}</span>}
+          {s.notice && (
+            <span role="status" className="animate-fade text-sm text-accent">
+              {s.notice}
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="h-6" aria-hidden="true" />
 
       {top3 && topThree.length > 0 && (
         <section aria-label="Лучшие совпадения" className={`${EDGE} mb-10 grid grid-cols-1 items-start gap-6 sm:grid-cols-[1.3fr_1fr_1fr] sm:gap-8`}>

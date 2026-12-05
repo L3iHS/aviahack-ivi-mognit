@@ -9,7 +9,6 @@ const PAD = 12
 const ACTION_H = 36
 const ACTION_GAP = 8
 const TEXT_W = 260
-const TOP_SAFE = 150
 const HOVER_DELAY = 220
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
 const RADIUS_POSTER = 12
@@ -26,8 +25,10 @@ function measure(el: HTMLElement): Geo {
   const w = Math.min(p.width + PAD * 3 + TEXT_W, vw - MARGIN * 2)
   const h = p.height + PAD * 2 + ACTION_GAP + ACTION_H
   const left = Math.min(Math.max(p.left - PAD, MARGIN), vw - MARGIN - w)
-  let top = Math.min(p.top - PAD, vh - MARGIN - h)
-  top = Math.max(top, Math.min(TOP_SAFE, p.top - PAD))
+  const pinned = Array.from(document.querySelectorAll('[data-pinned]')).reduce((m, n) => Math.max(m, n.getBoundingClientRect().bottom), 0)
+  const minTop = pinned + MARGIN
+  const maxTop = vh - MARGIN - h
+  const top = maxTop < minTop ? minTop : Math.min(Math.max(p.top - PAD, minTop), maxTop)
   return { left: left - p.left, top: top - p.top, w, h, pw: p.width, ph: p.height }
 }
 

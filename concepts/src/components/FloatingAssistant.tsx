@@ -68,7 +68,7 @@ export function FloatingAssistant({ messages, thinking, onAsk }: Props) {
 
       <div
         className={`absolute bottom-0 right-0 h-14 overflow-hidden rounded-full border transition-[width,background-color,border-color,box-shadow] duration-300 focus-within:border-white/30 focus-within:shadow-[0_0_0_4px_rgb(255_255_255/0.05)] ${
-          open ? 'border-white/15 bg-surface/95 shadow-2xl backdrop-blur-xl' : 'border-transparent bg-transparent'
+          open ? 'border-white/25 bg-surface/95 shadow-2xl backdrop-blur-xl' : 'border-transparent bg-transparent'
         }`}
         style={{ width: open ? WIDTH : '3.5rem', transitionTimingFunction: EASE }}
       >

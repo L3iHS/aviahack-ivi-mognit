@@ -31,7 +31,6 @@ export function LeadBanner({ film, onOpen }: Props) {
       />
 
       <div className="pointer-events-none flex h-full flex-col justify-end gap-2 px-[clamp(1rem,4vw,4rem)] pb-8 md:justify-center md:gap-3 md:pb-12">
-        <p className="text-sm font-medium text-accent">Лучшее совпадение</p>
         <h3 className="max-w-[14ch] font-display text-3xl font-semibold leading-tight text-balance text-white md:max-w-[16ch] md:text-5xl">{film.title}</h3>
         <p className="text-sm text-white/75">
           {film.year} · {film.kind} · {film.durationMin} мин · рейтинг {film.rating}
