@@ -4,6 +4,8 @@ import { Poster, SkeletonCards } from '../components/FilmCard'
 import { Landing } from '../components/Landing'
 import { PosterCell } from '../components/PosterCell'
 import { SmartField } from '../components/SmartField'
+import { TopCard } from '../components/TopCard'
+import { useReview } from '../components/Review'
 import { FloatingAssistant } from '../components/FloatingAssistant'
 import { useSession } from '../hooks/useSession'
 
@@ -20,13 +22,17 @@ function plural(n: number) {
 
 export function ConceptB() {
   const s = useSession()
+  const { layout } = useReview()
   const [field, setField] = useState<'search' | null>(null)
 
   if (s.status !== 'ready' || !s.result) return <Landing session={s} />
 
+  const top3 = layout === 'top3'
   const [lead, ...rest] = s.shown
   const side = rest.slice(0, 2)
   const tail = rest.slice(2)
+  const topThree = s.shown.slice(0, 3)
+  const afterTop = s.shown.slice(3)
 
   return (
     <div className="w-full pb-24">
@@ -72,7 +78,15 @@ export function ConceptB() {
         )}
       </div>
 
-      {lead && (
+      {top3 && topThree.length > 0 && (
+        <section aria-label="Лучшие совпадения" className={`${EDGE} mb-10 grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8`}>
+          {topThree.map((f, i) => (
+            <TopCard key={f.id} film={f} rank={i as 0 | 1 | 2} onOpen={s.openDetail} active={s.detail?.id === f.id} />
+          ))}
+        </section>
+      )}
+
+      {!top3 && lead && (
         <section aria-label="Лучшее совпадение" className={`${EDGE} mb-10 flex flex-col gap-8 lg:flex-row lg:items-start`}>
           <div className="flex min-w-0 flex-1 gap-5 sm:gap-8">
             <button
@@ -108,10 +122,11 @@ export function ConceptB() {
       )}
 
       <div className={`${EDGE} grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]`}>
-        {side.map((f, i) => (
-          <PosterCell key={f.id} film={f} index={i + 1} onOpen={s.openDetail} className="lg:hidden" active={s.detail?.id === f.id} />
-        ))}
-        {tail.map((f, i) => (
+        {!top3 &&
+          side.map((f, i) => (
+            <PosterCell key={f.id} film={f} index={i + 1} onOpen={s.openDetail} className="lg:hidden" active={s.detail?.id === f.id} />
+          ))}
+        {(top3 ? afterTop : tail).map((f, i) => (
           <PosterCell key={f.id} film={f} index={Math.max(0, i - s.freshFrom + 3)} onOpen={s.openDetail} active={s.detail?.id === f.id} />
         ))}
       </div>
