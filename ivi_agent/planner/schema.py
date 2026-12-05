@@ -96,7 +96,12 @@ class SceneDense(_Call):
 class ToneProfile(_Call):
     """Впечатление от фильма целиком или по частям; situation — обстоятельство зрителя (не сюжет)."""
     tool: Literal["tone_profile"] = "tone_profile"
-    tone: Literal["cozy", "funny", "tense", "dark", "heavy", "romantic"]
+    tone: Optional[Literal["cozy", "funny", "tense", "dark", "heavy", "romantic"]] = Field(
+        None, exclude_if=lambda value: value is None)
+    arc_ending: Optional[Literal["bright", "not_heavy"]] = Field(None, exclude_if=lambda value: value is None)
+    arc_opening: Optional[Literal["slow_then_gripping"]] = Field(None, exclude_if=lambda value: value is None)
+    arc_shape: Optional[Literal["rags_to_riches", "riches_to_rags", "man_in_hole",
+                                "icarus", "cinderella", "oedipus"]] = Field(None, exclude_if=lambda value: value is None)
     part: Literal["whole", "beginning", "middle", "ending"] = "whole"
     excluded: bool = False
     situation: str = ""

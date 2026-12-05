@@ -415,7 +415,22 @@ class _Check:
         return call.model_copy(update={"description": text[:MAX_TEXT]})
 
     def tone_profile(self, call: ToneProfile) -> Optional[ToneProfile]:
-        return call.model_copy(update={"situation": call.situation.strip()[:MAX_TEXT]})
+        from ..arc_search import ARC_FIELDS, arcs_enabled, extract_arc
+
+        remainder, grounded = extract_arc(call.source) if arcs_enabled() else (call.source, {})
+        update = {"situation": call.situation.strip()[:MAX_TEXT]}
+        for field in ARC_FIELDS:
+            requested = getattr(call, field)
+            expected = grounded.get(field)
+            if requested is not None and requested != expected:
+                self.drop(call, field, requested, "ungrounded_arc_preference")
+            update[field] = expected
+        if grounded and not remainder:
+            update.update(tone=None, excluded=False, situation="")
+        if update.get("tone", call.tone) is None and not grounded:
+            self.drop(call, "tone", None, "missing_tone_or_arc")
+            return None
+        return call.model_copy(update=update)
 
     def external_rating(self, call: ExternalRating) -> Optional[ExternalRating]:
         update = {}

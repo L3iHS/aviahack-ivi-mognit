@@ -31,6 +31,7 @@ from time import perf_counter
 from typing import Any, Callable
 
 from .. import bge_retrieval
+from ..arc_search import ARC_OPPOSITE_WEIGHT, ARC_WARNING, ARC_WEIGHT, arc_labels, arc_votes, requested_arcs
 from ..discussion import OUT_OF_SCOPE, discussion_kind
 from ..film_tone import VERSION as FILM_TONE_VERSION
 from ..index import title_key
@@ -115,6 +116,7 @@ class Outcome:
     pool: int
     suggestions: tuple[dict, ...] = ()   # необязательное уточнение при открытой ситуации
     open_selection: bool = False
+    arc: dict | None = None
 
 
 @dataclass
@@ -189,7 +191,7 @@ def merge_constraints(items: list[Constraints]) -> Constraints:
 
 def soft_label(call) -> str:
     if call.tool == "tone_profile":
-        return f"Настроение · {TONE_LABELS.get(call.tone, call.tone)}"
+        return f"Настроение · {TONE_LABELS.get(call.tone, call.tone)}" if call.tone else call.source
     if call.tool in ("plot_dense", "catalog_text"):
         return f"Сюжет · {call.query}"
     if call.tool == "scene_dense":
@@ -444,6 +446,17 @@ class AgentLoop:
         pairs += list(zip(soft, self._parallel(soft, ToolContext(query, allowed, selection), deadline)))
         for _, result in pairs[len(hard):]:
             excluded |= result.exclude
+        exact_scene = any(call.tool == "scene_exact" and result.uids
+                          and not result.extra.get("recovered_quote") for call, result in pairs)
+        if exact_scene:
+            for _, result in pairs:
+                if "stills_bge" in result.extra:
+                    result.uids = result.extra["scene_uids"]
+                    result.reasons = {uid: [reason for reason in reasons if reason.kind != "still"]
+                                      for uid, reasons in result.reasons.items() if uid in result.uids}
+                    result.extra["sublists"]["stills_bge"] = 0
+                    result.extra["stills_bge"].update(status="no_match", selected_uids=[], reason="confirmed_scene_exact")
+                    result.status = "ok" if result.uids else "empty"
         return Execution(pairs, mask, excluded, allowed - excluded)
 
     def _fuse(self, execution: Execution, calls: list) -> Outcome:
@@ -453,7 +466,7 @@ class AgentLoop:
         retrieval = [(c, r) for c, r in execution.pairs if c.tool in RETRIEVAL_TOOLS
                      and not (c.tool == "title_lookup" and c.exclude)
                      and not (c.tool == "catalog_text" and not c.query.strip())]
-        tones = [(c, r) for c, r in execution.pairs if c.tool == "tone_profile" and not c.excluded]
+        tones = [(c, r) for c, r in execution.pairs if c.tool == "tone_profile" and c.tone and not c.excluded]
         if retrieval:
             pool = {uid for _, r in retrieval for uid in r.uids if uid in allowed}
         elif tones and execution.mask is None:
@@ -477,15 +490,29 @@ class AgentLoop:
             if not ranked or (call.tool == "title_lookup" and call.exclude):
                 continue
             name = call.tool if call.tool not in lists else f"{call.tool}#{call.id}"
-            lists[name] = [uid for uid in result.uids if uid in pool]
+            ordinary = result.extra.get("scene_uids", result.uids)
+            lists[name] = [uid for uid in ordinary if uid in pool]
             weights[name] = float(weights_cfg.get(call.tool, DEFAULT_WEIGHTS[call.tool]))
             names[name] = call.tool
+            if selected := result.extra.get("stills_bge", {}).get("selected_uids", []):
+                lists.setdefault("stills_bge", []).extend(uid for uid in selected if uid in pool)
+                weights["stills_bge"] = float(weights_cfg.get("stills_bge", 1.4))
         for call, _ in tones:
             # Мягкий жанр настроения, как `soft_genres` у локального разбора: «смешное» ≈ комедии.
             name = f"soft_genre:{call.tone}"
             if name not in lists and (genre_list := self.tools.soft_genre_list(call.tone, pool)):
                 lists[name] = genre_list
                 weights[name] = float(weights_cfg.get("soft_genre", DEFAULT_WEIGHTS["soft_genre"]))
+        requests = requested_arcs(calls)
+        votes = None
+        if requests:
+            votes = arc_votes(self.session.emotion_arcs, pool, requests)
+            if votes.positive:
+                lists["arc"] = votes.positive
+                weights["arc"] = float(weights_cfg.get("arc", ARC_WEIGHT))
+            if votes.opposite:
+                lists["arc_against"] = votes.opposite
+                weights["arc_against"] = float(weights_cfg.get("arc_against", ARC_OPPOSITE_WEIGHT))
         prior = self.tools.by_prior(pool)
         lists["rating_prior"] = prior
         weights["rating_prior"] = float(weights_cfg.get("rating_prior", weights_cfg.get("quality",
@@ -503,13 +530,16 @@ class AgentLoop:
                   "lists": {name: len(uids) for name, uids in lists.items()}, "dedup_removed": removed,
                   "top": [{"uid": f.uid, "score": round(f.score, 6), "parts": {k: round(v, 6) for k, v in f.parts.items()},
                            "ranks": f.ranks} for f in fused[:20]]}
-        return Outcome(hits, fusion, len(pool))
+        if votes is not None:
+            for hit in hits:
+                hit.reasons[:0] = votes.reasons.get(hit.item.uid, ())
+        return Outcome(hits, fusion, len(pool), arc=votes.trace(requests) if votes is not None else None)
 
     @staticmethod
     def _open_tones(execution: Execution) -> list | None:
         """Открытая ситуация без пожелания: только тоны одной ситуации (минимум два разных), без текста, фильтров и
         исключений. Тогда показывается по одной карточке на каждое настроение (как `SessionSearch._open_selection`)."""
-        if any(c.tool != "tone_profile" or c.excluded or c.part != "whole" or not c.situation
+        if any(c.tool != "tone_profile" or not c.tone or c.excluded or c.part != "whole" or not c.situation
                for c, _ in execution.pairs) or execution.mask is not None:
             return None
         if len({(c.source.strip().casefold(), c.situation.strip().casefold()) for c, _ in execution.pairs}) != 1:
@@ -687,6 +717,16 @@ class AgentLoop:
         }
         if why_empty:
             response_trace["why_empty"] = why_empty
+        for _, result in pairs:
+            if "stills_bge" in result.extra:
+                frame_trace = result.extra["stills_bge"]
+                if "stills_bge" not in response_trace["retrieval"] or frame_trace["status"] == "used":
+                    response_trace["retrieval"]["stills_bge"] = frame_trace
+        if outcome.arc is not None:
+            response_trace["arc"] = outcome.arc
+            interpretation["preferences"].extend(arc_labels(outcome.arc["requested"]))
+            if hits and not outcome.arc["checked"]:
+                warnings.append(ARC_WARNING)
         response = Response(query, plan, hits, not hits, message, warnings, response_trace)
         if outcome.open_selection:
             response_trace["strategy_detail"] = "open_tone_selection"
@@ -726,7 +766,7 @@ class AgentLoop:
         actors = [a for c, r in pairs if c.tool == "person_search" for a in r.extra.get("actors", ())]
         strict_max = min((c.max_minutes for c in hard if c.max_minutes), default=None)
         soft_max = min((c.max_minutes for c in soft if c.max_minutes), default=None)
-        tones = tuple(TonePreference(c.tone, c.part, c.excluded, c.source) for c in calls if c.tool == "tone_profile")
+        tones = tuple(TonePreference(c.tone, c.part, c.excluded, c.source) for c in calls if c.tool == "tone_profile" and c.tone)
         result = _interpretation(QueryPlan(query, constraints, ""), actors,
                                  Duration(strict_max, False) if strict_max else None,
                                  Duration(soft_max, True) if soft_max else None, tones)

@@ -107,3 +107,7 @@ validated = validate_step(step, query, dictionary, selection_uids=uids, history=
 ## Сравнение с локальным разбором
 
 `python -m eval.planner_eval run --split dev|test --out …` прогоняет одни и те же запросы через локальный разбор и через `PlannerRouter` (8 потоков, кэш ответов модели на диске по хэшу сообщений и схемы, в git не входит); `timeout` проверяет искусственный таймаут провайдера; `summary` собирает `eval/results/t0040-planner-vs-local.json`. Живой прогон: `IVI_PLANNER=on IVI_PLANNER_PROVIDER=deepseek IVI_PLANNER_KEY_PROXY=1`.
+
+## Сцена и пожелания к дуге (T-0045)
+
+`scene_dense` покрывает наблюдаемые действия и детали кадра. Подсписок `stills_bge` использует описания с подтверждённым UID и оставляет ссылку на изображение. `tone_profile` принимает мягкие `arc_ending`, `arc_opening`, `arc_shape`. Вызов только о дуге может пропустить `tone`. Валидатор сверяет формулировку с источником и держит термины финала вне цитат. `trace.retrieval.stills_bge` показывает срабатывание и пороги, `trace.arc` — проверенные поля и UID. [Справка и приёмка](../tasks/T-0045-stills-embeddings-emotion-arc.md)

@@ -1,0 +1,191 @@
+{
+  "version": "stills-bge-m3-v1",
+  "dataset_version": "visual-demo-stills-v1",
+  "corpus_sha256": "7ecb362c02d69bba9e1254b2cf0469e7c04bf9e47018b1397b482cdb855b4032",
+  "caption_version": "viewer-description-ru-v1",
+  "catalog_sha256": "5b476198abac30dea3386b49a855c1507b145c434bb793bc70ffd5d530bd9a81",
+  "manifest_sha256": "66c5325b9fdae0a671ccbbf352e465ddfca23d6d0fffcce7f864c70ad63495e0",
+  "captions_sha256": "b50cbc499187783869be36f1b31769ae7c41f69f6afb186c7f0a6bc37a1a96dc",
+  "model": "BAAI/bge-m3",
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "weights_sha256": "b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38",
+  "tokenizer_sha256": "21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08",
+  "dim": 1024,
+  "normalized": true,
+  "document_format": "titled",
+  "vectors_sha256": "b6bdfdf3911f6a10058bdc5577cb226697ae424337b5f9ade9e9f2b02e21d3ef",
+  "rows": [
+    {
+      "image_id": "brat_1997_01",
+      "uid": "m:33531",
+      "image_sha256": "f7d621c178935c125598ca6de8e946d458ed1bdf7231ef5f4edaa5087506239d",
+      "description_sha256": "c0e6d70e8de93253d37da31deb3872740ed889901f149b6fcf91f62895c1d49b",
+      "document_sha256": "5001dfca6f46957875e6baa4a6d80c5f2341acb3fa9cacdcd351183fefb99590"
+    },
+    {
+      "image_id": "brat_1997_02",
+      "uid": "m:33531",
+      "image_sha256": "ea216c6e02b77f6a0d8bf06da5c8f2d2d8d39a97a700324dfd32af1acfec66c9",
+      "description_sha256": "1c564ef83df212b491e9b3da29975522932b6118e4ff368080251348e0f9d2e4",
+      "document_sha256": "ffe5d7654fe2bafeef0877e1b317c76d079f190048ec0465ff3c241c4d5f3326"
+    },
+    {
+      "image_id": "brat_1997_03",
+      "uid": "m:33531",
+      "image_sha256": "0948f26aff8d821bf43737d006116831f6e93ff3375beb1f0d68c87498c3afe9",
+      "description_sha256": "01c0aaa5ade1dbab4839279c74ca6edf549adddd81dcd7f9f981f45b63cba029",
+      "document_sha256": "bfcb9a20292d74baa907e1b60bcec6b5759041ab10fa1feefe3567d4e5df45da"
+    },
+    {
+      "image_id": "brat_1997_04",
+      "uid": "m:33531",
+      "image_sha256": "8f0e082b8feefa3275c11af78bd6ce637c2c2fa263688dc1214562c94ff637cd",
+      "description_sha256": "5deda145c509d3360bc24b784afd498588126eb72e390a558df13854db7258b8",
+      "document_sha256": "01a1371cf9f7cc8013ab15971fb02795d1d82ebf5bc29b2589e84d54d7d9d8e4"
+    },
+    {
+      "image_id": "brat_1997_05",
+      "uid": "m:33531",
+      "image_sha256": "be9febc39507312ffb4a968d4a24864de04bfe3e9508a30e6be490624c016b43",
+      "description_sha256": "7bf729a8f5324d288bfc97e3a4f5dc988be7272edb7319ffddda32dc02d1f2ef",
+      "document_sha256": "5a95fb9d6f09cf5ddfeed547b8dadb8377e4b004e4a82100d0bf552573c36978"
+    },
+    {
+      "image_id": "brat_1997_06",
+      "uid": "m:33531",
+      "image_sha256": "ec05b4d649473f25440d3dbad0e652679f91b253509a77d5c83bc3f3b9e868f4",
+      "description_sha256": "897799cf7d88fcfd25e61f50ad98dc4509a8fbf84cad8ab659fbafb4bb563803",
+      "document_sha256": "00d5e652b85b8dfc78a86ae62479030f97d138628042dffb00fcb0451f53e6aa"
+    },
+    {
+      "image_id": "brat_1997_07",
+      "uid": "m:33531",
+      "image_sha256": "c712a19e6e72bf5e14abd302ec326e3a10d88c0003561cd04c9ef06a75a3dcb8",
+      "description_sha256": "eb996160835aeb73c416dfaa3a491916493c409566f3082b92ea0d59e57b7c42",
+      "document_sha256": "58b1a9cbb70150d4a980b97cf8e56652d4a212fa88db8f7cda8a9c4fb041ce1a"
+    },
+    {
+      "image_id": "brat_1997_08",
+      "uid": "m:33531",
+      "image_sha256": "998683b1c4b288353b3f55c3a95d56aad0c947bd117031c3c9008f0da768bfbc",
+      "description_sha256": "966e6adc42b9f9a7416ae0aef84e7c46a67a38980b076a7e6625f1e1cf9c88fb",
+      "document_sha256": "0a5549886a52a6c66f3f563e5f5456cad738cbc08660d98f65c3968101039386"
+    },
+    {
+      "image_id": "green_book_2018_01",
+      "uid": "m:439400",
+      "image_sha256": "689517825121abee22df564fbf72b32564d1dc1bf0f01e83da2d74dcc28e5851",
+      "description_sha256": "3913baa2a9d261d1dc0a7f6ff2ae4f6203bd6b5a82ed2adbefc68830d9c645d8",
+      "document_sha256": "614bb325e65c0bba6e5d9d6b77a3ebd876bfe1cc19014ffade933d17b9eef18b"
+    },
+    {
+      "image_id": "green_book_2018_02",
+      "uid": "m:439400",
+      "image_sha256": "8d309e4130fd2b3541e5ff05dd426e89a6214fac95c3c5fbffa2cf6cc8241dea",
+      "description_sha256": "031aa572845a5f15f4994f2824fb53ca49c1e3719a324043191e2709f0d0b55e",
+      "document_sha256": "e5e9ca2803c56f7925db2def19852d1e697c4116fe04a813423eecd7bd52f508"
+    },
+    {
+      "image_id": "green_book_2018_03",
+      "uid": "m:439400",
+      "image_sha256": "f4b7f9f8fe41b4f56dd1232728f537163159293c61a15cec44bc1c40cdf7b988",
+      "description_sha256": "ca83be11c168c31806030808ae5cafcc80d19d16a5599af0093eb43af3f47ee2",
+      "document_sha256": "9f673bd01c87855958743dd69abc67bf5870e085dc602ea56a27fd05db70423c"
+    },
+    {
+      "image_id": "green_book_2018_04",
+      "uid": "m:439400",
+      "image_sha256": "e7464437e636f2ecdf74180ec30cb89f73ccda60472ea139589915a57e3a59d0",
+      "description_sha256": "71f5b632287d8441f87bc02d4897ffd31dd4fdaf1d4a3d67818198907719afaf",
+      "document_sha256": "1d4cbb2ba3f179c05fdc9f183e69420bf01a6a56dbe132af14a449b2f608ce23"
+    },
+    {
+      "image_id": "green_book_2018_05",
+      "uid": "m:439400",
+      "image_sha256": "0bcfde60057b8ee5ea69d2f6822870fe10a1832ca2f5a7f87304f2dc44f71dda",
+      "description_sha256": "79d03da73c2c60a789b2d87d3a5a38140028d082d40a4be8ba4d86732a58b6b9",
+      "document_sha256": "88d07f8299bcb24675860df7f9b66d9e72fb244cb216e1654b4cdeae292e4ef2"
+    },
+    {
+      "image_id": "green_book_2018_06",
+      "uid": "m:439400",
+      "image_sha256": "a8221a122fca2a6d595765b8bd80f59b9bdd810aabe42bf0a7441aa88904cdfc",
+      "description_sha256": "b7366f7174f35284a035f9f7ff6be386fa2542cf41d07b9ac829fbc6dd8335eb",
+      "document_sha256": "585fe79334791539558313baacc7cec4f8f4b34c2a2037ed41d2d50cf9a4b7ee"
+    },
+    {
+      "image_id": "green_book_2018_07",
+      "uid": "m:439400",
+      "image_sha256": "6e7781e6b16c8fd384f6929e7106bf83bd8b3d8d0b8bc2f883545e8acd22818e",
+      "description_sha256": "f6c8ee158fe61a8b5586932dadd0ad2fc535a3e049c6b5ae7a557c44c5320250",
+      "document_sha256": "c8cfc32c3bcb08a2b44b39ec4e6796a50dea778bfe5169465fc436389dd6089d"
+    },
+    {
+      "image_id": "green_book_2018_08",
+      "uid": "m:439400",
+      "image_sha256": "11629b3f5b1a1505323615cb9209209d94aa3deafb934cf6b11007904afc1762",
+      "description_sha256": "32a9bcf7c9da8dc4e3d737fdb355dfb097473066e034950ad629e1049cda6d77",
+      "document_sha256": "f54f828075625c6603023f2a7db30e48c6242e066134d736a9bddbb4c3984f55"
+    },
+    {
+      "image_id": "intouchables_2011_01",
+      "uid": "m:109726",
+      "image_sha256": "7871ddc4ba436d9aa4dfdc1a3d71e268f31e63f748f1735e5e293ffe6e5eab9e",
+      "description_sha256": "e47c405aa25eb420fa8a1a5717c852159db6e22c2ee6124f1c3bbcd5fcdff0ba",
+      "document_sha256": "97602b0e588d276450366ec43d442b256893160618205514d5782df433fcf886"
+    },
+    {
+      "image_id": "intouchables_2011_02",
+      "uid": "m:109726",
+      "image_sha256": "e752322f8fe38812ae463c926460c5a352661c4eaee58ec962e5edaf0de2b9c6",
+      "description_sha256": "ea902718d0c1edada598a7635ab65e7058aef92888715c14faa80490e68206b5",
+      "document_sha256": "c86b402cddacda2cbd5f751f66737cd067aa34f286da1a0be24a504b1ad7884d"
+    },
+    {
+      "image_id": "intouchables_2011_03",
+      "uid": "m:109726",
+      "image_sha256": "20f3fb7e4d3882456acab7126a6a293ce26a0b5cb7facea7724463b54c2c2d1b",
+      "description_sha256": "ee96868132ce7290253ee6cb96130b9cd54f82d58fb88a166e28c405a4c2617f",
+      "document_sha256": "6e1fb2998fdb6e21502696c734e27bda3d8f93b07ceb5378d44b2f3d0ed2ceb5"
+    },
+    {
+      "image_id": "intouchables_2011_04",
+      "uid": "m:109726",
+      "image_sha256": "ee6fdc07f750544f7dcdfcafb8eac00e21ea8c4b39ad90b98846b3fd5e846172",
+      "description_sha256": "208be52fd1bd183e6949f78a85ea60e9e045cfd6b8ffdbf9f700af9b2b661a09",
+      "document_sha256": "a3f25dd8f9f6d491f52c7ad8b933f9037a88f390381c16726478cdc159986cc8"
+    },
+    {
+      "image_id": "intouchables_2011_05",
+      "uid": "m:109726",
+      "image_sha256": "07111e4514214f1b205b3c7e2f79a6f521f036bc960df99f273a7262cf2606da",
+      "description_sha256": "8f33f39474ab96527be9b205d2b0501fe3733b69be9b20641db7235491e240c1",
+      "document_sha256": "65c4931d0b505fc3969565cbbb8cf0f85228cbf0beef7bf3867b19a91fce8c0f"
+    },
+    {
+      "image_id": "intouchables_2011_06",
+      "uid": "m:109726",
+      "image_sha256": "f08d4d7b16b6ac0a47728f0c0b4e6b9092f70ec225a833c58b439c18c831733b",
+      "description_sha256": "b80ece8f3084af300236f98f9aa02733065cab92302ec65263aa85c02c15fd35",
+      "document_sha256": "07684e5e607b25c9c03df5286c30fc4452b158e649e4577df1ff8813f6460c86"
+    },
+    {
+      "image_id": "intouchables_2011_07",
+      "uid": "m:109726",
+      "image_sha256": "7ae022e2be796f8d0954dbf98d503d51c8185dc543b30528c5928b6f3e73a801",
+      "description_sha256": "84de6e8eede3463cc359c480265b84df2fd2848ad3e6a0a47da53c8397d1b27a",
+      "document_sha256": "c790abe51ea0769a6b31fb732424bdc4d95dec93073f3a22b9265372c84ff4a0"
+    },
+    {
+      "image_id": "intouchables_2011_08",
+      "uid": "m:109726",
+      "image_sha256": "5e62bdf164368912b76a98e1be54b3f50574b5dacc0a4379e88cf9bf67bcf475",
+      "description_sha256": "f7e1ae26a578571a66fb5ee11e16a41f4ecc259f9706d71ba425a94330bd86b2",
+      "document_sha256": "1f92fda1b3c0ee040691ed3c10c747e6bdebc297d0c037272776dc8413d76abb"
+    }
+  ],
+  "skipped": [],
+  "built_at": "2026-12-05T21:52:42+00:00",
+  "device": "cpu",
+  "seconds": 1.3011
+}

@@ -26,6 +26,15 @@ DATA_FILES = {
     "mood_ivi_inputs": "mood_ivi_inputs.jsonl.gz", "film_tone": "film_tone_profiles.jsonl", "story_facts": "story_facts.jsonl",
     "rating_votes": "ivi_rating_votes.csv", "original_titles": "ivi_original_titles.csv",
 }
+STILLS_VECTORS = Path("data/visual_demo/stills-bge-m3.npz")
+STILLS_INPUTS = {
+    "metadata": Path("data/visual_demo/stills-bge-m3.json"),
+    "manifest": Path("data/visual_demo/manifest.jsonl"),
+    "captions": Path("data/visual_demo/captions.jsonl"),
+    "collection": Path("data/visual_demo/collection.json"),
+}
+ARCS_DATA = Path("data/emotion_arcs.jsonl")
+ARC_TRACKS = {f"m:{movie_id}": Path(f"subtitles/{movie_id}.ru.srt") for movie_id in (109726, 439400, 33531)}
 SCENE_COLUMNS = {"uid", "text", "start_ms", "end_ms", "cue_ids", "source", "source_url",
                  "manifest_ref", "srt_file", "release", "sha256", "normalized"}
 BGE_MODEL_FILES = {"config.json", "pytorch_model.bin", "tokenizer.json",
@@ -49,6 +58,19 @@ def file_record(path: Path | None) -> dict:
     except OSError:
         return {"status": "invalid"}
     return {"status": "present", "sha256": checksum}
+
+
+def stills_record(root: Path) -> dict:
+    record = {**file_record(root / STILLS_VECTORS),
+              "inputs": {name: file_record(root / path) for name, path in STILLS_INPUTS.items()}}
+    if record["status"] == "present" and record["inputs"]["metadata"]["status"] == "present":
+        try:
+            metadata = json.loads((root / STILLS_INPUTS["metadata"]).read_bytes())
+            if metadata["vectors_sha256"] == record["sha256"] and isinstance(metadata["version"], str):
+                record["version"] = metadata["version"]
+        except (KeyError, OSError, TypeError, ValueError):
+            pass  # The runtime loader reports the error when the source is enabled.
+    return record
 
 
 def sqlite_wal(path: Path) -> Path:
@@ -89,6 +111,7 @@ def startup_stamps(root: Path, scenes: Path, scene_vectors: Path | None, plot_ve
     paths = [root / "data" / name for name in DATA_FILES.values()]
     paths.extend([scenes, root / "subtitles/manifest.csv", root / "requirements.txt",
                   sqlite_wal(scenes), sqlite_wal(root / "data/ivi.db"), scene_vectors, plot_vectors])
+    paths.extend(root / path for path in (STILLS_VECTORS, *STILLS_INPUTS.values(), ARCS_DATA, *ARC_TRACKS.values()))
     if model is not None and model.is_dir():
         paths.extend(model_files(model))
     if bge_index is not None:
@@ -249,6 +272,9 @@ def deployment_inputs(root: Path, web: Path, scenes: Path, scene_vectors: Path |
                      e5_model=model_record(model), requirements=file_record(root / "requirements.txt"),
                      bge_m3=sqlite_record(bge_index) if bge_index is not None else {"status": "off"},
                      bge_model=bge_model_record(bge_model))
+    artifacts["stills_bge"] = stills_record(root)
+    artifacts["emotion_arcs"] = {**file_record(root / ARCS_DATA),
+                                 "tracks": {uid: file_record(root / path) for uid, path in ARC_TRACKS.items()}}
     include_bge = bge_index is not None or bge_model is not None
     packages = ["numpy", "snowballstemmer"]
     if model is not None:

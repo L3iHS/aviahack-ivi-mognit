@@ -443,7 +443,7 @@ def load_model(model_path, device, threads):
     ).eval().to(device)
 
 
-def embed(model, sequences):
+def embed(model, sequences, *, dtype="<f2"):
     import torch
     from torch.nn import functional as F
 
@@ -467,7 +467,12 @@ def embed(model, sequences):
         or not np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-4)
     ):
         raise ValueError("Invalid BGE-M3 vectors")
-    return vectors.astype("<f2")
+    return vectors.astype(dtype, copy=False)
+
+
+def encode_queries(model, tokenizer, queries):
+    ids = [tokenizer(query, truncation=True, max_length=8192)["input_ids"] for query in queries]
+    return embed(model, ids).astype(np.float32)
 
 
 def encode_batch(db, model, batch):
@@ -712,7 +717,14 @@ class BgeIndex:
             self.close()
             raise
 
-    def search_groups(self, query, *, groups, allowed_uids=None, top_k=5):
+    def encode_query(self, query):
+        """Use the same locked encoder for corpus passages and supplemental indexes."""
+        if not query.strip():
+            raise ValueError("Expected a query")
+        with self._lock:
+            return encode_queries(self._model, self._tokenizer, [query])[0]
+
+    def search_groups(self, query, *, groups, allowed_uids=None, top_k=5, query_vector=None):
         """Encode a query once and return top passages within each requested group of layers."""
         if top_k <= 0 or not query.strip():
             raise ValueError("Expected a query and a positive top_k")
@@ -723,10 +735,10 @@ class BgeIndex:
         if not len(eligible) or not groups:
             return results
         layers = self._layers[eligible]
+        vector = self.encode_query(query) if query_vector is None else np.asarray(query_vector, dtype=np.float32)
+        if vector.shape != (DIM,) or not np.isfinite(vector).all():
+            raise ValueError("Invalid BGE-M3 query vector")
         with self._lock:
-            # Queries may be longer than the 256-token document chunks.
-            ids = self._tokenizer(query, truncation=True, max_length=8192)["input_ids"]
-            vector = embed(self._model, [ids])[0].astype(np.float32)
             if len(eligible) < self.encoded // 16:
                 scores = self._matrix[eligible] @ vector
             else:

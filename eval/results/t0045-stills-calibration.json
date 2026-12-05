@@ -1,0 +1,144 @@
+{
+  "split": "dev",
+  "n": 78,
+  "cases_sha256": "edb71a39b8e80368e1ec42aa02303a4ffd4f6874520239533d4189c22134263c",
+  "model": "BAAI/bge-m3",
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "device": "cpu",
+  "threads": 2,
+  "corpus_sha256": "7ecb362c02d69bba9e1254b2cf0469e7c04bf9e47018b1397b482cdb855b4032",
+  "vectors_sha256": "b6bdfdf3911f6a10058bdc5577cb226697ae424337b5f9ade9e9f2b02e21d3ef",
+  "dataset_version": "visual-demo-stills-v1",
+  "document_format": "titled",
+  "min_sim": 0.56,
+  "margin": 0.02,
+  "vectors": 24,
+  "min_cpu_repeat_cosine": 0.9999997615814209,
+  "encode_seconds": 1.3011,
+  "tuning": "zero dev false positives, maximize matched UID, minimize wrong UID, maximize matched frame; higher thresholds break ties within each document format",
+  "formats": {
+    "titled": {
+      "min_sim": 0.56,
+      "margin": 0.02,
+      "counts": {
+        "positive": 39,
+        "matched_uid": 37,
+        "matched_image": 37,
+        "negative": 39
+      },
+      "by_kind": {
+        "close": {
+          "positive": 24,
+          "matched_uid": 24,
+          "matched_image": 24
+        },
+        "loosely": {
+          "positive": 12,
+          "matched_uid": 10,
+          "matched_image": 10,
+          "wrong_uid": 0
+        },
+        "mixed": {
+          "positive": 3,
+          "matched_uid": 3,
+          "matched_image": 3,
+          "negative": 2
+        },
+        "other_scene": {
+          "negative": 18
+        },
+        "general": {
+          "negative": 16
+        },
+        "exact_quote": {
+          "negative": 3
+        }
+      },
+      "recall_at_3": 0.9487179487179487,
+      "recall_at_5": 0.9487179487179487,
+      "false_positive_rate": 0.0,
+      "false_positives": [],
+      "missed_positive_cases": [
+        {
+          "id": "intouchables_2011_08:p3",
+          "expected_uid": "m:109726",
+          "selected_uid": null
+        },
+        {
+          "id": "brat_1997_06:p3",
+          "expected_uid": "m:33531",
+          "selected_uid": null
+        }
+      ]
+    },
+    "caption": {
+      "min_sim": 0.61,
+      "margin": 0.04,
+      "counts": {
+        "positive": 39,
+        "matched_uid": 34,
+        "matched_image": 34,
+        "negative": 39
+      },
+      "by_kind": {
+        "close": {
+          "positive": 24,
+          "matched_uid": 24,
+          "matched_image": 24
+        },
+        "loosely": {
+          "positive": 12,
+          "wrong_uid": 0,
+          "matched_uid": 7,
+          "matched_image": 7
+        },
+        "mixed": {
+          "positive": 3,
+          "matched_uid": 3,
+          "matched_image": 3,
+          "negative": 2
+        },
+        "other_scene": {
+          "negative": 18
+        },
+        "general": {
+          "negative": 16
+        },
+        "exact_quote": {
+          "negative": 3
+        }
+      },
+      "recall_at_3": 0.8717948717948718,
+      "recall_at_5": 0.8717948717948718,
+      "false_positive_rate": 0.0,
+      "false_positives": [],
+      "missed_positive_cases": [
+        {
+          "id": "intouchables_2011_01:p3",
+          "expected_uid": "m:109726",
+          "selected_uid": null
+        },
+        {
+          "id": "intouchables_2011_03:p3",
+          "expected_uid": "m:109726",
+          "selected_uid": null
+        },
+        {
+          "id": "intouchables_2011_08:p3",
+          "expected_uid": "m:109726",
+          "selected_uid": null
+        },
+        {
+          "id": "brat_1997_01:p3",
+          "expected_uid": "m:33531",
+          "selected_uid": null
+        },
+        {
+          "id": "brat_1997_06:p3",
+          "expected_uid": "m:33531",
+          "selected_uid": null
+        }
+      ]
+    }
+  }
+}
