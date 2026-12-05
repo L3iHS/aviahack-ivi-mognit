@@ -72,7 +72,7 @@ class RankConfig:
     # Тип плана — признак разбора (явная сцена, актёр, тон, …), а не ветка кода ранжирования.
     plan_weight_boosts: dict[str, dict[str, float]] = field(default_factory=lambda: {
         "scene_exact": {"scene_exact": 2.7},                                   # явная сцена или цитата
-        "recall": {"scene_exact": 2.1, "scene_lexical": 2.1, "story_facts": 2.1},   # «помню, как называлось»
+        "recall": {"scene_lexical": 2.1, "story_facts": 2.1},     # «помню, как называлось»
         "person": {"credits": 2.0},
         "tone": {},
         "light_comedy": {"catalog_text": 0.1, "catalog_filter": 0.1, "rating_prior": 0.3, "ivi_top_250": 3.0},

@@ -37,14 +37,14 @@ REPORT_KEYS = ("p@3", "ndcg@10", "cvr@10", "top3_clean", "recall@10")
 
 # Сетка по каждому весу (остальные фиксированы). Только веса rrf_weights.
 GRID = {
-    "catalog_text": (0.7, 1.0, 1.4, 2.0, 3.0),
-    "catalog_filter": (0.5, 1.0, 2.0),
+    "catalog_text": (0.7, 1.0, 1.4, 2.0, 3.0, 4.5),
+    "catalog_filter": (0.5, 1.0, 2.0, 3.0),
     "plot_lexical": (0.0, 0.5, 0.8, 1.3, 2.0),
     "plot_dense": (0.0, 0.4, 0.8, 1.2),
     "story_facts": (0.6, 1.2, 2.4),
     "rating_prior": (0.0, 0.1, 0.3, 0.6, 1.0),
-    "tone": (0.75, 1.5, 3.0, 6.0),
-    "semantic": (0.5, 1.0, 2.0),
+    "tone": (0.75, 1.5, 3.0, 6.0, 10.0),
+    "semantic": (0.5, 1.0, 2.0, 3.0),
     "bm25": (0.0, 0.25, 0.5),
     "concept": (0.0, 0.25, 0.5),
     "lsa": (0.0, 0.25, 0.5),
@@ -123,11 +123,15 @@ def objective(b: dict, reference: dict | None) -> tuple[float, bool]:
     return gain, ok
 
 
-def grid_search(runner: Runner, queries: list[dict], rounds: int = 2) -> dict:
-    start = dict(runner.base_cfg.rrf_weights)
-    ref = brief(runner.evaluate(queries, start)["summary"])
-    best_w, (best_gain, _) = start, objective(ref, None)
-    history = [{"weights": start, "objective": best_gain, "guard_ok": True, "summary": ref}]
+def grid_search(runner: Runner, queries: list[dict], rounds: int = 2, start: dict | None = None,
+                reference: dict | None = None) -> dict:
+    """Покоординатный перебор. reference — brief прежнего ранжирования (охрана filter/numeric и cvr);
+    без него охраной служит стартовая конфигурация."""
+    start = dict(start or runner.base_cfg.rrf_weights)
+    first = brief(runner.evaluate(queries, start)["summary"])
+    ref = reference or first
+    best_w, (best_gain, _) = start, objective(first, None)
+    history = [{"weights": start, "objective": best_gain, "guard_ok": objective(first, ref)[1], "summary": first}]
     for _ in range(rounds):
         changed = False
         for name, values in GRID.items():
@@ -154,6 +158,7 @@ def main(argv=None) -> int:
     ap.add_argument("--split", default="dev", choices=("dev", "test", "all"))
     ap.add_argument("--scenes", type=Path, default=ROOT / "data/scenes.db")
     ap.add_argument("--weights", type=Path, help="JSON с best_weights (результат grid) или rrf_weights")
+    ap.add_argument("--reference", type=Path, help="brief прежнего ранжирования на том же сплите (охрана)")
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
@@ -164,13 +169,15 @@ def main(argv=None) -> int:
             "corpus": corpus_version(args.scenes), "rrf_k": runner.base_cfg.rrf_k, "fusion": runner.base_cfg.fusion,
             "plan_weight_boosts": copy.deepcopy(getattr(runner.base_cfg, "plan_weight_boosts", None)),
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    weights = None
+    if args.weights:
+        loaded = json.loads(args.weights.read_text(encoding="utf-8"))
+        weights = loaded.get("best_weights") or loaded.get("meta", {}).get("rrf_weights") or loaded
     if args.mode == "grid":
-        result = {"meta": meta, **grid_search(runner, queries, args.rounds)}
+        reference = json.loads(args.reference.read_text(encoding="utf-8"))["brief"] if args.reference else None
+        meta["reference"] = str(args.reference) if args.reference else None
+        result = {"meta": meta, **grid_search(runner, queries, args.rounds, weights, reference)}
     else:
-        weights = None
-        if args.weights:
-            loaded = json.loads(args.weights.read_text(encoding="utf-8"))
-            weights = loaded.get("best_weights") or loaded.get("rrf_weights") or loaded
         report = runner.evaluate(queries, weights)
         meta["rrf_weights"] = dict(weights or runner.base_cfg.rrf_weights)
         result = {"meta": meta, "brief": brief(report["summary"]), "summary": report["summary"],
