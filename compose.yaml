@@ -1,6 +1,11 @@
 services:
   seans:
     build: .
+    environment:
+      IVI_LANGFUSE_ENABLED: ${IVI_LANGFUSE_ENABLED:-0}
+      IVI_LANGFUSE_HOST: ${IVI_LANGFUSE_HOST:-http://127.0.0.1:3000}
+      IVI_LANGFUSE_PUBLIC_KEY: ${IVI_LANGFUSE_PUBLIC_KEY:-}
+      IVI_LANGFUSE_SECRET_KEY: ${IVI_LANGFUSE_SECRET_KEY:-}
     ports:
       - "127.0.0.1:${IVI_PORT:-8765}:8000"
     healthcheck:

@@ -1,0 +1,7 @@
+services:
+  seans:
+    network_mode: host
+    ports: !reset []
+    command: ["python", "/app/start_server.py", "--host", "127.0.0.1", "--port", "${IVI_PORT:-8765}"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${IVI_PORT:-8765}/api/ready', timeout=2).close()"]

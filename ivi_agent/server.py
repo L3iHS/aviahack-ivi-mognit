@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
+from .langfuse_local import Channel, LocalLangfuse, Operation
 from .types import Constraints, Hit, QueryPlan, Response
 
 if TYPE_CHECKING:
@@ -189,6 +190,7 @@ class State:
         self._requests = threading.Condition(self._lock)
         self._active_searches = 0
         self._closed = False
+        self._langfuse = LocalLangfuse.from_env()
 
     def prepare(self) -> None:
         with self._prepare_lock:
@@ -344,7 +346,11 @@ class State:
                     return
                 self._closed = True
                 self._requests.wait_for(lambda: not self._active_searches)
-            self._close_search_indexes()
+            try:
+                self._close_search_indexes()
+            finally:
+                if self._langfuse is not None:
+                    self._langfuse.close()
 
     def _close_search_indexes(self) -> None:
         dialog, self._dialog = self._dialog, None
@@ -380,13 +386,24 @@ class State:
         t0 = time.perf_counter()
         with self._search_scope():
             agent, stub = self.agent()
+            channel = Channel.STUB if stub else Channel.CATALOGUE
             if self._bge_mode == "active":
                 response = self._dialog_agent().search(query).response
                 resp = dataclasses.replace(response, hits=response.hits[:k])
+                channel = Channel.BGE
             else:
                 resp = agent.search(query, k=k)
-        return {**serialize_response(resp, stub=stub, took_ms=(time.perf_counter() - t0) * 1000),
-                "snapshot_id": self.deployment["snapshot_id"]}
+        elapsed = time.perf_counter() - t0
+        data = serialize_response(resp, stub=stub, took_ms=elapsed * 1000)
+        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace)
+        return {**data, "snapshot_id": self.deployment["snapshot_id"]}
+
+    def _record_local_metrics(self, operation: Operation, channel: Channel, elapsed: float, count: int,
+                              trace: dict | None = None) -> None:
+        if self._langfuse is not None:
+            elapsed_ns = round(elapsed * 1_000_000_000)
+            retrieval = trace.get("retrieval") if trace is not None else None
+            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval)
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
@@ -503,7 +520,8 @@ class State:
         end = offset + k
         hits = result.response.hits
         page = dataclasses.replace(result.response, hits=hits[offset:end])
-        data = serialize_response(page, took_ms=(time.perf_counter() - t0) * 1000)
+        elapsed = time.perf_counter() - t0
+        data = serialize_response(page, took_ms=elapsed * 1000)
         snapshot_id = self.deployment["snapshot_id"]
         data.update(status=result.status, snapshot_id=snapshot_id, conversation_id=conversation_id,
                     context=result.context,
@@ -513,6 +531,11 @@ class State:
         if result.discussion_kind:
             data.update(discussion_kind=result.discussion_kind, selection_query=selection_query,
                         selection_unchanged=bool(result.context["turns"]))
+        if cursor is None:
+            self._record_local_metrics(Operation.DIALOG, Channel.SESSION, elapsed, len(page.hits),
+                                       result.response.trace)
+        else:
+            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits))
         return data
 
 
