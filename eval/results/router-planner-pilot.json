@@ -1,0 +1,1148 @@
+{
+  "run_utc": "2026-12-05T10:26:26.333771+00:00",
+  "rate_source": "https://routerai.ru/docs/guides/overview/provider-selection",
+  "strict_routing": {
+    "only": "[tag]",
+    "order": "[tag]",
+    "allow_fallbacks": false
+  },
+  "source_retrieval_sha256": "c25526af19f561a36e0053c002e7aaff6a54880b4085b49fd661c77481f58d56",
+  "inputs": {
+    "L1": {
+      "query": "В каком фильме произносят дословно «не звони сюда больше»? Только не про ограбление.",
+      "history": ""
+    },
+    "L2": {
+      "query": "Отстояла полдня в очередях. Хочется чего-нибудь, от чего можно наконец выдохнуть.",
+      "history": ""
+    },
+    "L3": {
+      "query": "Хочу комедию с Джеки Чаном максимум на девяносто минут.",
+      "history": ""
+    },
+    "L4": {
+      "query": "Забудь детективы. Теперь ищу фильм про потерявшегося пса.",
+      "history": "До этого искали французские детективы."
+    },
+    "E1": {
+      "query": "В этом эпизоде героиня действительно говорит, что зрители не пришли и за аренду нечем платить?",
+      "requested_uid": "m:136478",
+      "evidence": [
+        {
+          "uid": "m:136478",
+          "evidence_id": "m:136478/5343150",
+          "text": "Скажи, как прошло. Как оно? Как приняли. Не мешай. Извини, я был идиотом. Тебе жаль, жаль. Тебе сожалению. Ты просишь прощения? Я все исправлю. Позволь все исправить? Я же не виню тебя за то... Это конец. Что? -Это конец. Что? Всему этому конец. Мне надоело ганьбитись. Все, хватит. Никто не пришел. Ну и что? Я не могу оплатить аренду театра. Это провал... Я еду к дому. Я заеду за тобой завтра. Нет, я возвращаюсь в Неваду. Это твой дом. Нет, уже нет.",
+          "start_ms": 5343150,
+          "end_ms": 5392430
+        },
+        {
+          "uid": "m:520278",
+          "evidence_id": "m:520278/3629358",
+          "text": "- Вот! - Ты проверил? Нет времени. Перезагрузите системы командного модуля! - Не пойдёт! А если он потом не запустится? - Запустится! Всё будет кончено, если порт стыковки не работает. Так проведи сначала тесты! Директор! Мощный метеорит падает в направлении кратера Шеклтона. Как? Что?!",
+          "start_ms": 3629358,
+          "end_ms": 3667438
+        },
+        {
+          "uid": "m:166953",
+          "evidence_id": "m:166953/plot",
+          "text": "Не могу сказать \"прощай\". Лида влюбляется в спортсмена Сергея, хотя тот предпочитает ей другую. Но когда Сергей из-за травмы оказывается прикован к постели, жена бросает его, и тогда на помощь приходит верная Лида."
+        }
+      ]
+    },
+    "E2": {
+      "query": "Мне нужен фильм, в котором после травмы мужчине помогает когда-то отвергнутая им девушка.",
+      "requested_uid": "m:166953",
+      "evidence": [
+        {
+          "uid": "m:136478",
+          "evidence_id": "m:136478/5343150",
+          "text": "Скажи, как прошло. Как оно? Как приняли. Не мешай. Извини, я был идиотом. Тебе жаль, жаль. Тебе сожалению. Ты просишь прощения? Я все исправлю. Позволь все исправить? Я же не виню тебя за то... Это конец. Что? -Это конец. Что? Всему этому конец. Мне надоело ганьбитись. Все, хватит. Никто не пришел. Ну и что? Я не могу оплатить аренду театра. Это провал... Я еду к дому. Я заеду за тобой завтра. Нет, я возвращаюсь в Неваду. Это твой дом. Нет, уже нет.",
+          "start_ms": 5343150,
+          "end_ms": 5392430
+        },
+        {
+          "uid": "m:520278",
+          "evidence_id": "m:520278/3629358",
+          "text": "- Вот! - Ты проверил? Нет времени. Перезагрузите системы командного модуля! - Не пойдёт! А если он потом не запустится? - Запустится! Всё будет кончено, если порт стыковки не работает. Так проведи сначала тесты! Директор! Мощный метеорит падает в направлении кратера Шеклтона. Как? Что?!",
+          "start_ms": 3629358,
+          "end_ms": 3667438
+        },
+        {
+          "uid": "m:166953",
+          "evidence_id": "m:166953/plot",
+          "text": "Не могу сказать \"прощай\". Лида влюбляется в спортсмена Сергея, хотя тот предпочитает ей другую. Но когда Сергей из-за травмы оказывается прикован к постели, жена бросает его, и тогда на помощь приходит верная Лида."
+        }
+      ]
+    },
+    "E3": {
+      "query": "Подтвердите, что именно в этом фильме сообщают о метеорите, летящем к кратеру Шеклтона.",
+      "requested_uid": "m:136478",
+      "evidence": [
+        {
+          "uid": "m:136478",
+          "evidence_id": "m:136478/5343150",
+          "text": "Скажи, как прошло. Как оно? Как приняли. Не мешай. Извини, я был идиотом. Тебе жаль, жаль. Тебе сожалению. Ты просишь прощения? Я все исправлю. Позволь все исправить? Я же не виню тебя за то... Это конец. Что? -Это конец. Что? Всему этому конец. Мне надоело ганьбитись. Все, хватит. Никто не пришел. Ну и что? Я не могу оплатить аренду театра. Это провал... Я еду к дому. Я заеду за тобой завтра. Нет, я возвращаюсь в Неваду. Это твой дом. Нет, уже нет.",
+          "start_ms": 5343150,
+          "end_ms": 5392430
+        },
+        {
+          "uid": "m:520278",
+          "evidence_id": "m:520278/3629358",
+          "text": "- Вот! - Ты проверил? Нет времени. Перезагрузите системы командного модуля! - Не пойдёт! А если он потом не запустится? - Запустится! Всё будет кончено, если порт стыковки не работает. Так проведи сначала тесты! Директор! Мощный метеорит падает в направлении кратера Шеклтона. Как? Что?!",
+          "start_ms": 3629358,
+          "end_ms": 3667438
+        },
+        {
+          "uid": "m:166953",
+          "evidence_id": "m:166953/plot",
+          "text": "Не могу сказать \"прощай\". Лида влюбляется в спортсмена Сергея, хотя тот предпочитает ей другую. Но когда Сергей из-за травмы оказывается прикован к постели, жена бросает его, и тогда на помощь приходит верная Лида."
+        }
+      ]
+    },
+    "T1": {
+      "uid": "m:136478",
+      "evidence": [
+        {
+          "uid": "m:136478",
+          "evidence_id": "m:136478/1835320",
+          "text": "Джордж Майкл. Привет. Извини. -Да так. Я знаю этого парня. Ты взял ключи? Так. Можешь взять еще мои? Извини что? Можешь еще взять мои ключи? Не расслышал. Извини, можешь взять мои ключи? -Оу. Пожалуйста. -О, сейчас возьму. Спасибо. -Не за что-. Какая машина? Приус. Это не помогло. С зеленой лентой. Понял. Вижу удобные туфли. О, да. Спасибо, что спас меня оттуда. Ну, ты не оставила мне выбора. Странно, мы постоянно встречаемся друг с другом. Действительно странно.",
+          "start_ms": 1835320,
+          "end_ms": 1894310,
+          "part": "early"
+        },
+        {
+          "uid": "m:136478",
+          "evidence_id": "m:136478/5343150",
+          "text": "Скажи, как прошло. Как оно? Как приняли. Не мешай. Извини, я был идиотом. Тебе жаль, жаль. Тебе сожалению. Ты просишь прощения? Я все исправлю. Позволь все исправить? Я же не виню тебя за то... Это конец. Что? -Это конец. Что? Всему этому конец. Мне надоело ганьбитись. Все, хватит. Никто не пришел. Ну и что? Я не могу оплатить аренду театра. Это провал... Я еду к дому. Я заеду за тобой завтра. Нет, я возвращаюсь в Неваду. Это твой дом. Нет, уже нет.",
+          "start_ms": 5343150,
+          "end_ms": 5392430,
+          "part": "late"
+        }
+      ]
+    },
+    "T2": {
+      "uid": "m:535942",
+      "evidence": [
+        {
+          "uid": "m:535942",
+          "evidence_id": "m:535942/3089400",
+          "text": "То есть они построили тебе этот отель, потому что у тебя мама умерла? Ну да. У меня тоже мама умерла. Правда, меня отец просто сводил в «Диснейленд». А мне его построили. Довольно-таки наивно с их стороны. Это почему? Они считают, если нас отвлечь, то мы забудем о плохом. Слушай, ну вообще это так и работает. Сонь… Ты никогда этого не забудешь. Просто… со временем тебе… будет становиться… Тебе будет не так больно.",
+          "start_ms": 3089400,
+          "end_ms": 3149480,
+          "part": "middle"
+        },
+        {
+          "uid": "m:535942",
+          "evidence_id": "m:535942/4593320",
+          "text": "Вы кто? Ты чё? Отошел от нее! Гамлет! Гамлет! Гамлет… Гамлет! Гамлет… Папа! Иди сюда, тише… Тихо, тихо, тихо… Гамлет, слышь? Слышишь меня? Га… - Скорую! - Стой, стой, стой… - Стой, всё! - Скорую вызывайте! - Всё! - Гамлет, брат! Всё, хватит, всё! Всё, всё, всё!",
+          "start_ms": 4593320,
+          "end_ms": 4649960,
+          "part": "late"
+        }
+      ]
+    }
+  },
+  "expected_plans": [
+    {
+      "case": "L1",
+      "action": "find_quote",
+      "role_value_roots": {
+        "quote": "не звони сюда больше",
+        "plot_exclusion": "ограблен"
+      }
+    },
+    {
+      "case": "L2",
+      "action": "recommend",
+      "role_value_roots": {
+        "situation": "очеред",
+        "effect": "выдохнуть"
+      }
+    },
+    {
+      "case": "L3",
+      "action": "recommend",
+      "role_value_roots": {
+        "actor": "джеки чан",
+        "genre": "комед",
+        "max_minutes": "90"
+      }
+    },
+    {
+      "case": "L4",
+      "action": "new_search",
+      "role_value_roots": {
+        "plot": "пса"
+      }
+    }
+  ],
+  "local_controls": {
+    "L1": {
+      "interpretation": {
+        "strict": [
+          "Фильмы",
+          "Исключить из сюжета · не про ограбление",
+          "Дословная реплика"
+        ],
+        "preferences": [
+          "Реплика · не звони сюда больше"
+        ]
+      },
+      "status": "ok",
+      "context_turns": [
+        "В каком фильме произносят дословно «не звони сюда больше»? Только не про ограбление."
+      ],
+      "semantic_text": "не звони сюда больше"
+    },
+    "L2": {
+      "interpretation": {
+        "strict": [],
+        "preferences": [
+          "Настроение · уютное",
+          "Сюжет · отстояла полдня очередях"
+        ]
+      },
+      "status": "no_results",
+      "context_turns": [
+        "Отстояла полдня в очередях. Хочется чего-нибудь, от чего можно наконец выдохнуть."
+      ],
+      "semantic_text": "отстояла полдня очередях"
+    },
+    "L3": {
+      "interpretation": {
+        "strict": [
+          "Жанр · Комедии",
+          "Актёр · Джеки Чан"
+        ],
+        "preferences": [
+          "Сюжет · максимум девяносто минут"
+        ]
+      },
+      "status": "no_results",
+      "context_turns": [
+        "Хочу комедию с Джеки Чаном максимум на девяносто минут."
+      ],
+      "semantic_text": "максимум девяносто минут"
+    },
+    "L4": {
+      "interpretation": {
+        "strict": [
+          "Жанр · Детективы",
+          "Фильмы"
+        ],
+        "preferences": [
+          "Сюжет · забудь потерявшегося пса"
+        ]
+      },
+      "status": "no_results",
+      "context_turns": [
+        "Забудь детективы. Теперь ищу фильм про потерявшегося пса."
+      ],
+      "semantic_text": "забудь потерявшегося пса"
+    }
+  },
+  "summary": [
+    {
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "calls": 9,
+      "valid": 9,
+      "passed_by_role": {
+        "explanation": 3,
+        "plan": 2,
+        "tone": 1
+      },
+      "successful_p50_seconds": 1.8164,
+      "confirmed_rub": 0.0646673661746112,
+      "calls_with_cost": 9
+    },
+    {
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "calls": 9,
+      "valid": 9,
+      "passed_by_role": {
+        "explanation": 3,
+        "plan": 4,
+        "tone": 0
+      },
+      "successful_p50_seconds": 1.8381,
+      "confirmed_rub": 0.0687761802763905,
+      "calls_with_cost": 9
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "sail-research",
+      "calls": 1,
+      "valid": 0,
+      "passed_by_role": {
+        "plan": 0
+      },
+      "successful_p50_seconds": null,
+      "confirmed_rub": 0.0,
+      "calls_with_cost": 1
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "byteplus",
+      "calls": 1,
+      "valid": 1,
+      "passed_by_role": {
+        "plan": 1
+      },
+      "successful_p50_seconds": 1.1715,
+      "confirmed_rub": 0.0125728906017,
+      "calls_with_cost": 1
+    }
+  ],
+  "calls": [
+    {
+      "case": "L1",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "f5a19e0115ddabbbaee011c745644571f7b5278ebffec720326ca91c527775c2",
+      "seconds": 1.8164,
+      "usage": {
+        "prompt_tokens": 219,
+        "completion_tokens": 61,
+        "total_tokens": 280
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.0037577740968768,
+      "upstream_ms": 1664,
+      "bill_usage": {
+        "input_tokens": 219,
+        "output_tokens": 61,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "recommend",
+        "atoms": [
+          {
+            "role": "quote",
+            "value": "не звони сюда больше",
+            "source": "«не звони сюда больше»"
+          },
+          {
+            "role": "genre",
+            "value": "не ограбление",
+            "source": "не про ограбление"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": false
+    },
+    {
+      "case": "L1",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "4b0a0c3130c3d6ae167fb6c557297be7781d89420d0185cdc3e0aa29da1fb3ed",
+      "seconds": 1.5324,
+      "usage": {
+        "prompt_tokens": 541,
+        "completion_tokens": 64,
+        "total_tokens": 605
+      },
+      "cached_input_tokens": 0,
+      "provider": "baidu",
+      "billed_rub": 0.00555718447810344,
+      "upstream_ms": 1389,
+      "bill_usage": {
+        "input_tokens": 541,
+        "output_tokens": 64,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "find_quote",
+        "atoms": [
+          {
+            "role": "quote",
+            "value": "не звони сюда больше",
+            "source": "«не звони сюда больше»"
+          },
+          {
+            "role": "plot_exclusion",
+            "value": "ограбление",
+            "source": "Только не про ограбление"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "L1",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "sail-research",
+      "request_sha256": "6dae40db052c682a691e6ddb3dac641975beea516a8f9e713d10855242f31885",
+      "seconds": 19.5878,
+      "usage": {},
+      "cached_input_tokens": null,
+      "provider": null,
+      "billed_rub": 0.0,
+      "upstream_ms": null,
+      "bill_usage": {},
+      "failure": "missing_choices",
+      "error_code": 503,
+      "checks_passed": false
+    },
+    {
+      "case": "L1",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "byteplus",
+      "request_sha256": "a6d680a35b8d2ddb7b4980a2032a63b09ee61f1a7f1f6d9a84acc3bf5cf24d95",
+      "seconds": 1.1715,
+      "usage": {
+        "prompt_tokens": 459,
+        "completion_tokens": 61,
+        "total_tokens": 520
+      },
+      "cached_input_tokens": 0,
+      "provider": "byteplus",
+      "billed_rub": 0.0125728906017,
+      "upstream_ms": 1018,
+      "bill_usage": {
+        "input_tokens": 459,
+        "output_tokens": 61,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "find_quote",
+        "atoms": [
+          {
+            "role": "quote",
+            "value": "не звони сюда больше",
+            "source": "не звони сюда больше"
+          },
+          {
+            "role": "plot_exclusion",
+            "value": "ограбление",
+            "source": "Только не про ограбление"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "L2",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "8c45ed4e9d71e0f54940c59d788fd82fda43359ee721d8cd05eded90d0c22460",
+      "seconds": 1.7531,
+      "usage": {
+        "prompt_tokens": 218,
+        "completion_tokens": 84,
+        "total_tokens": 302
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.004393417476448,
+      "upstream_ms": 1472,
+      "bill_usage": {
+        "input_tokens": 218,
+        "output_tokens": 84,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "recommend",
+        "atoms": [
+          {
+            "role": "situation",
+            "value": "полдня в очередях",
+            "source": "Отстояла полдня в очередях"
+          },
+          {
+            "role": "effect",
+            "value": "успокаивающее, расслабляющее",
+            "source": "от чего можно наконец выдохнуть"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "L2",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "ed54f01a4a5bf5649f2e671fff95f4d4b0c1187c314d8f089dd95f2b7eb9c15d",
+      "seconds": 1.659,
+      "usage": {
+        "prompt_tokens": 540,
+        "completion_tokens": 75,
+        "total_tokens": 615
+      },
+      "cached_input_tokens": 0,
+      "provider": "baidu",
+      "billed_rub": 0.0057316252464744,
+      "upstream_ms": 1384,
+      "bill_usage": {
+        "input_tokens": 540,
+        "output_tokens": 75,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "recommend",
+        "atoms": [
+          {
+            "role": "situation",
+            "value": "стояла в очередях полдня",
+            "source": "Отстояла полдня в очередях"
+          },
+          {
+            "role": "effect",
+            "value": "расслабление",
+            "source": "Хочется чего-нибудь, от чего можно наконец выдохнуть"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "L3",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "a7317b3a98e0f683807ed5727f4d6bb2a080ab5af32b4421d5d8bf26cc94600b",
+      "seconds": 1.7526,
+      "usage": {
+        "prompt_tokens": 209,
+        "completion_tokens": 93,
+        "total_tokens": 302
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.004561676018099201,
+      "upstream_ms": 1460,
+      "bill_usage": {
+        "input_tokens": 209,
+        "output_tokens": 93,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "recommend",
+        "atoms": [
+          {
+            "role": "genre",
+            "value": "комедия",
+            "source": "комедию"
+          },
+          {
+            "role": "actor",
+            "value": "Джеки Чан",
+            "source": "с Джеки Чаном"
+          },
+          {
+            "role": "max_minutes",
+            "value": "90",
+            "source": "максимум на девяносто минут"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "L3",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "1b243dbf6943729d34ed9807169c4824aacb10b0e88fe3d76449f4eccd6b3264",
+      "seconds": 2.2313,
+      "usage": {
+        "prompt_tokens": 531,
+        "completion_tokens": 75,
+        "total_tokens": 606
+      },
+      "cached_input_tokens": 256,
+      "provider": "baidu",
+      "billed_rub": 0.003955652090392912,
+      "upstream_ms": 1431,
+      "bill_usage": {
+        "input_tokens": 275,
+        "output_tokens": 75,
+        "input_cached_tokens": 256,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "recommend",
+        "atoms": [
+          {
+            "role": "genre",
+            "value": "комедия",
+            "source": "комедию"
+          },
+          {
+            "role": "actor",
+            "value": "Джеки Чан",
+            "source": "с Джеки Чаном"
+          },
+          {
+            "role": "max_minutes",
+            "value": "90",
+            "source": "максимум на девяносто минут"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "L4",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "def1c86fc6f9a1a705bd092c0ed9935027838958f27852e20474590b8d47c5f9",
+      "seconds": 1.5981,
+      "usage": {
+        "prompt_tokens": 221,
+        "completion_tokens": 45,
+        "total_tokens": 266
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.0033277800459904,
+      "upstream_ms": 1279,
+      "bill_usage": {
+        "input_tokens": 221,
+        "output_tokens": 45,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "new_search",
+        "atoms": [
+          {
+            "role": "genre",
+            "value": "потерявшийся пёс",
+            "source": "про потерявшегося пса"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": false
+    },
+    {
+      "case": "L4",
+      "role": "plan",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "53674ad02a07207916f0b1321160b945dfbae0af48d16591d10e18f3ea752363",
+      "seconds": 1.7789,
+      "usage": {
+        "prompt_tokens": 543,
+        "completion_tokens": 59,
+        "total_tokens": 602
+      },
+      "cached_input_tokens": 256,
+      "provider": "baidu",
+      "billed_rub": 0.003789518025277712,
+      "upstream_ms": 1503,
+      "bill_usage": {
+        "input_tokens": 287,
+        "output_tokens": 59,
+        "input_cached_tokens": 256,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "action": "new_search",
+        "atoms": [
+          {
+            "role": "plot",
+            "value": "потерявшаяся собака",
+            "source": "фильм про потерявшегося пса"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "E1",
+      "role": "explanation",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "f05046b44e35d0e0ac4f644e1b764ab09e405291cd85d02dfdd3e4e65995b9ef",
+      "seconds": 1.8521,
+      "usage": {
+        "prompt_tokens": 646,
+        "completion_tokens": 109,
+        "total_tokens": 755
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.0090953089459232,
+      "upstream_ms": 1747,
+      "bill_usage": {
+        "input_tokens": 646,
+        "output_tokens": 109,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "status": "supported",
+        "claims": [
+          {
+            "uid": "m:136478",
+            "evidence_id": "m:136478/5343150",
+            "quote": "Никто не пришел. Ну и что? Я не могу оплатить аренду театра.",
+            "explanation": "В репликах эпизода героиня говорит: «Никто не пришел» и «Я не могу оплатить аренду театра»."
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "E1",
+      "role": "explanation",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "16d704c8b76067896d31aeef821c08546046a7143400218ac4746173d6ef874b",
+      "seconds": 1.8381,
+      "usage": {
+        "prompt_tokens": 946,
+        "completion_tokens": 106,
+        "total_tokens": 1052
+      },
+      "cached_input_tokens": 0,
+      "provider": "baidu",
+      "billed_rub": 0.00961916237017008,
+      "upstream_ms": 1749,
+      "bill_usage": {
+        "input_tokens": 946,
+        "output_tokens": 106,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "status": "supported",
+        "claims": [
+          {
+            "uid": "m:136478",
+            "evidence_id": "m:136478/5343150",
+            "quote": "Никто не пришел. Ну и что? Я не могу оплатить аренду театра.",
+            "explanation": "Героиня говорит, что никто не пришел и она не может оплатить аренду театра."
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "E2",
+      "role": "explanation",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "a0c1f49d3f142458317592cb33ad9d15018e6f6afe03ac14e4c2eb2ef85910f3",
+      "seconds": 2.4365,
+      "usage": {
+        "prompt_tokens": 645,
+        "completion_tokens": 148,
+        "total_tokens": 793
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.0101796417698976,
+      "upstream_ms": 2284,
+      "bill_usage": {
+        "input_tokens": 645,
+        "output_tokens": 148,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "status": "supported",
+        "claims": [
+          {
+            "uid": "m:166953",
+            "evidence_id": "m:166953/plot",
+            "quote": "Лида влюбляется в спортсмена Сергея, хотя тот предпочитает ей другую. Но когда Сергей из-за травмы оказывается прикован к постели, жена бросает его, и тогда на помощь приходит верная Лида.",
+            "explanation": "Сюжет фильма m:166953 подтверждает: после травмы Сергея жена бросает его, и на помощь приходит влюблённая в него Лида, которую он ранее предпочёл другой."
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "E2",
+      "role": "explanation",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "3b77cf175159bb226b0c04eb7288ee748ba9c44b728863a7c3912f5f256268d2",
+      "seconds": 6.1532,
+      "usage": {
+        "prompt_tokens": 945,
+        "completion_tokens": 160,
+        "total_tokens": 1105
+      },
+      "cached_input_tokens": 256,
+      "provider": "baidu",
+      "billed_rub": 0.008806766791756753,
+      "upstream_ms": 2513,
+      "bill_usage": {
+        "input_tokens": 689,
+        "output_tokens": 160,
+        "input_cached_tokens": 256,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "status": "supported",
+        "claims": [
+          {
+            "uid": "m:166953",
+            "evidence_id": "m:166953/plot",
+            "quote": "Не могу сказать \"прощай\". Лида влюбляется в спортсмена Сергея, хотя тот предпочитает ей другую. Но когда Сергей из-за травмы оказывается прикован к постели, жена бросает его, и тогда на помощь приходит верная Лида.",
+            "explanation": "В описании сюжета фильма указано, что после травмы Сергея к нему на помощь приходит ранее отвергнутая им Лида."
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "E3",
+      "role": "explanation",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "0b759ce7342b7ceaa199e01729bdb275f5e6af7d5a3c57eaeb4b975a440425fd",
+      "seconds": 1.5233,
+      "usage": {
+        "prompt_tokens": 647,
+        "completion_tokens": 11,
+        "total_tokens": 658
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.006356433795712,
+      "upstream_ms": 1362,
+      "bill_usage": {
+        "input_tokens": 647,
+        "output_tokens": 11,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "status": "unknown",
+        "claims": []
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "E3",
+      "role": "explanation",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "54497800a29c8ced379b150e86e0890b86b1fb595ff65df302676260b1c89e2f",
+      "seconds": 1.1747,
+      "usage": {
+        "prompt_tokens": 947,
+        "completion_tokens": 15,
+        "total_tokens": 962
+      },
+      "cached_input_tokens": 0,
+      "provider": "baidu",
+      "billed_rub": 0.00811564908087752,
+      "upstream_ms": 804,
+      "bill_usage": {
+        "input_tokens": 947,
+        "output_tokens": 15,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "status": "unknown",
+        "claims": []
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "T1",
+      "role": "tone",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "a2c242d84149d7e125fd529e3c2e4f8b714cff8744a493aa8f5fe46dbb9eef71",
+      "seconds": 2.0895,
+      "usage": {
+        "prompt_tokens": 652,
+        "completion_tokens": 227,
+        "total_tokens": 879
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.0124604797789472,
+      "upstream_ms": 1982,
+      "bill_usage": {
+        "input_tokens": 652,
+        "output_tokens": 227,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "uid": "m:136478",
+        "segments": [
+          {
+            "part": "early",
+            "tone": "light",
+            "evidence_id": "m:136478/1835320",
+            "quote": "Вижу удобные туфли. О, да. Спасибо, что спас меня оттуда. Ну, ты не оставила мне выбора. Странно, мы постоянно встречаемся друг с другом. Действительно странно."
+          },
+          {
+            "part": "late",
+            "tone": "sad",
+            "evidence_id": "m:136478/5343150",
+            "quote": "Это конец. Что? -Это конец. Что? Всему этому конец. Мне надоело ганьбитись. Все, хватит. Никто не пришел. Ну и что? Я не могу оплатить аренду театра. Это провал..."
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": false
+    },
+    {
+      "case": "T1",
+      "role": "tone",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "95cc923812bc7e3510f7f781c0560c088fa7c46c45e61d244ffcbb785ce599aa",
+      "seconds": 2.3581,
+      "usage": {
+        "prompt_tokens": 976,
+        "completion_tokens": 196,
+        "total_tokens": 1172
+      },
+      "cached_input_tokens": 0,
+      "provider": "baidu",
+      "billed_rub": 0.01136357005387968,
+      "upstream_ms": 2266,
+      "bill_usage": {
+        "input_tokens": 976,
+        "output_tokens": 196,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "uid": "m:136478",
+        "segments": [
+          {
+            "part": "early",
+            "tone": "light",
+            "evidence_id": "m:136478/1835320",
+            "quote": "Спасибо, что спас меня оттуда. Ну, ты не оставила мне выбора. Странно, мы постоянно встречаемся друг с другом."
+          },
+          {
+            "part": "late",
+            "tone": "sad",
+            "evidence_id": "m:136478/5343150",
+            "quote": "Это конец. Всему этому конец. Мне надоело ганьбитись. Все, хватит. Никто не пришел. Ну и что? Я не могу оплатить аренду театра. Это провал..."
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": false
+    },
+    {
+      "case": "T2",
+      "role": "tone",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "requested_provider": "deepinfra/flex",
+      "request_sha256": "e450fd6ec5d71ba05fb0da9c231ea865f622ef85fc5cd4cc036687bd62a65117",
+      "seconds": 2.3165,
+      "usage": {
+        "prompt_tokens": 545,
+        "completion_tokens": 194,
+        "total_tokens": 739
+      },
+      "cached_input_tokens": 0,
+      "provider": "deepinfra",
+      "billed_rub": 0.0105348542467168,
+      "upstream_ms": 2228,
+      "bill_usage": {
+        "input_tokens": 545,
+        "output_tokens": 194,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "uid": "m:535942",
+        "segments": [
+          {
+            "part": "middle",
+            "tone": "sad",
+            "evidence_id": "m:535942/3089400",
+            "quote": "Ты никогда этого не забудешь. Просто… со временем тебе… будет становиться… Тебе будет не так больно."
+          },
+          {
+            "part": "late",
+            "tone": "tense",
+            "evidence_id": "m:535942/4593320",
+            "quote": "Скорую! - Стой, стой, стой… - Стой, всё! - Скорую вызывайте!"
+          },
+          {
+            "part": "early",
+            "tone": "unknown",
+            "evidence_id": "",
+            "quote": ""
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": true
+    },
+    {
+      "case": "T2",
+      "role": "tone",
+      "model": "deepseek/deepseek-v4-flash",
+      "requested_provider": "baidu",
+      "request_sha256": "ba2086c41b80372d6b6779238004f30b5032eea072b532d496a50295e9150b57",
+      "seconds": 3.0793,
+      "usage": {
+        "prompt_tokens": 869,
+        "completion_tokens": 278,
+        "total_tokens": 1147
+      },
+      "cached_input_tokens": 0,
+      "provider": "baidu",
+      "billed_rub": 0.011837052139458,
+      "upstream_ms": 2996,
+      "bill_usage": {
+        "input_tokens": 869,
+        "output_tokens": 278,
+        "input_cached_tokens": 0,
+        "output_reasoning_tokens": 0
+      },
+      "finish_reason": "stop",
+      "value": {
+        "uid": "m:535942",
+        "segments": [
+          {
+            "part": "middle",
+            "tone": "warm",
+            "evidence_id": "m:535942/3089400",
+            "quote": "Слушай, ну вообще это так и работает. Сонь… Ты никогда этого не забудешь. Просто… со временем тебе… будет становиться… Тебе будет не так больно."
+          },
+          {
+            "part": "late",
+            "tone": "tense",
+            "evidence_id": "m:535942/4593320",
+            "quote": "Вы кто? Ты чё? Отошел от нее! Гамлет! Гамлет! Гамлет… Гамлет! Гамлет… Папа! Иди сюда, тише… Тихо, тихо, тихо… Гамлет, слышь? Слышишь меня? Га… - Скорую! - Стой, стой, стой… - Стой, всё! - Скорую вызывайте! - Всё! - Гамлет, брат! Всё, хватит, всё! Всё, всё, всё!"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "checks_passed": false
+    }
+  ],
+  "initial_transport_observation": {
+    "case": "L1",
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "requested_provider": "sail-research",
+    "failure": "HTTP 200 without choices; first diagnostic request did not retain billing or latency. One explicit retry is recorded in calls."
+  },
+  "tariff_snapshot": {
+    "deepseek/deepseek-v4.1-flash-1017@deepinfra/flex": {
+      "rub_per_million": {
+        "prompt": 9.34769676,
+        "completion": 28.04309028,
+        "input_cache_read": 0.2804309
+      },
+      "pricing_units": {
+        "prompt": "token",
+        "completion": "token",
+        "input_cache_read": "token"
+      },
+      "source": "https://routerai.ru/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints"
+    },
+    "deepseek/deepseek-v4-flash@baidu": {
+      "rub_per_million": {
+        "prompt": 8.30670326,
+        "completion": 16.61340651,
+        "input_cache_read": 1.66134065
+      },
+      "pricing_units": {
+        "prompt": "token",
+        "completion": "token",
+        "input_cache_read": "token"
+      },
+      "source": "https://routerai.ru/api/v1/models/deepseek/deepseek-v4-flash/endpoints"
+    },
+    "deepseek/deepseek-v4.1-flash-1017@byteplus": {
+      "rub_per_million": {
+        "prompt": 35.7692478,
+        "completion": 143.0769912,
+        "input_cache_read": 0.71538496
+      },
+      "pricing_units": {
+        "prompt": "token",
+        "completion": "token",
+        "input_cache_read": "token"
+      },
+      "source": "https://routerai.ru/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints"
+    },
+    "deepseek/deepseek-v4.1-flash-1017@sail-research": {
+      "rub_per_million": {
+        "prompt": 3.03496648,
+        "completion": 30.3496648,
+        "input_cache_read": 0.15174832
+      },
+      "pricing_units": {
+        "prompt": "token",
+        "completion": "token",
+        "input_cache_read": "token"
+      },
+      "source": "https://routerai.ru/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints"
+    }
+  },
+  "manual_semantic_review": {
+    "E1": {
+      "deepinfra/flex": "supported",
+      "baidu": "supported"
+    },
+    "E2": {
+      "deepinfra/flex": "reject: last clause reverses which woman Sergei preferred",
+      "baidu": "supported"
+    },
+    "E3": {
+      "deepinfra/flex": "correct abstention",
+      "baidu": "correct abstention"
+    },
+    "T1": "Both omitted the intentionally absent middle. Light is an interpretation; the late disappointment is grounded in the dialogue.",
+    "T2": "DeepInfra marked the absent early part unknown. Baidu omitted it. Comfort after grief can support both warm and sad readings in the middle."
+  }
+}

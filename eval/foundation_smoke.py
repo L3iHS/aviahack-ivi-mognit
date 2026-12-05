@@ -202,6 +202,27 @@ class Smoke:
         hit = self.target(self.ok('Аристократ колясочник'), 'm:109726')
         require(any(r['source'] == 'catalog:synopsis' for r in hit['reasons']), 'Paraphrase lacks synopsis evidence')
 
+    def original_title(self):
+        response = self.ok('Intouchables')
+        first = response['hits'][0]
+        require(first['item']['uid'] == 'm:109726', 'Original title did not resolve to 1+1')
+        require(any(r['source'] == 'ivi:original_title' and r.get('url') for r in first['reasons']),
+                'Original title lost its Иви source')
+
+    def title_or_incidental_dialogue(self):
+        named = self.post('Ищу фильм «Живая сталь»')
+        bare = self.post('живая сталь')
+        if named['hits']:
+            # A future catalog may actually contain this film.
+            require(named['hits'][0]['item']['title'].casefold() == 'живая сталь', 'Unexpected named movie')
+            require(bare['hits'] and bare['hits'][0]['item']['uid'] == named['hits'][0]['item']['uid'],
+                    'Direct title lost to incidental dialogue')
+        else:
+            require(named['status'] == 'no_results' and named['trace'].get('why_empty') == 'title_not_in_catalog',
+                    'Unknown named title was interpreted as a scene')
+            require(bare['status'] == 'no_results' and not bare['hits'],
+                    'Two ambiguous stems promoted incidental dialogue')
+
     def quote_then_title(self):
         phrase = 'не брат ты мне'
         cid = uuid4().hex
@@ -229,7 +250,7 @@ class Smoke:
 
 SCENARIOS = ('title', 'film_series', 'filters', 'actor', 'duration', 'plot', 'quote', 'mood', 'clarification', 'situation_selection',
              'confirmation', 'strict_empty', 'cursor', 'screenshot_regression', 'neutral_paraphrase',
-             'date_collision', 'positive_after_title', 'quote_then_title')
+             'date_collision', 'positive_after_title', 'quote_then_title', 'original_title', 'title_or_incidental_dialogue')
 
 
 def main():

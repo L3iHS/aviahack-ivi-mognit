@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS frontend-build
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS frontend-build
 
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -32,7 +32,9 @@ COPY ivi_agent/ ivi_agent/
 COPY web/ web/
 COPY --from=frontend-build /app/frontend/dist frontend/dist/
 COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/film_tone_profiles.jsonl data/story_facts.jsonl data/
+COPY data/ivi_rating_votes.csv data/ivi_original_titles.csv data/
 COPY eval/queries.jsonl eval/
+COPY subtitles/manifest.csv subtitles/
 
 # Expand the index into writable temporary storage before starting the server.
 RUN printf '%s\n' \
@@ -51,7 +53,7 @@ RUN printf '%s\n' \
     '        index = Path(temp_dir) / "scenes.db"' \
     '        with gzip.open("/app/data/scenes.db.gz", "rb") as source, index.open("wb") as target:' \
     '            shutil.copyfileobj(source, target, 1024 * 1024)' \
-    '        sys.argv.extend(["--scene-index", str(index)])' \
+    '        sys.argv.extend(["--scene-index", str(index), "--require-scenes"])' \
     '        main()' \
     'except KeyboardInterrupt:' \
     '    pass' \

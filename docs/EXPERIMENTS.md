@@ -26,7 +26,7 @@ python -m ivi_agent.plot_search --model /tmp/ivi-e5 --output data/plot-vectors.n
 python -m ivi_agent.server --scene-vectors data/scene-vectors.npz \
   --plot-vectors data/plot-vectors.npz --scene-model /tmp/ivi-e5 \
   --trace-log /tmp/ivi-seans-traces.jsonl
-python -m eval.mvp_search --url http://127.0.0.1:8000 --split all --output /tmp/ivi-seans-v2.json
+python -m eval.mvp_search --url http://127.0.0.1:8765 --split all --output /tmp/ivi-seans-v2.json
 ```
 
 Простой запуск из README использует локальный поиск по синопсисам и FTS5. При включённом журнале из ответа берём `trace_id` и находим запись с фильтрами, версиями индексов, кандидатами этапов, причиной пустой выдачи и длительностью.

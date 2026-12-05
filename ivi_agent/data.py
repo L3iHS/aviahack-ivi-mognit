@@ -7,12 +7,28 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from pathlib import Path
 from typing import Any, Optional
 
 from .types import Item
 
-DEFAULT_DB = str(__import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "ivi.db")
+DEFAULT_DB = str(Path(__file__).resolve().parent.parent / "data" / "ivi.db")
 URL_TEMPLATE = "https://www.ivi.ru/watch/{id}"
+
+
+def scrape_header(path: Path, fields: set[str]) -> dict[str, str]:
+    """Read selected fields from the Markdown header written by the Иви importer."""
+    header = {}
+    with path.open(encoding="utf-8") as source:
+        if next(source, "").strip() != "---":
+            raise ValueError(f"Missing metadata header: {path}")
+        for line in source:
+            if line.strip() == "---":
+                return header
+            key, _, value = line.partition(": ")
+            if key in fields:
+                header[key] = value.strip()
+    raise ValueError(f"Incomplete metadata header: {path}")
 
 # ---------------------------------------------------------------- жанры
 CANONICAL_GENRES: tuple[str, ...] = (

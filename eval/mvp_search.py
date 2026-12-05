@@ -26,6 +26,7 @@ import sqlite3
 import sys
 from time import perf_counter
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 from .catalog import load_catalog
@@ -77,6 +78,7 @@ class Track:
     filename: str
     manifest_ref: str
     release: str
+    source_url: str
 
 
 @dataclass(frozen=True)
@@ -107,9 +109,11 @@ class Evidence:
                     self.credits[uid] = row
         self.story_facts = {(row["uid"], row["source"]): row for row in lines(data / "story_facts.jsonl")}
         with MANIFEST.open(encoding="utf-8-sig", newline="") as stream:
+            # #L is the 1-based CSV record number (header included), not a physical
+            # line number: quoted CSV fields can themselves contain newlines.
             self.tracks = {
                 f"m:{row['ivi_id']}": Track(
-                    f"m:{row['ivi_id']}", row["srt_file"], f"subtitles/manifest.csv#L{number}", row["release"]
+                    f"m:{row['ivi_id']}", row["srt_file"], f"subtitles/manifest.csv#L{number}", row["release"], row["source_url"]
                 )
                 for number, row in enumerate(csv.DictReader(stream), 2)
                 if row["status"] == "saved" and row["subtitle_source"] == "OpenSubtitles"
@@ -167,6 +171,10 @@ class Evidence:
                     case["id"], target["uid"], self.conditions(uid, case["required"])
                 )
                 for ground in target["grounds"]:
+                    source = ground["source"]
+                    assert (source in {"catalog:synopsis", "catalog:title", "ivi:cast"}
+                            or (uid, source) in self.story_facts
+                            or source == "subtitles:OpenSubtitles" and "manifest_ref" in ground), (case["id"], ground)
                     if ground["source"] == "catalog:synopsis":
                         text = self.catalogue[uid].synopsis
                         assert all(contains(text, phrase) for phrase in ground["text_all"]), (case["id"], ground)
@@ -177,6 +185,8 @@ class Evidence:
                     if "manifest_ref" not in ground:
                         continue
                     track = self.tracks[uid]
+                    manifest_refs = {ref for ref in target["refs"] if ref.startswith("subtitles/manifest.csv#")}
+                    assert manifest_refs == {track.manifest_ref} and ground["srt_ref"] in target["refs"], (case["id"], target)
                     name, cue_ids = ground["srt_ref"].split("#cue=")
                     assert track.manifest_ref == ground["manifest_ref"], (case["id"], ground)
                     assert name == f"subtitles/{track.filename}", (case["id"], ground)
@@ -197,25 +207,56 @@ class Evidence:
     def supports(self, uid, reason, ground):
         if reason.get("source") != ground["source"] or reason.get("kind") == "caveat":
             return False
-        if not all(contains(reason.get("text", ""), phrase) for phrase in ground.get("text_all", ())):
+        if not isinstance(reason.get("text"), str) or not all(contains(reason["text"], phrase) for phrase in ground.get("text_all", ())):
             return False
+        text = reason.get("text", "")
+        item = self.catalogue.get(uid)
+        if not item or not isinstance(text, str) or not words(text):
+            return False
+        source = ground["source"]
+        if source == "catalog:synopsis":
+            if reason.get("url") not in (None, f"https://www.ivi.ru/watch/{item.id}"):
+                return False
+            prefix = "Похожее описание в каталоге. "
+            if text.startswith(prefix):
+                return contains(item.synopsis or "", text[len(prefix):])
+            if text.startswith("в описании: "):
+                quoted = re.findall(r"«([^»]+)»", text)
+                return bool(quoted) and text == "в описании: " + ", ".join(f"«{q}»" for q in quoted) and all(contains(item.synopsis or "", q) for q in quoted)
+            return contains(item.synopsis or "", text)
+        if source == "catalog:title":
+            return (reason.get("kind") == "title" and words(text) == "совпадает название"
+                    and reason.get("url") in (None, f"https://www.ivi.ru/watch/{item.id}"))
+        if source == "ivi:cast":
+            credit = self.credits.get(uid, {})
+            return (reason.get("kind") == "actor" and bool(credit.get("credits_url"))
+                    and reason.get("url") == credit["credits_url"]
+                    and any(words(text) == words("В ролях — " + person.get("name", ""))
+                            for person in credit.get("cast", [])))
+        if fact := self.story_facts.get((uid, source)):
+            return bool(fact.get("url")) and reason.get("url") == fact["url"] and words(text) == words(fact["text"])
         if "manifest_ref" not in ground:
-            return True
+            return False
 
         start = reason.get("start_ms")
         end = reason.get("end_ms")
         track = self.tracks.get(uid)
-        return (
+        valid = (
             track is not None
             and reason.get("kind") == "scene"
             and reason.get("manifest_ref") == ground["manifest_ref"] == track.manifest_ref
             and reason.get("release") == track.release
+            and reason.get("url") in (None, track.source_url)
             and reason.get("time_label") == "время в дорожке"
             and isinstance(start, int) and not isinstance(start, bool)
             and isinstance(end, int) and not isinstance(end, bool)
             and 0 <= start < end
             and start < ground["end_ms"] and end > ground["start_ms"]
         )
+        if not valid:
+            return False
+        source_text = " ".join(c.text for c in self.track_cues(uid) if c.start_ms >= start and c.end_ms <= end)
+        return contains(source_text, text)
 
 
 def run_case(search, case, evidence, k, repeats):
@@ -228,6 +269,9 @@ def run_case(search, case, evidence, k, repeats):
             server_times.append(response["took_ms"])
         if response.get("stub") or response["status"] not in {"ok", "no_results", "needs_clarification"}:
             raise RuntimeError(f"Bad response for {case['id']}: {response['status']}")
+        uids = [hit["item"]["uid"] for hit in response["hits"]]
+        if len(uids) != len(set(uids)):
+            raise ValueError(f"Duplicate UID in response for {case['id']}")
     targets = {target["uid"]: target for target in case["targets"]}
     shown = []
     for rank, hit in enumerate(response["hits"], 1):
@@ -317,17 +361,66 @@ def summary(rows):
     }
 
 
-def search_http(url, timeout):
+def health_http(url, timeout):
+    parts = urlsplit(url)
+    health_url = urlunsplit((parts.scheme, parts.netloc, "/api/health", "", ""))
+    try:
+        with urlopen(Request(health_url, headers={"Accept": "application/json"}), timeout=timeout) as response:
+            return {"status": "observed", "health": json.load(response), "manifest_verified": False}
+    except (OSError, ValueError) as error:
+        return {"status": "unavailable", "error": type(error).__name__, "manifest_verified": False}
+
+
+def check_runtime_manifest(runtime, data):
+    health = runtime.get("health", {})
+    deployment = health.get("deployment")
+    if not isinstance(deployment, dict) or health.get("snapshot_id") is None:
+        return
+    unsigned = {key: value for key, value in deployment.items() if key != "snapshot_id"}
+    digest = hashlib.sha256(json.dumps(unsigned, sort_keys=True, ensure_ascii=False,
+                                       separators=(",", ":")).encode()).hexdigest()
+    if digest != health["snapshot_id"] or deployment.get("snapshot_id") != digest:
+        raise RuntimeError("Invalid server deployment manifest digest")
+    artifacts = deployment.get("artifacts", {})
+    files = {"catalog": data / "ivi.db", "credits_ivi": data / "credits.ivi.jsonl",
+             "cast_wikidata": data / "cast.wikidata.jsonl", "story_facts": data / "story_facts.jsonl",
+             "subtitle_manifest": MANIFEST}
+    matches = {name: artifacts.get(name, {}).get("sha256") == sha256(path) for name, path in files.items()}
+    runtime["manifest_digest_matches"] = True
+    runtime["judge_artifacts_match"] = matches
+    if not all(matches.values()):
+        raise RuntimeError("Server-reported artifacts differ from judge snapshot: " +
+                           ", ".join(name for name, matches_file in matches.items() if not matches_file))
+
+
+def search_http(url, timeout, runtime=None):
     endpoint = url.rstrip("/")
     if not endpoint.endswith("/api/search"):
         endpoint += "/api/search"
+    runtime = runtime if runtime is not None else {}
+    health = runtime.get("health", {})
+    snapshot_id = health.get("snapshot_id")
+    deployment = health.get("deployment")
+    if snapshot_id is not None:
+        if (not isinstance(snapshot_id, str) or not re.fullmatch(r"[0-9a-f]{64}", snapshot_id)
+                or not isinstance(deployment, dict) or deployment.get("snapshot_id") != snapshot_id):
+            raise RuntimeError("Invalid server snapshot identity")
+    runtime["snapshot_binding"] = "unavailable"
 
     def search(query, k):
-        request = Request(endpoint, json.dumps({
+        body = {
             "query": query, "k": k, "conversation_id": uuid4().hex,
-        }).encode("utf-8"), headers={"Content-Type": "application/json"})
+        }
+        if snapshot_id:
+            body["snapshot_id"] = snapshot_id
+        request = Request(endpoint, json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
         with urlopen(request, timeout=timeout) as response:
-            return json.load(response)
+            result = json.load(response)
+        if snapshot_id:
+            if result.get("snapshot_id") != snapshot_id:
+                raise RuntimeError("Search response does not match server snapshot")
+            runtime["snapshot_binding"] = "server_reported_match"
+        return result
 
     return search
 
@@ -395,9 +488,12 @@ def main():
     evidence = Evidence(args.data)
     evidence.audit_labels(cases)
     worker = None
+    runtime_snapshot = health_http(args.url, args.timeout) if args.url else None
+    if runtime_snapshot:
+        check_runtime_manifest(runtime_snapshot, args.data)
     try:
         if args.url:
-            search = search_http(args.url, args.timeout)
+            search = search_http(args.url, args.timeout, runtime_snapshot)
         else:
             worker, search = search_local(args)
         search(WARMUP, args.k)
@@ -409,7 +505,7 @@ def main():
     data_files = ("ivi.db", "credits.ivi.jsonl", "cast.wikidata.jsonl", "story_facts.jsonl")
     data_versions = {file: sha256(args.data / file) for file in data_files}
     report = {
-        "protocol": "mvp-free-text-v1",
+        "protocol": "mvp-free-text-v2-strict-grounding",
         "revision": args.revision,
         "transport": "HTTP dialog" if args.url else "SessionSearch in process",
         "platform": platform.platform(),
@@ -422,6 +518,7 @@ def main():
         "cases_sha256": sha256(args.cases),
         "manifest_sha256": sha256(MANIFEST),
         "judge_data_sha256": data_versions,
+        "runtime_snapshot": runtime_snapshot,
         "scene_corpus": source_metadata(args.scenes) if args.scenes else None,
         "vector_configuration": {
             name: {"file": path.name, "sha256": sha256(path)}

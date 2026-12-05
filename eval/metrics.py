@@ -30,8 +30,14 @@ def dcg_at_k(gains: Sequence[float], k: int) -> float:
     return float(sum(_gain(g) / math.log2(i + 2) for i, g in enumerate(list(gains)[:k])))
 
 
+def _check_unique(ranked: Sequence[str]) -> None:
+    if len(set(ranked)) != len(ranked):
+        raise ValueError("Ranking contains duplicate UID")
+
+
 def ndcg_at_k(ranked: Sequence[str], grades: dict[str, int], k: int = 10) -> Optional[float]:
     """nDCG@k с экспоненциальным усилением 2^g-1. None, если релевантных нет."""
+    _check_unique(ranked)
     ideal = sorted((g for g in grades.values() if g > 0), reverse=True)
     if not ideal:
         return None
@@ -44,6 +50,7 @@ def precision_at_k(ranked: Sequence[str], relevant: Iterable[str], k: int = 3,
     """P@k. shown_denominator=True: делим на min(k, |показано|) — «сколько ошибок
     среди показанного» (честный короткий ответ не штрафуется; недобор ловит Recall).
     shown_denominator=False: классический P@k с делением на k. Пустая выдача -> 0."""
+    _check_unique(ranked)
     rel = set(relevant)
     top = list(ranked)[:k]
     if not top:
@@ -54,6 +61,7 @@ def precision_at_k(ranked: Sequence[str], relevant: Iterable[str], k: int = 3,
 
 def top_k_clean(ranked: Sequence[str], relevant: Iterable[str], k: int = 3) -> float:
     """1, если выдача непуста и среди первых k показанных НЕТ ни одной ошибки (критерий жюри)."""
+    _check_unique(ranked)
     rel = set(relevant)
     top = list(ranked)[:k]
     return float(bool(top) and all(u in rel for u in top))
@@ -64,6 +72,7 @@ def recall_at_k(ranked: Sequence[str], relevant: Iterable[str], k: int = 10) -> 
 
     Капирование нужно, т.к. у фильтровых запросов золото бывает в сотни позиций —
     обычный recall@10 был бы ≈0 у идеального агента."""
+    _check_unique(ranked)
     rel = set(relevant)
     if not rel:
         return None
@@ -72,6 +81,7 @@ def recall_at_k(ranked: Sequence[str], relevant: Iterable[str], k: int = 10) -> 
 
 
 def reciprocal_rank(ranked: Sequence[str], relevant: Iterable[str]) -> Optional[float]:
+    _check_unique(ranked)
     rel = set(relevant)
     if not rel:
         return None
@@ -84,6 +94,7 @@ def reciprocal_rank(ranked: Sequence[str], relevant: Iterable[str]) -> Optional[
 def average_precision_at_k(ranked: Sequence[str], relevant: Iterable[str], k: int = 10
                            ) -> Optional[float]:
     """AP@k с нормировкой на min(k, |rel|). None, если rel пусто."""
+    _check_unique(ranked)
     rel = set(relevant)
     if not rel:
         return None

@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from .data import _build
 from .scene_search import _time, parse_srt
+from .validate_records import validate_record
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_STATES = {"saved", "no_russian_subtitles", "unmatched", "ambiguous", "no_valid_russian_srt"}
@@ -118,7 +119,7 @@ def _nested_timing_in_cue_text(cues):
             "example_cue_id": example_cue_id}
 
 
-def _subtitles(directory, movies, errors):
+def _subtitles(directory, movies, errors, tracks):
     manifest = directory / "manifest.csv"
     digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
     stats = defaultdict(Counter)
@@ -182,7 +183,11 @@ def _subtitles(directory, movies, errors):
             except (OSError, UnicodeError) as exc:
                 errors.append(f"{context}: {filename}: {exc}")
                 continue
-            hashes[hashlib.sha256(raw).hexdigest()].append(uid)
+            sha = hashlib.sha256(raw).hexdigest()
+            hashes[sha].append(uid)
+            if source == "OpenSubtitles" and cues:
+                tracks[uid] = dict(file=filename, sha256=sha, manifest_row=row_number,
+                                   url=row["source_url"], release=row["release"], cue_count=len(cues))
             if not cues:
                 errors.append(f"{context}: {filename} has no usable cues")
                 continue
@@ -214,8 +219,9 @@ def _subtitles(directory, movies, errors):
             "warnings": {"nested_timing_in_cue_text": nested_timing}}
 
 
-def _jsonl(path, items, errors):
+def _jsonl(path, items, errors, tracks=None, directory=None):
     rows = {}
+    seen = set()
     with path.open(encoding="utf-8") as stream:
         for i, line in enumerate(stream, 1):
             try:
@@ -224,13 +230,15 @@ def _jsonl(path, items, errors):
                 errors.append(f"{path.name}:{i}: {exc}")
                 continue
             uid = row.get("uid") if isinstance(row, dict) else None
-            if not isinstance(uid, str) or uid not in items or uid in rows:
+            if not isinstance(uid, str) or uid not in items or uid in seen:
                 errors.append(f"{path.name}:{i}: unknown or duplicate key {uid!r}")
                 continue
-            item = items[uid]
-            if ("title" in row and row["title"] != item.title
-                    or "year" in row and row["year"] != item.year_from):
-                errors.append(f"{path.name}:{i}: title or year mismatch for {uid}")
+            seen.add(uid)
+            try:
+                validate_record(path.name, row, items[uid], tracks, directory)
+            except ValueError as exc:
+                errors.append(f"{path.name}:{i}: {uid}: {exc}")
+                continue
             rows[uid] = row
     if not rows:
         errors.append(f"{path.name}: no valid rows")
@@ -242,41 +250,13 @@ def _credits(directory, movies, errors):
     for filename, official in (("cast.wikidata.jsonl", False), ("credits.ivi.jsonl", True)):
         rows = _jsonl(directory / filename, movies, errors)
         stats = Counter(rows=len(rows), titles_with_cast=0, cast_links=0)
-        hosts = {"www.ivi.ru", "www.ivi.tv", "ivi.ru", "ivi.tv"} if official else {"www.wikidata.org"}
         for uid, row in rows.items():
-            context = f"{filename} {uid}"
-            urls = ("ivi_url", "credits_url") if official else ("source_url",)
-            if ("title" not in row or "year" not in row
-                    or not all(_url(row.get(field), hosts) for field in urls)):
-                errors.append(f"{context}: title, year or source links missing or invalid")
             if official:
-                minutes, seconds = row.get("runtime_minutes"), row.get("runtime_seconds")
-                if not _positive_number(minutes):
-                    errors.append(f"{context}: expected a positive runtime from Ivi")
-                else:
-                    runtime += 1
-                if "runtime_seconds" in row:
-                    if not _positive_number(seconds) or seconds // 60 != minutes:
-                        errors.append(f"{context}: exact runtime disagrees with minutes")
-                    else:
-                        exact_runtime += 1
-            cast = row.get("cast")
-            if not isinstance(cast, list) or not all(isinstance(person, dict) for person in cast):
-                errors.append(f"{context}: malformed cast")
-                continue
-            identities = set()
-            for person in cast:
-                identity = person.get("url" if official else "person_id")
-                name = person.get("name") if official else person.get("name_ru") or person.get("name_en")
-                if (not isinstance(identity, str) or not identity.strip() or identity in identities
-                        or not isinstance(name, str) or not name.strip()
-                        or official and not _url(identity, hosts)):
-                    errors.append(f"{context}: invalid or duplicate cast entry")
-                    continue
-                identities.add(identity)
-            if identities:
+                runtime += 1
+                exact_runtime += int("runtime_seconds" in row)
+            if row["cast"]:
                 stats["titles_with_cast"] += 1
-                stats["cast_links"] += len(identities)
+                stats["cast_links"] += len(row["cast"])
                 cast_uids.add(uid)
         coverage[filename] = dict(stats)
     return {**coverage, "titles_with_any_cast": len(cast_uids), "ivi_runtime_rows": runtime,
@@ -294,12 +274,14 @@ def validate(root, list_keys=False):
         if list_keys:
             report["catalog"]["keys"] = sorted(items)
         movies = {uid: item for uid, item in items.items() if item.kind == "movie"}
-        for filename in ("enriched.jsonl", "mood_profiles.jsonl", "story_facts.jsonl"):
-            rows = _jsonl(data / filename, items, errors)
+        tracks = {}
+        directory = root / "subtitles"
+        report["subtitles"] = _subtitles(directory, movies, errors, tracks)
+        for filename in ("enriched.jsonl", "mood_profiles.jsonl", "film_tone_profiles.jsonl", "story_facts.jsonl"):
+            rows = _jsonl(data / filename, items, errors, tracks, directory)
             report.setdefault("enrichment_rows", {})[filename] = len(rows)
-            if filename != "story_facts.jsonl" and set(rows) != set(items):
+            if filename in ("enriched.jsonl", "mood_profiles.jsonl") and set(rows) != set(items):
                 errors.append(f"{filename}: coverage does not match normalized catalog")
-        report["subtitles"] = _subtitles(root / "subtitles", movies, errors)
         report["credits"] = _credits(data, movies, errors)
     except (OSError, sqlite3.Error, UnicodeError, csv.Error, ValueError, TypeError, OverflowError) as exc:
         errors.append(str(exc))

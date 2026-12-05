@@ -99,10 +99,12 @@ def test_optional_modes_before_and_after_loading(tmp_path):
     scene_db = tmp_path / "scenes.db"
     state = server.State(scenes_path=scene_db, scene_vectors=tmp_path / "scene",
                          plot_vectors=tmp_path / "plot", scene_model=tmp_path / "model")
-    assert state.modes() == {"scene_fts": "off", "scene_e5": "pending", "plot_e5": "pending"}
+    assert state.modes() == {"scene_fts": "missing", "scene_e5": "pending", "plot_e5": "pending"}
     scene_db.touch()
     state._dialog = SimpleNamespace(vectors=None, plot=SimpleNamespace(vector_version="v1"))
-    assert state.modes() == {"scene_fts": "active", "scene_e5": "off", "plot_e5": "active"}
+    # The running snapshot keeps its original inputs until a restart.
+    assert state.modes() == {"scene_fts": "missing", "scene_e5": "off", "plot_e5": "active"}
+    assert server.State(scenes_path=scene_db).modes()["scene_fts"] == "invalid"
 
 
 def test_examples(base_url):

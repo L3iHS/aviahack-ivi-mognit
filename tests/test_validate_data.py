@@ -4,11 +4,15 @@ import sqlite3
 
 import pytest
 
+from ivi_agent import film_tone, mood
+from ivi_agent.data import load_catalog
+from ivi_agent.enrich import build_enrichment, write_enrichment
 from ivi_agent.validate_data import main, validate
+from ivi_agent.validate_records import STORY_SOURCES
 
 
 @pytest.fixture
-def snapshot(tmp_path):
+def snapshot(tmp_path, monkeypatch):
     data = tmp_path / "data"
     data.mkdir()
     subtitles = tmp_path / "subtitles"
@@ -24,11 +28,19 @@ def snapshot(tmp_path):
             )""")
             db.execute(f"INSERT INTO {table} VALUES (1, ?, NULL, ?, '[]', '[]', 0, 'Unknown', 8, NULL)",
                        (title, value))
-    for file in ("enriched.jsonl", "mood_profiles.jsonl"):
-        (data / file).write_text('{"uid": "m:1"}\n{"uid": "c:1"}\n', encoding="utf-8")
-    (data / "story_facts.jsonl").write_text('{"uid": "m:1"}\n', encoding="utf-8")
-    wikidata = {"uid": "m:1", "title": "Фильм", "year": 2024,
-                "source_url": "https://www.wikidata.org/wiki/Q1",
+    items = load_catalog(data / "ivi.db")
+    write_enrichment(build_enrichment(items), data / "enriched.jsonl")
+    profiles = [mood._catalog_profile(it) for it in items]
+    (data / "mood_profiles.jsonl").write_text("".join(json.dumps(row) + "\n" for row in profiles))
+    tones = film_tone.build_profiles(items, manifest_path=None)
+    (data / "film_tone_profiles.jsonl").write_text("".join(json.dumps(row) + "\n" for row in tones))
+    url = "https://example.org/stories/movie-one"
+    monkeypatch.setitem(STORY_SOURCES, ("m:1", "fixture:plot"), url)
+    story = {"uid": "m:1", "title": "Фильм", "year": 2024, "text": "Сюжет.",
+             "source": "fixture:plot", "url": url}
+    (data / "story_facts.jsonl").write_text(json.dumps(story) + "\n")
+    wikidata = {"uid": "m:1", "title": "Фильм", "year": 2024, "work_id": "Q1", "match": "ivi_id",
+                "source_url": "https://www.wikidata.org/wiki/Q1#P161",
                 "cast": [{"person_id": "Q2", "name_en": "Actor"}]}
     ivi = {"uid": "m:1", "title": "Фильм", "year": 2024,
            "ivi_url": "https://www.ivi.ru/watch/1", "credits_url": "https://www.ivi.ru/watch/1/person",
@@ -115,3 +127,64 @@ def test_missing_sqlite_does_not_create_file(snapshot):
     db.unlink()
     assert validate(snapshot)["errors"]
     assert not db.exists()
+
+
+@pytest.mark.parametrize(("filename", "path", "replacement", "diagnosis"), [
+    ("story_facts.jsonl", ("text",), None, "text"),
+    ("story_facts.jsonl", ("url",), "https://example.org/stories/other", "url"),
+    ("enriched.jsonl", ("concepts",), [], "concepts"),
+    ("enriched.jsonl", ("extras", "flags"), "short", "extras.flags"),
+    ("enriched.jsonl", ("sources", 0, "url"), "https://www.ivi.ru/watch/2", "sources[].url"),
+    ("mood_profiles.jsonl", ("tones",), None, "tones"),
+    ("mood_profiles.jsonl", ("catalog_sha256",), "0" * 64, "catalog_sha256"),
+    ("mood_profiles.jsonl", ("subtitle",), {}, "subtitle binding"),
+    ("film_tone_profiles.jsonl", ("catalog",), None, "catalog"),
+    ("film_tone_profiles.jsonl", ("catalog", "url"), "https://www.ivi.ru/watch/2", "catalog"),
+    ("credits.ivi.jsonl", ("ivi_url",), "https://www.ivi.ru/watch/2", "ivi_url"),
+    ("credits.ivi.jsonl", ("credits_url",), "https://www.ivi.ru/watch/2/person", "credits_url"),
+    ("credits.ivi.jsonl", ("runtime_minutes",), True, "runtime_minutes"),
+    ("cast.wikidata.jsonl", ("source_url",), "https://www.wikidata.org/wiki/Q2#P161", "source_url"),
+    ("cast.wikidata.jsonl", ("cast", 0, "person_id"), None, "person_id"),
+])
+def test_bad_row_identifies_physical_line_uid_and_field(snapshot, monkeypatch, capsys, filename,
+                                                        path, replacement, diagnosis):
+    target = snapshot / "data" / filename
+    rows = list(map(json.loads, target.read_text().splitlines()))
+    node = rows[-1]
+    uid = node["uid"]
+    for field in path[:-1]:
+        node = node[field]
+    if replacement is None:
+        del node[path[-1]]
+    else:
+        node[path[-1]] = replacement
+    target.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    monkeypatch.setattr("sys.argv", ["validate_data", "--root", str(snapshot)])
+    assert main() == 1
+    errors = json.loads(capsys.readouterr().out)["errors"]
+    assert any(msg.startswith(f"{filename}:{len(rows)}: {uid}:") and diagnosis in msg for msg in errors)
+
+
+def test_open_subtitles_profiles_bound_to_manifest_and_srt(snapshot):
+    directory = snapshot / "subtitles"
+    manifest = directory / "manifest.csv"
+    with manifest.open(encoding="utf-8-sig", newline="") as stream:
+        row, = csv.DictReader(stream)
+    row.update(subtitle_source="OpenSubtitles", opensubtitles_id="100", release="Test")
+    with manifest.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=row)
+        writer.writeheader()
+        writer.writerow(row)
+    data = snapshot / "data"
+    items = load_catalog(data / "ivi.db")
+    for module, name in ((mood, "mood_profiles.jsonl"), (film_tone, "film_tone_profiles.jsonl")):
+        (data / name).write_text("".join(json.dumps(r) + "\n" for r in module.build_profiles(items, manifest, directory)))
+    assert not validate(snapshot)["errors"]
+    for name in ("mood_profiles.jsonl", "film_tone_profiles.jsonl"):
+        path = data / name
+        rows = list(map(json.loads, path.read_text().splitlines()))
+        rows[-1]["subtitle"]["url"] = "https://example.org/2.srt"
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    errors = validate(snapshot)["errors"]
+    for name in ("mood_profiles.jsonl", "film_tone_profiles.jsonl"):
+        assert any(err.startswith(f"{name}:2: m:1:") and "subtitle.url" in err for err in errors)

@@ -37,7 +37,7 @@ function SearchBox({ id, value, change, submit, pending, large }) {
     <button className="go" type="submit" disabled={pending || !value.trim()}>Найти</button></form>;
 }
 
-function BuildInfo({ response }) {
+function BuildInfo({ snapshot }) {
   const [label, setLabel] = useState('Проверяем сборку…');
   useEffect(() => {
     const abort = new AbortController();
@@ -49,12 +49,18 @@ function BuildInfo({ response }) {
         }
         const modes = [['scene_fts', 'FTS'], ['scene_e5', 'E5 сцен'], ['plot_e5', 'E5 сюжетов']];
         const active = modes.filter(([key]) => info.modes[key] === 'active').map(([, name]) => name);
-        setLabel(['Сеанс ' + info.build, 'Каталог', ...active].join(' · '));
+        setLabel(['Сеанс ' + info.build, 'Каталог', ...active,
+          ...(validSnapshot(info.snapshot_id) ? ['Снимок ' + info.snapshot_id.slice(0, 12)] : [])].join(' · '));
       }).catch(() => { if (!abort.signal.aborted) setLabel('Сборка недоступна'); });
     return () => abort.abort();
-  }, [response]);
-  return <div className="build-info">{label}</div>;
+  }, [snapshot]);
+  const savedId = snapshot?.response?.snapshot_id;
+  return <div className="build-info"><span>Текущий сервер: {label}</span>{snapshot && <span> · {validSnapshot(savedId)
+    ? <span title={savedId}>Снимок сохранённого ответа: {savedId.slice(0, 12)}</span>
+    : <>{snapshot.observedBuild ? `После сохранённого ответа сервер сообщил сборку ${snapshot.observedBuild}` : 'Сборка сохранённого ответа неизвестна'} · Версия данных не определена</>}</span>}</div>;
 }
+
+function validSnapshot(value) { return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value); }
 
 function App() {
   const [history, setHistory] = useState(readHistory);
@@ -135,8 +141,17 @@ function App() {
     try {
       const data = await fetchSearch(request, active.signal);
       if (active.signal.aborted) return;
+      let observedBuild = null;
+      if (!base) {
+        try {
+          const health = await fetch('/api/health', { signal: active.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : null);
+          if (health?.service === 'ivi-foundation' && typeof health.build === 'string') observedBuild = health.build;
+        } catch { /* The answer remains usable without server identification. */ }
+        if (active.signal.aborted) return;
+      }
       let next;
       if (base) {
+        if (validSnapshot(base.response.snapshot_id) && data.snapshot_id !== base.response.snapshot_id) throw new Error('snapshot_mismatch');
         const seen = new Set(base.response.hits.map(hit => hit.item.uid));
         const extra = data.hits.filter(hit => {
           if (seen.has(hit.item.uid)) return false;
@@ -148,13 +163,15 @@ function App() {
         if (focusNew && extra.length && !document.querySelector('dialog[open]')) moreTarget.current = base.response.hits.length;
       } else {
         next = { id: newId(), conversation: request.conversation_id, query: request.query,
-          inputContext: request.context, response: data };
+          inputContext: request.context, response: data, observedBuild };
       }
       setSnapshot(next);
-      setHistory(entries => [next, ...entries.filter(entry => entry.id !== next.id)].slice(0, 40));
+      setHistory(entries => base
+        ? entries.map(entry => entry.id === next.id ? next : entry)
+        : [next, ...entries.filter(entry => entry.id !== next.id)].slice(0, 40));
       if (!base) setDraft('');
     } catch (err) {
-      if (!active.signal.aborted) setError({ request, base, expired: err.message === 'cursor_unavailable' });
+      if (!active.signal.aborted) setError({ request, base, expired: ['cursor_unavailable', 'snapshot_mismatch'].includes(err.message) });
     } finally {
       if (controller.current === active) { controller.current = null; setPending(null); }
     }
@@ -173,6 +190,7 @@ function App() {
   function nextPage(focusNew) {
     if (controller.current || !response?.next_cursor) return;
     const request = { query: snapshot.query, k: 3, conversation_id: snapshot.conversation, cursor: response.next_cursor };
+    if (validSnapshot(response.snapshot_id)) request.snapshot_id = response.snapshot_id;
     if (response.context != null) request.context = response.context;
     run(request, snapshot, focusNew);
   }
@@ -199,7 +217,7 @@ function App() {
     <div className="hchips">{showSnapshot && chips.slice(0, 3).map((s, i) => <span className="chip" key={i}>{s}</span>)}</div>
     <button className="iconbtn" aria-label="История поисков" onClick={e => openPanel('history', e.currentTarget)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.5H5M8 5v3l2 1.5"/></svg><span className="label">История</span></button>
   </div></header>
-  <BuildInfo response={response}/>
+  <BuildInfo snapshot={snapshot}/>
   {!showResults && <main className="landing"><div className="wrap land-in"><h1>Опишите вечер — <em>мы подберём кино</em></h1>
     <p>Название, актёр, сцена или настроение — просто напишите, как есть.</p><SearchBox {...box} id="landingQuery" large/>
     <div className="examples">{examples.map(([category, query]) => <button className="ex" key={query} onClick={() => { setDraft(query); document.getElementById('landingQuery').focus(); }}>
@@ -210,7 +228,7 @@ function App() {
     {pending && !pageBusy && <div className="featured skeleton" aria-hidden="true"><div className="sk"/><div className="sk"/><div className="sk"/></div>}
     {error && !error.base && <section className="empty" role="alert"><h2>Не удалось выполнить поиск</h2><p>{error.request.query}</p><button className="btn" onClick={() => run(error.request)}>Повторить</button></section>}
     {showSnapshot && <>
-      {empty && <div className="empty"><h2>В текущей подборке ничего не нашли</h2>
+      {empty && <div className="empty"><h2>{response.message || 'В текущей подборке ничего не нашли'}</h2>
         {response.trace?.why_empty === 'no_supported_match' && <p>Попробуйте добавить деталь сцены, актёра или год.</p>}
         {response.suggestions?.map(option => <button key={option.query} className="btn" onClick={() => submit(option.query)}>{option.label}</button>)}
       </div>}
@@ -229,10 +247,14 @@ function App() {
   </main>}
   {showResults && <div className="mobbar"><SearchBox {...box} id="mobileQuery"/></div>}
   {panel === 'history' && <Modal title="История поисков" drawer close={closePanel}>
-    {!history.length && <p>Здесь появятся ваши подборки.</p>}
-    {history.map(entry => <div className="dgroup" key={entry.id}><button className="dstep" onClick={() => restore(entry)}>{entry.query}</button>
-      <button className="history-action" onClick={() => rerun(entry)}>Повторить поиск</button></div>)}
-    {history.length > 0 && <button className="btn" onClick={() => setHistory([])}>Очистить историю</button>}</Modal>}
+    {!history.length && <p className="history-empty">Здесь появятся ваши подборки. Начните поиск, чтобы сохранить результат.</p>}
+    <div className="history-list">{history.map(entry => <div className="history-row" key={entry.id}>
+      <button className="history-query" onClick={() => restore(entry)} title={entry.query}>{entry.query}</button>
+      <div className="history-actions"><button className="history-action" aria-label={'Повторить поиск: ' + entry.query} onClick={() => rerun(entry)}>Повторить</button>
+      <button className="history-delete" aria-label={'Удалить из истории: ' + entry.query} onClick={() => {
+        setHistory(entries => entries.filter(item => item.id !== entry.id));
+        requestAnimationFrame(() => document.querySelector('dialog.drawer .close')?.focus());
+      }}>Удалить</button></div></div>)}</div></Modal>}
   {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>{[['Обязательно', groups.strict], ['Желательно', groups.preferences], ['Ситуация', groups.situation]].map(([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3><div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div></section>)}</Modal>}
   {panel?.item && <Details hit={panel} close={closePanel}/>}
   </>;
