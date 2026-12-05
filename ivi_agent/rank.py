@@ -50,7 +50,7 @@ class RankConfig:
         # bm25/concept/lsa/title — его компоненты отдельными списками (по умолчанию выключены, см. EXPERIMENTS)
         "semantic": 2.0, "bm25": 0.25, "concept": 0.0, "lsa": 0.0, "title": 0.0, "quality": 0.3, "soft_genre": 0.5,
         # источники кандидатов SessionSearch (могут добавлять кандидатов)
-        "catalog_text": 3.0,      # выдача rank.py по описаниям каталога (BM25 + понятия + LSA)
+        "catalog_text": 2.0,      # выдача rank.py по описаниям каталога (BM25 + понятия + LSA)
         "catalog_filter": 2.0,    # выдача rank.py без текста: фильтр, порядок — качество
         "title_lookup": 2.0,      # совпадение названия
         "plot_lexical": 1.3,      # синопсисы: лексическое совпадение
