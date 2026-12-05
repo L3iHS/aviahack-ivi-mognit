@@ -1,0 +1,106 @@
+{
+ "meta": {
+  "protocol": "t0040-planner-v1-timeout",
+  "n": 20,
+  "timeout_s": 0.05,
+  "model": "deepseek-flash",
+  "date": "2026-12-05",
+  "revision": "43d59a881b0186e7f48cf98b9d6da355d5743fea"
+ },
+ "ops": {
+  "n": 20,
+  "llm_n": 0,
+  "fallback_n": 20,
+  "fallback_rate": 1.0,
+  "fallback_reasons": {
+   "llm_timeout": 20
+  },
+  "errors": 0,
+  "llm_calls": 20,
+  "llm_calls_cached": 0,
+  "llm_calls_per_query": 1.0,
+  "tokens": {},
+  "cost_rub": "неизвестно",
+  "latency_wall_ms": {
+   "p50": 445.6277614999635,
+   "p95": 893.6529473498467,
+   "max": 962.306432999867,
+   "mean": 492.45679519995065
+  },
+  "latency_without_cache_ms": {
+   "p50": 362.48346750016935,
+   "p95": 723.3750920503327,
+   "max": 801.9255009999142,
+   "mean": 390.69029390000196
+  },
+  "turns_hist": {
+   "1": 20
+  },
+  "dropped_fields": 0,
+  "queries_with_dropped": 0
+ },
+ "identical_top10_with_local": 20,
+ "local": {
+  "p@3": 0.9607843137254901,
+  "ndcg@10": 0.8509137155285974,
+  "recall@10": 0.8823529411764706,
+  "mrr": 0.9705882352941176,
+  "cvr@10": 0.0,
+  "parse_f1": 1.0,
+  "top3_clean": 0.8823529411764706,
+  "n": 20,
+  "n_relevance": 17,
+  "coverage": 0.9,
+  "error_rate": 0.0,
+  "honest_empty_rate": 0.6666666666666666,
+  "false_refusal_rate": 0.0,
+  "viol_queries": 0,
+  "viol_hits": 0,
+  "viol_hits_parse_ok": 0,
+  "latency_p50_ms": 14.277257499770712,
+  "latency_p95_ms": 91.07227035005994
+ },
+ "planner": {
+  "p@3": 0.9607843137254901,
+  "ndcg@10": 0.8509137155285974,
+  "recall@10": 0.8823529411764706,
+  "mrr": 0.9705882352941176,
+  "cvr@10": 0.0,
+  "parse_f1": 1.0,
+  "top3_clean": 0.8823529411764706,
+  "n": 20,
+  "n_relevance": 17,
+  "coverage": 0.9,
+  "error_rate": 0.0,
+  "honest_empty_rate": 0.6666666666666666,
+  "false_refusal_rate": 0.0,
+  "viol_queries": 0,
+  "viol_hits": 0,
+  "viol_hits_parse_ok": 0,
+  "latency_p50_ms": 445.6277614999635,
+  "latency_p95_ms": 893.6529473498467
+ },
+ "not_worse": true,
+ "ids": [
+  "F01",
+  "F08",
+  "F15",
+  "F21",
+  "N06",
+  "N13",
+  "G03",
+  "G10",
+  "S05",
+  "S11",
+  "S18",
+  "H01",
+  "H08",
+  "H15",
+  "H21",
+  "M06",
+  "T01",
+  "T08",
+  "T15",
+  "Y03"
+ ]
+}
