@@ -161,3 +161,15 @@ def test_exclusion_verb_and_from_country_keep_model_polarity():
         item("i2", "country", "лучше из Дании", "Дании", strength="prefer"),
     ]), "Детективы, главное не из США, лучше из Дании")
     assert [(i.id, i.polarity, i.strength) for i in frame.intents] == [("i1", "exclude", "must"), ("i2", "include", "prefer")]
+
+
+def test_negated_imperative_before_value_keeps_exclusion():
+    # Holdout H-D13/3: «не добавляй детективы» — исключение, а «не русский детектив» не исключает жанр.
+    frame = validate_frame(IntentFrame(dialog_act="new_search", intents=[
+        item("i1", "genre", "не добавляй детективы", "детективы", polarity="exclude"),
+    ]), "Мистику теперь можно, но не добавляй детективы.")
+    assert [(i.id, i.polarity) for i in frame.intents] == [("i1", "exclude")]
+    frame = validate_frame(IntentFrame(dialog_act="new_search", intents=[
+        item("i1", "genre", "детектив", "детектив"),
+    ]), "Не русский детектив")
+    assert [(i.id, i.polarity) for i in frame.intents] == [("i1", "include")]

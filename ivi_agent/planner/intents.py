@@ -295,8 +295,9 @@ def _scoped_words(intent: Intent, query: str, outside: Sequence[tuple[int, int]]
             scoped = _words(query[start:end])
         preceding = " ".join(_words(re.split(r"[,.;:!?]", query[:start])[-1])[-4:])
         # Те же отрицательные слова, что и в _NEGATION: «исключи военный жанр», «не из США».
+        # «не добавляй детективы», «не предлагайте ужасы»: между «не» и значением может стоять повелительный глагол.
         if re.search(r"\b(?:не|без|ни|кроме|исключ\w*|убери\w*|желательно|предпочтительно|лучше)"
-                     r"(?:\s+(?:не|хочу|про|от|до|из|фильм|кино))*$", preceding):
+                     r"(?:\s+(?:не|хочу|про|от|до|из|фильм|кино|\w+(?:ай|яй|ей|уй)(?:те)?))*$", preceding):
             scoped = [*_words(preceding), *scoped]
     return " ".join(scoped)
 
