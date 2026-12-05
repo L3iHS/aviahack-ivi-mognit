@@ -31,6 +31,29 @@ def uids(result):
     return [hit.item.uid for hit in result.response.hits]
 
 
+@pytest.mark.parametrize(('query', 'expected', 'reason'), [
+    ('Джон Уик', ['m:137070', 'm:184614', 'm:513744'], 'Совпадает часть названия'),
+    ('Джон Уик 2', ['m:137070', 'm:184614', 'm:513744'], 'Совпадает название'),
+])
+def test_title_lookup_supports_substrings_and_prioritizes_exact_title(planner_session, query, expected, reason):
+    result, _ = run(planner_session, [step('new_search', {
+        'tool': 'title_lookup', 'source': query, 'title': query})], query)
+
+    assert result.response.trace['planner'] == 'llm'
+    assert uids(result) == expected
+    assert result.response.hits[0].reasons[0].text == reason
+
+
+def test_title_lookup_filters_partial_matches_by_year(planner_session):
+    query = 'Джон Уик 2019 года'
+    result, _ = run(planner_session, [step('new_search', {
+        'tool': 'title_lookup', 'source': query, 'title': 'Джон Уик', 'year': 2019})], query)
+
+    assert result.response.trace['planner'] == 'llm'
+    assert uids(result) == ['m:184614']
+    assert 'Часть названия · Джон Уик' in result.interpretation['strict']
+
+
 def test_filter_only_plan_calls_model_once_and_orders_by_rating_prior(planner_session):
     query = "французские комедии до 2010 года"
     result, client = run(planner_session, [step("new_search", {

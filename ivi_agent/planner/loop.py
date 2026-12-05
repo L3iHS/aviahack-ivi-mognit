@@ -735,8 +735,11 @@ class AgentLoop:
             strict.append(f"От {minimum} минут")
         for call, res in pairs:
             if call.tool == "title_lookup" and not call.exclude:
-                scope = "Название или другая часть" if res.extra.get("parts") else "Название"
-                strict.insert(0, f"{scope} · {(res.extra.get('titles') or [call.title])[0]}")
+                if fragment := res.extra.get("title_fragment"):
+                    strict.insert(0, f"Часть названия · {fragment}")
+                else:
+                    scope = "Название или другая часть" if res.extra.get("parts") else "Название"
+                    strict.insert(0, f"{scope} · {(res.extra.get('titles') or [call.title])[0]}")
             elif call.tool == "title_lookup":
                 strict.extend(f"Исключить название · {title}" for title in dict.fromkeys(res.extra.get("titles") or [call.title]))
             elif call.tool in ("catalog_text", "plot_dense"):

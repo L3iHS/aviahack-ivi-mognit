@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 from .. import bge_retrieval
 from ..discussion import answer_discussion, discussion_kind
 from ..query import _MOODS
-from ..text import normalize, stems
+from ..text import stems
 from ..types import Constraints, Hit, QueryPlan, Reason
 from .fusion import rrf_fuse
 from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
@@ -197,6 +197,9 @@ class Tools:
             if len(variants) == 1:
                 key = next(iter(variants))
                 items = session.by_title.get(key, [])
+        partial = session.title_substring_matches(call.title) if not items and not call.exclude else {}
+        if partial:
+            items = [session.items[uid] for uid in partial]
         if call.year is not None:
             items = [item for item in items if item.year_from is not None
                      and item.year_from <= call.year <= (item.year_to or item.year_from)]
@@ -205,22 +208,17 @@ class Tools:
             return ToolResult(call.tool, call.id, exclude={item.uid for item in found},
                               status="ok" if found else "not_found",
                               extra={"titles": [item.title for item in found], "exclude": True})
-        reasons: dict[str, list[Reason]] = {}
-        for item in found:
-            original = session.original_title_sources.get((key, item.uid))
-            if original and key != normalize(item.title):
-                reasons[item.uid] = [Reason("title", "Совпадает оригинальное название", "ivi:original_title", original)]
-            else:
-                reasons[item.uid] = [Reason("title", "Совпадает название", "catalog:title", item.url)]
+        reasons = {item.uid: [partial[item.uid] if partial else session.title_reason(item, key)] for item in found}
         uids = [item.uid for item in found]
-        if len(found) == 1:
+        if not partial and len(found) == 1:
             for uid, reason in session.related_parts.get(found[0].uid, {}).items():
                 if uid not in reasons:
                     uids.append(uid)
                     reasons[uid] = [reason]
         return ToolResult(call.tool, call.id, uids, reasons, mask=set(uids),
                           status="ok" if uids else "not_found",
-                          extra={"titles": [item.title for item in found], "parts": len(uids) > len(found)})
+                          extra={"titles": [item.title for item in found], "parts": len(uids) > len(found),
+                                 "title_fragment": call.title if partial else ""})
 
     def _person_search(self, call: PersonSearch, ctx: ToolContext) -> ToolResult:
         if call.role == "director":

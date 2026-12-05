@@ -56,6 +56,23 @@ def test_title_homonyms_respect_kind_and_year(session):
         assert [hit.item.uid for hit in result.response.hits] == [uid]
 
 
+@pytest.mark.parametrize('query', ['ДЖОН УИК', 'Название: жон Уи', 'Название: Wick: Chapter'])
+def test_title_fragment_matches_catalog_and_original_titles(session, query):
+    result = session.search(query)
+    assert [hit.item.uid for hit in result.response.hits] == ['m:137070', 'm:184614', 'm:513744']
+    assert result.interpretation['strict'][0].startswith('Часть названия · ')
+    for hit in result.response.hits:
+        reason = hit.reasons[0]
+        expected = 'ivi:original_title' if 'Wick' in query else 'catalog:title'
+        assert reason.kind == 'title' and reason.source == expected and reason.url
+        assert 'часть' in reason.text
+
+
+def test_title_fragment_respects_explicit_year(session):
+    result = session.search('фильм «Джон Уик» 2019 года')
+    assert [hit.item.uid for hit in result.response.hits] == ['m:184614']
+
+
 def test_normal_plot_query_keeps_its_search(session):
     result = session.search('фильм где аристократ нанимает помощника')
     assert any(hit.item.uid == 'm:109726' for hit in result.response.hits)
