@@ -18,7 +18,7 @@ export async function search(query: string): Promise<SearchResult> {
   const isComedy = /комед/i.test(query)
   return isComedy
     ? { id: crypto.randomUUID(), title: query, conditions: ['Комедия', 'Франция', 'С 2020 года'], films: comedyFilms }
-    : { id: crypto.randomUUID(), title: query, conditions: ['Боевик', 'Франция', 'Сюжет: угон истребителя'], films: actionFilms }
+    : { id: crypto.randomUUID(), title: query, conditions: ['Боевик', 'Франция'], story: 'про угнанный истребитель', films: actionFilms }
 }
 
 /** Возвращает следующую порцию тех же результатов в прежнем порядке. */
@@ -58,7 +58,7 @@ export async function refine(
   all: Film[],
 ): Promise<{ films: Film[]; note: string }> {
   await wait(700)
-  if (/корот|до\s*100|быстр/i.test(text)) {
+  if (/коротк|короче|до\s*100|быстр/i.test(text)) {
     const films = all.filter((f) => f.durationMin <= 100)
     return { films, note: `Оставил фильмы до 100 минут: ${films.length} из ${all.length}.` }
   }

@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
 import * as api from '../data/mockApi'
-import type { Film, Message, Mode, SearchResult, Target } from '../data/types'
+import type { Film, Message, SearchResult } from '../data/types'
 
 type Status = 'idle' | 'loading' | 'ready'
+
+const REFINE = /коротк|короче|до\s*100|быстр|оценк|рейтинг/i
 
 export function useSession() {
   const [status, setStatus] = useState<Status>('idle')
@@ -13,8 +15,6 @@ export function useSession() {
   const [freshFrom, setFreshFrom] = useState(0)
   const [messages, setMessages] = useState<Message[]>([])
   const [thinking, setThinking] = useState(false)
-  const [mode, setModeState] = useState<Mode>('search')
-  const [target, setTarget] = useState<Target>({ kind: 'selection' })
   const [detailId, setDetailId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [runId, setRunId] = useState(0)
@@ -22,25 +22,23 @@ export function useSession() {
   const shown = useMemo(() => all.slice(0, loaded), [all, loaded])
   const hasMore = loaded < all.length
   const detail = shown.find((f) => f.id === detailId) ?? null
-  const targetFilm =
-    target.kind === 'film' ? (shown.find((f) => f.id === target.id) ?? null) : null
 
   const push = (m: Omit<Message, 'id'>) =>
     setMessages((prev) => [...prev, { ...m, id: crypto.randomUUID() }])
 
-  const runSearch = useCallback(async (query: string) => {
+  const search = useCallback(async (query: string) => {
+    const value = query.trim()
+    if (!value) return
     setStatus('loading')
     setDetailId(null)
     setNotice(null)
-    const res = await api.search(query)
+    const res = await api.search(value)
     setResult(res)
     setAll(res.films)
     setLoaded(Math.min(api.PAGE_SIZE, res.films.length))
     setFreshFrom(0)
     setRunId((n) => n + 1)
     setMessages([])
-    setTarget({ kind: 'selection' })
-    setModeState('ask')
     setStatus('ready')
   }, [])
 
@@ -53,54 +51,42 @@ export function useSession() {
     setLoadingMore(false)
   }, [all, loaded, loadingMore])
 
-  const setMode = (m: Mode) => {
-    setModeState(m)
-    if (m !== 'ask') setTarget({ kind: 'selection' })
-  }
-
-  const askAbout = (filmId: string | null) => {
-    setTarget(filmId ? { kind: 'film', id: filmId } : { kind: 'selection' })
-    setModeState('ask')
-  }
-
-  const submit = useCallback(
-    async (text: string) => {
+  /** Один вход для вопросов: контекст задаёт место, откуда открыто поле, а не переключатель. */
+  const ask = useCallback(
+    async (text: string, filmId: string | null) => {
       const value = text.trim()
       if (!value) return
-      if (mode === 'search' || status !== 'ready') {
-        await runSearch(value)
-        return
-      }
-      const scope =
-        mode === 'refine'
-          ? 'Уточнение подборки'
-          : targetFilm
-            ? `О фильме «${targetFilm.title}»`
-            : 'О подборке'
-      push({ role: 'user', text: value, scope })
+      const film = filmId ? (shown.find((f) => f.id === filmId) ?? null) : null
+      const refine = !film && REFINE.test(value)
+      push({
+        role: 'user',
+        text: value,
+        scope: film ? `О фильме «${film.title}»` : refine ? 'Уточнение подборки' : 'О подборке',
+      })
       setThinking(true)
-      if (mode === 'refine') {
+      if (refine) {
         const { films, note } = await api.refine(value, all)
         setAll(films)
         setLoaded(Math.min(api.PAGE_SIZE, films.length))
         setFreshFrom(0)
-        setRunId((n) => n + 1)
         setNotice(note)
         push({ role: 'agent', text: note })
       } else {
-        const answer = await api.ask(value, target, shown)
+        const answer = await api.ask(
+          value,
+          film ? { kind: 'film', id: film.id } : { kind: 'selection' },
+          shown,
+        )
         push({ role: 'agent', ...answer })
       }
       setThinking(false)
-      setModeState('ask')
     },
-    [mode, status, runSearch, targetFilm, all, target, shown],
+    [all, shown],
   )
 
   return {
     status, result, shown, total: all.length, hasMore, loadingMore, freshFrom, runId,
-    messages, thinking, mode, setMode, target, targetFilm, askAbout,
-    detail, openDetail: setDetailId, notice, submit, showMore,
+    messages, thinking, detail, openDetail: setDetailId, notice, search, ask, showMore,
   }
 }
 
