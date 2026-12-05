@@ -21,10 +21,10 @@ def trace_file(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def search(tmp_path_factory, trace_file):
-    # One real track is enough to check scene retrieval through the HTTP endpoint.
     directory = tmp_path_factory.mktemp("dialog-scene")
     subtitles = Path(__file__).resolve().parents[1] / "subtitles"
-    shutil.copyfile(subtitles / "39492.ru.srt", directory / "39492.ru.srt")
+    for filename in ("39492.ru.srt", "33531.ru.srt", "115686.ru.srt"):
+        shutil.copyfile(subtitles / filename, directory / filename)
     index = directory / "scenes.db"
     build_scene_index(subtitles / "manifest.csv", directory, index)
     server = make_server("127.0.0.1", 0, scenes=index, trace_log=trace_file)
@@ -282,6 +282,100 @@ def test_quote_inside_a_question_uses_the_track(search, frame):
     for hit in result["hits"]:
         reason = next(reason for reason in hit["reasons"] if reason["kind"] == "scene")
         assert reason["match_kind"] == "exact" and 0 < reason["start_ms"] < reason["end_ms"]
+
+
+@pytest.mark.parametrize("frame", [
+    "{}", "«{}»", "В каком фильме звучит «{}»?", "В каком фильме звучит {}?", "Найди цитату «{}»",
+    "Ищу фильм с фразой «{}»",
+])
+def test_negation_inside_a_quote_is_searched_as_dialogue(search, frame):
+    phrase = "не брат ты мне"
+    status, result = search(frame.format(phrase), "negated-quote")
+    assert status == 200 and result["status"] == "ok"
+    assert result["plan"]["not_terms"] == []
+    assert result["plan"]["constraints"]["countries_any"] == []
+    assert [hit["item"]["uid"] for hit in result["hits"]] == ["m:33531", "m:115686"]
+    for hit in result["hits"]:
+        reason = hit["reasons"][0]
+        assert reason["kind"] == "scene" and reason["match_kind"] == "exact"
+        assert phrase in reason["text"].lower()
+
+
+@pytest.mark.parametrize("query", [
+    "Ищу французский фильм, где дословно говорят «не брат ты мне»",
+    "В каком французском фильме звучит не брат ты мне?",
+    "«не брат ты мне», только французские фильмы",
+])
+def test_catalogue_country_outside_a_quote_remains_required(search, query):
+    status, result = search(query, "quote-country")
+    assert status == 200 and result["status"] == "no_results"
+    assert result["plan"]["constraints"]["countries_any"] == ["Франция"]
+    assert result["plan"]["not_terms"] == []
+
+
+def test_plot_exclusion_outside_a_quote_remains_required(search):
+    status, result = search("Найди реплику «не брат ты мне», не про войну", "quote-with-exclusion")
+    assert status == 200 and result["status"] in {"ok", "no_results"}
+    assert result["plan"]["not_terms"] == ["войн"]
+
+    status, result = search("Не про войну", "negative-plot")
+    assert status == 200 and result["status"] == "ok"
+    assert result["plan"]["not_terms"]
+    assert "Дословная реплика" not in result["interpretation"]["strict"]
+
+
+@pytest.mark.parametrize("query", ["ты мне не брат", "В каком фильме звучит «ты мне не брат»?"])
+def test_reordered_dialogue_does_not_count_as_a_literal_quote(search, query):
+    status, result = search(query, "reordered-quote")
+    assert status == 200 and result["status"] == "no_results"
+    assert "Дословная реплика" in result["interpretation"]["strict"]
+    assert result["hits"] == []
+
+
+def test_unmarked_dialogue_without_negation_uses_exact_evidence(search):
+    status, result = search("Ты что, пацан, рехнулся?!", "bare-quote")
+    assert status == 200 and result["status"] == "ok"
+    assert result["hits"][0]["item"]["uid"] == "m:39492"
+    assert result["hits"][0]["reasons"][0]["match_kind"] == "exact"
+
+
+def test_viewing_request_with_personal_pronoun_keeps_catalogue_intent(search):
+    status, result = search("Я хочу французскую комедию", "viewer-request")
+    assert status == 200 and result["status"] == "ok"
+    assert result["plan"]["constraints"]["countries_any"] == ["Франция"]
+    assert all("Комедии" in hit["item"]["genres"] for hit in result["hits"])
+    assert "Дословная реплика" not in result["interpretation"]["strict"]
+
+
+@pytest.mark.parametrize("query", [
+    "Ты можешь посоветовать что-нибудь на вечер?",
+    "Что ты посоветуешь на вечер?",
+])
+def test_direct_address_to_the_agent_is_not_a_literal_quote(search, query):
+    status, result = search(query, "agent-request")
+    assert status == 200
+    assert "Дословная реплика" not in result["interpretation"]["strict"]
+    assert result["trace"]["retrieval"]["synopses"]["status"] == "used"
+
+
+@pytest.mark.parametrize("query", ["брат", "«Брат»"])
+def test_standalone_title_does_not_require_a_quote(search, query):
+    status, result = search(query, "fresh-title")
+    assert status == 200 and result["status"] == "ok"
+    assert result["interpretation"]["strict"] == ["Название · Брат"]
+    assert [(hit["item"]["uid"], hit["reasons"][0]["kind"]) for hit in result["hits"]] == [("m:33531", "title")]
+
+
+@pytest.mark.parametrize(("title", "uid"), [("брат", "m:33531"), ("горько! 2", "m:115686")])
+def test_title_refinement_scopes_existing_dialogue_evidence(search, title, uid):
+    session = "refine-quote"
+    quote = "не брат ты мне"
+    _, initial = search(quote, session)
+    status, refined = search(title, session, context={**initial["context"], "refine": True})
+    assert status == 200 and refined["status"] == "ok"
+    assert refined["context"] == {"turns": [quote, title]}
+    assert [hit["item"]["uid"] for hit in refined["hits"]] == [uid]
+    assert refined["hits"][0]["reasons"][0]["match_kind"] == "exact"
 
 
 def test_catalogue_year_and_rating_stay_structured(search):

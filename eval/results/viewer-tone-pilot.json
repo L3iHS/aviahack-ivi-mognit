@@ -4,7 +4,7 @@
   "dataset": {
     "catalog_items": 5000,
     "catalog_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
-    "legacy_profiles_sha256": "52c1d30d1dad5c1fafdc0f813c693f7b17d3c1d45d56e5ff2d3d6e431a984621",
+    "legacy_profiles_sha256": "54c64716a61689ba585b7806fc3722952c1eedaf9fd47d31f6f0dc2819556808",
     "cases_sha256": "0ad6eeb6d4ae2739fa10ea4c970a1b87428b297010eb411a1bd6bd9af3f300bb",
     "film_tone_profiles_sha256": "06f4d1f26bc1fb26630f106f913c48a75dd250beac5c1012aa4847e188ac9f73",
     "scene_index_present": true
@@ -27,7 +27,7 @@
       "open_screens_passed": 0,
       "open_screen_cases": 3,
       "with_cards": 12,
-      "mean_ms": 89.62
+      "mean_ms": 75.73
     },
     "raw_lsa": {
       "queries": 15,
@@ -40,7 +40,7 @@
       "open_screens_passed": 0,
       "open_screen_cases": 3,
       "with_cards": 15,
-      "mean_ms": 2.71
+      "mean_ms": 1.05
     },
     "structured_legacy": {
       "queries": 15,
@@ -53,7 +53,7 @@
       "open_screens_passed": 3,
       "open_screen_cases": 3,
       "with_cards": 12,
-      "mean_ms": 52.21
+      "mean_ms": 20.62
     },
     "profile": {
       "queries": 15,
@@ -66,7 +66,7 @@
       "open_screens_passed": 3,
       "open_screen_cases": 3,
       "with_cards": 15,
-      "mean_ms": 51.29
+      "mean_ms": 21.77
     }
   },
   "changed_top3_order": 3,

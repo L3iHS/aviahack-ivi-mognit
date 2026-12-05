@@ -62,6 +62,28 @@ def test_no_false_positives():
     assert "dogs" not in dict(L.find_concepts("Они поют песни"))
 
 
+@pytest.mark.parametrize("synopsis", [
+    "Он нанял помощника.",
+    "Он нанял темнокожего помощника.",
+    "Темноволосая девушка в тёмных очках зашла в комнату.",
+    "В тёмной комнате включили свет.",
+    "Стену красят в тёмные тона.",
+    "С наступлением темноты фонари зажигаются.",
+])
+def test_appearance_color_and_lighting_do_not_imply_dark_mood(synopsis):
+    assert "dark_mood" not in dict(L.find_concepts(synopsis))
+
+
+@pytest.mark.parametrize("synopsis,evidence", [
+    ("У истории мрачная атмосфера.", "мрачная"),
+    ("История с тёмной атмосферой.", "темной атмосферой"),
+    ("Эта история в жанре тёмного фэнтези.", "темного фэнтези"),
+    ("Темнокожий герой попадает в мир с тёмной атмосферой.", "темной атмосферой"),
+])
+def test_dark_mood_keeps_explicit_tonal_evidence(synopsis, evidence):
+    assert dict(L.find_concepts(synopsis))["dark_mood"] == evidence
+
+
 def test_expand_query():
     e = L.expand_query(stems("комедия про айтишников"))
     assert e["айтишник"] == 1.0

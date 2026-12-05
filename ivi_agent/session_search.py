@@ -37,7 +37,19 @@ EXPLICIT_SCENE = re.compile(
     r"\b(?:(?:сцен|реплик|цитат)(?:а|у|е|ы|и|ой|ам|ами|ах)|момент(?:а|ом|е|ы)?)\b", re.I,
 )
 QUOTED_TEXT = re.compile(r'«([^»]+)»|„([^“]+)“|“([^”]+)”|"([^"]+)"')
-LITERAL_QUOTE_CUE = re.compile(r"\b(?:реплик\w*|цитат\w*|дословн\w*)\b", re.I)
+LITERAL_QUOTE_CUE = re.compile(r"\b(?:реплик\w*|цитат\w*|фраз(?:[ауеы]|ой)|дословн\w*)\b", re.I)
+QUOTE_QUESTION = re.compile(
+    r"^в\s+каком\s+(?P<scope>(?:[\w-]+\s+)*?(?:фильме|сериале|мультфильме))\s+(?:дословно\s+)?"
+    r"(?:звучит|звучал[аио]?|говорят|говорили|произносят|произнесли)\b"
+    r"(?:\s+(?:реплика|фраза|цитата)\b)?[\s,:–—]*",
+    re.I,
+)
+ADDRESS_PRONOUNS = {"ты", "тебя", "тебе", "вы", "вас", "вам"}
+SPEAKER_PRONOUNS = {"я", "мне", "меня", "мы", "нам", "нас"}
+VIEWING_REQUEST = re.compile(
+    r"^не\s+про\b|\b(?:хочу|хочется|хотел[аи]?\s+бы|ищу|посовет\w+|рекоменд\w+|"
+    r"покаж\w+|показать|найди|найти|подбер\w+|подобрать|предложить|посмотреть)\b", re.I,
+)
 PERSON_CUE = re.compile(
     r"\b(?:акт[её]р\w*|актрис\w*|режисс[её]р\w*|продюсер\w*|студи\w*|с\s+участием)\b",
     re.I,
@@ -170,13 +182,30 @@ def split_story(text: str) -> tuple[str, str]:
     return ". ".join([text[:marker.start()].strip(" ,.;"), *tail]).strip(" ."), story
 
 
-def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood) -> None:
+def split_literal_quote(text: str) -> tuple[str, str]:
+    quote = QUOTED_TEXT.search(text)
+    if quote:
+        outer = f"{text[:quote.start()]} {text[quote.end():]}".strip(" ,.?!;")
+        if (not outer or QUOTE_QUESTION.match(outer) or LITERAL_QUOTE_CUE.search(outer)
+                or (quote.start() == 0 and FOLLOW_UP.match(outer))):
+            return outer, next(part.strip() for part in quote.groups() if part is not None)
+    question = QUOTE_QUESTION.match(text)
+    if question:
+        quote_text, *tail = SCENE_FILTER_TAIL.split(text[question.end():], maxsplit=1)
+        if quote_text := quote_text.strip(" ,.?!;"):
+            return ". ".join([question["scope"], *tail]), quote_text
+    return text, ""
+
+
+def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood, *, strict_quote: bool = False) -> None:
     if len(turns) < 2:
         return
     merged: dict = {}
     for turn in turns:
         cleaned, _ = parse_duration(parse_intent(turn).remaining_query)
-        filters, _ = split_story(AGE_BOUND.sub(r"до \1+", cleaned))
+        filters = AGE_BOUND.sub(r"до \1+", cleaned)
+        if not strict_quote:
+            filters, _ = split_story(filters)
         parsed = parse_query(RATING_SOURCE.sub(r"\1", filters)).constraints
         if parsed.year_min is not None or parsed.year_max is not None:
             merged.update(year_min=parsed.year_min, year_max=parsed.year_max)
@@ -307,6 +336,23 @@ class SessionSearch:
                 return items, f"{year[2]} года"
         return [], query
 
+    def _bare_quote(self, query: str) -> bool:
+        """Recognize short dialogue without taking over a catalogue or mood request."""
+        words = tokens(query, drop_stop=False)
+        if not 2 <= len(words) <= 16:
+            return False
+        addressed = bool(ADDRESS_PRONOUNS.intersection(words))
+        if not addressed and not SPEAKER_PRONOUNS.intersection(words):
+            return False
+        if any(cue.search(query) for cue in (VIEWING_REQUEST, FOLLOW_UP, RECALL, EXPLICIT_SCENE, PERSON_CUE)):
+            return False
+        mood = detect_mood(query)
+        _, duration = parse_duration(query)
+        if mood.tone or duration or not parse_query(query).constraints.is_empty() or UNVERIFIABLE.search(query):
+            return False
+        # A first-person sentence can also describe the viewer. Require a track match.
+        return addressed or bool(self.scene and self.scene.search(query, limit=1, exact_only=True))
+
     def _actor_options(self, actors: tuple[ActorMatch, ...]) -> dict[str, ActorMatch]:
         options = {}
         for actor in actors:
@@ -344,7 +390,19 @@ class SessionSearch:
         turns = continuation(query, context)
         full_query = ". ".join(turns)
         direct, first = self._title(turns[0])
-        search_turns = [text for text in (first, *turns[1:]) if text]
+        search_turns = []
+        literal_quote = ""
+        for text in (first, *turns[1:]):
+            filters, quote = split_literal_quote(text)
+            if not quote and not direct:
+                if literal_quote:
+                    direct, filters = self._title(filters)
+                elif not search_turns and self._bare_quote(text):
+                    filters, quote = "", text
+            if quote:
+                literal_quote = quote
+            if filters:
+                search_turns.append(filters)
         credit, search_turns, choice = self._resolve_actors(search_turns, bool(context and context.get("awaiting") is True))
         if choice and query == choice[0]:
             turns[-1] = choice[1]
@@ -363,27 +421,28 @@ class SessionSearch:
         cleaned = AGE_BOUND.sub(r"до \1+", cleaned)
         if tone_preferences:
             cleaned = PREFERENCE_MARKER.sub(" ", cleaned)
+        strict_quote = bool(literal_quote)
         recall = bool(RECALL.search(full_query))
-        explicit_scene = recall or bool(EXPLICIT_SCENE.search(cleaned))
+        explicit_scene = strict_quote or recall or bool(EXPLICIT_SCENE.search(cleaned))
         scene_intent = explicit_scene or bool(SCENE_CUE.search(cleaned))
-        filters, supplied_story = split_story(cleaned)
+        filters, supplied_story = (cleaned, "") if strict_quote else split_story(cleaned)
         if scene_intent and not supplied_story and not PERSON_CUE.search(filters):
             filters = filters.lower()
         filters = RATING_SOURCE.sub(r"\1", RELEASE_YEAR_MARKER.sub("", filters))
-        strict_quote = bool(supplied_story and QUOTED_TEXT.search(cleaned) and LITERAL_QUOTE_CUE.search(filters))
         plan = parse_query(filters)
-        refine_catalog(plan, search_turns, parse_intent)
-        story = SCENE_PREFIX.sub("", supplied_story or plan.semantic_text).strip()
-        if not (set(tokens(story)) - FILLER):
+        refine_catalog(plan, search_turns, parse_intent, strict_quote=strict_quote)
+        story = literal_quote or SCENE_PREFIX.sub("", supplied_story or plan.semantic_text).strip()
+        if not strict_quote and not (set(tokens(story)) - FILLER):
             story = ""
             plan.semantic_text = ""
             plan.strategy = "filter"
         else:
             plan.semantic_text = story
-            if supplied_story:
-                story_plan = parse_query(story.lower())
-                plan.must_terms = story_plan.must_terms
-                plan.not_terms = list(dict.fromkeys([*plan.not_terms, *story_plan.not_terms]))
+            if supplied_story or strict_quote:
+                if not strict_quote:
+                    story_plan = parse_query(story.lower())
+                    plan.must_terms = story_plan.must_terms
+                    plan.not_terms = list(dict.fromkeys([*plan.not_terms, *story_plan.not_terms]))
                 scoped = replace(plan.constraints, kinds=set())
                 plan.strategy = "hybrid" if not scoped.is_empty() else "semantic"
         open_selection = not legacy and mood.open_situation and not (story or direct or negative)
@@ -393,7 +452,9 @@ class SessionSearch:
         if not legacy and plan.not_terms:
             plot_exclusions = [span.text for span in mood.spans if span.role == "plot_exclusion"]
             interpretation["strict"].extend(f"Исключить из сюжета · {text}" for text in plot_exclusions)
-        if story:
+        if strict_quote:
+            interpretation["preferences"].append(f"Реплика · {story}")
+        elif story:
             interpretation["preferences"].append(f"Сюжет · {story}")
         if strict_quote:
             interpretation["strict"].append("Дословная реплика")
@@ -426,7 +487,7 @@ class SessionSearch:
                 "question": "Какого актёра вы имеете в виду?",
                 "options": list(self._actor_options(credit.ambiguous))[:5],
             })
-        if credit.unknown or credit.excluded or UNVERIFIABLE.search(full_query) or any(
+        if credit.unknown or credit.excluded or UNVERIFIABLE.search(". ".join(search_turns)) or any(
             reason.startswith(("UNSUPPORTED:", "CONFLICT:")) for reason in plan.reasons
         ):
             return reply(trace={"why_empty": "unsupported_required_condition"})
@@ -481,7 +542,10 @@ class SessionSearch:
                 return reply(trace={"why_empty": "no_supported_mood_match"})
 
         warnings = []
-        if direct and not story:
+        if strict_quote:
+            hits, trace = self._retrieve_story([], story, eligible, explicit_scene, recall, strict_quote)
+            trace["n_after_filters"] = len(eligible)
+        elif direct and not story:
             matching_titles = [item for item in direct if item.uid in eligible]
             hits = [
                 Hit(item, 1.0, index, [Reason("title", "Совпадает название", "catalog:title", item.url)])
@@ -585,22 +649,24 @@ class SessionSearch:
         plot_status = "exact_quote_only" if strict_quote else ("used" if requested else "no_story")
         stages = {"synopses": _stage([p.uid for p in plots], started, plot_status)}
         started = perf_counter()
-        scenes = self.scene.search(story, eligible, limit=30) if self.scene is not None and requested else []
-        lexical_status = "no_story" if not requested else ("used" if self.scene is not None else "no_index")
+        scenes = (self.scene.search(story, eligible, limit=30, exact_only=strict_quote)
+                  if self.scene is not None and (requested or strict_quote) else [])
+        lexical_status = ("no_story" if not (requested or strict_quote)
+                          else ("used" if self.scene is not None else "no_index"))
         stages["subtitles_fts"] = _stage([s.uid for s in scenes], started, lexical_status)
         facts = [
             (uid, reason) for uid, words, reason in self.story_facts
-            if uid in eligible and len(requested & words) >= max(2, (len(requested) + 1) // 2)
+            if not strict_quote and uid in eligible and len(requested & words) >= max(2, (len(requested) + 1) // 2)
         ]
 
         started = perf_counter()
         dense = []
         if self.vectors is None:
             vector_status = "disabled"
-        elif not requested:
-            vector_status = "no_story"
         elif strict_quote:
             vector_status = "exact_quote_only"
+        elif not requested:
+            vector_status = "no_story"
         elif any(scene.match_kind == "exact" for scene in scenes):
             vector_status = "exact_lexical_match"
         elif not explicit_scene:
@@ -615,11 +681,6 @@ class SessionSearch:
                 LOG.warning("Optional scene vector search failed", exc_info=True)
                 vector_status = "unavailable"
         stages["subtitles_e5"] = _stage([s.uid for s in dense], started, vector_status)
-        if strict_quote:
-            scenes = [scene for scene in scenes if scene.match_kind == "exact"]
-            confirmed = {scene.uid for scene in scenes}
-            catalogue_hits = [hit for hit in catalogue_hits if hit.item.uid in confirmed]
-            facts = []
         hits = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene)
         return hits, {"scene_candidates": len(scenes) + len(dense), "external_story_facts": len(facts),
                       "scene_vector_search": vector_status, "retrieval": stages}

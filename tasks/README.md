@@ -4,6 +4,10 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0029 · Сравнить варианты самостоятельного поиска и чата о подборке](T-0029-search-and-agent-ux.md) | 05.12.2026 11:32 | [#30](https://github.com/L3iHS/aviahack-ivi-mognit/issues/30) |
+| [T-0028 · Добавить узнаваемую иконку вкладки «Сеанс»](T-0028-site-favicon.md) | 05.12.2026 11:27 | [#29](https://github.com/L3iHS/aviahack-ivi-mognit/issues/29) |
+| [T-0027 · Подгружать следующие фильмы при прокрутке](T-0027-scroll-results.md) | 05.12.2026 11:27 | [#28](https://github.com/L3iHS/aviahack-ivi-mognit/issues/28) |
+| [T-0026 · Распознавать реплику и объяснять уточнение по названию](T-0026-quote-and-title-context.md) | 05.12.2026 11:27 | [#27](https://github.com/L3iHS/aviahack-ivi-mognit/issues/27) |
 | [T-0025 · Построить проверяемый план запроса и объяснение агента](T-0025-agent-plan-grounded-answer.md) | 05.12.2026 10:54 | [#25](https://github.com/L3iHS/aviahack-ivi-mognit/issues/25) |
 | [T-0024 · Сопоставить ситуацию зрителя с эмоциональным профилем фильма](T-0024-viewer-intent-film-tone.md) | 05.12.2026 10:54 | [#24](https://github.com/L3iHS/aviahack-ivi-mognit/issues/24) |
 | [T-0023 · Сравнить эмбеддеры и объединение кандидатов по сюжету](T-0023-semantic-retrieval-comparison.md) | 05.12.2026 10:54 | [#23](https://github.com/L3iHS/aviahack-ivi-mognit/issues/23) |

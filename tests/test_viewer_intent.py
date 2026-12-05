@@ -81,6 +81,19 @@ def test_tone_order_is_explicit(query, first, last):
     ]
 
 
+@pytest.mark.parametrize("query,parts", [
+    ("Хочу фильм с уютным началом и напряжённым финалом", ["beginning", "ending"]),
+    ("Фильм с уютной серединой и напряжённым концом", ["middle", "ending"]),
+    ("Фильм с уютной первой частью и напряжённой последней третью", ["beginning", "ending"]),
+])
+def test_inflected_parts_leave_only_the_catalogue_constraint(query, parts):
+    intent = detect_viewer_intent(query)
+
+    assert [(pref.tone, pref.part) for pref in intent.preferences] == list(zip(["cozy", "tense"], parts))
+    assert intent.remaining_query.lower() == "фильм"
+    assert parse_query(intent.remaining_query).semantic_text == ""
+
+
 def test_two_tones_can_describe_the_same_part():
     intent = detect_viewer_intent("Уютное и смешное начало, напряжённый и мрачный финал")
 

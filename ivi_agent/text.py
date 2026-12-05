@@ -4,10 +4,12 @@ from __future__ import annotations
 import re
 import unicodedata
 from functools import lru_cache
+from threading import Lock
 
 import snowballstemmer
 
 _STEMMER = snowballstemmer.stemmer("russian")
+_STEM_LOCK = Lock()
 
 _QUOTES_DASHES = str.maketrans({
     "«": " ", "»": " ", "„": " ", "“": " ", "”": " ", "‘": " ", "’": "'", "`": "'",
@@ -146,7 +148,9 @@ def stem_word(w: str) -> str:
         return "-".join(stem_word(p) for p in w.split("-") if p)
     if not w.isalpha() or not re.search(r"[а-я]", w):
         return w
-    return _STEMMER.stemWord(w)
+    # Snowball mutates its cursor and input buffer during each call.
+    with _STEM_LOCK:
+        return _STEMMER.stemWord(w)
 
 
 def stems(s: str, drop_stop: bool = True) -> list[str]:

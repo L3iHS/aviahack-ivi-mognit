@@ -1,0 +1,519 @@
+{
+  "created_utc": "2026-12-05T08:36:23.498101+00:00",
+  "runtime": {
+    "python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
+    "transformers": "5.26.0",
+    "tokenizers": "0.23.3",
+    "PyYAML": "6.0.4"
+  },
+  "git_head": "d627d7096022f85c86e27cc0eef3957b5e5a3e6f",
+  "representation": "Local snapshot v2: awards including prize/year/category/win-nomination text, excluding person IDs; description season prose merged with episode season prose by exact text; short cards; additional long description after exact synopsis prefix removal; allowlisted metadata; bilingual people grouped by role; season/episode title, duration and text; verified runtimes; story facts; inferred mood/enrichment labelled; raw 60s/12s overlapping scene windows. No URLs, person IDs, poster/trailer payloads or timestamps.",
+  "metadata_allowlist": [
+    "orig_title",
+    "release_date",
+    "year",
+    "years",
+    "duration_minutes",
+    "kp_rating",
+    "imdb_rating",
+    "ivi_rating_10",
+    "ivi_rating_10_count",
+    "restrict",
+    "has_awards",
+    "beerkas_tones",
+    "shields",
+    "seasons_count",
+    "total_contents"
+  ],
+  "dedup": "Exact (uid, layer, cleaned text) except scene windows: all windows including identical text are retained to preserve their separate timing/binding. People dedup by role + exact bilingual names, suppress identical Russian-only alias; no cross-title or cross-layer semantic dedup.",
+  "catalog_counts": {
+    "series": 3084,
+    "movie": 1916
+  },
+  "tracks": 700,
+  "track_cues": 837980,
+  "scene_windows": 72809,
+  "skipped_unbound_scrape_files": [],
+  "scrape_files_included": {
+    "description/movie": 1916,
+    "description/series": 3084,
+    "meta/movie": 1916,
+    "meta/series": 3084,
+    "cast/movie": 1916,
+    "cast/series": 3058,
+    "episodes/series": 929,
+    "awards/movie": 132
+  },
+  "episode_inventory": {
+    "season_sections": 1293,
+    "episode_sections": 14533,
+    "episode_with_prose": 9236,
+    "season_with_prose": 702
+  },
+  "models": {
+    "Qwen3-Embedding-8B": {
+      "contextual_subtitle_scenario": null,
+      "revision": "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af",
+      "tokenizer_sha256": "83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d",
+      "framing": "document encoding with add_special_tokens=True (one EOS), no instruction or truncation",
+      "groups": [
+        {
+          "kind": "movie",
+          "layer": "awards",
+          "vectors": 132,
+          "unique_titles": 132,
+          "raw_tokens": 17215,
+          "model_input_tokens": 17347,
+          "max_raw_tokens": 543,
+          "max_model_input_tokens": 544
+        },
+        {
+          "kind": "movie",
+          "layer": "inferred_enrichment",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 388899,
+          "model_input_tokens": 390815,
+          "max_raw_tokens": 462,
+          "max_model_input_tokens": 463
+        },
+        {
+          "kind": "movie",
+          "layer": "inferred_mood",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 100849,
+          "model_input_tokens": 102765,
+          "max_raw_tokens": 162,
+          "max_model_input_tokens": 163
+        },
+        {
+          "kind": "movie",
+          "layer": "long_description",
+          "vectors": 1911,
+          "unique_titles": 1911,
+          "raw_tokens": 575348,
+          "model_input_tokens": 577259,
+          "max_raw_tokens": 625,
+          "max_model_input_tokens": 626
+        },
+        {
+          "kind": "movie",
+          "layer": "metadata",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 229785,
+          "model_input_tokens": 231701,
+          "max_raw_tokens": 157,
+          "max_model_input_tokens": 158
+        },
+        {
+          "kind": "movie",
+          "layer": "people",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 700764,
+          "model_input_tokens": 702680,
+          "max_raw_tokens": 1765,
+          "max_model_input_tokens": 1766
+        },
+        {
+          "kind": "movie",
+          "layer": "short_card",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 275386,
+          "model_input_tokens": 277302,
+          "max_raw_tokens": 200,
+          "max_model_input_tokens": 201
+        },
+        {
+          "kind": "movie",
+          "layer": "story_fact",
+          "vectors": 1,
+          "unique_titles": 1,
+          "raw_tokens": 42,
+          "model_input_tokens": 43,
+          "max_raw_tokens": 42,
+          "max_model_input_tokens": 43
+        },
+        {
+          "kind": "movie",
+          "layer": "subtitle_window",
+          "vectors": 72809,
+          "unique_titles": 700,
+          "raw_tokens": 12121930,
+          "model_input_tokens": 12194739,
+          "max_raw_tokens": 19428,
+          "max_model_input_tokens": 19429
+        },
+        {
+          "kind": "movie",
+          "layer": "verified_runtime",
+          "vectors": 10,
+          "unique_titles": 10,
+          "raw_tokens": 151,
+          "model_input_tokens": 161,
+          "max_raw_tokens": 19,
+          "max_model_input_tokens": 20
+        },
+        {
+          "kind": "series",
+          "layer": "episode_text",
+          "vectors": 14533,
+          "unique_titles": 929,
+          "raw_tokens": 1700888,
+          "model_input_tokens": 1715421,
+          "max_raw_tokens": 753,
+          "max_model_input_tokens": 754
+        },
+        {
+          "kind": "series",
+          "layer": "inferred_enrichment",
+          "vectors": 3084,
+          "unique_titles": 3084,
+          "raw_tokens": 638413,
+          "model_input_tokens": 641497,
+          "max_raw_tokens": 492,
+          "max_model_input_tokens": 493
+        },
+        {
+          "kind": "series",
+          "layer": "inferred_mood",
+          "vectors": 3084,
+          "unique_titles": 3084,
+          "raw_tokens": 130284,
+          "model_input_tokens": 133368,
+          "max_raw_tokens": 100,
+          "max_model_input_tokens": 101
+        },
+        {
+          "kind": "series",
+          "layer": "long_description",
+          "vectors": 3080,
+          "unique_titles": 3080,
+          "raw_tokens": 903258,
+          "model_input_tokens": 906338,
+          "max_raw_tokens": 602,
+          "max_model_input_tokens": 603
+        },
+        {
+          "kind": "series",
+          "layer": "metadata",
+          "vectors": 3084,
+          "unique_titles": 3084,
+          "raw_tokens": 384446,
+          "model_input_tokens": 387530,
+          "max_raw_tokens": 256,
+          "max_model_input_tokens": 257
+        },
+        {
+          "kind": "series",
+          "layer": "people",
+          "vectors": 3058,
+          "unique_titles": 3058,
+          "raw_tokens": 925972,
+          "model_input_tokens": 929030,
+          "max_raw_tokens": 6037,
+          "max_model_input_tokens": 6038
+        },
+        {
+          "kind": "series",
+          "layer": "season_description",
+          "vectors": 1298,
+          "unique_titles": 931,
+          "raw_tokens": 205706,
+          "model_input_tokens": 207004,
+          "max_raw_tokens": 551,
+          "max_model_input_tokens": 552
+        },
+        {
+          "kind": "series",
+          "layer": "short_card",
+          "vectors": 3084,
+          "unique_titles": 3084,
+          "raw_tokens": 436109,
+          "model_input_tokens": 439193,
+          "max_raw_tokens": 232,
+          "max_model_input_tokens": 233
+        }
+      ],
+      "total_vectors": 118748,
+      "raw_tokens": 19735445,
+      "model_input_tokens": 19854193,
+      "scenario_cost_rub": [
+        21.5203,
+        86.0812
+      ]
+    },
+    "pplx-embed-v2-context-0.6b": {
+      "contextual_subtitle_scenario": {
+        "method": "Sort cues by (start, end, source index); non-overlapping 60-second bins anchored to first cue in each bin. Each cue appears once. Pack ordered chunks of a single UID to 32256 tokens using 512-token reserve; tokenize exact [D] prefix and chunk separators. No provider API call.",
+        "subtitle_tracks": 700,
+        "subtitle_vectors": 60078,
+        "subtitle_context_groups": 702,
+        "subtitle_raw_chunk_tokens": 8200291,
+        "subtitle_framed_group_tokens": 8260852,
+        "max_chunk_tokens": 18543,
+        "max_group_tokens": 32142,
+        "max_chunks_per_group": 150,
+        "whole_index_vectors": 106017,
+        "whole_index_framed_tokens": 14741306,
+        "caveat": "Contextual document input and chunk-preserving output shape through RouterAI are untested; local official tokenizer framing estimate, not a quoted invoice. Sorting repairs ordering only for this alternative; main scenario uses existing _windows unchanged.",
+        "whole_index_scenario_cost_rub": [
+          31.9567
+        ]
+      },
+      "revision": "91073e9a1fa6f797033647ee7acc6ff27aad77fb",
+      "tokenizer_sha256": "d76b678db762df7761041239ca8950fb190135c94bb66ce8aeff5a0ff2933cf5",
+      "framing": "singleton [D] prefix with split_special_tokens=True, no truncation",
+      "groups": [
+        {
+          "kind": "movie",
+          "layer": "awards",
+          "vectors": 132,
+          "unique_titles": 132,
+          "raw_tokens": 13492,
+          "model_input_tokens": 13693,
+          "max_raw_tokens": 427,
+          "max_model_input_tokens": 428
+        },
+        {
+          "kind": "movie",
+          "layer": "inferred_enrichment",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 345240,
+          "model_input_tokens": 348234,
+          "max_raw_tokens": 399,
+          "max_model_input_tokens": 401
+        },
+        {
+          "kind": "movie",
+          "layer": "inferred_mood",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 94219,
+          "model_input_tokens": 97213,
+          "max_raw_tokens": 156,
+          "max_model_input_tokens": 157
+        },
+        {
+          "kind": "movie",
+          "layer": "long_description",
+          "vectors": 1911,
+          "unique_titles": 1911,
+          "raw_tokens": 451752,
+          "model_input_tokens": 454736,
+          "max_raw_tokens": 500,
+          "max_model_input_tokens": 501
+        },
+        {
+          "kind": "movie",
+          "layer": "metadata",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 221896,
+          "model_input_tokens": 224890,
+          "max_raw_tokens": 147,
+          "max_model_input_tokens": 148
+        },
+        {
+          "kind": "movie",
+          "layer": "people",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 613489,
+          "model_input_tokens": 616483,
+          "max_raw_tokens": 1583,
+          "max_model_input_tokens": 1585
+        },
+        {
+          "kind": "movie",
+          "layer": "short_card",
+          "vectors": 1916,
+          "unique_titles": 1916,
+          "raw_tokens": 223408,
+          "model_input_tokens": 226402,
+          "max_raw_tokens": 168,
+          "max_model_input_tokens": 170
+        },
+        {
+          "kind": "movie",
+          "layer": "story_fact",
+          "vectors": 1,
+          "unique_titles": 1,
+          "raw_tokens": 37,
+          "model_input_tokens": 38,
+          "max_raw_tokens": 37,
+          "max_model_input_tokens": 38
+        },
+        {
+          "kind": "movie",
+          "layer": "subtitle_window",
+          "vectors": 72809,
+          "unique_titles": 700,
+          "raw_tokens": 9992397,
+          "model_input_tokens": 10113376,
+          "max_raw_tokens": 18543,
+          "max_model_input_tokens": 18545
+        },
+        {
+          "kind": "movie",
+          "layer": "verified_runtime",
+          "vectors": 10,
+          "unique_titles": 10,
+          "raw_tokens": 146,
+          "model_input_tokens": 162,
+          "max_raw_tokens": 17,
+          "max_model_input_tokens": 19
+        },
+        {
+          "kind": "series",
+          "layer": "episode_text",
+          "vectors": 14533,
+          "unique_titles": 929,
+          "raw_tokens": 1354907,
+          "model_input_tokens": 1377243,
+          "max_raw_tokens": 585,
+          "max_model_input_tokens": 587
+        },
+        {
+          "kind": "series",
+          "layer": "inferred_enrichment",
+          "vectors": 3084,
+          "unique_titles": 3084,
+          "raw_tokens": 573502,
+          "model_input_tokens": 578250,
+          "max_raw_tokens": 408,
+          "max_model_input_tokens": 410
+        },
+        {
+          "kind": "series",
+          "layer": "inferred_mood",
+          "vectors": 3084,
+          "unique_titles": 3084,
+          "raw_tokens": 120122,
+          "model_input_tokens": 124870,
+          "max_raw_tokens": 86,
+          "max_model_input_tokens": 87
+        },
+        {
+          "kind": "series",
+          "layer": "long_description",
+          "vectors": 3080,
+          "unique_titles": 3080,
+          "raw_tokens": 707501,
+          "model_input_tokens": 712241,
+          "max_raw_tokens": 493,
+          "max_model_input_tokens": 494
+        },
+        {
+          "kind": "series",
+          "layer": "metadata",
+          "vectors": 3084,
+          "unique_titles": 3084,
+          "raw_tokens": 376318,
+          "model_input_tokens": 381066,
+          "max_raw_tokens": 239,
+          "max_model_input_tokens": 241
+        },
+        {
+          "kind": "series",
+          "layer": "people",
+          "vectors": 3058,
+          "unique_titles": 3058,
+          "raw_tokens": 793341,
+          "model_input_tokens": 798046,
+          "max_raw_tokens": 5467,
+          "max_model_input_tokens": 5469
+        },
+        {
+          "kind": "series",
+          "layer": "season_description",
+          "vectors": 1298,
+          "unique_titles": 931,
+          "raw_tokens": 159657,
+          "model_input_tokens": 161646,
+          "max_raw_tokens": 423,
+          "max_model_input_tokens": 424
+        },
+        {
+          "kind": "series",
+          "layer": "short_card",
+          "vectors": 3084,
+          "unique_titles": 3084,
+          "raw_tokens": 360493,
+          "model_input_tokens": 365241,
+          "max_raw_tokens": 192,
+          "max_model_input_tokens": 194
+        }
+      ],
+      "total_vectors": 118748,
+      "raw_tokens": 16401917,
+      "model_input_tokens": 16593830,
+      "scenario_cost_rub": [
+        35.9727
+      ]
+    }
+  },
+  "assumptions": [
+    "Counts describe one explicit representation of the current local snapshot, not all IVI content or all possible embeddings.",
+    "One embedding per independent text chunk; text only, no images or trailer frames. No paid calls and no text uploads.",
+    "Scene windows are existing 60-second windows with 12-second overlap, no token truncation. Timestamp anomalies in source can make windows unusually long.",
+    "Main totals use independent chunks. A separate contextual subtitle scenario sorts cues chronologically, forms non-overlapping 60s chunks and packs same-UID ordered chunks below 32k with 512-token reserve. It substitutes only the subtitle layer; other layers stay singleton. This is a local framing estimate, not provider billing.",
+    "API usage can differ due to provider tokenization/framing. Batch limits, nested-input support, query mode forwarding and throughput have not been tested with RouterAI.",
+    "No hardware timing or API timing is claimed. Wall time lower bound is max(60*T/TPM, 60*requests/RPM, requests*latency/concurrency); add transfer, retries and writes."
+  ],
+  "pricing_scenarios": {
+    "checked_date": "2026-12-05 11:35 Europe/Moscow",
+    "Qwen3-Embedding-8B": {
+      "rub_per_million_input": [
+        1.0839166,
+        4.3356664
+      ],
+      "source": "https://routerai.ru/api/v1/models/qwen/qwen3-embedding-8b/endpoints"
+    },
+    "pplx-embed-v2-context-0.6b": {
+      "rub_per_million_input": [
+        2.1678332
+      ],
+      "source": "https://routerai.ru/api/v1/models/perplexity/pplx-embed-v2-context-0.6b/endpoints"
+    },
+    "note": "Scenario rates from read-only GET of official RouterAI model endpoints at recorded time; pricing.prompt is rubles per token, multiplied by 1,000,000 here. FX/provider can change. Qwen cheapest providers and SiliconFlow fallback shown; no paid API usage."
+  },
+  "reproduction": {
+    "dependencies": "Python 3.14; transformers, tokenizers and PyYAML versions recorded in runtime. No model weights or remote code execution.",
+    "tokenizer_download": "Read public HF /api/models/{repo} to resolve sha, then GET tokenizer.json, tokenizer_config.json, config.json at pinned revision into a temporary directory, plus revision.txt. Model repo IDs below.",
+    "repositories": [
+      "Qwen/Qwen3-Embedding-8B",
+      "perplexity-ai/pplx-embed-v2-context-0.6b"
+    ],
+    "command": "python -m eval.index_budget --root /path/to/aviahack-26 --tokenizers /temporary/tokenizer-directories --scenes-db /path/to/scenes.db --output eval/results/index-budget.json",
+    "scene_database": "Build per README using local subtitles and manifest; source binding is the 700 OpenSubtitles uid rows in scenes table."
+  },
+  "snapshot": {
+    "files": 16743,
+    "manifest_sha256": "b4a81cf3c6e0c758eec2b3a266f36c0f6db64b2d96a4636b8bceef2e5fd51f7e",
+    "key_files": [
+      {
+        "path": "data/ivi.db",
+        "sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0"
+      },
+      {
+        "path": "scene_index/scenes.db",
+        "sha256": "87fef2722d09be63734468e41aebccbd9a30ccda19bae8838cd6f48fd0c5dec1"
+      },
+      {
+        "path": "subtitles/manifest.csv",
+        "sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47"
+      }
+    ],
+    "source_code_sha256": {
+      "eval/index_budget.py": "6efaf2a07d04ffe4b13bebb82d98820d07e49f64c13219d09887b338884c56f2",
+      "ivi_agent/scene_vectors.py": "ebe8b48ef57388540ac030ce40cfd3f88b219ba925950c4c2657b793d5c51fcd",
+      "ivi_agent/scene_search.py": "96552ef78dc86f78779d9d6e5552022c2c988b34295a0da7882094ba707ec5b3",
+      "ivi_agent/data.py": "62e1c67a38eb25310054b5034fabe9389e744aea70f3876bf6a5e99c2f83d914"
+    }
+  }
+}

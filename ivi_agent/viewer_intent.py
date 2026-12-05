@@ -89,10 +89,10 @@ _CHARACTER_BEFORE = re.compile(
 )
 
 _PARTS = {
-    "beginning": r"(?:в\s+|с\s+)?начал[оеау]|сначала|начинается|перв\w*\s+(?:часть|трет\w*)",
-    "middle": r"(?:в\s+)?середин[аеуы]|втор\w*\s+(?:часть|трет\w*)",
-    "ending": r"(?:в\s+|к\s+)?(?:финал\w*|конц[еау]|конец|концовк\w*)|под\s+конец|потом|заканчивается|"
-              r"последн\w*\s+(?:часть|трет\w*)",
+    "beginning": r"(?:в\s+|с\s+)?начал(?:[оеау]|ом)|сначала|начинается|перв\w*\s+(?:част(?:ь|и|ью)|трет\w*)",
+    "middle": r"(?:(?:в|к)\s+)?середин(?:[аеуы]|ой|ою)|втор\w*\s+(?:част(?:ь|и|ью)|трет\w*)",
+    "ending": r"(?:в\s+|к\s+)?(?:финал\w*|конц(?:[еау]|ом)|конец|концовк\w*)|под\s+конец|потом|заканчивается|"
+              r"последн\w*\s+(?:част(?:ь|и|ью)|трет\w*)",
 }
 _PART_MARKER = _words("|".join(f"(?P<{part}>{pattern})" for part, pattern in _PARTS.items()))
 _PART_LINK = re.compile(
@@ -254,6 +254,10 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
             continue
         if direct_part:
             start, end = min(start, direct_part.start()), max(end, direct_part.end())
+        if part and tone.end() <= part.start():
+            preposition = re.search(r"\bс\s+$", affect[:start], re.I)
+            if preposition:
+                start = preposition.start()
         negation = _NEGATION.search(affect[:start]) or _NEGATION.search(left)
         if negation and negation.start() < prior_end:
             negation = None

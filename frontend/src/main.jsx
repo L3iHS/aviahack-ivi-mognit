@@ -74,6 +74,7 @@ function App() {
     requestAnimationFrame(() => opener.current?.focus());
   }
   const moreTarget = useRef(null);
+  const pageEnd = useRef(null);
   const response = snapshot?.response;
   const showResults = Boolean(snapshot || pending || error);
   const groups = conditions(response);
@@ -89,7 +90,33 @@ function App() {
     }
   }, [snapshot]);
 
+  useEffect(() => {
+    if (!response?.next_cursor || pending || error || panel) return;
+    let lastY = window.scrollY;
+    function loadNearEnd() {
+      const target = pageEnd.current;
+      if (!target || target.contains(document.activeElement) || controller.current) return;
+      if (target.getBoundingClientRect().top <= window.innerHeight + 120) nextPage(false);
+    }
+    function onScroll() {
+      const currentY = window.scrollY;
+      if (currentY > lastY) loadNearEnd();
+      lastY = currentY;
+    }
+    // A short first page can already fit inside a desktop viewport.
+    function onWheel(event) {
+      if (event.deltaY > 0) loadNearEnd();
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', onWheel, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onWheel);
+    };
+  }, [snapshot, pending, error, panel]);
+
   function reset() {
+    moreTarget.current = null;
     controller.current?.abort();
     controller.current = null;
     setPending(null); setError(null); setPanel(null); setDraft('');
@@ -100,7 +127,7 @@ function App() {
     requestAnimationFrame(() => document.getElementById('landingQuery')?.focus());
   }
 
-  async function run(request, base = null) {
+  async function run(request, base = null, focusNew = false) {
     controller.current?.abort();
     const active = new AbortController();
     controller.current = active;
@@ -111,16 +138,21 @@ function App() {
       let next;
       if (base) {
         const seen = new Set(base.response.hits.map(hit => hit.item.uid));
-        const extra = data.hits.filter(hit => !seen.has(hit.item.uid));
+        const extra = data.hits.filter(hit => {
+          if (seen.has(hit.item.uid)) return false;
+          seen.add(hit.item.uid);
+          return true;
+        });
+        if (data.next_cursor === request.cursor) throw new Error('cursor_unavailable');
         next = { ...base, response: { ...base.response, hits: [...base.response.hits, ...extra], next_cursor: data.next_cursor } };
-        if (extra.length) moreTarget.current = base.response.hits.length;
+        if (focusNew && extra.length && !document.querySelector('dialog[open]')) moreTarget.current = base.response.hits.length;
       } else {
         next = { id: newId(), conversation: request.conversation_id, query: request.query,
           inputContext: request.context, response: data };
       }
       setSnapshot(next);
       setHistory(entries => [next, ...entries.filter(entry => entry.id !== next.id)].slice(0, 40));
-      setDraft('');
+      if (!base) setDraft('');
     } catch (err) {
       if (!active.signal.aborted) setError({ request, base, expired: err.message === 'cursor_unavailable' });
     } finally {
@@ -130,7 +162,7 @@ function App() {
 
   function submit(text) {
     const query = text.trim();
-    if (!query || pending) return;
+    if (!query || (pending && !pending.cursor)) return;
     const previous = snapshot;
     const request = { query, k: 3, conversation_id: previous?.conversation || newId() };
     if (previous?.response.context != null) request.context = { ...previous.response.context, refine: true };
@@ -138,10 +170,11 @@ function App() {
     window.scrollTo(0, 0);
   }
 
-  function nextPage() {
+  function nextPage(focusNew) {
+    if (controller.current || !response?.next_cursor) return;
     const request = { query: snapshot.query, k: 3, conversation_id: snapshot.conversation, cursor: response.next_cursor };
     if (response.context != null) request.context = response.context;
-    run(request, snapshot);
+    run(request, snapshot, focusNew);
   }
 
   function rerun(entry) {
@@ -152,7 +185,7 @@ function App() {
   }
 
   function restore(entry) { reset(); setSnapshot(entry); window.scrollTo(0, 0); }
-  const box = { value: draft, change: setDraft, submit, pending: Boolean(pending) };
+  const box = { value: draft, change: setDraft, submit, pending: Boolean(pending && !pending.cursor) };
   const pageBusy = pending?.cursor != null;
   const showSnapshot = snapshot && (!pending || pageBusy) && (!error || error.base);
   const empty = response?.status === 'no_results' || (!response?.status && response?.empty);
@@ -173,9 +206,9 @@ function App() {
       <span className="cat">{category}</span><span className="txt">{query}</span></button>)}</div></div></main>}
   {showResults && <main className="results wrap">
     {showSnapshot && <nav className="ribbon" aria-label="Шаги поиска">{steps.map(entry => <button key={entry.id} className="step" aria-current={entry.id === snapshot.id ? 'step' : undefined} onClick={() => restore(entry)}>{entry.query}</button>)}</nav>}
-    {pending && <div role="status" className="loadline"><span className="spin"/>Ищем в каталоге Иви</div>}
+    {pending && !pageBusy && <div role="status" className="loadline"><span className="spin"/>Ищем в каталоге Иви</div>}
     {pending && !pageBusy && <div className="featured skeleton" aria-hidden="true"><div className="sk"/><div className="sk"/><div className="sk"/></div>}
-    {error && <section className="empty" role="alert"><h2>{error.expired ? 'Страница подборки устарела' : 'Не удалось выполнить поиск'}</h2><p>{error.request.query}</p><button className="btn" onClick={() => error.expired ? rerun(error.base) : run(error.request, error.base)}>{error.expired ? 'Рассчитать подборку заново' : 'Повторить'}</button></section>}
+    {error && !error.base && <section className="empty" role="alert"><h2>Не удалось выполнить поиск</h2><p>{error.request.query}</p><button className="btn" onClick={() => run(error.request)}>Повторить</button></section>}
     {showSnapshot && <>
       {empty && <div className="empty"><h2>В текущей подборке ничего не нашли</h2>
         {response.trace?.why_empty === 'no_supported_match' && <p>Попробуйте добавить деталь сцены, актёра или год.</p>}
@@ -187,7 +220,11 @@ function App() {
       <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i} diverse={response.trace?.strategy === 'open_tone_selection'} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
       {!empty && response.suggestions?.length > 0 && <section className="sec"><h2>Что хочется посмотреть?</h2><div className="chips">{response.suggestions.map(option => <button key={option.query} className="btn" onClick={() => submit(option.query)}>{option.label}</button>)}</div></section>}
       {response.hits.length > 3 && <section className="sec"><div className="sec-h"><h2>Ещё варианты</h2></div><div className="grid">{response.hits.slice(3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i + 3} open={e => openPanel(hit, e.currentTarget)}/>)}</div></section>}
-      {response.next_cursor != null && !error && <button className="btn more-results" disabled={Boolean(pending)} onClick={nextPage}>Показать ещё</button>}
+      <div role="status" className={pageBusy ? 'loadline' : 'sr'}>{pageBusy ? 'Загружаем ещё варианты…' : `Показано вариантов: ${response.hits.length}`}</div>
+      {error?.base ? <section className="empty" role="alert">
+        <h2>{error.expired ? 'Страница подборки устарела' : 'Не удалось загрузить ещё варианты'}</h2>
+        <button className="btn" onClick={() => error.expired ? rerun(error.base) : run(error.request, error.base, true)}>{error.expired ? 'Рассчитать подборку заново' : 'Повторить'}</button>
+      </section> : response.next_cursor != null && <div ref={pageEnd}><button className="btn more-results" aria-disabled={pageBusy} onClick={() => nextPage(true)}>Показать ещё</button></div>}
     </>}
   </main>}
   {showResults && <div className="mobbar"><SearchBox {...box} id="mobileQuery"/></div>}
