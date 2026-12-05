@@ -146,3 +146,18 @@ def test_system_prompt_is_stable_and_does_not_embed_viewer_data():
     assert one[0] == two[0] and "private-marker" not in one[0]["content"]
     assert "private-marker" in one[1]["content"]
     assert all(len(value) == 64 for value in intent_version_fields().values())
+
+
+def test_exclusion_verb_and_from_country_keep_model_polarity():
+    # Holdout H-S23 и H-D33/2: отрицание стоит в source перед значением.
+    frame = validate_frame(IntentFrame(dialog_act="new_search", intents=[
+        item("i1", "genre", "Приключения", "Приключения"),
+        item("i2", "genre", "исключи военный жанр", "военный", polarity="exclude"),
+    ]), "Приключения, исключи военный жанр.")
+    assert [(i.id, i.polarity) for i in frame.intents] == [("i1", "include"), ("i2", "exclude")]
+    assert not frame.dropped
+    frame = validate_frame(IntentFrame(dialog_act="new_search", intents=[
+        item("i1", "country", "не из США", "США", polarity="exclude"),
+        item("i2", "country", "лучше из Дании", "Дании", strength="prefer"),
+    ]), "Детективы, главное не из США, лучше из Дании")
+    assert [(i.id, i.polarity, i.strength) for i in frame.intents] == [("i1", "exclude", "must"), ("i2", "include", "prefer")]
