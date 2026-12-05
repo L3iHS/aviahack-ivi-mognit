@@ -6,10 +6,12 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from ..arc_search import ARC_FIELDS, requested_arcs
 from ..query import parse_query
 from ..text import stem_word
 from ..viewer_intent import detect_viewer_intent
-from .intents import INTENT_TOOLS, Intent, canonical_country_typo, format_values, grounded_text, numeric_fields
+from .intents import (INTENT_TOOLS, Intent, canonical_country_typo, format_values, grounded_arc_fields,
+                      grounded_text, numeric_fields)
 from .schema import MAX_CALLS, AgentStep, CatalogFilter, ToolCall
 from .validate import CatalogDictionary, ValidatedStep, norm
 
@@ -60,6 +62,21 @@ def bind_intent_sources(step: AgentStep, active: Sequence[Intent]) -> AgentStep:
         if not intents:
             bound.append(call)
             continue
+        if call.tool == "tone_profile" and (requested := requested_arcs((call,))):
+            arc_links = [(intent, {key: value for key, value in grounded_arc_fields(intent).items()
+                                   if requested.get(key) == value}) for intent in intents]
+            arc_links = [(intent, fields) for intent, fields in arc_links if fields]
+            if arc_links:
+                ordinary = [i for i in intents if not grounded_arc_fields(i)]
+                has_ordinary_tone = bool(ordinary and call.tone is not None)
+                if has_ordinary_tone:
+                    bound.append(call.model_copy(update={**_metadata(ordinary), **dict.fromkeys(ARC_FIELDS)}))
+                for index, (intent, fields) in enumerate(arc_links):
+                    call_id = f"{call.id}-{index + 1}" if index or has_ordinary_tone else call.id
+                    bound.append(call.model_copy(update={**_metadata((intent,)), **dict.fromkeys(ARC_FIELDS), **fields,
+                                                         "id": call_id,
+                                                         "tone": None, "excluded": False, "situation": ""}))
+                continue
         updates = _metadata(intents)
         if isinstance(call, CatalogFilter):
             for intent in intents:
@@ -209,16 +226,22 @@ def _tone_call(call: ToolCall, intents: Sequence[Intent], active: Sequence[Inten
     tones = tuple(intent for intent in intents if intent.kind == "tone")
     situation = " ".join(str(intent.value) for intent in situations)
     for intent in tones:
+        if arcs := grounded_arc_fields(intent):
+            supported = {field: value for field, value in arcs.items() if getattr(call, field) == value}
+            if supported:
+                return call.model_copy(update={**_metadata((intent,)), **dict.fromkeys(ARC_FIELDS), **supported,
+                                               "tone": None, "part": "whole", "excluded": False, "situation": ""}), (intent,)
+            continue
         preferences = detect_viewer_intent(intent.source).preferences
         candidates = {preference.tone for preference in preferences}
         if str(intent.value) in _OPEN_TONES | {"dark", "heavy", "romantic"}:
             candidates &= {str(intent.value)}
         if call.tone in candidates:
             covered = (intent, *situations)
-            return call.model_copy(update={**_metadata(covered), "part": intent.scope,
+            return call.model_copy(update={**_metadata(covered), **dict.fromkeys(ARC_FIELDS), "part": intent.scope,
                                            "excluded": intent.polarity == "exclude", "situation": situation}), covered
     if situations and call.tone in _OPEN_TONES and not any(i.kind == "tone" for i in active):
-        return call.model_copy(update={**_metadata(situations), "part": "whole", "excluded": False,
+        return call.model_copy(update={**_metadata(situations), **dict.fromkeys(ARC_FIELDS), "part": "whole", "excluded": False,
                                        "situation": situation}), situations
     return None
 

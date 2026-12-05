@@ -21,7 +21,7 @@ from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
 from .planner.rerank import Reranker, RerankSettings
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
@@ -44,6 +44,7 @@ MAX_K = 50
 PAGE_CACHE_SIZE = 24
 CONVERSATION_ID = re.compile(r"[a-zA-Z0-9._-]{1,128}")
 CURSOR = re.compile(r"([0-9a-f]{24})\.([1-9][0-9]{0,5})\.([0-9a-f]{64})")
+STILL_IMAGE_PATH = re.compile(r"/api/stills/([a-z0-9_]+_[0-9]{2})\.jpg")
 BGE_DEVICES = ("cpu", "mps", "cuda")
 LOG = logging.getLogger(__name__)
 
@@ -282,13 +283,39 @@ class State:
         if self._bge_mode == "pending":
             self._set_bge_mode("active" if self._bge_index is not None else "unavailable")
         self.deployment["configuration"] = {"stub": self._stub or self.force_stub,
-                                            "require_scenes": self.require_scenes, "modes": self.modes()}
+                                            "require_scenes": self.require_scenes, "modes": self.modes(),
+                                            "stills": self._prepare_demo()}
         if self._bge_mode != "off":
             self.deployment["configuration"]["bge_device"] = self._bge_device
         self.deployment["configuration"]["rerank"] = self._reranker.settings.manifest(getattr(self._agent, "cfg", None))
         self.deployment["snapshot_id"] = digest(self.deployment)
         if not self._startup_error:
             self._reranker.prepare()
+
+    def _prepare_demo(self) -> dict:
+        dialog = self._dialog
+        stills = getattr(dialog, "stills", None)
+        arcs = getattr(dialog, "emotion_arcs", None)
+        still_health = (stills.health(self._bge_index) if stills is not None else
+                        {"stills": "off", "stills_version": None, "stills_warning": None})
+        arc_health = (arcs.health() if arcs is not None else
+                      {"status": "off" if self.force_stub or self._stub else "unavailable",
+                       "version": None, "records": 0, "sha256": None, "issues": {}})
+        self._demo_still_index = stills.index if stills is not None else None
+        self._demo_arc_index = arcs
+        artifacts = self.deployment["artifacts"]
+        if still_health["stills_version"] is None:
+            still_health["stills_version"] = artifacts["stills_bge"].get("version")
+        self._demo_health = {**still_health, "emotion_arcs": arc_health}
+        artifacts["stills_bge"].update(mode=still_health["stills"], version=still_health["stills_version"],
+                                       warning=still_health["stills_warning"])
+        if self._demo_still_index is not None:
+            artifacts["stills_bge"].update({key: self._demo_still_index.metadata[key] for key in
+                                           ("dataset_version", "corpus_sha256", "caption_version")})
+        artifacts["emotion_arcs"].update(mode=arc_health["status"], version=arc_health["version"],
+                                         records=arc_health["records"], issues=arc_health["issues"])
+        return {"mode": still_health["stills"], "min_sim": stills.min_sim if stills is not None else None,
+                "margin": stills.margin if stills is not None else None}
 
     def readiness(self) -> dict:
         modes = self.modes()
@@ -315,7 +342,18 @@ class State:
                 "build": self.deployment["code_sha256"][:12], "snapshot_id": self.deployment["snapshot_id"],
                 "deployment": self.deployment, "readiness": self.readiness(), "ui": ui, "modes": self.modes(),
                 "stub": self._stub if self._agent is not None else None, "dialog_loaded": self._dialog is not None,
-                "scene_index": self.modes()["scene_fts"] == "active", **self.planner(), **self._reranker.health()}
+                "scene_index": self.modes()["scene_fts"] == "active", **self.planner(), **self._reranker.health(), **self._demo_health}
+
+    def still_image(self, image_id: str) -> bytes | None:
+        return self._demo_still_index.image_bytes(image_id) if self._demo_still_index is not None else None
+
+    def _add_public_arcs(self, data: dict, response: Response) -> None:
+        arcs = self._demo_arc_index
+        if arcs is None:
+            return
+        for item, hit in zip(data.get("hits", ()), response.hits):
+            if arc := arcs.public(hit.item.uid):
+                item["arc"] = to_jsonable(arc)
 
     def planner(self) -> dict:
         """Метод разбора диалога: llm | fallback | off и модель планировщика (ключ не раскрывается)."""
@@ -413,6 +451,7 @@ class State:
                 resp = agent.search(query, k=k)
         elapsed = time.perf_counter() - t0
         data = serialize_response(resp, stub=stub, took_ms=elapsed * 1000)
+        self._add_public_arcs(data, resp)
         self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace, start_ns=start_ns)
         return {**data, "snapshot_id": self.deployment["snapshot_id"]}
 
@@ -568,6 +607,7 @@ class State:
         page = dataclasses.replace(result.response, hits=hits[offset:end])
         elapsed = time.perf_counter() - t0
         data = serialize_response(page, took_ms=elapsed * 1000)
+        self._add_public_arcs(data, page)
         snapshot_id = self.deployment["snapshot_id"]
         data.update(status=result.status, snapshot_id=snapshot_id, conversation_id=conversation_id,
                     context=result.context,
@@ -698,7 +738,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- verbs
     def do_GET(self) -> None:
-        u = urlparse(self.path)
+        u = urlsplit(self.path)
         if u.path == "/api/live":
             return self._json(200, {"status": "ok"})
         if u.path == "/api/ready":
@@ -711,6 +751,10 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/search":
             qs = parse_qs(u.query)
             return self._do_search((qs.get("query") or qs.get("q") or [""])[0], (qs.get("k") or [None])[0])
+        if match := STILL_IMAGE_PATH.fullmatch(u.path):
+            data = self.state.still_image(match[1])
+            if data is not None and data.startswith(b"\xff\xd8\xff"):
+                return self._send(200, data, "image/jpeg")
         if u.path.startswith("/api/"):
             return self._json(404, {"error": "not found"})
         self._static("" if u.path == "/" else u.path)

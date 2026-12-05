@@ -23,6 +23,9 @@ from .credits import ActorMatch, CreditIndex
 from .discussion import OUT_OF_SCOPE, discussion_kind
 from .enrich import MOOD_RULES
 from .film_tone import VERSION as FILM_TONE_VERSION, FilmToneIndex
+from .arc_search import ARC_WARNING, arc_labels, arc_votes, arcs_enabled, extract_arc
+from .demo_stills import DemoStills, visual_request
+from .emotion_arc import EmotionArcIndex
 from .index import CONCEPT_GENRES
 from .mood import VERSION as MOOD_VERSION, MoodIndex, MoodMatch, detect_mood
 from .plot_search import PlotSearch
@@ -396,6 +399,9 @@ class SessionSearch:
             raise ValueError(f"Unknown tone mode: {tone_mode}")
         self.base = base
         self.bge_index = bge_index
+        self.stills = DemoStills.load(base.items)
+        self.arc_enabled = arcs_enabled()
+        self.emotion_arcs = EmotionArcIndex.load(base.items) if self.arc_enabled else EmotionArcIndex()
         self.reranker = reranker if reranker is not None else load_configured(RerankSettings.from_env())
         self.credit = CreditIndex(base.items)
         self.tone_mode = tone_mode
@@ -720,7 +726,8 @@ class SessionSearch:
             turns[-1] = choice[1]
         legacy = self.tone_mode == "legacy"
         parse_intent = detect_mood if legacy else detect_viewer_intent
-        mood = parse_intent(credit.remaining_query)
+        remaining, arc_requests = extract_arc(credit.remaining_query) if self.arc_enabled else (credit.remaining_query, {})
+        mood = parse_intent(remaining)
         if legacy:
             tone_preferences = (TonePreference(mood.tone, "whole", False, ""),) if mood.tone else ()
             viewer_trace = {}
@@ -795,8 +802,9 @@ class SessionSearch:
             concepts = lexicon.concept_ids_in_query(story)
             if len(concepts) == 1 and concepts[0] in PROFESSION_TOPICS:
                 topic = concepts[0]
-        open_selection = not legacy and mood.open_situation and not (story or direct or negative or rt_request)
+        open_selection = not legacy and mood.open_situation and not (story or direct or negative or rt_request or arc_requests)
         interpretation = _interpretation(plan, credit.matches, strict_duration, preferred_duration, tone_preferences)
+        interpretation["preferences"].extend(arc_labels(arc_requests))
         if rt_request:
             interpretation["strict"].append(rt_request.label)
         interpretation["preferences"].extend(text for text, _ in catalog_preferences)
@@ -886,10 +894,11 @@ class SessionSearch:
         )
         explicit = has_requirements or bool(preferred_duration or catalog_preferences)
         if not (explicit or tone_preferences or story or plan.constraints.sort or open_selection):
-            return reply(clarification={
-                "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
-                "options": [label for _, label in OPEN_TONES],
-            })
+            if not arc_requests:
+                return reply(clarification={
+                    "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
+                    "options": [label for _, label in OPEN_TONES],
+                })
         eligible = self._eligible(plan, credit.matches)
         if rt_request:
             if not self.rt_ratings:
@@ -995,7 +1004,7 @@ class SessionSearch:
             catalogue_source = "catalog_text" if base.trace.get("semantic_used") else "catalog_filter"
             hits, extra_trace, sources = self._retrieve_story(
                 base.hits, story, eligible, explicit_scene, recall, strict_quote, episode_question, topic=topic,
-                catalogue_source=catalogue_source)
+                catalogue_source=catalogue_source, stills_allowed=not direct and (scene_intent or visual_request(cleaned)))
             stages.update(extra_trace.pop("retrieval"))
             trace = {**base.trace, **extra_trace, "n_after_filters": len(eligible), "retrieval": stages}
 
@@ -1116,6 +1125,15 @@ class SessionSearch:
         ):
             if active:
                 plan_types.append(kind)
+        if arc_requests and not strict_quote:
+            votes = arc_votes(self.emotion_arcs, (hit.item.uid for hit in hits), arc_requests)
+            trace["arc"] = votes.trace(arc_requests)
+            preferences["arc"] = {uid: i for i, uid in enumerate(votes.positive)}
+            preferences["arc_against"] = {uid: i for i, uid in enumerate(votes.opposite)}
+            for uid, reasons in votes.reasons.items():
+                specifics_of[uid].extend(reasons)
+            if not votes.checked and hits:
+                warnings.append(ARC_WARNING)
         rt_order = (rt_request and not (direct or story or positive or preferred_duration or catalog_preferences)
                     and (plan.constraints.sort is None or
                          (plan.constraints.sort == "rating" and not RATING_SOURCE.search(cleaned))))
@@ -1235,7 +1253,8 @@ class SessionSearch:
         return eligible
 
     def _retrieve_story(self, catalogue_hits, story, eligible, explicit_scene, recall, strict_quote,
-                        episode_question=False, *, recovered_quote="", topic=None, catalogue_source="catalog_text"):
+                        episode_question=False, *, recovered_quote="", topic=None, catalogue_source="catalog_text",
+                        stills_allowed=False):
         requested = set(stems(story))
         started = perf_counter()
         plots = self.plot.search(story, eligible, limit=16) if requested and not strict_quote else []
@@ -1276,11 +1295,23 @@ class SessionSearch:
                 LOG.warning("Optional scene vector search failed", exc_info=True)
                 vector_status = "unavailable"
         stages["subtitles_e5"] = _stage([s.uid for s in dense], started, vector_status)
+        check_stills = self.stills.status != "off" and stills_allowed and not (strict_quote or episode_question) and bool(requested)
+        query_vector = self.stills.query_vector(self.bge_index, story) if check_stills else None
         semantic, stages["bge_m3"] = bge_retrieval.retrieve(
             self.bge_index, story, eligible, self.items, self.movie_ids, strict_quote=strict_quote,
-            episode_only=episode_question, topic=topic)
+            episode_only=episode_question, topic=topic, query_vector=query_vector)
         hits, sources = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic,
                                       catalogue_source=catalogue_source)
+        if check_stills:
+            frames, stages["stills_bge"] = self.stills.search(self.bge_index, story, eligible, query_vector=query_vector)
+            by_uid = {hit.item.uid: hit for hit in hits}
+            for _, reason in frames:
+                if reason.uid not in by_uid:
+                    hit = Hit(self.items[reason.uid], 0.0, 0)
+                    by_uid[reason.uid] = hit
+                    hits.append(hit)
+                by_uid[reason.uid].reasons.insert(0, reason)
+                sources.setdefault("stills_bge", []).append(reason.uid)
         return hits, {"scene_candidates": len(scenes) + len(dense), "external_story_facts": len(facts),
                       "scene_vector_search": vector_status, "retrieval": stages}, sources
 

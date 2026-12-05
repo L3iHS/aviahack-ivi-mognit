@@ -244,9 +244,9 @@ function App() {
       {response.message && !empty && !response.clarification && <div className="caption" role="status"><span className="av" aria-hidden="true">▶</span><p>{response.message}</p></div>}
       {response.warnings?.map((warning, i) => <p key={i} className="warning">{warning}</p>)}
       {response.clarification && <section className="sec"><h2>{response.clarification.question}</h2><div className="chips">{response.clarification.options?.map(option => <button key={option} className="btn" onClick={() => refine(option)}>{option}</button>)}</div></section>}
-      <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i} diverse={response.trace?.strategy === 'open_tone_selection'} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
+      <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={`${response.trace_id || response.query}:${hit.item.uid}`} hit={hit} index={i} diverse={response.trace?.strategy === 'open_tone_selection'} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
       {!empty && response.suggestions?.length > 0 && <div className="chips" role="group" aria-label="Уточнить подборку">{response.suggestions.map(option => <button key={option.query} className="btn" onClick={() => refine(option.query)}>{option.label}</button>)}</div>}
-      {response.hits.length > 3 && <section className="sec"><div className="sec-h"><h2>Ещё варианты</h2></div><div className="grid">{response.hits.slice(3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i + 3} open={e => openPanel(hit, e.currentTarget)}/>)}</div></section>}
+      {response.hits.length > 3 && <section className="sec"><div className="sec-h"><h2>Ещё варианты</h2></div><div className="grid">{response.hits.slice(3).map((hit, i) => <Card key={`${response.trace_id || response.query}:${hit.item.uid}`} hit={hit} index={i + 3} open={e => openPanel(hit, e.currentTarget)}/>)}</div></section>}
       <div role="status" className={pageBusy ? 'loadline' : 'sr'}>{pageBusy ? 'Загружаем ещё варианты…' : `Показано вариантов: ${response.hits.length}`}</div>
       {error?.base ? <section className="empty" role="alert">
         <h2>{error.expired ? 'Страница подборки устарела' : 'Не удалось загрузить ещё варианты'}</h2>

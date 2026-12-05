@@ -116,7 +116,7 @@ class SceneExact(_Call):
 
 
 class SceneDense(_Call):
-    """Сцена, описанная своими словами; смысловой поиск по окнам субтитров."""
+    """Сцена или видимый кадр своими словами. Поиск по репликам и доступным описаниям кадров."""
     tool: Literal["scene_dense"] = Field("scene_dense", description="Имя инструмента")
     description: str = Field(description="Пересказ сцены и её деталей словами зрителя")
 
@@ -124,8 +124,19 @@ class SceneDense(_Call):
 class ToneProfile(_Call):
     """Впечатление от фильма целиком или по частям; situation — обстоятельство зрителя (не сюжет)."""
     tool: Literal["tone_profile"] = Field("tone_profile", description="Имя инструмента")
-    tone: Literal["cozy", "funny", "tense", "dark", "heavy", "romantic"] = Field(description=
-        "cozy — спокойное и доброе, funny — смешное, tense — напряжённое, dark — мрачное, heavy — тяжёлое, romantic — романтика")
+    tone: Optional[Literal["cozy", "funny", "tense", "dark", "heavy", "romantic"]] = Field(
+        None, exclude_if=lambda value: value is None, description=
+        "cozy — спокойное и доброе, funny — смешное, tense — напряжённое, dark — мрачное, heavy — тяжёлое, "
+        "romantic — романтика. При чистом пожелании к дуге поле можно опустить.")
+    arc_ending: Optional[Literal["bright", "not_heavy"]] = Field(
+        None, exclude_if=lambda value: value is None,
+        description="Мягкое пожелание к финалу по репликам. bright — светлый, not_heavy — без тяжёлого финала.")
+    arc_opening: Optional[Literal["slow_then_gripping"]] = Field(
+        None, exclude_if=lambda value: value is None,
+        description="Мягкое пожелание к началу. slow_then_gripping — медленное начало с дальнейшим ростом интенсивности.")
+    arc_shape: Optional[Literal["rags_to_riches", "riches_to_rags", "man_in_hole", "icarus", "cinderella", "oedipus"]] = Field(
+        None, exclude_if=lambda value: value is None,
+        description="Мягкое пожелание к форме дуги. man_in_hole — падение и подъём, icarus — подъём и падение.")
     part: Literal["whole", "beginning", "middle", "ending"] = Field("whole", description="Всё произведение, начало, середина или финал")
     excluded: bool = Field(False, description="true при явном запрете этого тона")
     situation: str = Field("", description="Обстоятельство зрителя, например «после смены»")

@@ -302,7 +302,8 @@ class _Check:
         self.step, self.dictionary = step, dictionary
         self.query_n = norm(query)
         self.query = query
-        self.frames = [_catalog_frame(text) for text in (query, *history)]
+        self.utterances = (query, *history)
+        self.frames = [_catalog_frame(text) for text in self.utterances]
         self.haystack = " ".join(filter(None, [self.query_n, *(norm(h) for h in history)]))
         self.selection = set(selection_uids)
         self.restore_fields = restore_fields
@@ -571,7 +572,26 @@ class _Check:
         return call.model_copy(update={"description": text[:MAX_TEXT]})
 
     def tone_profile(self, call: ToneProfile) -> Optional[ToneProfile]:
-        return call.model_copy(update={"situation": call.situation.strip()[:MAX_TEXT]})
+        from ..arc_search import ARC_FIELDS, arc_matches, arcs_enabled, extract_arc
+
+        remainder, grounded = extract_arc(call.source) if arcs_enabled() else (call.source, {})
+        if grounded:
+            evidence = {(field, value) for text in self.utterances for field, value, match in arc_matches(text)
+                        if norm(match.group()) in norm(call.source)}
+            grounded = {field: value for field, value in grounded.items() if (field, value) in evidence}
+        update = {"situation": call.situation.strip()[:MAX_TEXT]}
+        for field in ARC_FIELDS:
+            requested = getattr(call, field)
+            expected = grounded.get(field)
+            if requested is not None and requested != expected:
+                self.drop(call, field, requested, "ungrounded_arc_preference")
+            update[field] = expected
+        if grounded and not remainder:
+            update.update(tone=None, excluded=False, situation="")
+        if update.get("tone", call.tone) is None and not grounded:
+            self.drop(call, "tone", None, "missing_tone_or_arc")
+            return None
+        return call.model_copy(update=update)
 
     def external_rating(self, call: ExternalRating) -> Optional[ExternalRating]:
         update = {}
