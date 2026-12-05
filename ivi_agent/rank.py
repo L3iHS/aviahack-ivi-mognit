@@ -401,7 +401,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
                             + _rating_reason(it),
                             score_parts=sp))
         tm["rank"] = (time.perf_counter() - t) * 1e3
-        if c.is_empty() and not soft_genres:
+        if c.is_empty() and not soft_genres and cand.size == index.N:
             warnings.append("Запрос без условий: показаны позиции с лучшим рейтингом.")
         reasons.append(f"Фильтр ({_describe_constraints(c)}): {cand.size} позиций; "
                        + ("сортировка: " + c.sort if c.sort else "порядок: рейтинг Иви и свежесть") + ".")

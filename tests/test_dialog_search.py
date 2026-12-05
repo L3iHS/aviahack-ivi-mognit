@@ -278,6 +278,13 @@ def test_colloquial_plot_after_optional_mood(search, with_mood):
         assert "Настроение · трогательное" in result["interpretation"]["preferences"]
 
 
+def test_mood_selection_does_not_claim_higher_rating_is_the_only_basis(search):
+    status, result = search("Хочу поплакать", "mood-reason")
+    assert status == 200 and result["status"] == "ok"
+    assert any(reason["kind"] == "mood" for reason in result["hits"][0]["reasons"])
+    assert all("Запрос без условий" not in warning for warning in result["warnings"])
+
+
 @pytest.mark.parametrize("query", ["Ищу фильм после 2018 года", "После 2018 года"])
 def test_standalone_year_bound_is_not_a_title(search, query):
     status, filtered = search(query, "after-year")

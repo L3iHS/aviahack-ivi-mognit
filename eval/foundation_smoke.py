@@ -1,10 +1,10 @@
 """Black-box MVP HTTP smoke (stdlib only).
 
 Run against either the default lexical server or a server launched with E5:
-    python -m eval.foundation_smoke --url http://127.0.0.1:8030 --mode default
-    python -m eval.foundation_smoke --url http://127.0.0.1:8031 --mode e5
-The mode is a report label, not a way to configure the remote server. Both
-modes must satisfy the same public contracts. Exit 1 means a failed scenario.
+    python -m eval.foundation_smoke
+    python -m eval.foundation_smoke --url http://127.0.0.1:18767 --mode e5
+The requested mode must match the server's reported indexes. Both modes
+must satisfy the same public contracts. Exit 1 means a failed check.
 """
 from __future__ import annotations
 
@@ -24,11 +24,21 @@ def require(condition, message):
 
 class Smoke:
     def __init__(self, url, timeout):
-        self.endpoint = url.rstrip('/')
-        if not self.endpoint.endswith('/api/search'):
-            self.endpoint += '/api/search'
+        self.origin = url.rstrip('/').removesuffix('/api/search')
+        self.endpoint = self.origin + '/api/search'
         self.timeout = timeout
         self.exchanges = []
+
+    def health(self, mode):
+        with urlopen(self.origin + '/api/health', timeout=self.timeout) as response:
+            health = json.load(response)
+        require(health.get('service') == 'ivi-foundation' and bool(health.get('build')),
+                'Expected a server with foundation build metadata')
+        require(health.get('ui') == 'seans', 'Expected the React application')
+        expected = 'active' if mode == 'e5' else 'off'
+        require(health.get('modes') == {'scene_fts': 'active', 'scene_e5': expected, 'plot_e5': expected},
+                f'Unexpected indexes in {mode} mode: {health.get("modes")}')
+        return health
 
     def post(self, query, conversation=None, expected=200, **extra):
         body = dict(query=query, conversation_id=conversation or uuid4().hex, k=10)
@@ -182,7 +192,7 @@ SCENARIOS = ('title', 'filters', 'actor', 'duration', 'plot', 'quote', 'mood', '
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--url', default='http://127.0.0.1:8030')
+    parser.add_argument('--url', default='http://127.0.0.1:8765')
     parser.add_argument('--mode', choices=('default', 'e5'), default='default')
     parser.add_argument('--revision', help='Deployed server revision/configuration label; not inferred from local git')
     parser.add_argument('--timeout', type=float, default=90)
@@ -199,13 +209,19 @@ def main():
         row.update(elapsed_ms=round((perf_counter() - start) * 1000), exchanges=smoke.exchanges[offset:])
         rows.append(row)
         print(f'{"PASS" if row["passed"] else "FAIL"} {name}' + (f': {row["error"]}' if not row['passed'] else ''))
+    try:
+        health = smoke.health(args.mode)
+    except Exception as error:
+        health = None
+        print(f'FAIL health: {type(error).__name__}: {error}')
     report = dict(protocol='foundation-http-smoke-v1', url=args.url, mode=args.mode,
-                  revision=args.revision, passed=sum(r['passed'] for r in rows), total=len(rows), scenarios=rows)
+                  revision=args.revision, health=health, passed=sum(r['passed'] for r in rows),
+                  total=len(rows), scenarios=rows)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     print(f'{report["passed"]}/{report["total"]} scenarios passed ({args.mode})')
-    return 0 if all(r['passed'] for r in rows) else 1
+    return 0 if health is not None and all(r['passed'] for r in rows) else 1
 
 
 if __name__ == '__main__':
