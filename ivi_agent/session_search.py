@@ -216,10 +216,10 @@ def continuation(query: str, context: dict | None) -> list[str]:
     return [*previous, query]
 
 
-def _occasion_viewer_intent(query: str, *, with_occasion: bool = False) -> ViewerIntent:
+def _occasion_viewer_intent(query: str, *, with_occasion: bool = False, parsed: ViewerIntent | None = None) -> ViewerIntent:
     if OCCASION_OPEN_STATE.fullmatch(query):
         return ViewerIntent("", query, (), (IntentSpan("situation", query, 0, len(query)),))
-    mood = detect_viewer_intent(query)
+    mood = parsed if parsed is not None else detect_viewer_intent(query)
     if with_occasion and (explicit := EXPLICIT_SCARY.fullmatch(mood.remaining_query)):
         mention = TonePreference("tense", "whole", bool(explicit["negative"]), explicit.group().strip())
         return replace(mood, remaining_query="", preferences=(*mood.preferences, mention))
@@ -755,17 +755,18 @@ class SessionSearch:
             if filters:
                 search_turns.append(filters)
         credit, search_turns, choice = self._resolve_actors(search_turns, bool(context and context.get("awaiting") is True))
-        parse_viewer = (partial(_occasion_viewer_intent, with_occasion=bool(occasion_matches))
-                        if occasions_enabled else detect_viewer_intent)
         if choice and query == choice[0]:
             turns[-1] = choice[1]
         legacy = self.tone_mode == "legacy"
-        parse_intent = detect_mood if legacy else parse_viewer
+        parse_intent = detect_mood if legacy else detect_viewer_intent
         mood = parse_intent(credit.remaining_query)
         if legacy:
             tone_preferences = (TonePreference(mood.tone, "whole", False, ""),) if mood.tone else ()
             viewer_trace = {}
         else:
+            if occasions_enabled:
+                parse_intent = partial(_occasion_viewer_intent, with_occasion=bool(occasion_matches))
+                mood = parse_intent(credit.remaining_query, parsed=mood)
             tone_preferences = tuple({(pref.tone, pref.part, pref.excluded): pref
                                       for pref in mood.preferences}.values())
             viewer_trace = {"viewer_intent": {**asdict(mood), "open_situation": mood.open_situation}}
