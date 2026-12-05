@@ -163,7 +163,8 @@ class SceneIndex:
     def close(self) -> None:
         self.db.close()
 
-    def search(self, query: str, allowed_uids: set[str] | None = None, limit: int = 10) -> list[SceneHit]:
+    def search(self, query: str, allowed_uids: set[str] | None = None, limit: int = 10, *,
+               exact_only: bool = False) -> list[SceneHit]:
         if limit <= 0 or allowed_uids == set():
             return []
         words = _terms(query).split()
@@ -188,14 +189,17 @@ class SceneIndex:
             params.extend(sorted(allowed_uids))
         # SQL applies scope before candidate limit; no catalogue preselection needed.
         params.append(max(100, limit * 20))
+        exact_match = "instr(' ' || normalized || ' ', ' ' || ? || ' ') > 0"
         if words:
+            exact_filter = f" AND {exact_match}" if exact_only else ""
+            exact_order = "" if exact_only else f"{exact_match} DESC, "
             rows = self.db.execute("SELECT s.*, bm25(scene_fts) AS relevance FROM scene_fts JOIN scenes s "
-                                   "ON s.rowid=scene_fts.rowid WHERE scene_fts MATCH ?" + where +
-                                   " ORDER BY instr(' ' || normalized || ' ', ' ' || ? || ' ') > 0 DESC, relevance,uid,start_ms LIMIT ?",
+                                   "ON s.rowid=scene_fts.rowid WHERE scene_fts MATCH ?" + where + exact_filter +
+                                   " ORDER BY " + exact_order + "relevance,uid,start_ms LIMIT ?",
                                    params[:-1] + [phrase, params[-1]]).fetchall()
         else:
             rows = self.db.execute("SELECT s.*, -1.0 AS relevance FROM scenes s "
-                                   "WHERE instr(' ' || normalized || ' ', ' ' || ? || ' ') > 0" + where +
+                                   "WHERE " + exact_match + where +
                                    " ORDER BY uid,start_ms LIMIT ?", [phrase] + params[1:]).fetchall()
         rows = sorted(rows, key=lambda r: ((" " + phrase + " ") not in (" " + r["normalized"] + " "), r["relevance"], r["uid"], r["start_ms"]))
         hits: list[SceneHit] = []
