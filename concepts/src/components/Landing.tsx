@@ -10,15 +10,7 @@ export function Landing({ session }: { session: Session }) {
         Что хочется посмотреть?
       </h1>
       <div className="animate-rise" style={{ animationDelay: '80ms' }}>
-        <Composer
-          id="composer-input"
-          autoFocus
-          busy={loading}
-          placeholder="Что хотите посмотреть?"
-          button="Искать"
-          hint="Опишите настроение, сюжет или сцену, которую помните."
-          onSubmit={session.search}
-        />
+        <Composer session={session} />
       </div>
       <div className="flex animate-rise flex-wrap gap-2" style={{ animationDelay: '160ms' }}>
         {examples.map((e) => (
@@ -26,7 +18,7 @@ export function Landing({ session }: { session: Session }) {
             key={e}
             type="button"
             disabled={loading}
-            onClick={() => session.search(e)}
+            onClick={() => session.submit(e)}
             className="rounded-full border border-line px-4 py-2 text-left text-base text-muted transition hover:border-muted hover:text-fg"
           >
             {e}
