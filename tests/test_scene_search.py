@@ -1,5 +1,8 @@
+from concurrent.futures import ThreadPoolExecutor
 import csv
 from pathlib import Path
+from threading import Barrier, Lock
+from time import sleep
 
 import pytest
 
@@ -77,6 +80,43 @@ def test_quote_stemming_scope_and_provenance(tmp_path):
     assert h.manifest_ref.endswith('manifest.csv#L2') and len(h.sha256) == 64
     assert h.source_url is None and report['indexed_tracks'] == 2
     index.close()
+
+
+def test_parallel_scene_reads_keep_each_cursor_exclusive(tmp_path, monkeypatch):
+    index, _ = fixture_index(tmp_path, [cue('Живая сталь выдерживает нагрузку.'),
+                                        cue('Летит полосатый дирижабль.')])
+    queries = ['живая сталь', 'полосатый дирижабль']
+    expected = [index.search(query) for query in queries]
+    connection = index.db
+    active_cursor = Lock()
+    start = Barrier(len(queries))
+
+    class CheckedCursor:
+        def __init__(self, cursor):
+            self.cursor = cursor
+
+        def fetchall(self):
+            try:
+                sleep(0.02)
+                return self.cursor.fetchall()
+            finally:
+                active_cursor.release()
+
+    class CheckedConnection:
+        def execute(self, *args):
+            assert active_cursor.acquire(blocking=False), 'SQLite already has a cursor in use'
+            return CheckedCursor(connection.execute(*args))
+
+    def search(query):
+        start.wait(timeout=5)
+        return index.search(query)
+
+    try:
+        with monkeypatch.context() as patch, ThreadPoolExecutor(max_workers=len(queries)) as executor:
+            patch.setattr(index, 'db', CheckedConnection())
+            assert list(executor.map(search, queries)) == expected
+    finally:
+        index.close()
 
 
 def test_concept_paraphrase_and_unknown_name(tmp_path):

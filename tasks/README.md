@@ -4,6 +4,11 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0046 · Понимать разговорные запросы о поводе просмотра: «под пиво что-то», «фоном», «с пацанами»](T-0046-viewing-occasion-requests.md) | 06.12.2026 00:08 | [#52](https://github.com/L3iHS/aviahack-ivi-mognit/issues/52) |
+| [T-0045 · Искать по описаниям кадров и строить эмоциональную дугу для трёх демофильмов](T-0045-stills-embeddings-emotion-arc.md) | 06.12.2026 00:08 | [#51](https://github.com/L3iHS/aviahack-ivi-mognit/issues/51) |
+| [T-0044 · Встроить BAAI/bge-reranker-v2-m3 после RRF и объединить два метода ранжирования](T-0044-bge-reranker-after-rrf.md) | 05.12.2026 23:06 | [#47](https://github.com/L3iHS/aviahack-ivi-mognit/issues/47) |
+| [T-0043 · Добавить стадию намерений: отдельный вызов LLM перед заполнением схемы плана](T-0043-intent-stage-before-planner.md) | 05.12.2026 22:57 | [#46](https://github.com/L3iHS/aviahack-ivi-mognit/issues/46) |
+| [T-0042 · Уточнить контракт инструментов агента и подключить Langfuse для настройки и разбора вызовов](T-0042-tool-contract-langfuse-tracing.md) | 05.12.2026 21:42 | [#44](https://github.com/L3iHS/aviahack-ivi-mognit/issues/44) |
 | [T-0041 · Видеть вызовы агента и причины переключения в Langfuse](T-0041-langfuse-agent-metrics.md) | 05.12.2026 18:30 | [#43](https://github.com/L3iHS/aviahack-ivi-mognit/issues/43) |
 | [T-0040 · Выбирать инструменты поиска с помощью LLM и ранжировать кандидатов единым слоем](T-0040-llm-tool-router.md) | 05.12.2026 17:41 | [#42](https://github.com/L3iHS/aviahack-ivi-mognit/issues/42) |
 | [T-0039 · Выбрать хранилище для текстового и векторного поиска](T-0039-retrieval-storage.md) | 05.12.2026 13:12 | [#40](https://github.com/L3iHS/aviahack-ivi-mognit/issues/40) |
@@ -37,13 +42,13 @@
 | [T-0010 · Объединить поиск сцен по словам и по смыслу](T-0010-hybrid-scene-search.md) | 05.12.2026 09:22 | [#10](https://github.com/L3iHS/aviahack-ivi-mognit/issues/10) |
 | [T-0009 · Находить фильмы по свободному описанию сюжета](T-0009-plot-paraphrase-search.md) | 05.12.2026 09:22 | [#9](https://github.com/L3iHS/aviahack-ivi-mognit/issues/9) |
 | [T-0008 · Зафиксировать провалы поиска и добавить локальную трассировку](T-0008-search-quality-traces.md) | 05.12.2026 09:22 | [#8](https://github.com/L3iHS/aviahack-ivi-mognit/issues/8) |
-| [T-0007 · Сверка карточек Иви](T-0007-ivi-credits-sample.md) | 05.12.2026 01:24 | [#7](https://github.com/L3iHS/aviahack-ivi-mognit/issues/7) |
-| [T-0006 · Витрина «Сеанс»](T-0006-seans-frontend.md) | 05.12.2026 01:24 | [#6](https://github.com/L3iHS/aviahack-ivi-mognit/issues/6) |
-| [T-0005 · Индекс сцен](T-0005-subtitle-search.md) | 05.12.2026 01:24 | [#5](https://github.com/L3iHS/aviahack-ivi-mognit/issues/5) |
-| [T-0004 · Сборка и приёмка демо](T-0004-demo-integration.md) | 05.12.2026 01:24 | [#4](https://github.com/L3iHS/aviahack-ivi-mognit/issues/4) |
-| [T-0003 · Поиск по настроению](T-0003-mood-search.md) | 05.12.2026 01:24 | [#3](https://github.com/L3iHS/aviahack-ivi-mognit/issues/3) |
-| [T-0002 · Актёрский состав](T-0002-cast-search.md) | 05.12.2026 01:24 | [#2](https://github.com/L3iHS/aviahack-ivi-mognit/issues/2) |
-| [T-0001 · API поиска и диалога](T-0001-search-contract.md) | 05.12.2026 01:22 | [#1](https://github.com/L3iHS/aviahack-ivi-mognit/issues/1) |
+| [T-0007 · Сверить актёров по публичным карточкам Иви](T-0007-ivi-credits-sample.md) | 05.12.2026 01:24 | [#7](https://github.com/L3iHS/aviahack-ivi-mognit/issues/7) |
+| [T-0006 · Встроить витрину «Сеанс»](T-0006-seans-frontend.md) | 05.12.2026 01:24 | [#6](https://github.com/L3iHS/aviahack-ivi-mognit/issues/6) |
+| [T-0005 · Подключить поиск по репликам и ситуациям](T-0005-subtitle-search.md) | 05.12.2026 01:24 | [#5](https://github.com/L3iHS/aviahack-ivi-mognit/issues/5) |
+| [T-0004 · Собрать и проверить живое конкурсное демо](T-0004-demo-integration.md) | 05.12.2026 01:24 | [#4](https://github.com/L3iHS/aviahack-ivi-mognit/issues/4) |
+| [T-0003 · Подключить подбор по желаемому настроению](T-0003-mood-search.md) | 05.12.2026 01:24 | [#3](https://github.com/L3iHS/aviahack-ivi-mognit/issues/3) |
+| [T-0002 · Подключить поиск по актёрскому составу](T-0002-cast-search.md) | 05.12.2026 01:24 | [#2](https://github.com/L3iHS/aviahack-ivi-mognit/issues/2) |
+| [T-0001 · Реализовать единый API поиска и диалога](T-0001-search-contract.md) | 05.12.2026 01:22 | [#1](https://github.com/L3iHS/aviahack-ivi-mognit/issues/1) |
 
 В реестр и на доску попадают согласованные задачи команды с проверяемым результатом для продукта. Организационные поручения исполнителям остаются в рабочем чате. Новые задачи добавляем сверху. Стабильное имя файла начинается с `T-000N`. В YAML указываем `id`, `title`, `github_issue`, `depends_on` и `created`. Время создания указано по Москве.
 

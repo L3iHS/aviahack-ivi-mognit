@@ -7,6 +7,9 @@
   4. сканирование слева направо с областью действия отрицаний («без», «кроме», «не про»);
   5. остаток -> semantic_text, понятия лексикона -> must_terms;
   6. роутер: filter / semantic / hybrid + человекочитаемая трассировка reasons.
+
+РЕЗЕРВНЫЙ ПУТЬ (T-0040): регулярные выражения разбора реплики в этом модуле дублируют планировщик LLM
+(ivi_agent/planner) и используются, если планировщик выключен или недоступен (docs/QUERY.md).
 """
 from __future__ import annotations
 
@@ -19,7 +22,7 @@ from typing import Optional
 
 from .data import CANONICAL_GENRES, GENRE_ALIASES, TAG_VALUES, load_catalog
 from .lexicon import EN_WORDS, concept_name, find_concepts, is_en_word, translate_en
-from .text import STOPWORDS, normalize, stem_word, strip_invisible
+from .text import STOPWORDS, normalize, normalize_numbers, stem_word, strip_invisible
 from .types import Constraints, QueryPlan
 
 # Последний год «живого» каталога (в данных встречаются анонсы до 2029, но полноценные релизы по 2026).
@@ -167,6 +170,13 @@ _NOISE_RAW = """
 NOISE: frozenset[str] = frozenset(w.replace("ё", "е") for w in _NOISE_RAW)
 
 _NEG_MARKERS = {"без", "кроме", "исключая", "исключив", "помимо", "минус"}
+# Повелительные формы: «исключи военный жанр», «уберите 2022 год». Сравнение по основе стеммера, поэтому
+# «исключительно» (= только) отрицанием не считается.
+_NEG_VERB_STEMS = {"исключ", "убер", "убра"}
+
+
+def _neg_marker(w: str) -> bool:
+    return w in _NEG_MARKERS or (w.isalpha() and stem_word(w) in _NEG_VERB_STEMS)
 _NEG_NEUTRAL_VERBS = {"хочу", "хочется", "хотим", "хотел", "хотела", "смотреть", "люблю", "надо", "нужно", "нужен",
                       "нужна", "нужны", "показывай", "давай", "ищу"}
 _NEG_DEGREE = {"очень", "слишком", "сильно", "особо", "особенно", "совсем", "чересчур", "так", "только", "просто",
@@ -177,6 +187,7 @@ _NEG_TERMINATORS = {"но", "зато", "хочу", "хочется", "дава�
 _OR_WORDS = {"или", "либо"}
 
 # Фразы-ролей/людей, для которых в каталоге нет полей
+# РЕЗЕРВНЫЙ ПУТЬ (T-0040): используется, если планировщик LLM недоступен
 _ROLE_RE = re.compile(
     r"(режисс[её]р\w*|актер\w*|актёр\w*|актрис\w*|сценарист\w*|композитор\w*|продюсер\w*|оператор\w*|"
     r"в\s+главной\s+роли|в\s+главных\s+ролях|с\s+участием|в\s+ролях|от\s+режисс[её]ра|"
@@ -306,6 +317,20 @@ class _Matcher:
     def finalize(self) -> None:
         self.prefix.sort(key=lambda x: -len(x[0]))
 
+    def _derived_adjective(self, w: str) -> Optional[Ent]:
+        """«приключенческий» -> основа «приключен» жанра «Приключения»: прилагательное на -ческ-/-еск-
+        от названия жанра или метки в любом роде, числе и падеже (основа по стеммеру проекта)."""
+        if not w.isalpha():
+            return None
+        stem = stem_word(w)
+        for suffix in ("ическ", "ческ", "еск"):
+            base = stem[:-len(suffix)]
+            if stem.endswith(suffix) and len(base) >= 5:
+                for p, ms, ent in self.prefix:
+                    if ent[0] in ("genre", "tag") and base.startswith(p) and len(base) - len(p) <= ms:
+                        return ent
+        return None
+
     def match(self, w: str) -> Optional[tuple[Ent, str]]:
         """-> (сущность, способ) где способ: exact | prefix | fuzzy; None если нет."""
         if w in self.exact:
@@ -313,6 +338,8 @@ class _Matcher:
         for p, ms, ent in self.prefix:
             if w.startswith(p) and len(w) - len(p) <= ms:
                 return ent, "prefix"
+        if derived := self._derived_adjective(w):
+            return derived, "prefix"
         if (len(w) >= 5 and w.isalpha() and re.search(r"[а-я]", w) and w not in STOPWORDS and w not in _FUZZY_STOP
                 and not _real_word(w)):
             best: Optional[tuple[int, int, Ent]] = None
@@ -434,7 +461,7 @@ _RANGE_DASH = re.compile(r"(?<!\d)(\d{4})\s*[\u2010-\u2015\u2212\-]\s*(\d{4})(?!
 
 def _prep(raw: str) -> tuple[list[str], list[str]]:
     """-> (слова, пометки EN->RU). Диапазоны с длинным тире нормализуются ДО text.normalize."""
-    s = strip_invisible(raw).lower().replace("ё", "е")
+    s = normalize_numbers(strip_invisible(raw).lower().replace("ё", "е"))
     s = _RANGE_DASH.sub(r"\1-\2", s)
     s = re.sub(r"\s*/\s*", " или ", s)
     s = re.sub(r"(\d)[.,](\d)", r"\1dot\2", s)
@@ -742,7 +769,7 @@ def parse_query(raw: str) -> QueryPlan:
         wv = _NUM_WORDS.get(t)
         if (v is not None and v == int(v) and 1 <= v <= 50) or wv:
             nxt = toks[i + 1].t if i + 1 < n else ""
-            if re.match(r"^(лучш|фильм|сериал|мультфильм|вариант|штук|картин|рекомендац|кино)", nxt):
+            if re.match(r"^(лучш|фильм|сериал|мультфильм|вариант|штук|картин|рекомендац|кино|самы)", nxt):
                 if not (nxt.startswith("фильм") and v is not None and v > 30):
                     st.top_n = int(v) if v is not None else wv
                     use(i)
@@ -869,7 +896,6 @@ def parse_query(raw: str) -> QueryPlan:
     abs_specs: list[tuple[int, int]] = []     # явные годы/десятилетия/диапазоны -> объединение
     cmp_min: Optional[int] = None
     cmp_max: Optional[int] = None
-    negators = {"не", "кроме", "без", "исключая"}
     next_excluded = -1
 
     def cmp_lo(v: int) -> None:
@@ -895,8 +921,8 @@ def parse_query(raw: str) -> QueryPlan:
         lo, hi = sorted(map(int, mr.groups())) if mr else ((y, y) if y is not None else dec)
         p1 = toks[i - 1].t if i > 0 and not toks[i - 1].used else ""
         p2 = toks[i - 2].t if i > 1 and not toks[i - 2].used else ""
-        negative_prefix = 1 if p1 in negators or i == next_excluded else 0
-        if p2 in negators and p1 in {"в", "из", "с", "от"}:
+        negative_prefix = 1 if p1 == "не" or _neg_marker(p1) or i == next_excluded else 0
+        if (p2 == "не" or _neg_marker(p2)) and p1 in {"в", "из", "с", "от"}:
             negative_prefix = 2
         if negative_prefix:
             end = i
@@ -990,6 +1016,23 @@ def parse_query(raw: str) -> QueryPlan:
         a = c.year_min if c.year_min is not None else "…"
         b = c.year_max if c.year_max is not None else "…"
         st.note(f"Годы: {a}–{b} (поля year_from/year_to)")
+
+    # «самые новые», «самых старых», «новейшие»: порядок по году без окна новинок
+    _ADJ = r"(?:ий|ый|ой|ая|ое|ее|ую|юю|ые|ие|ых|их|ого|его|ом|ем|ому|ему|ыми|ими|ым|им)"
+    for i in range(n):
+        if not free(i):
+            continue
+        t = toks[i].t
+        pair = (t.startswith("самы") or t == "наиболее") and free(i + 1)
+        word = toks[i + 1].t if pair else t
+        if re.match(rf"^(?:новейш{_ADJ}|(?:нов|свеж|поздн){_ADJ})$", word) and (pair or word.startswith("новейш")):
+            st.sort_year = "year_desc"
+        elif re.match(rf"^(?:старейш{_ADJ}|(?:стар|ранн|давн){_ADJ})$", word) and (pair or word.startswith("старейш")):
+            st.sort_year = "year_asc"
+        else:
+            continue
+        use(i, i + 1) if pair else use(i)
+        st.note(f"Сортировка по году: «{t}{' ' + word if pair else ''}» (поле year_from)")
 
     # «сначала новые/старые»
     for i in range(n - 1):
@@ -1290,7 +1333,7 @@ def parse_query(raw: str) -> QueryPlan:
             i += 1
             continue
         # маркеры отрицания
-        if w in _NEG_MARKERS:
+        if _neg_marker(w):
             neg, neg_via_ne, content_run, scope_items = True, False, 0, 0
             tk.used = True
             i += 1

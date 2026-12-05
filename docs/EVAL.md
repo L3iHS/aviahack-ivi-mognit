@@ -7,7 +7,7 @@
 
 ## Приёмка нового поиска
 
-Сквозной однопроходный поиск доступен в старом бенчмарке через `python -m eval.run_eval --split dev --agent eval.seans:SeansAgent`. Этот набор оценивает совпадения с каталожными полями и синопсисами. Субтитры, условия диалога и источники состава проверены отдельно. [Результаты](EXPERIMENTS.md)
+Сквозной однопроходный поиск доступен в старом бенчмарке через `python -m eval.run_eval --split dev --agent eval.seans:SeansAgent`. Для него нужен индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Этот набор оценивает совпадения с каталожными полями и синопсисами. Субтитры, условия диалога и источники состава проверены отдельными наборами (раздел «Наборы сквозных проверок»). [Результаты](EXPERIMENTS.md)
 
 Существующий набор используем для сравнения с baseline. Новый набор дополняем независимой разметкой по реальным фильмам и зафиксированному снимку данных. Родственные переформулировки и версии одного тайтла держим в одном сплите. В пул для разметки включаем кандидатов всех сравниваемых методов.
 
@@ -20,6 +20,8 @@
 | Пустой результат | Корректная пустая выдача при отсутствии подтверждённых вариантов, доля ложных отказов на отвечаемых запросах |
 
 В экспериментах по очереди фиксируем метод и меняем данные, затем фиксируем данные и меняем метод. Так сравниваем вклад субтитров, профилей тона и ранжирования. На целевой машине замеряем p95 задержки по маршрутам, количество вызовов моделей и долю подтверждённых ответов. Данные и конфигурации прогонов записываем в [реестре экспериментов](EXPERIMENTS.md). Готовность интерфейса проверяем живым новым запросом, возвратом к прошлой подборке и изменением одного условия. [Сценарий демо](DEMO.md)
+
+Для T-0044 сравнивайте исходный RRF и реранкер на одних списках кандидатов, с фиксированной версией планировщика и корпуса. Прогон с `IVI_RERANK=off` задаёт контрольный порядок. Сверяйте P@3, nDCG@10, жёсткие нарушения и целевые UID, а также доли `used`, `partial`, `timeout` и задержки по `trace.rerank`. Отдельно проверяйте сортировку, точные запросы и фильтры. [Сценарии приёмки](../tasks/T-0044-bge-reranker-after-rrf.md)
 
 ## Устройство контрольного бенчмарка
 
@@ -34,9 +36,30 @@ eval/
   checks.py         проверка объяснений и карточек по каталогу, атомы условий
   baselines.py      эталонные ориентиры: random / popularity / keyword / constraints-only / oracle-filter
   run_eval.py       CLI прогона и сравнения
+  seans.py          SeansAgent: тот же поиск, что в React-витрине (SessionSearch), для run_eval
   results/          JSON-результаты прогонов (baseline-*.json — калибровка шкалы)
-tests/test_metrics.py, tests/test_gold.py
+tests/test_metrics.py, tests/test_gold.py, tests/test_eval_integrity.py
 ```
+
+В `eval/` лежат и другие проверки, они описаны ниже в разделе «Наборы сквозных проверок».
+
+## Наборы сквозных проверок
+
+Кроме каталожного бенчмарка в `eval/` есть малые наборы, которые работают с живым сервером или `SessionSearch`. Все они диагностические: размеры наборов указаны в таблице, выводы о точности по ним не делаются.
+
+| Что | Запуск | Набор и результат |
+|---|---|---|
+| MVP-набор поиска сцен, названий и подтверждений | `python -m eval.mvp_search --url ... --split all --output ...` | [`mvp_cases.jsonl`](../eval/mvp_cases.jsonl), 21 запрос (12 dev, 9 отложенных). Результаты `eval/results/mvp-*.json` ([EXPERIMENTS](EXPERIMENTS.md)) |
+| Диагностика тона по дорожкам | `python -m eval.mvp_mood --scenes INDEX` | [`mvp-mood.json`](../eval/results/mvp-mood.json) |
+| Сравнение разбора ситуации зрителя и профиля тона | `python -m eval.viewer_tone run/summarize` | [`viewer_tone_cases.jsonl`](../eval/viewer_tone_cases.jsonl), 15 запросов, [сводка](../eval/results/viewer-tone-pilot.json). [VIEWER_TONE](VIEWER_TONE.md) |
+| HTTP-сценарии основы | `python -m eval.foundation_smoke --url ... --mode auto\|default\|e5\|bge` | 20 сценариев в `SCENARIOS`, сверка режима с `/api/health` |
+| Приёмка BGE-M3 по HTTP | `python -m eval.bge_http --url ...` | [`bge-api-acceptance.json`](../eval/results/bge-api-acceptance.json) |
+| 10 живых запросов с эталоном | вручную | [`eval/human_cases/`](../eval/human_cases/README.md) |
+| Пилоты моделей и бюджет индекса | `eval.router_pilot`, `eval.router_planner_pilot`, `eval.embedding_probe`, `eval.compare_local_embeddings`, `eval.compare_plot_texts`, `eval.scene_vectors`, `eval.index_budget` | [`router_pilot_cases.jsonl`](../eval/router_pilot_cases.jsonl), 17 запросов; результаты в `eval/results/` и в карточках [T-0023](../tasks/T-0023-semantic-retrieval-comparison.md), [T-0025](../tasks/T-0025-agent-plan-grounded-answer.md). Платные вызовы требуют `ROUTERAI_API_KEY` и флага `--live` |
+| Подбор весов RRF и сравнение с прежним ранжированием (T-0040) | `python -m eval.rrf_grid grid\|run --split dev\|test` | [`queries.jsonl`](../eval/queries.jsonl) dev 82 / test 53. Сводка [`t0040-rrf-vs-linear.json`](../eval/results/t0040-rrf-vs-linear.json), сетка `t0040-rrf-grid-dev*.json`. [EXPERIMENTS](EXPERIMENTS.md#взвешенный-rrf-t-0040) |
+| Планировщик LLM против локального разбора (T-0040) | `python -m eval.planner_eval run\|timeout\|summary` | dev 119 и test 62 одиночных реплики из `queries.jsonl`, `mvp_cases.jsonl`, human cases и `viewer_tone_cases.jsonl`. Сводка [`t0040-planner-vs-local.json`](../eval/results/t0040-planner-vs-local.json), первые числа test — `*-r3.json`. Требует ключ DeepSeek или прокси ключа ([PLANNER](PLANNER.md#переменные-окружения)) |
+
+Вместе наборы дают 198 уникальных запросов-кейсов: 135 каталожных, 21 MVP, 17 пилота маршрутизации, 15 по тону и 10 живых. Для сравнения прогонов `run_eval` записывает в `meta` хеши запросов, разметки, каталога, данных, индекса и кода агента и отказывается сравнивать несовместимые прогоны. Изменение метода разрешают явно флагом `--allow-method-difference` вместе с `--comparison-note`. Проверки целостности лежат в [`tests/test_eval_integrity.py`](../tests/test_eval_integrity.py) ([T-0033](../tasks/T-0033-eval-evidence-integrity.md)).
 
 ## 1. Как запускать
 
@@ -103,7 +126,8 @@ python3 -m pytest -q tests/test_metrics.py tests/test_gold.py
 
 * `expected_constraints` — **жёсткие** условия, явно выраженные в запросе; поля совпадают с
   `ivi_agent.types.Constraints` (`kinds, genres_all, genres_any, genres_not, tags_all, tags_not,
-  countries_any, countries_not, categories_any, year_min, year_max, age_max, rating_min`).
+  countries_any, countries_not, categories_any, year_min, year_max, age_max, rating_min`). Поля
+  `rating_max` и `year_ranges_not` золото и разбор в eval не проверяют.
   Названия жанров/меток — **сырые**, как в каталоге; eval сам сводит синонимы в группы
   (`eval/catalog.py: LABEL_GROUPS`: «Комедии/Комедия/Комедийные/Юмористические», «Драмы/Драма»,
   «Мелодрамы/Мелодрама/Романтика», «Боевики/Боевик», «Мультфильмы/Российские мультфильмы/Западные
@@ -381,3 +405,7 @@ v1 → v2 (0.865 → 0.99) складывается из этого исправ
 срабатывания (не исправлялись, чтобы не менять метрику сверх необходимого): год/страна внутри цитаты
 сюжета («…советского лётчика…», «1942 год…») проверяются как утверждения о карточке; для коротких
 цитат (< 4 символов, «бот», «пес») проверяется префикс строки `matched_terms` вида «title:…».
+
+### T-0040: сравнение маршрутов local и planner
+
+`eval/planner_eval.py` прогоняет те же запросы (`queries.jsonl` по делению dev/test, `mvp_cases.jsonl`, `viewer_tone_cases.jsonl`, human cases) через локальный разбор и через `PlannerRouter` тем же судьёй `evaluate_query`. Дополнительно считает число карточек с нарушением жёстких условий золота, долю резервного пути с причинами, число вызовов и токены модели, задержку без учёта дискового кэша ответов. Золото mvp и human cases собирается из `targets` и `ideal_top3`; viewer_tone без золота по UID. Протокол: правки только по dev; test смотрели дважды (r3, затем r5 после общих правок по dev), поэтому второй test не независим, первые числа сохранены в `eval/results/t0040-planner-*-r3.json`. Критерий приёмки T-0040 достигнут частично: numeric и смешанные типы лучше, filter хуже, нарушения жёстких условий на test остались (13 карточек в 5 запросах против 16 в 2 у local), human cases хуже (P@3 0,852 → 0,630). Диалогов с контекстом наборы не содержат. Результаты и разбор: [EXPERIMENTS](EXPERIMENTS.md#планировщик-llm-против-локального-разбора-t-0040).

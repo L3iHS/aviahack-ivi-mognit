@@ -1,0 +1,294 @@
+{
+ "task": "T-0045 verification of T-0043/T-0044",
+ "holdout": {
+  "file": "eval/intent_holdout.jsonl",
+  "sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+  "turns": 171
+ },
+ "corpus": {
+  "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+  "scenes_manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+  "windows": 837980
+ },
+ "provider": {
+  "gateway": "api.deepseek.com (direct)",
+  "response_model": "deepseek-flash",
+  "reasoning_effort": "low",
+  "temperature": 0,
+  "intent_max_tokens": 2000,
+  "intent_timeout_s": 5,
+  "planner_timeout_s": 8,
+  "workers": 8,
+  "rerank": "off",
+  "note": "RouterAI/Baidu returned 401 in this environment; model differs from T-0043 (deepseek/deepseek-v4-flash via RouterAI). With 600 intent tokens 5/10 pilot frames were empty because reasoning tokens consumed the limit."
+ },
+ "revisions": {
+  "A_and_B3": "eb914c98 (t-0040 + intent-run fix)",
+  "B3_fixed": "c49ebd8d (+ exclusion cue fix)",
+  "parser_fix": "4c24690c + c0c31025 (word forms, spelled numbers, ordinal years, genre adjectives, imperative exclusions, superlative sort)"
+ },
+ "arms": {
+  "A": {
+   "p@3": 0.9004,
+   "ndcg@10": 0.8428,
+   "relevance_turns": 87,
+   "violating_cards": 26,
+   "violating_turns": 5,
+   "intent_skips": {},
+   "fallbacks": 2
+  },
+  "B3": {
+   "p@3": 0.8352,
+   "ndcg@10": 0.8091,
+   "relevance_turns": 87,
+   "violating_cards": 90,
+   "violating_turns": 18,
+   "intent_skips": {
+    "llm_timeout": 36
+   },
+   "fallbacks": 24
+  },
+  "B3_repeat_same_code": {
+   "p@3": 0.8238,
+   "ndcg@10": 0.7984,
+   "relevance_turns": 87,
+   "violating_cards": 93,
+   "violating_turns": 18,
+   "intent_skips": {
+    "llm_timeout": 30
+   },
+   "fallbacks": 27
+  },
+  "B3_with_exclusion_fix": {
+   "p@3": 0.8276,
+   "ndcg@10": 0.8042,
+   "relevance_turns": 87,
+   "violating_cards": 88,
+   "violating_turns": 16,
+   "intent_skips": {
+    "llm_timeout": 27
+   },
+   "fallbacks": 27
+  },
+  "A_after_parser_fix": {
+   "p@3": 0.9004,
+   "ndcg@10": 0.8428,
+   "relevance_turns": 87,
+   "violating_cards": 26,
+   "violating_turns": 5
+  },
+  "B3_after_parser_fix": {
+   "p@3": 0.9157,
+   "ndcg@10": 0.8925,
+   "relevance_turns": 87,
+   "violating_cards": 60,
+   "violating_turns": 9,
+   "note": "same DeepSeek cache; 28 violating cards and 7 turns fewer than B3_with_exclusion_fix"
+  }
+ },
+ "b3_excess_violations_vs_A_after_fix": {
+  "turns": 15,
+  "cards": 78,
+  "code_checker_rebuilds_values_from_source": {
+   "cards": 32,
+   "turns": [
+    "H-S03",
+    "H-S13",
+    "H-D13/3",
+    "H-D21/2",
+    "H-D34/2",
+    "H-D34/3",
+    "H-D39/2"
+   ],
+   "examples": {
+    "H-S03": "format 'полнометражную' value_not_grounded",
+    "H-S13": "'восемьдесят восемь минут' value_not_grounded",
+    "H-D13/3": "'не добавляй детективы' polarity_without_source",
+    "H-D21/2": "'после 2020-го' not parsed -> intent_uncovered -> local fallback",
+    "H-D34/2": "'Исключи 2022 год' not parsed as excluded year",
+    "H-D34/3": "'самых новых'/'три' not parsed -> intent_uncovered",
+    "H-D39/2": "turn 1 'приключенческий' not parsed -> fallback; restore turn returns keep without target -> bad_target"
+   }
+  },
+  "model_or_prompt_rules": {
+   "cards": 39,
+   "turns": [
+    "H-D01/2",
+    "H-D01/3",
+    "H-D17/2",
+    "H-D17/3",
+    "H-D25/2",
+    "H-D25/3"
+   ],
+   "examples": {
+    "H-D01/2": "'Пусть лучше будет из Дании' -> prefer by prompt rule, gold must",
+    "H-D25/2": "'Без драм' labelled cancel instead of exclude"
+   }
+  },
+  "intent_timeout_deepseek": {
+   "cards": 7,
+   "turns": [
+    "H-D08/3",
+    "H-D21/3"
+   ]
+  }
+ },
+ "rerank_holdout_sensitivity": {
+  "method": "A plans replayed from cache; rerank layer with an oracle scorer that ranks gold UIDs first (upper bound, not BGE)",
+  "off": {
+   "p@3": 0.900383141762452,
+   "ndcg@10": 0.842849609812022,
+   "viol_hits": 26
+  },
+  "oracle": {
+   "p@3": 0.904214559386973,
+   "ndcg@10": 0.8434948264267952,
+   "viol_hits": 26
+  },
+  "statuses": {
+   "skipped:pure_filter": 110,
+   "used": 15,
+   "skipped:explicit_sort": 6,
+   "skipped:small_pool": 18,
+   "skipped:no_text": 8,
+   "skipped:exact_match": 3
+  },
+  "used_turns_with_gold": [
+   "H-S10"
+  ],
+  "note": "Oracle upper bound; real BGE results are in rerank_bge."
+ },
+ "cost_cny": 2.49,
+ "b3_excess_violations_vs_A_after_parser_fix": {
+  "turns": 8,
+  "cards": 50,
+  "model_or_prompt_rules": {
+   "cards": 39,
+   "turns": [
+    "H-D01/2",
+    "H-D01/3",
+    "H-D17/2",
+    "H-D17/3",
+    "H-D25/2",
+    "H-D25/3"
+   ],
+   "examples": {
+    "H-D01/2": "'Пусть лучше будет из Дании' -> prefer by prompt rule, gold must",
+    "H-D17/2": "'Важнее …' -> prefer",
+    "H-D25/2": "'Без драм' labelled cancel instead of exclude"
+   }
+  },
+  "intent_timeout_deepseek": {
+   "cards": 10,
+   "turns": [
+    "H-D30/3"
+   ]
+  },
+  "other": {
+   "cards": 1,
+   "turns": [
+    "H-D14/2"
+   ]
+  },
+  "b3_better_than_A": {
+   "turns": 4,
+   "cards": 16
+  }
+ },
+ "rerank_bge": {
+  "weights": {
+   "model": "BAAI/bge-reranker-v2-m3",
+   "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+   "path": "build/bge-reranker/model (not in git, SHA-256 verified)"
+  },
+  "settings": {
+   "top": 8,
+   "doc_tokens": 128,
+   "batch": 4,
+   "timeout_s": 20,
+   "workers": 1,
+   "torch_threads": 2,
+   "note": "timeout raised from 0.9 s so that CPU speed does not decide the status; IVI_RERANK_TIMEOUT_S above 20 silently disables the layer (invalid_configuration)"
+  },
+  "r5_replay": {
+   "dev": {
+    "n": 119,
+    "off_ndcg@10": 0.833,
+    "on_ndcg@10": 0.841,
+    "off_p@3": 0.879,
+    "on_p@3": 0.883,
+    "semantic_ndcg@10": [
+     0.782,
+     0.798
+    ],
+    "degraded": [
+     "F11",
+     "M10",
+     "H15",
+     "H06",
+     "H18",
+     "Y05",
+     "Y06"
+    ]
+   },
+   "test": {
+    "n": 62,
+    "off_ndcg@10": 0.836,
+    "on_ndcg@10": 0.841,
+    "off_p@3": 0.901,
+    "on_p@3": 0.907,
+    "semantic_ndcg@10": [
+     0.733,
+     0.753
+    ],
+    "degraded": [
+     "S02",
+     "H04",
+     "H17"
+    ]
+   },
+   "matches_t0044": "dev identical to t0044-replay (0.834 -> 0.841); test delta +0.005 as in T-0044, off level differs because of later code"
+  },
+  "cases": {
+   "F11": "plan has no 'Военные' genre filter (country+kinds, text 'война'); pool contains comedies; BGE ranks 'На войне как на войне' first by score and lifts 'Свадьба в Малиновке' (Гражданская война) to 1, gold m:31833 moves 2 -> 4; scores are plausible, the drop comes from the plan",
+   "T19": "trap; plot query is the planner keyword 'Оскар', BGE puts the 1967 film 'Оскар' first; metrics unchanged (1.0/1.0)"
+  },
+  "query_text_experiment": {
+   "variant": "cross-encoder query = verbatim call.source instead of planner keyword",
+   "dev_ndcg@10": 0.839,
+   "test_ndcg@10": 0.838,
+   "decision": "rejected, current keyword query is better (0.841/0.841)"
+  },
+  "holdout_A": {
+   "off": {
+    "p@3": 0.9004,
+    "ndcg@10": 0.8428,
+    "violating_cards": 26
+   },
+   "on": {
+    "p@3": 0.9042,
+    "ndcg@10": 0.8434,
+    "violating_cards": 26
+   },
+   "changed_turns": 14,
+   "changed_turns_with_gold": [
+    "H-S10 (p@3 0.33 -> 0.67)"
+   ]
+  },
+  "latency_cpu": {
+   "machine": "4 vCPU container",
+   "pairs": 8,
+   "doc_tokens": 128,
+   "seconds_2_threads": [
+    3.04,
+    3.31
+   ],
+   "seconds_4_threads": [
+    1.88,
+    2.43
+   ],
+   "conclusion": "with the default 0.9 s deadline the layer times out here and leaves the first-stage order"
+  },
+  "code_review": "pair construction, truncation, RRF merge, protected prefix, top/min_pool, cache key (revision, sha256 query, sha256 document) and uid mapping checked; no logic error found"
+ }
+}

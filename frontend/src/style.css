@@ -135,6 +135,10 @@
   .rate{position:absolute;right:12px;top:12px;font-size:14px;font-weight:600;background:rgba(16,12,28,.8);padding:4px 10px;border-radius:999px}
   .tall h3,.tile h3{font-family:var(--display);font-weight:500;font-size:16px;line-height:1.3;margin:0}
   .sm{font-size:14px;color:var(--muted);margin:0}
+  .parse-method{font-size:14px;color:var(--muted);margin:16px 0 0}
+  .intent-conditions{display:grid;gap:8px;list-style:none;padding:0;margin:0}
+  .intent-conditions li{display:grid;gap:3px;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;overflow-wrap:anywhere}
+  .intent-conditions small{color:var(--muted);font-size:13px}
 
   .sec{margin-top:48px;display:flex;flex-direction:column;gap:18px}
   .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}

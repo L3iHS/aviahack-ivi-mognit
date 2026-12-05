@@ -1,0 +1,37 @@
+{
+  "task": "T-0043",
+  "date": "2026-12-05",
+  "holdout": {
+    "sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+    "single_turn_sessions": 60,
+    "dialogue_sessions": 40,
+    "turns": 171,
+    "dialogue_lengths": {"2": 11, "3": 27, "4": 2},
+    "origin": "Синтетические реплики и намерения, подготовленные агентом для оценки. Тексты скрыты от исполнителей runtime до финального сравнения. Золото каталоговых условий вычисляется из разметки, для сюжетных реплик без размеченных UID релевантность не оценивается."
+  },
+  "development": {
+    "path": "eval/intent_cases.jsonl",
+    "sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+    "sessions": 132,
+    "turns": 153,
+    "paraphrase_path": "eval/intent_paraphrases.jsonl",
+    "paraphrase_sha256": "a68d5f0fec665a94378430ef2ba478f1fcf9b2e7143de0e6b64827d04e1bd061",
+    "paraphrases": {"groups": 20, "rewrites_per_group": 3},
+    "blind_sample": {"turns": 39, "sha256": "efd04978403ddff92276ffb8cb078be6deaa0e0b6273e1303bd58d8d55648b01"}
+  },
+  "comparison": {
+    "primary": ["A", "B3"],
+    "control": "Текущий одновызовный путь на той же сборке при IVI_INTENT=off. Исторический r5 и платное сравнение T-0042 сохраняются как отдельные референсы.",
+    "optional": ["B1", "B2", "E", "F", "C1", "C2"],
+    "source_match": "Пересечение дословных токенов фразы в одной реплике, максимальное взаимно-однозначное сопоставление.",
+    "neutral_edit": "Одна замена «реплике зрителя» на «реплике пользователя» в общей роли планировщика. Схема, разбор намерений и набор запросов сохраняются. Изменение ответа — отличие статуса или упорядоченных первых трёх UID.",
+    "stability_max_regression_pp": -10,
+    "baseline_legacy_r5_hard_violations": {"dev": 9, "test": 13},
+    "holdout_hard_violations_at_most_arm_a": true,
+    "latency_ms_limit": {"p50": 3500, "p95": 10000},
+    "intent_skip_rate_limit": 0.03,
+    "timeout_expected_responses": 20,
+    "strength_agreement_limit": 0.80,
+    "budget_rub": 15
+  }
+}

@@ -1,0 +1,2336 @@
+{
+ "protocol": "t0040-rrf-vs-linear-v1",
+ "corpus": {
+  "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+  "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+  "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+  "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+  "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+  "scenes": {
+   "version": "scene-fts5-v1",
+   "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+   "windows": 837980
+  }
+ },
+ "code": {
+  "linear": "t-0040 d5f0508b (SessionSearch константы 1/(10+rank), rank.py fusion=linear)",
+  "rrf": "15092e6f9e71da51dc644a4c07822e8ba56981e7 + веса по сетке"
+ },
+ "config": {
+  "rrf_k": 60,
+  "rrf_weights": {
+   "semantic": 2.0,
+   "bm25": 0.25,
+   "concept": 0.0,
+   "lsa": 0.0,
+   "title": 0.0,
+   "quality": 0.3,
+   "soft_genre": 0.5,
+   "catalog_text": 2.0,
+   "catalog_filter": 2.0,
+   "title_lookup": 2.0,
+   "plot_lexical": 1.3,
+   "plot_dense": 0.8,
+   "scene_exact": 1.2,
+   "scene_lexical": 1.2,
+   "scene_dense": 0.8,
+   "bge_m3": 1.4,
+   "story_facts": 1.2,
+   "credits": 1.0,
+   "tone": 10.0,
+   "runtime_pref": 1.0,
+   "catalog_pref": 1.0,
+   "primary_genre": 0.5,
+   "ivi_rating": 1.0,
+   "topic_support": 1.0,
+   "ivi_top_250": 0.3,
+   "external_rating": 1.0,
+   "rating_prior": 0.1
+  },
+  "plan_weight_boosts": {
+   "scene_exact": {
+    "scene_exact": 2.7
+   },
+   "recall": {
+    "scene_lexical": 2.1,
+    "story_facts": 2.1
+   },
+   "person": {
+    "credits": 2.0
+   },
+   "tone": {},
+   "light_comedy": {
+    "catalog_text": 0.1,
+    "catalog_filter": 0.1,
+    "rating_prior": 0.3,
+    "ivi_top_250": 3.0
+   },
+   "runtime": {},
+   "runtime_only": {
+    "runtime_pref": 10.0,
+    "catalog_filter": 0.0,
+    "rating_prior": 0.0
+   },
+   "genre_runtime": {
+    "primary_genre": 4.0,
+    "catalog_filter": 0.1,
+    "rating_prior": 0.0
+   },
+   "external_rating": {},
+   "filter": {},
+   "semantic": {},
+   "hybrid": {}
+  },
+  "grid": "eval/results/t0040-rrf-grid-dev.json (покоординатно, dev, 88 прогонов; ранее — round1, round2)"
+ },
+ "n": {
+  "queries_dev": 82,
+  "queries_test": 53,
+  "mvp_cases": 21,
+  "viewer_tone_cases": 15
+ },
+ "systems": {
+  "seans": "SessionSearch(Agent(), data/scenes.db) — как eval.seans:SeansAgent",
+  "catalog": "ivi_agent.agent:Agent (rank.py), linear = eval.rrf_grid:catalog_agent_linear"
+ },
+ "queries_jsonl": {
+  "seans/dev/linear": {
+   "overall": {
+    "p@3": 0.8843,
+    "ndcg@10": 0.7987,
+    "cvr@10": 0.0152,
+    "n": 82
+   },
+   "filter": {
+    "p@3": 0.9744,
+    "ndcg@10": 0.9213,
+    "cvr@10": 0.0513,
+    "n": 13
+   },
+   "numeric": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 10
+   },
+   "negation": {
+    "p@3": 0.9048,
+    "ndcg@10": 0.9196,
+    "cvr@10": 0.0,
+    "n": 7
+   },
+   "semantic": {
+    "p@3": 0.881,
+    "ndcg@10": 0.7997,
+    "cvr@10": 0.0,
+    "n": 14
+   },
+   "hybrid": {
+    "p@3": 0.8718,
+    "ndcg@10": 0.6118,
+    "cvr@10": 0.0,
+    "n": 13
+   },
+   "mood": {
+    "p@3": 0.7143,
+    "ndcg@10": 0.6985,
+    "cvr@10": 0.0,
+    "n": 7
+   },
+   "trap": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 11
+   },
+   "typo": {
+    "p@3": 0.7143,
+    "ndcg@10": 0.5798,
+    "cvr@10": 0.08,
+    "n": 7
+   }
+  },
+  "seans/dev/rrf": {
+   "overall": {
+    "p@3": 0.8843,
+    "ndcg@10": 0.7964,
+    "cvr@10": 0.0138,
+    "n": 82
+   },
+   "filter": {
+    "p@3": 0.9744,
+    "ndcg@10": 0.9218,
+    "cvr@10": 0.0513,
+    "n": 13
+   },
+   "numeric": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 10
+   },
+   "negation": {
+    "p@3": 0.9048,
+    "ndcg@10": 0.9196,
+    "cvr@10": 0.0,
+    "n": 7
+   },
+   "semantic": {
+    "p@3": 0.881,
+    "ndcg@10": 0.7705,
+    "cvr@10": 0.0,
+    "n": 14
+   },
+   "hybrid": {
+    "p@3": 0.8718,
+    "ndcg@10": 0.6269,
+    "cvr@10": 0.0,
+    "n": 13
+   },
+   "mood": {
+    "p@3": 0.7143,
+    "ndcg@10": 0.7089,
+    "cvr@10": 0.0,
+    "n": 7
+   },
+   "trap": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 11
+   },
+   "typo": {
+    "p@3": 0.7143,
+    "ndcg@10": 0.5745,
+    "cvr@10": 0.06,
+    "n": 7
+   }
+  },
+  "seans/test/linear": {
+   "overall": {
+    "p@3": 0.8582,
+    "ndcg@10": 0.7393,
+    "cvr@10": 0.0348,
+    "n": 53
+   },
+   "filter": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "numeric": {
+    "p@3": 1.0,
+    "ndcg@10": 0.9115,
+    "cvr@10": 0.0,
+    "n": 6
+   },
+   "negation": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 5
+   },
+   "semantic": {
+    "p@3": 0.8667,
+    "ndcg@10": 0.7091,
+    "cvr@10": 0.0,
+    "n": 10
+   },
+   "hybrid": {
+    "p@3": 1.0,
+    "ndcg@10": 0.7277,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "mood": {
+    "p@3": 0.5,
+    "ndcg@10": 0.4724,
+    "cvr@10": 0.0,
+    "n": 4
+   },
+   "trap": {
+    "p@3": 0.5,
+    "ndcg@10": 0.11,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "typo": {
+    "p@3": 0.4167,
+    "ndcg@10": 0.3138,
+    "cvr@10": 0.5333,
+    "n": 4
+   }
+  },
+  "seans/test/rrf": {
+   "overall": {
+    "p@3": 0.8652,
+    "ndcg@10": 0.7392,
+    "cvr@10": 0.0348,
+    "n": 53
+   },
+   "filter": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "numeric": {
+    "p@3": 1.0,
+    "ndcg@10": 0.9115,
+    "cvr@10": 0.0,
+    "n": 6
+   },
+   "negation": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 5
+   },
+   "semantic": {
+    "p@3": 0.9333,
+    "ndcg@10": 0.7222,
+    "cvr@10": 0.0,
+    "n": 10
+   },
+   "hybrid": {
+    "p@3": 1.0,
+    "ndcg@10": 0.7188,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "mood": {
+    "p@3": 0.5,
+    "ndcg@10": 0.4672,
+    "cvr@10": 0.0,
+    "n": 4
+   },
+   "trap": {
+    "p@3": 0.5,
+    "ndcg@10": 0.11,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "typo": {
+    "p@3": 0.3333,
+    "ndcg@10": 0.3035,
+    "cvr@10": 0.5333,
+    "n": 4
+   }
+  },
+  "catalog/dev/linear": {
+   "overall": {
+    "p@3": 0.8935,
+    "ndcg@10": 0.8024,
+    "cvr@10": 0.039,
+    "n": 82
+   },
+   "filter": {
+    "p@3": 0.9744,
+    "ndcg@10": 0.9213,
+    "cvr@10": 0.0513,
+    "n": 13
+   },
+   "numeric": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 10
+   },
+   "negation": {
+    "p@3": 0.9048,
+    "ndcg@10": 0.9196,
+    "cvr@10": 0.0,
+    "n": 7
+   },
+   "semantic": {
+    "p@3": 0.881,
+    "ndcg@10": 0.7997,
+    "cvr@10": 0.0,
+    "n": 14
+   },
+   "hybrid": {
+    "p@3": 0.8718,
+    "ndcg@10": 0.6195,
+    "cvr@10": 0.0,
+    "n": 13
+   },
+   "mood": {
+    "p@3": 0.8095,
+    "ndcg@10": 0.69,
+    "cvr@10": 0.0,
+    "n": 7
+   },
+   "trap": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 11
+   },
+   "typo": {
+    "p@3": 0.7143,
+    "ndcg@10": 0.611,
+    "cvr@10": 0.3,
+    "n": 7
+   }
+  },
+  "catalog/dev/rrf": {
+   "overall": {
+    "p@3": 0.8935,
+    "ndcg@10": 0.7989,
+    "cvr@10": 0.0362,
+    "n": 82
+   },
+   "filter": {
+    "p@3": 0.9744,
+    "ndcg@10": 0.9218,
+    "cvr@10": 0.0513,
+    "n": 13
+   },
+   "numeric": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 10
+   },
+   "negation": {
+    "p@3": 0.9048,
+    "ndcg@10": 0.9196,
+    "cvr@10": 0.0,
+    "n": 7
+   },
+   "semantic": {
+    "p@3": 0.881,
+    "ndcg@10": 0.7704,
+    "cvr@10": 0.0,
+    "n": 14
+   },
+   "hybrid": {
+    "p@3": 0.8718,
+    "ndcg@10": 0.6324,
+    "cvr@10": 0.0,
+    "n": 13
+   },
+   "mood": {
+    "p@3": 0.7619,
+    "ndcg@10": 0.6735,
+    "cvr@10": 0.0,
+    "n": 7
+   },
+   "trap": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 11
+   },
+   "typo": {
+    "p@3": 0.7619,
+    "ndcg@10": 0.6255,
+    "cvr@10": 0.2714,
+    "n": 7
+   }
+  },
+  "catalog/test/linear": {
+   "overall": {
+    "p@3": 0.8759,
+    "ndcg@10": 0.7547,
+    "cvr@10": 0.0348,
+    "n": 53
+   },
+   "filter": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "numeric": {
+    "p@3": 1.0,
+    "ndcg@10": 0.9115,
+    "cvr@10": 0.0,
+    "n": 6
+   },
+   "negation": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 5
+   },
+   "semantic": {
+    "p@3": 0.8667,
+    "ndcg@10": 0.7361,
+    "cvr@10": 0.0,
+    "n": 10
+   },
+   "hybrid": {
+    "p@3": 1.0,
+    "ndcg@10": 0.7185,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "mood": {
+    "p@3": 0.7083,
+    "ndcg@10": 0.6041,
+    "cvr@10": 0.0,
+    "n": 4
+   },
+   "trap": {
+    "p@3": 0.5,
+    "ndcg@10": 0.11,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "typo": {
+    "p@3": 0.4167,
+    "ndcg@10": 0.3138,
+    "cvr@10": 0.5333,
+    "n": 4
+   }
+  },
+  "catalog/test/rrf": {
+   "overall": {
+    "p@3": 0.8901,
+    "ndcg@10": 0.7532,
+    "cvr@10": 0.0348,
+    "n": 53
+   },
+   "filter": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "numeric": {
+    "p@3": 1.0,
+    "ndcg@10": 0.9115,
+    "cvr@10": 0.0,
+    "n": 6
+   },
+   "negation": {
+    "p@3": 1.0,
+    "ndcg@10": 1.0,
+    "cvr@10": 0.0,
+    "n": 5
+   },
+   "semantic": {
+    "p@3": 0.9333,
+    "ndcg@10": 0.7491,
+    "cvr@10": 0.0,
+    "n": 10
+   },
+   "hybrid": {
+    "p@3": 1.0,
+    "ndcg@10": 0.7084,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "mood": {
+    "p@3": 0.7083,
+    "ndcg@10": 0.5792,
+    "cvr@10": 0.0,
+    "n": 4
+   },
+   "trap": {
+    "p@3": 0.5,
+    "ndcg@10": 0.11,
+    "cvr@10": 0.0,
+    "n": 8
+   },
+   "typo": {
+    "p@3": 0.4167,
+    "ndcg@10": 0.3094,
+    "cvr@10": 0.5333,
+    "n": 4
+   }
+  }
+ },
+ "mvp_cases": {
+  "mvp-linear": {
+   "dev": {
+    "queries": 12,
+    "identification_hit_at_3": "5/6",
+    "identification_grounded_hit_at_3": "5/6",
+    "discovery_known_hit_at_3": "3/3",
+    "discovery_known_grounded_hit_at_3": "3/3",
+    "direct_control_hit_at_3": "1/1",
+    "shown_cards": 15,
+    "required_pass_all": "7/7",
+    "condition_checks": "15/0",
+    "negative_false_show": "0/2",
+    "negative_false_cards": 0,
+    "negative_empty": "2/2",
+    "unexpected_clarifications": 0
+   },
+   "heldout": {
+    "queries": 9,
+    "identification_hit_at_3": "3/6",
+    "identification_grounded_hit_at_3": "3/6",
+    "discovery_known_hit_at_3": "1/1",
+    "discovery_known_grounded_hit_at_3": "1/1",
+    "direct_control_hit_at_3": "0/0",
+    "shown_cards": 4,
+    "required_pass_all": "4/4",
+    "condition_checks": "11/0",
+    "negative_false_show": "0/2",
+    "negative_false_cards": 0,
+    "negative_empty": "2/2",
+    "unexpected_clarifications": 0
+   }
+  },
+  "mvp-rrf": {
+   "dev": {
+    "queries": 12,
+    "identification_hit_at_3": "5/6",
+    "identification_grounded_hit_at_3": "5/6",
+    "discovery_known_hit_at_3": "3/3",
+    "discovery_known_grounded_hit_at_3": "3/3",
+    "direct_control_hit_at_3": "1/1",
+    "shown_cards": 15,
+    "required_pass_all": "7/7",
+    "condition_checks": "15/0",
+    "negative_false_show": "0/2",
+    "negative_false_cards": 0,
+    "negative_empty": "2/2",
+    "unexpected_clarifications": 0
+   },
+   "heldout": {
+    "queries": 9,
+    "identification_hit_at_3": "3/6",
+    "identification_grounded_hit_at_3": "3/6",
+    "discovery_known_hit_at_3": "1/1",
+    "discovery_known_grounded_hit_at_3": "1/1",
+    "direct_control_hit_at_3": "0/0",
+    "shown_cards": 4,
+    "required_pass_all": "4/4",
+    "condition_checks": "11/0",
+    "negative_false_show": "0/2",
+    "negative_false_cards": 0,
+    "negative_empty": "2/2",
+    "unexpected_clarifications": 0
+   }
+  }
+ },
+ "viewer_tone_cases": {
+  "vt-linear": {
+   "profile": {
+    "queries": 15,
+    "viewer_situation_leaks": 0,
+    "plot_words_lost": 0,
+    "exclusions_lost": 0,
+    "tone_or_scope_errors": 0,
+    "top3_exclusion_marker_hits": 0,
+    "unnecessary_clarifications": 0,
+    "open_screens_passed": 3,
+    "open_screen_cases": 3,
+    "with_cards": 15
+   },
+   "top3": {
+    "V01": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:602510",
+      "title": "Человек-бензопила. Фильм: История Резе",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/602510",
+      "reasons": [
+       {
+        "text": "Признаки угрозы в репликах: 4 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/602510"
+       }
+      ]
+     }
+    ],
+    "V02": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:602510",
+      "title": "Человек-бензопила. Фильм: История Резе",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/602510",
+      "reasons": [
+       {
+        "text": "Признаки угрозы в репликах: 4 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/602510"
+       }
+      ]
+     }
+    ],
+    "V03": [
+     {
+      "rank": 1,
+      "uid": "m:603390",
+      "title": "Агент времени: Глава Инду. Фильм",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/603390",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: напряжённое (жанры: Фантастика, Детективы, Приключения, Драмы; есть признаки в описании; теги и плашки Иви: детектив). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/603390"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/603390"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:657853",
+      "title": "Мой дикий друг. Возвращение домой",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/657853",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: напряжённое (жанры: Семейные, Приключения; есть признаки в описании). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/657853"
+       },
+       {
+        "text": "рейтинг Иви 8.9",
+        "url": "https://www.ivi.ru/watch/657853"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:563287",
+      "title": "Каруза",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/563287",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: напряжённое (жанры: Военные, Драмы, Семейные, Исторические; есть признаки в описании). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/563287"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/563287"
+       }
+      ]
+     }
+    ],
+    "V04": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:691949",
+      "title": "Руки Вверх. Здравствуй, это я!",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/691949",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Развлекательные, Документальные; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/691949"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/691949"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: семейные, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     }
+    ],
+    "V05": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:691949",
+      "title": "Руки Вверх. Здравствуй, это я!",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/691949",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Развлекательные, Документальные; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/691949"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/691949"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: семейные, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     }
+    ],
+    "V06": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:602510",
+      "title": "Человек-бензопила. Фильм: История Резе",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/602510",
+      "reasons": [
+       {
+        "text": "Признаки угрозы в репликах: 4 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/602510"
+       }
+      ]
+     }
+    ],
+    "V07": [
+     {
+      "rank": 1,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:692859",
+      "title": "14 дней ( на казахском языке с русскими субтитрами)",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/692859",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/692859"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/692859"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:584066",
+      "title": "Ритмы мечты",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/584066",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Комедии, Мелодрамы; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/584066"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/584066"
+       }
+      ]
+     }
+    ],
+    "V08": [
+     {
+      "rank": 1,
+      "uid": "m:121537",
+      "title": "Обитель проклятых",
+      "year": 2014,
+      "url": "https://www.ivi.ru/watch/121537",
+      "reasons": [
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/121537"
+       },
+       {
+        "text": "теперь умиротворен. Я... я в больнице? Вы пациент клиники Стоунхерст.",
+        "url": null
+       },
+       {
+        "text": "в описании: «врач», «клиники», «пациентом»",
+        "url": "https://www.ivi.ru/watch/121537"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врач»",
+        "url": "https://www.ivi.ru/watch/121537"
+       },
+       {
+        "text": "рейтинг Иви 8.1",
+        "url": "https://www.ivi.ru/watch/121537"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:418037",
+      "title": "Хороший доктор",
+      "year": 2019,
+      "url": "https://www.ivi.ru/watch/418037",
+      "reasons": [
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/418037"
+       },
+       {
+        "text": "Горло, нос, легкие. А если у пациента жар и сильные головные боли? Тогда не знаю.",
+        "url": null
+       },
+       {
+        "text": "в названии: «доктор»",
+        "url": "https://www.ivi.ru/watch/418037"
+       },
+       {
+        "text": "в описании: «врач», «пациентам»",
+        "url": "https://www.ivi.ru/watch/418037"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врач»",
+        "url": "https://www.ivi.ru/watch/418037"
+       },
+       {
+        "text": "рейтинг Иви 8.1",
+        "url": "https://www.ivi.ru/watch/418037"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:565318",
+      "title": "Добрый доктор",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/565318",
+      "reasons": [
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "в названии: «доктор»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "в описании: «врача»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врача»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "рейтинг Иви 8.1",
+        "url": "https://www.ivi.ru/watch/565318"
+       }
+      ]
+     }
+    ],
+    "V09": [
+     {
+      "rank": 1,
+      "uid": "m:565318",
+      "title": "Добрый доктор",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/565318",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Комедии; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "в названии: «доктор»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "в описании: «врача»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врача»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "рейтинг Иви 8.1",
+        "url": "https://www.ivi.ru/watch/565318"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:650534",
+      "title": "Сладкая сказка",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/650534",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Приключения, Семейные, Сказки; есть признаки в описании; теги и плашки Иви: семейные, сказки, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/650534"
+       },
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/650534"
+       },
+       {
+        "text": "в описании: «врач», «пациентов»",
+        "url": "https://www.ivi.ru/watch/650534"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врач»",
+        "url": "https://www.ivi.ru/watch/650534"
+       },
+       {
+        "text": "рейтинг Иви 8.6",
+        "url": "https://www.ivi.ru/watch/650534"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:441932",
+      "title": "Сумасшедшая любовь",
+      "year": 2020,
+      "url": "https://www.ivi.ru/watch/441932",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы, Мелодрамы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/441932"
+       },
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/441932"
+       },
+       {
+        "text": "в описании: «врачи», «диагноз»",
+        "url": "https://www.ivi.ru/watch/441932"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врачи»",
+        "url": "https://www.ivi.ru/watch/441932"
+       },
+       {
+        "text": "рейтинг Иви 7.8",
+        "url": "https://www.ivi.ru/watch/441932"
+       }
+      ]
+     }
+    ],
+    "V10": [
+     {
+      "rank": 1,
+      "uid": "m:495676",
+      "title": "Мама мафия",
+      "year": 2023,
+      "url": "https://www.ivi.ru/watch/495676",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 4 разнесённых интервалах (например, 3:26, 31:01).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962218228"
+       },
+       {
+        "text": "В конце дорожки в репликах есть признаки страха и угрозы в 2 разнесённых интервалах (например, 77:41, 92:58).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962218228"
+       },
+       {
+        "text": "рейтинг Иви 7.5",
+        "url": "https://www.ivi.ru/watch/495676"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:505898",
+      "title": "13 минут",
+      "year": 2021,
+      "url": "https://www.ivi.ru/watch/505898",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 2 разнесённых интервалах (например, 13:35, 34:34).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957436032"
+       },
+       {
+        "text": "В конце дорожки в репликах есть признаки страха и угрозы в 4 разнесённых интервалах (например, 74:05, 87:31).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957436032"
+       },
+       {
+        "text": "рейтинг Иви 6.6",
+        "url": "https://www.ivi.ru/watch/505898"
+       }
+      ]
+     }
+    ],
+    "V11": [
+     {
+      "rank": 1,
+      "uid": "m:482279",
+      "title": "Лулу и Бриггс",
+      "year": 2022,
+      "url": "https://www.ivi.ru/watch/482279",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки страха и угрозы в 2 разнесённых интервалах (например, 19:37, 23:08).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957607832"
+       },
+       {
+        "text": "В конце дорожки в репликах есть признаки поддержки и теплоты в 4 разнесённых интервалах (например, 76:41, 92:28).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957607832"
+       },
+       {
+        "text": "рейтинг Иви 8.4",
+        "url": "https://www.ivi.ru/watch/482279"
+       }
+      ]
+     }
+    ],
+    "V12": [
+     {
+      "rank": 1,
+      "uid": "m:149877",
+      "title": "Приключения Паддингтона 2",
+      "year": 2017,
+      "url": "https://www.ivi.ru/watch/149877",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 2 разнесённых интервалах (например, 27:12, 31:57).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1956729563"
+       },
+       {
+        "text": "рейтинг Иви 8.8",
+        "url": "https://www.ivi.ru/watch/149877"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:495676",
+      "title": "Мама мафия",
+      "year": 2023,
+      "url": "https://www.ivi.ru/watch/495676",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 4 разнесённых интервалах (например, 3:26, 31:01).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962218228"
+       },
+       {
+        "text": "рейтинг Иви 7.5",
+        "url": "https://www.ivi.ru/watch/495676"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:505898",
+      "title": "13 минут",
+      "year": 2021,
+      "url": "https://www.ivi.ru/watch/505898",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 2 разнесённых интервалах (например, 13:35, 34:34).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957436032"
+       },
+       {
+        "text": "рейтинг Иви 6.6",
+        "url": "https://www.ivi.ru/watch/505898"
+       }
+      ]
+     }
+    ],
+    "V13": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:602510",
+      "title": "Человек-бензопила. Фильм: История Резе",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/602510",
+      "reasons": [
+       {
+        "text": "Признаки угрозы в репликах: 4 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/602510"
+       }
+      ]
+     }
+    ],
+    "V14": [
+     {
+      "rank": 1,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:692859",
+      "title": "14 дней ( на казахском языке с русскими субтитрами)",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/692859",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/692859"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/692859"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:622541",
+      "title": "Не одна дома 3. Выпускной",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/622541",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Комедии, Приключения, Семейные; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/622541"
+       },
+       {
+        "text": "рейтинг Иви 8.9",
+        "url": "https://www.ivi.ru/watch/622541"
+       }
+      ]
+     }
+    ],
+    "V15": [
+     {
+      "rank": 1,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:692859",
+      "title": "14 дней ( на казахском языке с русскими субтитрами)",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/692859",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/692859"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/692859"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:584066",
+      "title": "Ритмы мечты",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/584066",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Комедии, Мелодрамы; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/584066"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/584066"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "vt-rrf": {
+   "profile": {
+    "queries": 15,
+    "viewer_situation_leaks": 0,
+    "plot_words_lost": 0,
+    "exclusions_lost": 0,
+    "tone_or_scope_errors": 0,
+    "top3_exclusion_marker_hits": 0,
+    "unnecessary_clarifications": 0,
+    "open_screens_passed": 3,
+    "open_screen_cases": 3,
+    "with_cards": 15
+   },
+   "top3": {
+    "V01": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:602510",
+      "title": "Человек-бензопила. Фильм: История Резе",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/602510",
+      "reasons": [
+       {
+        "text": "Признаки угрозы в репликах: 4 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/602510"
+       }
+      ]
+     }
+    ],
+    "V02": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:602510",
+      "title": "Человек-бензопила. Фильм: История Резе",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/602510",
+      "reasons": [
+       {
+        "text": "Признаки угрозы в репликах: 4 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/602510"
+       }
+      ]
+     }
+    ],
+    "V03": [
+     {
+      "rank": 1,
+      "uid": "m:603390",
+      "title": "Агент времени: Глава Инду. Фильм",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/603390",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: напряжённое (жанры: Фантастика, Детективы, Приключения, Драмы; есть признаки в описании; теги и плашки Иви: детектив). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/603390"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/603390"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:657853",
+      "title": "Мой дикий друг. Возвращение домой",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/657853",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: напряжённое (жанры: Семейные, Приключения; есть признаки в описании). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/657853"
+       },
+       {
+        "text": "рейтинг Иви 8.9",
+        "url": "https://www.ivi.ru/watch/657853"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:563287",
+      "title": "Каруза",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/563287",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: напряжённое (жанры: Военные, Драмы, Семейные, Исторические; есть признаки в описании). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/563287"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/563287"
+       }
+      ]
+     }
+    ],
+    "V04": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:691949",
+      "title": "Руки Вверх. Здравствуй, это я!",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/691949",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Развлекательные, Документальные; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/691949"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/691949"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: семейные, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     }
+    ],
+    "V05": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:691949",
+      "title": "Руки Вверх. Здравствуй, это я!",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/691949",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Развлекательные, Документальные; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/691949"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/691949"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: семейные, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     }
+    ],
+    "V06": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:602510",
+      "title": "Человек-бензопила. Фильм: История Резе",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/602510",
+      "reasons": [
+       {
+        "text": "Признаки угрозы в репликах: 4 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/602510"
+       }
+      ]
+     }
+    ],
+    "V07": [
+     {
+      "rank": 1,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:692859",
+      "title": "14 дней ( на казахском языке с русскими субтитрами)",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/692859",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/692859"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/692859"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:584066",
+      "title": "Ритмы мечты",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/584066",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Комедии, Мелодрамы; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/584066"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/584066"
+       }
+      ]
+     }
+    ],
+    "V08": [
+     {
+      "rank": 1,
+      "uid": "m:121537",
+      "title": "Обитель проклятых",
+      "year": 2014,
+      "url": "https://www.ivi.ru/watch/121537",
+      "reasons": [
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/121537"
+       },
+       {
+        "text": "теперь умиротворен. Я... я в больнице? Вы пациент клиники Стоунхерст.",
+        "url": null
+       },
+       {
+        "text": "в описании: «врач», «клиники», «пациентом»",
+        "url": "https://www.ivi.ru/watch/121537"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врач»",
+        "url": "https://www.ivi.ru/watch/121537"
+       },
+       {
+        "text": "рейтинг Иви 8.1",
+        "url": "https://www.ivi.ru/watch/121537"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:418037",
+      "title": "Хороший доктор",
+      "year": 2019,
+      "url": "https://www.ivi.ru/watch/418037",
+      "reasons": [
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/418037"
+       },
+       {
+        "text": "Горло, нос, легкие. А если у пациента жар и сильные головные боли? Тогда не знаю.",
+        "url": null
+       },
+       {
+        "text": "в названии: «доктор»",
+        "url": "https://www.ivi.ru/watch/418037"
+       },
+       {
+        "text": "в описании: «врач», «пациентам»",
+        "url": "https://www.ivi.ru/watch/418037"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врач»",
+        "url": "https://www.ivi.ru/watch/418037"
+       },
+       {
+        "text": "рейтинг Иви 8.1",
+        "url": "https://www.ivi.ru/watch/418037"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:565318",
+      "title": "Добрый доктор",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/565318",
+      "reasons": [
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "в названии: «доктор»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "в описании: «врача»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врача»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "рейтинг Иви 8.1",
+        "url": "https://www.ivi.ru/watch/565318"
+       }
+      ]
+     }
+    ],
+    "V09": [
+     {
+      "rank": 1,
+      "uid": "m:565318",
+      "title": "Добрый доктор",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/565318",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Комедии; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "в названии: «доктор»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "в описании: «врача»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врача»",
+        "url": "https://www.ivi.ru/watch/565318"
+       },
+       {
+        "text": "рейтинг Иви 8.1",
+        "url": "https://www.ivi.ru/watch/565318"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:650534",
+      "title": "Сладкая сказка",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/650534",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Приключения, Семейные, Сказки; есть признаки в описании; теги и плашки Иви: семейные, сказки, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/650534"
+       },
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/650534"
+       },
+       {
+        "text": "в описании: «врач», «пациентов»",
+        "url": "https://www.ivi.ru/watch/650534"
+       },
+       {
+        "text": "тема «Врачи и медицина»: «врач»",
+        "url": "https://www.ivi.ru/watch/650534"
+       },
+       {
+        "text": "рейтинг Иви 8.6",
+        "url": "https://www.ivi.ru/watch/650534"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:223490",
+      "title": "Доктор Лиза",
+      "year": 2020,
+      "url": "https://www.ivi.ru/watch/223490",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы, Биография; есть признаки в описании). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/223490"
+       },
+       {
+        "text": "вид: фильм",
+        "url": "https://www.ivi.ru/watch/223490"
+       },
+       {
+        "text": "в названии: «доктор»",
+        "url": "https://www.ivi.ru/watch/223490"
+       },
+       {
+        "text": "в описании: «пациентам»",
+        "url": "https://www.ivi.ru/watch/223490"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/223490"
+       },
+       {
+        "text": "тема «Врачи и медицина» (обогащение, по смыслу): «…семейный праздник она помогает пациентам и бездомным: просто некоторую…»",
+        "url": "https://www.ivi.ru/watch/223490"
+       }
+      ]
+     }
+    ],
+    "V10": [
+     {
+      "rank": 1,
+      "uid": "m:495676",
+      "title": "Мама мафия",
+      "year": 2023,
+      "url": "https://www.ivi.ru/watch/495676",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 4 разнесённых интервалах (например, 3:26, 31:01).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962218228"
+       },
+       {
+        "text": "В конце дорожки в репликах есть признаки страха и угрозы в 2 разнесённых интервалах (например, 77:41, 92:58).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962218228"
+       },
+       {
+        "text": "рейтинг Иви 7.5",
+        "url": "https://www.ivi.ru/watch/495676"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:505898",
+      "title": "13 минут",
+      "year": 2021,
+      "url": "https://www.ivi.ru/watch/505898",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 2 разнесённых интервалах (например, 13:35, 34:34).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957436032"
+       },
+       {
+        "text": "В конце дорожки в репликах есть признаки страха и угрозы в 4 разнесённых интервалах (например, 74:05, 87:31).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957436032"
+       },
+       {
+        "text": "рейтинг Иви 6.6",
+        "url": "https://www.ivi.ru/watch/505898"
+       }
+      ]
+     }
+    ],
+    "V11": [
+     {
+      "rank": 1,
+      "uid": "m:482279",
+      "title": "Лулу и Бриггс",
+      "year": 2022,
+      "url": "https://www.ivi.ru/watch/482279",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки страха и угрозы в 2 разнесённых интервалах (например, 19:37, 23:08).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957607832"
+       },
+       {
+        "text": "В конце дорожки в репликах есть признаки поддержки и теплоты в 4 разнесённых интервалах (например, 76:41, 92:28).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957607832"
+       },
+       {
+        "text": "рейтинг Иви 8.4",
+        "url": "https://www.ivi.ru/watch/482279"
+       }
+      ]
+     }
+    ],
+    "V12": [
+     {
+      "rank": 1,
+      "uid": "m:495676",
+      "title": "Мама мафия",
+      "year": 2023,
+      "url": "https://www.ivi.ru/watch/495676",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 4 разнесённых интервалах (например, 3:26, 31:01).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962218228"
+       },
+       {
+        "text": "рейтинг Иви 7.5",
+        "url": "https://www.ivi.ru/watch/495676"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:149877",
+      "title": "Приключения Паддингтона 2",
+      "year": 2017,
+      "url": "https://www.ivi.ru/watch/149877",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 2 разнесённых интервалах (например, 27:12, 31:57).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1956729563"
+       },
+       {
+        "text": "рейтинг Иви 8.8",
+        "url": "https://www.ivi.ru/watch/149877"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:505898",
+      "title": "13 минут",
+      "year": 2021,
+      "url": "https://www.ivi.ru/watch/505898",
+      "reasons": [
+       {
+        "text": "В начале дорожки в репликах есть признаки поддержки и теплоты в 2 разнесённых интервалах (например, 13:35, 34:34).",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957436032"
+       },
+       {
+        "text": "рейтинг Иви 6.6",
+        "url": "https://www.ivi.ru/watch/505898"
+       }
+      ]
+     }
+    ],
+    "V13": [
+     {
+      "rank": 1,
+      "uid": "m:628764",
+      "title": "Рай под ногами матерей 2: Письмо матери",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/628764",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: уютное (жанры: Драмы; есть признаки в описании; теги и плашки Иви: простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/628764"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/628764"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:602510",
+      "title": "Человек-бензопила. Фильм: История Резе",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/602510",
+      "reasons": [
+       {
+        "text": "Признаки угрозы в репликах: 4 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/602510"
+       }
+      ]
+     }
+    ],
+    "V14": [
+     {
+      "rank": 1,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:692859",
+      "title": "14 дней ( на казахском языке с русскими субтитрами)",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/692859",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/692859"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/692859"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:622541",
+      "title": "Не одна дома 3. Выпускной",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/622541",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Комедии, Приключения, Семейные; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/622541"
+       },
+       {
+        "text": "рейтинг Иви 8.9",
+        "url": "https://www.ivi.ru/watch/622541"
+       }
+      ]
+     }
+    ],
+    "V15": [
+     {
+      "rank": 1,
+      "uid": "m:631088",
+      "title": "Моя собака – космонавт",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/631088",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Семейные, Приключения, Комедии; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/631088"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/631088"
+       }
+      ]
+     },
+     {
+      "rank": 2,
+      "uid": "m:692859",
+      "title": "14 дней ( на казахском языке с русскими субтитрами)",
+      "year": 2026,
+      "url": "https://www.ivi.ru/watch/692859",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/692859"
+       },
+       {
+        "text": "рейтинг Иви 9",
+        "url": "https://www.ivi.ru/watch/692859"
+       }
+      ]
+     },
+     {
+      "rank": 3,
+      "uid": "m:584066",
+      "title": "Ритмы мечты",
+      "year": 2025,
+      "url": "https://www.ivi.ru/watch/584066",
+      "reasons": [
+       {
+        "text": "Текстовые признаки: весёлое (жанры: Комедии, Мелодрамы; есть признаки в описании; теги и плашки Иви: комедии, простой сюжет). Интерпретация каталога.",
+        "url": "https://www.ivi.ru/watch/584066"
+       },
+       {
+        "text": "рейтинг Иви 9.1",
+        "url": "https://www.ivi.ru/watch/584066"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "files": [
+  "t0040-catalog-linear-dev.json",
+  "t0040-catalog-linear-test.json",
+  "t0040-catalog-rrf-dev.json",
+  "t0040-catalog-rrf-test.json",
+  "t0040-rrf-grid-dev-round1.json",
+  "t0040-rrf-grid-dev-round2.json",
+  "t0040-rrf-grid-dev.json",
+  "t0040-rrf-vs-linear.json",
+  "t0040-seans-linear-dev.json",
+  "t0040-seans-linear-test.json",
+  "t0040-seans-rrf-dev.json",
+  "t0040-seans-rrf-test.json"
+ ]
+}

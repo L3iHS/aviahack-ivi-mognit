@@ -323,3 +323,25 @@ def _state(scenes):
         yield state
     finally:
         state.close()
+
+
+def test_local_route_hands_the_open_selection_to_the_t0040_planner(engine, monkeypatch):
+    first = AgentLoop().run(engine, "французские комедии", None)
+    assert first.response.hits
+
+    class RecordingPlanner:
+        def __init__(self):
+            self.calls = []
+
+        def search(self, query, context, selection):
+            self.calls.append((query, selection))
+            return engine.search(query, context, use_planner=False)
+
+    planner = RecordingPlanner()
+    monkeypatch.setattr(engine, "planner", planner)
+    # A step chosen by the agent loop runs locally without a second model plan.
+    engine.search("французские комедии", intent=SearchIntent("catalogue"))
+    assert planner.calls == []
+
+    AgentLoop().run(engine, "а подробнее о первом?", {"turns": ["французские комедии"], "refine": True}, first)
+    assert planner.calls == [("а подробнее о первом?", list(first.response.hits))]

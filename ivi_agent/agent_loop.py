@@ -337,6 +337,9 @@ class AgentLoop:
     def _local(search, query, context, previous, previous_intents):
         if any(previous_intents):
             result = search.search(query, context, previous_intents=previous_intents)
+        elif previous:
+            # The T-0040 planner, when configured, reads the open selection for discussion.
+            result = search.search(query, context, selection=list(previous.response.hits))
         else:
             result = search.search(query, context)
         kind = result.discussion_kind
@@ -344,7 +347,9 @@ class AgentLoop:
             result.response.message += " Подборка осталась прежней."
         elif kind and previous:
             hits = previous.response.hits
-            result.response.message = answer_discussion(query, kind, hits)
+            # The planner already answered from the same cards (discussion.answer_discussion).
+            result.response.message = (result.response.trace.get("discussion_answer")
+                                       or answer_discussion(query, kind, hits))
             result.assistant_sources = discussion_sources(kind, result.response.message, hits)
         return result
 

@@ -1,0 +1,44 @@
+{
+  "off_control": {
+    "against": "e7907a76bf9373498090df48a939185e62fd8e5f",
+    "cases": [
+      "catalog_filter",
+      "catalog_text",
+      "open_tone",
+      "planner_timeout"
+    ],
+    "serialized_response_and_schema_exact_match": true,
+    "fixed_clock": true,
+    "sha256": "86c9d5ad585f29134f2a20556aa82f9c263f32653c9383d8c93f4dec15ee160b"
+  },
+  "browser": {
+    "query": "комедии без насилия",
+    "required": "комедии",
+    "unverified": "без насилия",
+    "actual_http_transport": true,
+    "provider": "local test double"
+  },
+  "langfuse": {
+    "version": "4.94.0",
+    "cli": "1.4.0",
+    "observations": [
+      {
+        "name": "intent_frame",
+        "type": "GENERATION",
+        "input": 40,
+        "output": 9
+      },
+      {
+        "name": "validate_intents",
+        "type": "GUARDRAIL"
+      },
+      {
+        "name": "agent_step",
+        "type": "GENERATION",
+        "input": 80,
+        "output": 9
+      }
+    ],
+    "provider": "local test double"
+  }
+}

@@ -17,15 +17,17 @@ import secrets
 import threading
 import time
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
 from .agent_loop import AgentLoop
+from .planner.rerank import Reranker, RerankSettings
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
 from .langfuse_local import Channel, LocalLangfuse, Operation
+from .langfuse_trace import DialogTrace
 from .router_client import RouterAI
 from .types import Constraints, Hit, QueryPlan, Response
 
@@ -183,11 +185,16 @@ class State:
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
         self.require_scenes = require_scenes
+        rerank_settings = RerankSettings(mode="off") if force_stub else RerankSettings.from_env()
+        if rerank_settings.warning:
+            LOG.warning("Invalid reranker configuration, disabling reranker")
         self._input_paths = (ROOT, scenes_path, scene_vectors, plot_vectors, scene_model,
-                             self._bge_path, self._bge_model)
+                             self._bge_path, self._bge_model, rerank_settings.path)
         self._initial_stamps = startup_stamps(*self._input_paths)
         self.deployment = deployment_inputs(ROOT, web, scenes_path, scene_vectors, plot_vectors, scene_model,
-                                            bge_index=self._bge_path, bge_model=self._bge_model)
+                                            bge_index=self._bge_path, bge_model=self._bge_model,
+                                            rerank_model=rerank_settings.path)
+        self._reranker = Reranker(rerank_settings, artifact=self.deployment["artifacts"]["rerank_model"])
         self._scene_status = self.deployment["artifacts"]["scene_fts"]["status"]
         self._startup_error = None
         self._prepare_lock = threading.Lock()
@@ -284,7 +291,10 @@ class State:
             self.deployment["configuration"]["bge_device"] = self._bge_device
         if client := self._agent_loop.client:
             self.deployment["configuration"]["llm"] = {"model": client.model, "provider": client.provider}
+        self.deployment["configuration"]["rerank"] = self._reranker.settings.manifest(getattr(self._agent, "cfg", None))
         self.deployment["snapshot_id"] = digest(self.deployment)
+        if not self._startup_error:
+            self._reranker.prepare()
 
     def readiness(self) -> dict:
         modes = self.modes()
@@ -313,7 +323,14 @@ class State:
                 "assistant": {"mode": "llm", **llm} if llm else {"mode": "local"},
                 "deployment": self.deployment, "readiness": self.readiness(), "ui": ui, "modes": self.modes(),
                 "stub": self._stub if self._agent is not None else None, "dialog_loaded": self._dialog is not None,
-                "scene_index": self.modes()["scene_fts"] == "active"}
+                "scene_index": self.modes()["scene_fts"] == "active", **self.planner(), **self._reranker.health()}
+
+    def planner(self) -> dict:
+        """Метод разбора диалога: llm | fallback | off и модель планировщика (ключ не раскрывается)."""
+        from .planner.router import planner_status
+
+        dialog = self._dialog
+        return planner_status(dialog.planner if dialog is not None else None)
 
     def modes(self) -> dict[str, str]:
         dialog = self._dialog
@@ -391,6 +408,7 @@ class State:
         self.prepare()
         if self._startup_error in {"catalog_unavailable", "inputs_changed_during_startup"}:
             raise SearchUnavailable
+        start_ns = time.time_ns()
         t0 = time.perf_counter()
         with self._search_scope():
             agent, stub = self.agent()
@@ -403,16 +421,21 @@ class State:
                 resp = agent.search(query, k=k)
         elapsed = time.perf_counter() - t0
         data = serialize_response(resp, stub=stub, took_ms=elapsed * 1000)
-        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace)
+        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace, start_ns=start_ns)
         return {**data, "snapshot_id": self.deployment["snapshot_id"]}
 
     def _record_local_metrics(self, operation: Operation, channel: Channel, elapsed: float, count: int,
-                              trace: dict | None = None) -> None:
+                              trace: dict | None = None, debug: DialogTrace | None = None,
+                              *, start_ns: int) -> None:
         if self._langfuse is not None:
+            if trace is not None and "rerank" in trace:
+                retrieval = trace.get("retrieval")
+                retrieval = {**(retrieval if isinstance(retrieval, dict) else {}), "rerank": trace["rerank"]}
+                trace = {**trace, "retrieval": retrieval}
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
-            agent = trace.get("agent") if trace is not None else None
-            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval, agent)
+            self._langfuse.record(operation, channel, start_ns, elapsed_ns, count, retrieval,
+                                  trace.get("agent") if trace is not None else None, planner=trace, debug=debug)
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
@@ -426,7 +449,7 @@ class State:
                 kwargs = {"bge_index": self._bge_index} if self._bge_index is not None else {}
                 self._dialog = SessionSearch(base, scenes,
                                              scene_vectors=self._scene_vectors, scene_model=self._scene_model,
-                                             plot_vectors=self._plot_vectors, **kwargs)
+                                             plot_vectors=self._plot_vectors, reranker=self._reranker, **kwargs)
             return self._dialog
 
     def _record_trace(self, trace_id: str, result: ConversationResult, took_ms: float) -> None:
@@ -436,6 +459,8 @@ class State:
         data = {"trace_id": trace_id, "snapshot_id": self.deployment["snapshot_id"],
                 "status": result.status, "strategy": plan.strategy,
                 "constraints": to_jsonable(plan.constraints), "took_ms": round(took_ms, 1),
+                "planner": result.response.trace.get("planner", "off"),
+                "fallback_reason": result.response.trace.get("fallback_reason"),
                 "trace": to_jsonable(result.response.trace)}
         try:
             with self._lock, self._trace_log.open("a", encoding="utf-8") as handle:
@@ -502,13 +527,17 @@ class State:
         self.prepare()
         if self._startup_error:
             raise SearchUnavailable
+        start_ns = time.time_ns()
         t0 = time.perf_counter()
         conversation_id = conversation_id or secrets.token_hex(16)
         selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
             selection_key, previous = self._known_selection(conversation_id, context)
-            with self._search_scope():
+            debug = (self._langfuse.debug_dialog(query, conversation_id, self.deployment["snapshot_id"])
+                     if self._langfuse is not None else None)
+            with self._search_scope(), (debug.activate() if debug is not None else nullcontext()):
+                # The agent loop passes the open selection to the T-0040 planner on its local route.
                 result = self._agent_loop.run(self._dialog_agent(), query, context,
                                               previous[1].result if previous else None,
                                               previous[1].exchanges if previous else ())
@@ -549,10 +578,15 @@ class State:
             data.update(discussion_kind=result.discussion_kind, selection_query=selection_query,
                         selection_unchanged=bool(result.context["turns"]))
         if cursor is None:
+            if debug is not None:
+                debug_trace = result.response.trace
+                if "planner" not in debug_trace:
+                    debug_trace = {**self.planner(), **debug_trace}
+                debug.finish(debug_trace, result.status)
             self._record_local_metrics(Operation.DIALOG, Channel.SESSION, elapsed, len(page.hits),
-                                       result.response.trace)
+                                       result.response.trace, debug, start_ns=start_ns)
         else:
-            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits))
+            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits), start_ns=start_ns)
         return data
 
 

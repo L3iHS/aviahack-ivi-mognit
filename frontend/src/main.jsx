@@ -67,6 +67,14 @@ function App() {
   const showResults = Boolean(snapshot || pending || error);
   const groups = conditions(response);
   const chips = [...(groups.strict || []), ...(groups.preferences || []), ...(groups.situation || [])];
+  const activeIntents = groups.intents;
+  const intentGroups = activeIntents && [
+    ['Обязательно', activeIntents.filter(intent => intent.strength === 'must' && !['situation', 'other_requirement'].includes(intent.kind))],
+    ['Желательно', activeIntents.filter(intent => intent.strength === 'prefer' && !['situation', 'other_requirement'].includes(intent.kind))],
+    ['Ситуация', activeIntents.filter(intent => intent.kind === 'situation')],
+    ['Не могу проверить', activeIntents.filter(intent => intent.kind === 'other_requirement')],
+    ['Снятые условия', groups.intents_removed || []],
+  ];
 
   useLayoutEffect(() => { document.body.classList.toggle('has-results', showResults); }, [showResults]);
   useEffect(() => { writeHistory(history); }, [history]);
@@ -220,7 +228,8 @@ function App() {
     </div></main>}
   {showResults && <div className={'workspace' + (canChat && chatOpen ? ' with-chat' : '')}><main className="results wrap">
     {showSnapshot && <header className="collection-head"><div className="collection-meta"><span>Ваша подборка</span>
-      {chips.length > 0 && <button className="conditions-link" onClick={e => openPanel('conditions', e.currentTarget)} aria-label="Как я понял запрос">Условия поиска ↗</button>}</div>
+      {(chips.length > 0 || activeIntents?.length > 0 || groups.intents_removed?.length > 0 || groups.uncovered?.length > 0) &&
+        <button className="conditions-link" onClick={e => openPanel('conditions', e.currentTarget)} aria-label="Как я понял запрос">Условия поиска ↗</button>}</div>
       <h1>{collectionTitle}</h1>
       {snapshot.query !== collectionTitle && <p className="last-query">Уточнение · {snapshot.query}</p>}
       {canChat && <button ref={chatTrigger} className="discuss" aria-controls="discussion" aria-expanded={chatOpen}
@@ -266,7 +275,20 @@ function App() {
         setHistory(entries => entries.filter(item => item.id !== entry.id));
         requestAnimationFrame(() => document.querySelector('dialog.drawer .close')?.focus());
       }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></svg></button></div></div>)}</div></Modal>}
-  {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>{[['Обязательно', groups.strict], ['Желательно', groups.preferences], ['Ситуация', groups.situation]].map(([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3><div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div></section>)}</Modal>}
+  {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>
+    {intentGroups ? <>{intentGroups.map(([label, items]) => items.length > 0 && <section key={label}>
+      <h3>{label}</h3><ul className="intent-conditions">{items.map((intent, i) => <li key={i}>
+        <span>{intent.polarity === 'exclude' ? 'Исключить ' : ''}{String(intent.value ?? intent.source)}</span>
+        <small>«{intent.source}»</small>{intent.reason && <small>{intent.reason}</small>}
+      </li>)}</ul>
+    </section>)}{groups.uncovered?.length > 0 && <section><h3>Требует уточнения</h3>
+      <ul className="intent-conditions">{groups.uncovered.map((fragment, i) => <li key={i}>«{fragment}»</li>)}</ul>
+    </section>}</> : [['Обязательно', groups.strict], ['Желательно', groups.preferences], ['Ситуация', groups.situation]].map(
+      ([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3>
+        <div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div>
+      </section>)}
+    {!intentGroups && response?.trace?.planner && <p className="parse-method">{response.trace.planner === 'llm' ? 'Запрос разобрала модель, условия проверены по каталогу.' : 'Запрос разобран правилами: модель сейчас недоступна.'}</p>}
+  </Modal>}
   {panel?.item && <Details hit={panel} close={closePanel}/>}
   </>;
 }
