@@ -142,9 +142,10 @@ class CachingClient:
     Для каждого вызова в потоке ведётся журнал (измеренное и исходное время): по нему задержка запроса
     пересчитывается так, как если бы кэша не было."""
 
-    def __init__(self, inner, cache_dir: Path | None):
+    def __init__(self, inner, cache_dir: Path | None, *, cache_only: bool = False):
         self.inner = inner
         self.cache_dir = cache_dir
+        self.cache_only = cache_only
         self._local = threading.local()
         self.hits = self.misses = 0
         self._lock = threading.Lock()
@@ -176,7 +177,7 @@ class CachingClient:
         self._local.ledger.append(entry)
 
     def complete(self, messages, schema, *, name="agent_step", timeout=None):
-        from ivi_agent.planner.llm import LLMResult
+        from ivi_agent.planner.llm import LLMError, LLMResult
         started = time.perf_counter()
         path = self.cache_dir / (self.key(messages, schema, name) + ".json") if self.cache_dir else None
         if path is not None and path.is_file():
@@ -185,18 +186,22 @@ class CachingClient:
             with self._lock:
                 self.hits += 1
             self._note(cached=True, measured=time.perf_counter() - started, original=result.seconds,
-                       usage=result.usage, cost_rub=result.cost_rub)
+                       usage=result.usage, cost_rub=result.cost_rub, stage=name)
             return result
+        if self.cache_only:
+            self._note(cached=False, measured=0., original=0., usage={}, cost_rub=None, stage=name, error="cache_miss")
+            raise LLMError("no_key", "eval cache miss")
         try:
             result = self.inner.complete(messages, schema, name=name, timeout=timeout)
         except Exception as exc:  # noqa: BLE001
-            self._note(cached=False, measured=time.perf_counter() - started, original=0.0, usage={},
-                       cost_rub=None, error=getattr(exc, "kind", type(exc).__name__))
+            elapsed = time.perf_counter() - started
+            self._note(cached=False, measured=elapsed, original=elapsed, usage=getattr(exc, "usage", {}),
+                       cost_rub=getattr(exc, "cost_rub", None), stage=name, error=getattr(exc, "kind", type(exc).__name__))
             raise
         with self._lock:
             self.misses += 1
         self._note(cached=False, measured=time.perf_counter() - started, original=result.seconds,
-                   usage=result.usage, cost_rub=result.cost_rub)
+                   usage=result.usage, cost_rub=result.cost_rub, stage=name)
         if path is not None:
             tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
             tmp.write_text(json.dumps(dataclasses.asdict(result), ensure_ascii=False), encoding="utf-8")
@@ -693,6 +698,8 @@ def cmd_langfuse(args) -> int:
 
 
 def main(argv=None) -> int:
+    from eval.intent_eval import add_run_options, cmd_run as cmd_intent_run
+
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
@@ -726,10 +733,13 @@ def main(argv=None) -> int:
     lf.add_argument("--report", type=Path, required=True)
     lf.add_argument("--dataset", required=True)
     lf.add_argument("--run-name", required=True)
+    intent_run = sub.add_parser("intent-run", parents=[common], help="проверить вариант стадии намерений")
+    add_run_options(intent_run)
     args = ap.parse_args(argv)
     if args.cmd == "run" and bool(args.langfuse_dataset) != bool(args.langfuse_run_name):
         run.error("укажите оба параметра --langfuse-dataset и --langfuse-run-name")
-    return {"run": cmd_run, "timeout": cmd_timeout, "summary": cmd_summary, "langfuse": cmd_langfuse}[args.cmd](args)
+    return {"run": cmd_run, "timeout": cmd_timeout, "summary": cmd_summary, "langfuse": cmd_langfuse,
+            "intent-run": cmd_intent_run}[args.cmd](args)
 
 
 if __name__ == "__main__":

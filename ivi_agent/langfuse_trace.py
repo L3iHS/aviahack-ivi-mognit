@@ -70,11 +70,11 @@ class DialogTrace:
             if not self._complete and len(self._children) < _MAX_CHILDREN:
                 self._children.append(child)
 
-    def generation(self, client, messages, schema, start_ns, end_ns, record) -> None:
+    def generation(self, client, messages, schema, start_ns, end_ns, record, *, name="agent_step") -> None:
         payload = getattr(client, "payload", None)
         request = {"messages": messages, "schema": schema}
         try:
-            if callable(payload) and isinstance(body := payload(messages, schema, "agent_step"), dict):
+            if callable(payload) and isinstance(body := payload(messages, schema, name), dict):
                 request = body
         except Exception:
             pass
@@ -87,7 +87,7 @@ class DialogTrace:
                     "provider": llm.get("provider") or getattr(client, "provider_name", None),
                     "usage": llm.get("usage", {}), "cost_rub": llm.get("cost_rub"),
                     "duration_ms": record["llm_call_ms"]}
-        self.add("agent_step", "generation", start_ns, end_ns=end_ns, input=input, output=record.get("raw_plan"),
+        self.add(name, "generation", start_ns, end_ns=end_ns, input=input, output=record.get("raw_plan"),
                  metadata=metadata, error=record.get("error"))
 
     def run_tool(self, execute, call, ctx, turn):
@@ -116,6 +116,12 @@ class DialogTrace:
     def finish(self, trace: dict, status: str) -> None:
         self._metadata = {name: trace.get(name) for name in (
             "planner_contract_version", "planner_prompt_version", "planner", "fallback_reason", "stopped")}
+        if isinstance(intent := trace.get("intent"), dict):
+            self._metadata.update({name: intent.get(name) for name in (
+                "intent_schema_version", "intent_prompt_version", "intent_contract_version",
+                "intent_plan_schema_version", "intent_plan_prompt_version")})
+            self._metadata.update(intent_mode=intent.get("mode"), intent_reason=intent.get("reason"),
+                                  intent_variant=intent.get("variant"))
         self._metadata["snapshot_id"] = self.snapshot_id
         self._status = status
         with self._lock:

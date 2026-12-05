@@ -42,6 +42,10 @@ class _Call(Strict):
     id: str = Field(description="Короткий идентификатор вызова в пределах хода: c1, c2, …")
     source: str = Field(description="Дословный фрагмент реплики или истории. При refine и discuss допустима "
                                     "пустая строка для условий из контекста.")
+    intent_ids: list[str] = Field(default_factory=list, exclude_if=lambda value: not value,
+                                  description="ID активных намерений, которые обслуживает вызов")
+    derived: bool = Field(False, exclude_if=lambda value: not value,
+                          description="Второй текстовый источник темы или тон открытой ситуации")
 
 
 class CatalogFilter(_Call):
@@ -167,11 +171,19 @@ class AgentStep(Strict):
 EXPLICIT_FIELDS = {"CatalogFilter": ("required", "kinds", "age_max", "max_minutes")}
 
 
-def json_schema() -> dict:
+def json_schema(*, include_intents: bool = False) -> dict:
     """JSON Schema плана для модели. Разбор ответа не строже: пропущенное поле по-прежнему берёт значение по умолчанию."""
     schema = AgentStep.model_json_schema()
     for name in schema["$defs"]:
         definition = schema["$defs"][name]
         fields = EXPLICIT_FIELDS.get(name, ())
-        definition["required"] = list(dict.fromkeys(["tool", *definition.get("required", []), *fields]))
+        required = ["tool", *definition.get("required", []), *fields]
+        if include_intents:
+            required = [field for field in required if field != "source"]
+            required.append("intent_ids")
+            definition["properties"]["source"]["default"] = ""
+        else:
+            definition["properties"].pop("intent_ids", None)
+            definition["properties"].pop("derived", None)
+        definition["required"] = list(dict.fromkeys(required))
     return schema

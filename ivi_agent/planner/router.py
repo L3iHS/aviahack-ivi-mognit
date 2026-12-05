@@ -19,6 +19,7 @@ from typing import Any
 from ..langfuse_trace import ACTIVE_TRACE
 from ..session_search import ConversationResult, InvalidContext, _context_turns
 from .contract import version_fields
+from .intent_stage import add_intent_interpretation, intent_mode
 from .loop import AgentLoop, PlannerFailure
 
 LOG = logging.getLogger(__name__)
@@ -55,12 +56,18 @@ def router_from_env(session) -> "PlannerRouter | None":
 def planner_status(router: "PlannerRouter | None") -> dict:
     """Для /api/health: planner = llm | fallback | off и модель (без ключа)."""
     if router is not None:
-        return {"planner": router.status, "planner_model": router.model, **version_fields()}
-    mode, client, _ = planner_settings()
-    if mode == "off":
-        return {"planner": "off", "planner_model": None, **version_fields()}
-    return {"planner": "llm" if client is not None else "fallback",
-            "planner_model": getattr(client, "model", None), **version_fields()}
+        status = {"planner": router.status, "planner_model": router.model, **version_fields()}
+    else:
+        mode, client, _ = planner_settings()
+        status = {"planner": "off" if mode == "off" else ("llm" if client is not None else "fallback"),
+                  "planner_model": getattr(client, "model", None), **version_fields()}
+    if intent_mode() == "off" or status["planner"] == "off":
+        return {**status, "intent": "off"}
+    from .intent_prompts import intent_version_fields
+
+    stage = router.loop.intent_stage if router is not None and router.status == "llm" else None
+    return {**status, **intent_version_fields(), "intent": "llm" if stage is not None else "skipped",
+            "intent_model": getattr(stage.client, "model", None) if stage is not None else None}
 
 
 class PlannerRouter:
@@ -118,5 +125,8 @@ class PlannerRouter:
                          "router_ms": round((perf_counter() - started) * 1000, 1), **version_fields()}
         if partial.get("turns"):
             planner_trace["planner_turns"] = partial["turns"]
+        if "intent" in partial:
+            planner_trace["intent"] = partial["intent"]
+            add_intent_interpretation(result, planner_trace)
         result.response.trace = {**result.response.trace, **planner_trace}
         return result
