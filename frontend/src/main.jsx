@@ -5,26 +5,38 @@ import { conditions, fetchSearch, readHistory, writeHistory } from './search';
 import Discussion, { answerText, ChatIcon, discussionFor } from './Discussion';
 import './style.css';
 
-const brandMark = '/seans-mark-b2.svg';
+const wallImages = Object.keys(import.meta.glob('/public/wall/*.jpg')).map(p => p.replace('/public', ''));
 function newId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 }
 
+const ratios = ['2/3', '3/4', '1/1', '4/5', '2/3', '5/6'];
 const examples = [
-  'Французский боевик про угнанный истребитель',
-  'Французские комедии после 2020 года',
-  'Боевики с Бенуа Мажимелем',
-  'Хочу поплакать',
+  ['Тема', 'Французский боевик про угнанный истребитель'],
+  ['Жанр', 'Французские комедии после 2020 года'],
+  ['Актёр', 'Боевики с Бенуа Мажимелем'],
+  ['Настроение', 'Хочу поплакать'],
 ];
+
+const Wall = React.memo(function Wall({ shapes }) {
+  return <div className="bg" aria-hidden="true"><div className="wall" id={shapes ? 'wallShapes' : 'wall'}>
+    {Array.from({ length: 9 }, (_, c) => <div key={c} className={'col' + (c % 2 ? ' rev' : '')}><div className="track"
+      style={{ '--d': (150 + (c % 4) * 30) + 's', '--o': '-' + (c * 7 % 40) + 's' }}>
+      {Array.from({ length: 16 }, (_, n) => {
+        const k = n % 8;
+        const style = { aspectRatio: ratios[(c * 2 + k * 3) % ratios.length] };
+        return shapes ? <div key={n} className="it sh" style={style}/> : <img key={n} className="it" alt="" style={style} src={wallImages[(c * 5 + k * 7) % wallImages.length]}/>;
+      })}</div></div>)}</div></div>;
+});
 
 function SearchBox({ value, change, submit }) {
   return <form className="search" role="search" onSubmit={e => { e.preventDefault(); submit(value); }}>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
     <label className="sr" htmlFor="catalogQuery">Поиск по всему каталогу</label>
     <input id="catalogQuery" autoComplete="off" maxLength={500} value={value} onChange={e => change(e.target.value)}
-      enterKeyHint="search" placeholder="Название, фраза из фильма или настроение"/>
-    <button className="go" type="submit" disabled={!value.trim()}>Найти <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="m3 3 18 9-18 9 3-9-3-9ZM6 12h15"/></svg></button></form>;
+      enterKeyHint="search" placeholder="Поиск по всему каталогу"/>
+    <button className="go" type="submit" disabled={!value.trim()}>Найти</button></form>;
 }
 
 function validSnapshot(value) { return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value); }
@@ -193,14 +205,17 @@ function App() {
   const collectionTitle = snapshot && discussionFor(snapshot)[0]?.query;
   const retry = () => run(error.request, error.base, false, error.previousTurns);
 
-  return <><header className="bar"><div className="wrap bar-in">
-    <button className="brand" onClick={home} aria-label="Сеанс — на главную"><img className="logo" src={brandMark} alt="" width="32" height="32"/><b>Сеанс</b></button>
+  return <><Wall shapes={showResults}/><header className="bar"><div className="wrap bar-in">
+    <button className="brand" onClick={home} aria-label="Сеанс — на главную"><span className="logo" aria-hidden="true"><svg viewBox="0 0 14 14" fill="#fff"><path d="M3 1.5v11l9.5-5.5z"/></svg></span><b>Сеанс</b></button>
     <SearchBox value={draft} change={setDraft} submit={searchCatalog}/>
     <button className="iconbtn" aria-label="История поисков" onClick={e => openPanel('history', e.currentTarget)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.5H5M8 5v3l2 1.5"/></svg><span className="label">История</span></button>
   </div></header>
   {!showResults && <main className="landing"><div className="wrap land-in"><h1>Опишите вечер — <em>мы подберём кино</em></h1>
-    <p>Назовите фильм, вспомните реплику или опишите настроение.</p>
-    <div className="examples">{examples.map(query => <button className="ex" key={query} onClick={() => { setDraft(query); document.getElementById('catalogQuery').focus(); }}>{query}</button>)}</div></div></main>}
+    <p>Попробуйте поиск по сцене, имени или настроению</p>
+    <div className="examples">{examples.map(([category, query]) => <button className="ex" key={query} onClick={() => { setDraft(query); document.getElementById('catalogQuery').focus(); }}>
+      <span className="cat">{category}</span><span className="txt">{query}</span></button>)}</div></div><div className="poster-fan" aria-hidden="true">
+      {['mayak', 'nebo-nad-ladogoy', 'sezon-dozhdey'].map(name => <img key={name} src={'/wall/' + name + '.jpg'} alt=""/>)}
+    </div></main>}
   {showResults && <div className={'workspace' + (canChat && chatOpen ? ' with-chat' : '')}><main className="results wrap">
     {showSnapshot && <header className="collection-head"><div className="collection-meta"><span>Ваша подборка</span>
       {chips.length > 0 && <button className="conditions-link" onClick={e => openPanel('conditions', e.currentTarget)} aria-label="Как я понял запрос">Условия поиска ↗</button>}</div>
@@ -217,11 +232,11 @@ function App() {
         {response.trace?.why_empty === 'no_supported_match' && <p>Попробуйте добавить деталь сцены, актёра или год.</p>}
         {response.suggestions?.map(option => <button key={option.query} className="btn" onClick={() => refine(option.query)}>{option.label}</button>)}
       </div>}
-      {response.message && !empty && !response.clarification && <div className="caption" role="status"><img className="av" src={brandMark} alt="" width="24" height="24"/><p>{response.message}</p></div>}
+      {response.message && !empty && !response.clarification && <div className="caption" role="status"><span className="av" aria-hidden="true">▶</span><p>{response.message}</p></div>}
       {response.warnings?.map((warning, i) => <p key={i} className="warning">{warning}</p>)}
       {response.clarification && <section className="sec"><h2>{response.clarification.question}</h2><div className="chips">{response.clarification.options?.map(option => <button key={option} className="btn" onClick={() => refine(option)}>{option}</button>)}</div></section>}
       <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i} diverse={response.trace?.strategy === 'open_tone_selection'} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
-      {!empty && response.suggestions?.length > 0 && <section className="sec"><h2>Что хочется посмотреть?</h2><div className="chips">{response.suggestions.map(option => <button key={option.query} className="btn" onClick={() => refine(option.query)}>{option.label}</button>)}</div></section>}
+      {!empty && response.suggestions?.length > 0 && <div className="chips" role="group" aria-label="Уточнить подборку">{response.suggestions.map(option => <button key={option.query} className="btn" onClick={() => refine(option.query)}>{option.label}</button>)}</div>}
       {response.hits.length > 3 && <section className="sec"><div className="sec-h"><h2>Ещё варианты</h2></div><div className="grid">{response.hits.slice(3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i + 3} open={e => openPanel(hit, e.currentTarget)}/>)}</div></section>}
       <div role="status" className={pageBusy ? 'loadline' : 'sr'}>{pageBusy ? 'Загружаем ещё варианты…' : `Показано вариантов: ${response.hits.length}`}</div>
       {error?.base ? <section className="empty" role="alert">
@@ -237,11 +252,13 @@ function App() {
     {!history.length && <p className="history-empty">Здесь появятся ваши подборки. Начните поиск, чтобы сохранить результат.</p>}
     <div className="history-list">{history.map(entry => <div className="history-row" key={entry.id}>
       <button className="history-query" onClick={() => restore(entry)} title={entry.query}>{entry.query}</button>
-      <div className="history-actions"><button className="history-action" aria-label={'Повторить поиск: ' + entry.query} onClick={() => rerun(entry)}>Повторить</button>
-      <button className="history-delete" aria-label={'Удалить из истории: ' + entry.query} onClick={() => {
+      <div className="history-actions"><button className="history-action" title="Повторить поиск" aria-label={'Повторить поиск: ' + entry.query} onClick={() => rerun(entry)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.7 7M4 4v6h6"/></svg>
+      </button>
+      <button className="history-delete" title="Удалить из истории" aria-label={'Удалить из истории: ' + entry.query} onClick={() => {
         setHistory(entries => entries.filter(item => item.id !== entry.id));
         requestAnimationFrame(() => document.querySelector('dialog.drawer .close')?.focus());
-      }}>Удалить</button></div></div>)}</div></Modal>}
+      }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></svg></button></div></div>)}</div></Modal>}
   {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>{[['Обязательно', groups.strict], ['Желательно', groups.preferences], ['Ситуация', groups.situation]].map(([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3><div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div></section>)}</Modal>}
   {panel?.item && <Details hit={panel} close={closePanel}/>}
   </>;

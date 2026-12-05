@@ -55,7 +55,7 @@ export default function Discussion({ snapshot, pending, failure, submit, retry, 
       <form className="talk-form" onSubmit={e => { e.preventDefault(); submit(value); }}>
         <label className="sr" htmlFor="agentReply">Уточнить эту подборку</label>
         <input ref={input} id="agentReply" value={value} maxLength={500} autoComplete="off" placeholder="Уточнить подборку…" onChange={e => change(e.target.value)}/>
-        <button aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}>Ответить</button>
+        <button aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}>↑</button>
       </form>
     </div>
   </>;
