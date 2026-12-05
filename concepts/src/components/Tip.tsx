@@ -1,18 +1,72 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
-/** Подсказка при наведении и фокусе. Доступное имя задаёт сама кнопка через aria-label. */
-export function Tip({ text, children, className = '', side = 'bottom' }: { text: string; children: ReactNode; className?: string; side?: 'bottom' | 'top' | 'left' }) {
-  const pos =
-    side === 'top' ? 'bottom-full mb-2 right-0' : side === 'left' ? 'right-full mr-2 top-1/2 -translate-y-1/2' : 'top-full mt-2 right-0'
+const GAP = 8
+const MARGIN = 8
+
+type Side = 'bottom' | 'top' | 'left'
+
+/**
+ * Подсказка при наведении и фокусе. Доступное имя задаёт сама кнопка через aria-label.
+ * Рисуется отдельным слоем поверх страницы и привязана к кнопке: её не обрезают
+ * прокручиваемые контейнеры, а у края окна она сдвигается внутрь видимой области.
+ */
+export function Tip({ text, children, className = '', side = 'bottom' }: { text: string; children: ReactNode; className?: string; side?: Side }) {
+  const anchor = useRef<HTMLSpanElement>(null)
+  const bubble = useRef<HTMLSpanElement>(null)
+  const [shown, setShown] = useState(false)
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+
+  useLayoutEffect(() => {
+    if (!shown) {
+      setPos(null)
+      return
+    }
+    const a = anchor.current?.getBoundingClientRect()
+    const b = bubble.current?.getBoundingClientRect()
+    if (!a || !b) return
+    const vw = document.documentElement.clientWidth
+    const vh = window.innerHeight
+
+    let left: number
+    let top: number
+    if (side === 'left' && a.left - GAP - b.width >= MARGIN) {
+      left = a.left - GAP - b.width
+      top = a.top + a.height / 2 - b.height / 2
+    } else {
+      const fitsAbove = a.top - GAP - b.height >= MARGIN
+      const fitsBelow = a.bottom + GAP + b.height <= vh - MARGIN
+      const above = side === 'top' ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove
+      top = above ? a.top - GAP - b.height : a.bottom + GAP
+      left = a.left + a.width / 2 - b.width / 2
+    }
+    left = Math.max(MARGIN, Math.min(left, vw - MARGIN - b.width))
+    top = Math.max(MARGIN, Math.min(top, vh - MARGIN - b.height))
+    setPos({ left, top })
+  }, [shown, side, text])
+
   return (
-    <span className={`group/tip inline-flex ${className.includes('absolute') ? '' : 'relative'} ${className}`}>
+    <span
+      ref={anchor}
+      onMouseEnter={() => setShown(true)}
+      onMouseLeave={() => setShown(false)}
+      onFocus={() => setShown(true)}
+      onBlur={() => setShown(false)}
+      className={`inline-flex ${className.includes('absolute') ? '' : 'relative'} ${className}`}
+    >
       {children}
-      <span
-        role="tooltip"
-        className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-lg border border-white/10 bg-surface px-2.5 py-1.5 text-sm text-fg opacity-0 shadow-lg transition-opacity duration-150 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100 ${pos}`}
-      >
-        {text}
-      </span>
+      {shown &&
+        createPortal(
+          <span
+            ref={bubble}
+            role="tooltip"
+            style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, opacity: pos ? 1 : 0 }}
+            className="pointer-events-none fixed z-[90] w-max max-w-[calc(100vw-1rem)] rounded-lg border border-white/10 bg-surface px-2.5 py-1.5 text-sm text-fg shadow-lg transition-opacity duration-150"
+          >
+            {text}
+          </span>,
+          document.body,
+        )}
     </span>
   )
 }
