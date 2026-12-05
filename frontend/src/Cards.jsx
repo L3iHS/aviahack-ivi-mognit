@@ -21,8 +21,10 @@ export function Modal({ title, drawer, children, close }) {
 function Poster({ item, className = '' }) {
   const [failed, setFailed] = useState(false);
   const url = safeUrl(item.poster);
-  return url && !failed ? <img className={className} src={url} alt="" onError={() => setFailed(true)} />
-    : <span className={'placeholder ' + className}>{item.title}</span>;
+  return <span className={'poster ' + className}>
+    <span className="poster-fallback" aria-hidden="true">{item.title}</span>
+    {url && !failed && <img src={url} alt="" onError={() => setFailed(true)}/>}
+  </span>;
 }
 
 function metadata(it) {
@@ -40,13 +42,14 @@ export function Card({ hit, index, open, diverse = false }) {
   const reason = firstReason?.kind === 'scene'
     ? (firstReason.match_kind === 'semantic' ? 'Похожий по смыслу фрагмент субтитров' : 'Найден фрагмент субтитров по запросу')
     : firstReason?.text;
-  if (index === 0) return <button className="feat" onClick={open} aria-label={'Подробнее: ' + it.title}>
-    {safeUrl(it.poster) && <img className="bd" src={safeUrl(it.poster)} alt="" onError={e => { e.currentTarget.hidden = true; }} />}
-    <div className="feat-in"><Poster item={it} className="p"/><div className="feat-txt">{!diverse && <span className="badge">Лучшее совпадение</span>}
-      <h2>{it.title}</h2><Meta item={it}/>{reason && <p className="why"><b>Почему подходит.</b> {reason}</p>}<span className="btn pri">Подробнее</span></div></div></button>;
-  return <button className={index < 3 ? 'tall' : 'tile'} onClick={open}><div className="pw"><Poster item={it}/>
-    <span className="rank">{hit.rank || index + 1}</span>{it.rating != null && <span className="rate">{it.rating}</span>}</div>
-    <h3>{it.title}</h3><span className="sm">{metadata(it).join(' · ')}</span>{reason && <span className="why">{reason}</span>}</button>;
+  return <button className={'movie-result' + (index === 0 ? ' lead-result' : '')} onClick={open} aria-label={'Подробнее: ' + it.title}>
+    <div className="movie-art"><Poster item={it}/></div>
+    <div className="movie-copy">
+      {index === 0 && !diverse && <span className="badge">Лучшее совпадение</span>}
+      <h2>{it.title}</h2><Meta item={it}/>
+      {reason && <p className="why"><b>Почему подходит</b>{reason}</p>}
+      <span className="movie-detail">Подробнее <span aria-hidden="true">↗</span></span>
+    </div></button>;
 }
 
 function timestamp(ms) {

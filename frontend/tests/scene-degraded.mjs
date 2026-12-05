@@ -7,13 +7,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
  try {
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.goto(process.env.UI_URL || 'http://127.0.0.1:8765');
-  await page.locator('#landingQuery').fill('Ищу фильм с репликой “Без насилия”');
-  await page.locator('#landingQuery').press('Enter');
+  await page.locator('#catalogQuery').fill('Ищу фильм с репликой “Без насилия”');
+  await page.locator('#catalogQuery').press('Enter');
   await page.getByRole('heading',{name:'Не удалось проверить совпадения в субтитрах'}).waitFor();
   await page.getByText('Поиск по субтитрам сейчас недоступен. Совпадения в репликах и сценах не проверены.').waitFor();
-  await page.getByRole('button',{name:'Сеанс — новый поиск'}).click();
-  await page.locator('#landingQuery').fill('Помню фильм, где аристократ нанимает помощника');
-  await page.locator('#landingQuery').press('Enter');
+  await page.locator('#catalogQuery').fill('Помню фильм, где аристократ нанимает помощника');
+  await page.locator('#catalogQuery').press('Enter');
   await page.getByRole('button',{name:'Подробнее: 1+1'}).waitFor();
   await page.getByText('Поиск по субтитрам сейчас недоступен. Совпадения в репликах и сценах не проверены.').waitFor();
   console.log('Live degraded UI: unavailable quote and catalog fallback with warning passed at 390×844');
