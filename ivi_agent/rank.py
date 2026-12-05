@@ -20,6 +20,7 @@ import numpy as np
 
 from . import lexicon
 from .index import IndexConfig, SearchIndex, SemanticConfig, SemanticResult, title_key
+from .planner.ranking import fuse_sources
 from .text import stems as _stems
 from .types import Constraints, Hit, Item, QueryPlan, Reason
 
@@ -35,12 +36,53 @@ class RankConfig:
     min_score: float = 0.40           # абсолютный минимум semantic-балла
     rel_score: float = 0.55           # и не ниже доли от лучшего прошедшего (срез «хвоста»)
     low_conf_score: float = 0.50      # лучший прошедший ниже -> low_confidence
-    # --- слияние
-    fusion: str = "linear"            # "linear" | "rrf"
+    # --- слияние (T-0040): взвешенный RRF, score = Σ w_s / (rrf_k + rank_s); docs/SEARCH.md, «Слияние»
+    fusion: str = "rrf"               # "rrf" | "linear" (прежнее линейное смешивание, для сравнения)
     w_quality: float = 0.06           # вклад качества в итог при linear
     rrf_k: int = 60
+    # Веса источников. Все веса слияния — только здесь; подбор по сетке на dev: eval/rrf_grid.py.
     rrf_weights: dict[str, float] = field(default_factory=lambda: {
-        "bm25": 1.0, "concept": 1.0, "lsa": 0.5, "title": 0.5, "quality": 0.3})
+        # компоненты каталожного смыслового балла (rank.py)
+        # semantic — итоговый балл SearchIndex.semantic (сам источник уже смешивает BM25F, понятия и LSA);
+        # bm25/concept/lsa/title — его компоненты отдельными списками (по умолчанию выключены, см. EXPERIMENTS)
+        "semantic": 1.0, "bm25": 0.0, "concept": 0.0, "lsa": 0.0, "title": 0.0, "quality": 0.3, "soft_genre": 0.5,
+        # источники кандидатов SessionSearch (могут добавлять кандидатов)
+        "catalog_text": 1.4,      # выдача rank.py по описаниям каталога (BM25 + понятия + LSA)
+        "catalog_filter": 1.0,    # выдача rank.py без текста: фильтр, порядок — качество
+        "title_lookup": 2.0,      # совпадение названия
+        "plot_lexical": 1.3,      # синопсисы: лексическое совпадение
+        "plot_dense": 0.8,        # синопсисы: эмбеддинги
+        "scene_exact": 1.2,       # субтитры FTS5: совпадение фразы
+        "scene_lexical": 1.2,     # субтитры FTS5: совпадение слов
+        "scene_dense": 0.8,       # субтитры E5
+        "bge_m3": 1.4,            # BGE-M3 по описаниям, сценам и эпизодам
+        "story_facts": 1.2,       # подтверждённые внешние факты о сюжете
+        # мягкие предпочтения: упорядочивают уже найденных кандидатов, новых не добавляют
+        "credits": 1.0,           # число совпавших ролей в кредитах Иви
+        "tone": 1.5,              # близость профиля тона
+        "runtime_pref": 1.0,      # близость к желаемой длительности
+        "catalog_pref": 1.0,      # каталожное «желательно …»
+        "primary_genre": 0.5,     # основной жанр тайтла совпадает с запрошенным
+        "topic_support": 1.0,     # тема центральная для тайтла (жанр, название, ≥2 слова темы)
+        "ivi_top_250": 0.3,       # отметка «Топ-250» на карточке Иви
+        "external_rating": 1.0,   # оценки Rotten Tomatoes (критики, затем зрители)
+        "rating_prior": 0.3,      # сглаженный рейтинг Иви и свежесть (T-0036): слабый prior качества
+    })
+    # Множители весов по типу плана: план повышает вес инструмента, на который опирается запрос.
+    # Тип плана — признак разбора (явная сцена, актёр, тон, …), а не ветка кода ранжирования.
+    plan_weight_boosts: dict[str, dict[str, float]] = field(default_factory=lambda: {
+        "scene_exact": {"scene_exact": 2.7},                                   # явная сцена или цитата
+        "recall": {"scene_exact": 2.1, "scene_lexical": 2.1, "story_facts": 2.1},   # «помню, как называлось»
+        "person": {"credits": 2.0},
+        "tone": {},
+        "light_comedy": {"catalog_text": 0.1, "catalog_filter": 0.1, "rating_prior": 0.3, "ivi_top_250": 3.0},
+        "runtime": {},
+        "runtime_only": {"runtime_pref": 10.0, "catalog_filter": 0.1, "rating_prior": 0.1},
+        "external_rating": {},
+        "filter": {},
+        "semantic": {},
+        "hybrid": {},
+    })
     # --- качество позиции (для filter-стратегии и как слабый prior)
     q_rating: float = 0.8             # перцентиль рейтинга Иви
     q_recency: float = 0.2            # перцентиль года выхода
@@ -267,6 +309,42 @@ def _mmr(index: SearchIndex, order: np.ndarray, rel: dict[int, float], cfg: Rank
     return np.concatenate([np.array(chosen, dtype=np.int64), np.array(pool, dtype=np.int64), rest])
 
 
+# ---------------------------------------------------------------- слияние
+
+def _rrf_scores(index: SearchIndex, docs: np.ndarray, comps: dict[str, np.ndarray],
+                soft: Optional[np.ndarray], cfg: RankConfig) -> tuple[np.ndarray, dict[int, dict[str, float]]]:
+    """Взвешенный RRF по компонентам балла (единый слой planner.ranking.fuse_sources).
+
+    Каждый компонент — отдельный ранжированный список позиций docs: по убыванию значения, равные — по
+    номеру позиции. Компонент с нулевым значением позицию «не вернул» (кроме качества — оно есть у всех).
+    Мягкие жанры настроения — список-предпочтение по тем же кандидатам. Возвращает балл RRF (в порядке
+    docs) и вклад каждого источника по номеру позиции каталога."""
+    uid_of = [index.items[int(d)].uid for d in docs]
+    sources: dict[str, list[str]] = {}
+    for name, v in comps.items():
+        order = np.lexsort((docs, -v))
+        if name != "quality":
+            order = order[v[order] > 0]
+        sources[name] = [uid_of[i] for i in order.tolist()]
+    prefs = {}
+    if soft is not None and soft.any():
+        prefs["soft_genre"] = {uid_of[i]: 0.0 for i in np.nonzero(soft)[0].tolist()}
+    fusion = fuse_sources(sources, cfg.rrf_weights, k=cfg.rrf_k, candidates=uid_of, preferences=prefs,
+                          default_weight=0.0)
+    by_uid = {f.uid: f for f in fusion.order}
+    scores = np.array([by_uid[u].score for u in uid_of], dtype=float)
+    parts = {int(d): dict(by_uid[u].parts) for d, u in zip(docs.tolist(), uid_of)}
+    return scores, parts
+
+
+def _prior_scores(index: SearchIndex, idx: np.ndarray, qual: np.ndarray, soft_mask: np.ndarray,
+                  soft_genres: list[str], cfg: RankConfig) -> tuple[np.ndarray, dict[int, dict[str, float]]]:
+    """Порядок без текстового запроса: качество (рейтинг Иви и свежесть) и мягкие жанры настроения."""
+    if cfg.fusion != "rrf":
+        return qual[idx] + cfg.w_soft_genre * soft_mask[idx], {}
+    return _rrf_scores(index, idx, {"quality": qual[idx]}, soft_mask[idx] if soft_genres else None, cfg)
+
+
 # ---------------------------------------------------------------- основной вход
 
 def _describe_constraints(c: Constraints) -> str:
@@ -392,7 +470,8 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
                 _finish(tm, t0, trace)
                 return RankedResult(hits=[], empty=True, low_confidence=False, reasons=reasons,
                                     warnings=warnings, trace=trace, n_total=0)
-        primary = qual[cand] + cfg.w_soft_genre * soft_mask[cand]
+        primary, rrf_parts = _prior_scores(index, cand, qual, soft_mask, soft_genres, cfg)
+        score_of = {int(i): float(s) for i, s in zip(cand.tolist(), primary)}
         tier = _rating_sort_tier(index, cand, c, cfg)
         if tier is not None:
             warnings.append(RATING_SORT_NOTICE)
@@ -401,12 +480,13 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
         hits = []
         for r, i in enumerate(order[:k].tolist(), 1):
             it = index.items[i]
-            sc = float(qual[i] + cfg.w_soft_genre * soft_mask[i])
             sp = {"quality": round(float(qual[i]), 4), "rating_pct": round(float(index.rating_pct[i]), 4),
                   "recency_pct": round(float(index.recency_pct[i]), 4)}
             if soft_genres:
                 sp["soft_genre"] = float(soft_mask[i])
-            hits.append(Hit(item=it, score=round(sc, 4), rank=r,
+            for name, v in rrf_parts.get(i, {}).items():
+                sp[f"rrf.{name}"] = round(v, 6)
+            hits.append(Hit(item=it, score=round(score_of[i], 6), rank=r,
                             reasons=_filter_reasons(it, c) + _soft_genre_reasons(it, soft_genres, c)
                             + _rating_reason(it),
                             score_parts=sp))
@@ -436,7 +516,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     if not res.query.groups and not res.query.neg_groups and c.is_empty():
         # слова есть, но искать нечего («посоветуй что-нибудь на вечер»): общая подборка + просьба уточнить
         allx = cand
-        order = _sort_order(index, allx, None, qual[allx] + cfg.w_soft_genre * soft_mask[allx],
+        order = _sort_order(index, allx, None, _prior_scores(index, allx, qual, soft_mask, soft_genres, cfg)[0],
                             _rating_sort_tier(index, allx, c, cfg, force=True))
         order, n_dup = _dedup(index, order[: 4 * k], cfg)
         hits = [Hit(item=index.items[i], score=round(float(qual[i]), 4), rank=r,
@@ -543,20 +623,15 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     sem = res.score[passed]
     if relaxed:
         best = float(sem.max()) if sem.size else 0.0
-    soft_b = cfg.w_soft_genre * soft_mask[docs]
+    rrf_parts: dict[int, dict[str, float]] = {}
     if cfg.fusion == "rrf":
-        fused = np.zeros(passed.size)
-        comps = {name: res.parts[name][passed] for name in ("bm25", "concept", "lsa", "title")}
+        comps = {"semantic": sem}
+        comps.update({name: res.parts[name][passed] for name in ("bm25", "concept", "lsa", "title")})
         comps["quality"] = qual[docs]
-        for name, v in comps.items():
-            w = cfg.rrf_weights.get(name, 0.0)
-            if w:
-                rnk = np.empty(v.size)
-                rnk[np.lexsort((docs, -v))] = np.arange(1, v.size + 1)
-                fused += w / (cfg.rrf_k + rnk)
-        fused += strict[passed] * 1.0 + soft_b    # строгие совпадения всегда выше частичных
+        fused, rrf_parts = _rrf_scores(index, docs, comps, soft_mask[docs] if soft_genres else None, cfg)
+        fused = fused + strict[passed] * 1.0      # строгие совпадения всегда выше частичных (ярус)
     else:
-        fused = sem + cfg.w_quality * qual[docs] + strict[passed] * 1.0 + soft_b
+        fused = sem + cfg.w_quality * qual[docs] + strict[passed] * 1.0 + cfg.w_soft_genre * soft_mask[docs]
     # ослабленный проход: сначала лучшее покрытие (по известным словам), затем балл (на показанный
     # балл не влияет)
     key = fused + 2.0 * _relax_cov(res, passed, hard_groups) if relaxed else fused
@@ -592,7 +667,9 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
         sp["quality"] = round(float(qual[d]), 4)
         if soft_genres:
             sp["soft_genre"] = float(soft_mask[d])
-        sp["final"] = round(final_of[d] - (1.0 if strict[j] else 0.0), 4)
+        for name, v in rrf_parts.get(d, {}).items():
+            sp[f"rrf.{name}"] = round(v, 6)
+        sp["final"] = round(final_of[d] - (1.0 if strict[j] else 0.0), 6 if cfg.fusion == "rrf" else 4)
         hits.append(Hit(item=it, score=sp["final"], rank=r,
                         reasons=_filter_reasons(it, c) + _text_reasons(it, res.evidence(j), miss)
                         + _soft_genre_reasons(it, soft_genres, c) + _rating_reason(it),
