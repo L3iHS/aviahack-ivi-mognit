@@ -576,7 +576,7 @@ class AgentLoop:
         if best is None:
             raise PlannerFailure("empty_plan", trace)
         calls, execution, outcome = best
-        outcome = self._rerank(outcome, execution, calls, deadline, trace)
+        outcome = self._rerank(outcome, execution, calls, deadline, trace, query)
         relaxed = []
         if first is not best:
             final = {call_key(c) for c in calls}
@@ -836,11 +836,12 @@ class AgentLoop:
         return Outcome(hits, fusion, len(pool), fused=first_stage,
                        arc=votes.trace(requests) if votes is not None else None, arc_reasons=arc_reasons)
 
-    def _rerank(self, outcome: Outcome, execution: Execution, calls: list, deadline: float, trace: dict) -> Outcome:
+    def _rerank(self, outcome: Outcome, execution: Execution, calls: list, deadline: float, trace: dict,
+                query: str) -> Outcome:
         layer = getattr(self.session, "reranker", None)
         if layer is None or not layer.active:
             return outcome
-        queries = planner_texts(calls)
+        queries = planner_texts(calls, query)
         exact = set()
         skip = None
         if outcome.fusion["sort"]:

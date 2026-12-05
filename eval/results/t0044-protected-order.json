@@ -1,0 +1,471 @@
+{
+  "base_commit": "d4fe9af8c26529f2e5b4ec7b1775eaab115919d1",
+  "sources": "T-0040 r5 dev/test recorded plans, T-0043 A recorded plans and shared control context; E5 and BGE-M3 retrieval off",
+  "model": "BAAI/bge-reranker-v2-m3",
+  "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "weights_sha256": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286",
+  "corpus": {
+    "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+    "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+    "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+    "scenes": {
+      "version": "scene-fts5-v1",
+      "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+      "windows": 837980
+    }
+  },
+  "top": 8,
+  "doc_tokens": 128,
+  "batch": 4,
+  "threads": 2,
+  "timeout_s": 0.9,
+  "protected_check": "Equality of SHA-256 of JSON of the full first 10 Hit dataclasses, including UID, rank, score_parts and reasons; count of scored candidates recorded in trace",
+  "splits": {
+    "dev": {
+      "plans_sha256": "a5726c0894f8ad00cac6e40852fcbb7da34aff0973327fcb9afdc34fb368c17c",
+      "queries": 119,
+      "protected_counts": {
+        "filter": 13,
+        "numeric": 10,
+        "negation": 7,
+        "trap": 11
+      },
+      "protected_hit_payloads_changed": 0,
+      "protected_candidates_scored": 0,
+      "off": {
+        "n": 119,
+        "p@3": 0.879120879120879,
+        "ndcg@10": 0.8331241360348858,
+        "cvr@10": 0.008868501529051987,
+        "viol_hits": 9,
+        "viol_queries": 2
+      },
+      "on": {
+        "n": 119,
+        "p@3": 0.8827838827838828,
+        "ndcg@10": 0.8393333658993682,
+        "cvr@10": 0.008868501529051987,
+        "viol_hits": 9,
+        "viol_queries": 2
+      },
+      "status_counts": {
+        "skipped:pure_filter": 53,
+        "skipped:small_pool": 13,
+        "used": 25,
+        "busy": 10,
+        "skipped:no_text": 12,
+        "off": 2,
+        "skipped:exact_match": 4
+      },
+      "semantic_and_hybrid": {
+        "semantic": {
+          "off": {
+            "n": 14,
+            "p@3": 0.8809523809523808,
+            "ndcg@10": 0.7821853501108282,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          },
+          "on": {
+            "n": 14,
+            "p@3": 0.8809523809523808,
+            "ndcg@10": 0.7982662695251699,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          }
+        },
+        "hybrid": {
+          "off": {
+            "n": 13,
+            "p@3": 0.8974358974358974,
+            "ndcg@10": 0.7030102245787463,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          },
+          "on": {
+            "n": 13,
+            "p@3": 0.8974358974358974,
+            "ndcg@10": 0.7049365462507459,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          }
+        }
+      }
+    },
+    "test": {
+      "plans_sha256": "8fadd4110e3630ba3bc9446db4312a53594b3f44b29d13e6a2aff98175ca99f8",
+      "queries": 62,
+      "protected_counts": {
+        "filter": 8,
+        "numeric": 6,
+        "negation": 5,
+        "trap": 8
+      },
+      "protected_hit_payloads_changed": 0,
+      "protected_candidates_scored": 0,
+      "off": {
+        "n": 62,
+        "p@3": 0.9012345679012347,
+        "ndcg@10": 0.8362850412860192,
+        "cvr@10": 0.005555555555555557,
+        "viol_hits": 3,
+        "viol_queries": 2
+      },
+      "on": {
+        "n": 62,
+        "p@3": 0.9074074074074074,
+        "ndcg@10": 0.8407935230032032,
+        "cvr@10": 0.005555555555555557,
+        "viol_hits": 3,
+        "viol_queries": 2
+      },
+      "status_counts": {
+        "skipped:pure_filter": 31,
+        "skipped:explicit_sort": 4,
+        "used": 15,
+        "skipped:small_pool": 4,
+        "busy": 5,
+        "skipped:no_text": 1,
+        "skipped:exact_match": 2
+      },
+      "semantic_and_hybrid": {
+        "semantic": {
+          "off": {
+            "n": 10,
+            "p@3": 0.9,
+            "ndcg@10": 0.7334979709316836,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          },
+          "on": {
+            "n": 10,
+            "p@3": 0.9333333333333333,
+            "ndcg@10": 0.7533688071394216,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          }
+        },
+        "hybrid": {
+          "off": {
+            "n": 8,
+            "p@3": 1.0,
+            "ndcg@10": 0.6550917990450119,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          },
+          "on": {
+            "n": 8,
+            "p@3": 1.0,
+            "ndcg@10": 0.6606855053763314,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          }
+        }
+      }
+    },
+    "holdout": {
+      "plans_sha256": "39796aeb9deb950401184e39db5bc1d169c40d48bc13d724cd8b84ccd09c6f1f",
+      "queries": 171,
+      "protected_counts": {
+        "filter": 10,
+        "numeric": 10,
+        "negation": 10
+      },
+      "protected_hit_payloads_changed": 0,
+      "protected_candidates_scored": 0,
+      "off": {
+        "n": 171,
+        "p@3": 0.8314176245210727,
+        "ndcg@10": 0.7757263919713633,
+        "cvr@10": 0.05126705653021442,
+        "viol_hits": 67,
+        "viol_queries": 10
+      },
+      "on": {
+        "n": 171,
+        "p@3": 0.8314176245210727,
+        "ndcg@10": 0.7757263919713633,
+        "cvr@10": 0.05126705653021442,
+        "viol_hits": 67,
+        "viol_queries": 10
+      },
+      "status_counts": {
+        "skipped:pure_filter": 106,
+        "skipped:explicit_sort": 5,
+        "off": 12,
+        "skipped:small_pool": 17,
+        "used": 14,
+        "skipped:no_text": 13,
+        "skipped:exact_match": 4
+      },
+      "semantic_and_hybrid": {
+        "semantic": {
+          "off": {
+            "n": 6,
+            "p@3": null,
+            "ndcg@10": null,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          },
+          "on": {
+            "n": 6,
+            "p@3": null,
+            "ndcg@10": null,
+            "cvr@10": 0.0,
+            "viol_hits": 0,
+            "viol_queries": 0
+          }
+        }
+      },
+      "dialogues": 100,
+      "gold_sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+      "reordered_between_arms": 13,
+      "worse_ndcg_between_arms": 0,
+      "different_top10_from_recorded_control": 3,
+      "recorded_control_differences": [
+        {
+          "case": "H-S37",
+          "turn": 1,
+          "query": "По цитате «У вас от меня два билета» найди произведение.",
+          "stored_type": "quote",
+          "stored_hard_violations": 0,
+          "current_hard_violations": 0,
+          "stored_ndcg": null,
+          "current_ndcg": null,
+          "off_outcome": {
+            "hits": 10,
+            "first_title": "Брат",
+            "reason_kind": "scene",
+            "message": "Найдены похожие фрагменты в субтитрах.",
+            "rerank_status": null
+          },
+          "on_outcome": {
+            "hits": 10,
+            "first_title": "Серебряные коньки",
+            "reason_kind": "scene",
+            "message": "Найдены похожие фрагменты в субтитрах.",
+            "rerank_status": "used"
+          }
+        },
+        {
+          "case": "H-D29",
+          "turn": 2,
+          "query": "Спрашивал не про жанр: в сцене говорят «Насилия больше не будет».",
+          "stored_type": "dialog",
+          "stored_hard_violations": 0,
+          "current_hard_violations": 0,
+          "stored_ndcg": null,
+          "current_ndcg": null,
+          "off_outcome": {
+            "hits": 10,
+            "first_title": "Смешарики. Дежавю",
+            "reason_kind": "scene",
+            "message": "Найдены похожие фрагменты в субтитрах.",
+            "rerank_status": null
+          },
+          "on_outcome": {
+            "hits": 10,
+            "first_title": "Смешарики. Дежавю",
+            "reason_kind": "scene",
+            "message": "Найдены похожие фрагменты в субтитрах.",
+            "rerank_status": "used"
+          }
+        },
+        {
+          "case": "H-D32",
+          "turn": 2,
+          "query": "Кстати, найди «Иронию судьбы».",
+          "stored_type": "dialog",
+          "stored_hard_violations": 0,
+          "current_hard_violations": 0,
+          "stored_ndcg": null,
+          "current_ndcg": null,
+          "off_outcome": {
+            "hits": 1,
+            "first_title": "СамоИрония судьбы",
+            "reason_kind": "title",
+            "message": "В текущей подборке нашлось только одно совпадение.",
+            "rerank_status": null
+          },
+          "on_outcome": {
+            "hits": 1,
+            "first_title": "СамоИрония судьбы",
+            "reason_kind": "title",
+            "message": "В текущей подборке нашлось только одно совпадение.",
+            "rerank_status": "skipped:exact_match"
+          }
+        }
+      ]
+    }
+  },
+  "mvp": {
+    "dev": {
+      "queries": 12,
+      "all_quality_metrics_identical": true,
+      "condition_checks": {
+        "pass": 15,
+        "violated": 0,
+        "unverified": 0
+      }
+    },
+    "heldout": {
+      "queries": 9,
+      "all_quality_metrics_identical": true,
+      "condition_checks": {
+        "pass": 11,
+        "violated": 0,
+        "unverified": 0
+      }
+    }
+  },
+  "http": {
+    "rerank_ready": true,
+    "queries": {
+      "normal": {
+        "status": "used",
+        "scored": 8,
+        "pool": 8,
+        "plot_text": "ограбление банка"
+      },
+      "genre_country": {
+        "status": "skipped:no_text",
+        "scored": 0,
+        "pool": 8,
+        "plot_text": null
+      },
+      "award_claim": {
+        "status": "skipped:no_text",
+        "scored": 0,
+        "pool": 1,
+        "plot_text": null
+      },
+      "scene": {
+        "status": "skipped:small_pool",
+        "scored": 0,
+        "pool": 0,
+        "plot_text": null
+      },
+      "filter": {
+        "status": "skipped:pure_filter",
+        "scored": 0,
+        "pool": 8,
+        "plot_text": null
+      },
+      "sort": {
+        "status": "skipped:explicit_sort",
+        "scored": 0,
+        "pool": 8,
+        "plot_text": null
+      },
+      "title": {
+        "status": "skipped:exact_match",
+        "scored": 0,
+        "pool": 2,
+        "plot_text": null
+      },
+      "quote": {
+        "status": "skipped:exact_match",
+        "scored": 0,
+        "pool": 2,
+        "plot_text": null
+      },
+      "negation": {
+        "status": "used",
+        "scored": 8,
+        "pool": 8,
+        "plot_text": "войну"
+      },
+      "situation": {
+        "status": "used",
+        "scored": 8,
+        "pool": 8,
+        "plot_text": "врача"
+      }
+    },
+    "controls_with_identical_hits_message_total": [
+      "genre_country",
+      "award_claim",
+      "filter",
+      "sort",
+      "title",
+      "quote"
+    ],
+    "pages": {
+      "same_as_whole": true,
+      "same_search_trace": true,
+      "top6": [
+        "m:81798",
+        "m:622539",
+        "m:531605",
+        "m:172178",
+        "m:668680",
+        "m:423069"
+      ],
+      "cached_pairs": 8
+    },
+    "concurrent_requests": [
+      8,
+      8
+    ],
+    "missing_weights": "unavailable:no_model",
+    "scene": {
+      "query": "момент где говорят о деньгах",
+      "scored": 7,
+      "pool": 7,
+      "status": "used",
+      "model_lists": {
+        "first_stage": 7,
+        "rerank_scene": 7
+      },
+      "scene_reasons_identical": true
+    }
+  },
+  "feature_modes": {
+    "intent": "off",
+    "occasion": "off",
+    "emotion_arcs": "auto",
+    "planner": "fixed recorded calls or local on HTTP"
+  },
+  "secondary_run_with_concurrent_tests": {
+    "dev": {
+      "off_ndcg": 0.8331241360348858,
+      "on_ndcg": 0.8355981236370923,
+      "statuses": {
+        "skipped:pure_filter": 53,
+        "skipped:small_pool": 13,
+        "used": 13,
+        "busy": 22,
+        "skipped:no_text": 12,
+        "off": 2,
+        "skipped:exact_match": 4
+      },
+      "off_viol_hits": 9,
+      "on_viol_hits": 9
+    },
+    "test": {
+      "off_ndcg": 0.8362850412860192,
+      "on_ndcg": 0.8412652810904163,
+      "statuses": {
+        "skipped:pure_filter": 31,
+        "skipped:explicit_sort": 4,
+        "used": 20,
+        "skipped:small_pool": 4,
+        "skipped:no_text": 1,
+        "skipped:exact_match": 2
+      },
+      "off_viol_hits": 3,
+      "on_viol_hits": 3
+    }
+  }
+}

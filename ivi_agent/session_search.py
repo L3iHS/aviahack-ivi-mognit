@@ -33,7 +33,8 @@ from .occasions import (OCCASION_WEIGHT, clean_occasion_query, detect_occasions,
                         occasion_presentation, score_occasion)
 from .plot_search import PlotSearch
 from .planner.ranking import fuse_sources, plan_weights
-from .planner.rerank import Reranker, RerankSettings, catalogue_expressions, load_configured, plot_document, positive_text, scene_document
+from .planner.rerank import (Reranker, RerankSettings, catalogue_expressions, has_catalogue_qualifier, load_configured,
+                             plot_document, plot_subject, positive_text, scene_document)
 from .query import genre_conflicts, parse_query
 from .rank import quality
 from .rotten_tomatoes import load_ratings, parse_dual_rating_request
@@ -1462,6 +1463,9 @@ class SessionSearch:
                     top=plan.top_n is not None)
                 value = positive_text(plan.semantic_text, exclusions=plan.not_terms, filters=filters,
                                       formats=bool(constraints.kinds or constraints.categories_any), expressions=expressions)
+                if not scene_intent:
+                    value = plot_subject(value, source=full_query,
+                                         catalogue_selection=has_catalogue_qualifier(constraints) and not plan.not_terms)
                 query_texts = {"scene" if scene_intent else "plot": value}
         hits = self._fuse(hits, sources, preferences, plan_types, trace, query_texts=query_texts, rerank_skip=rerank_skip)
         # After fusion only the explicit order the viewer asked for changes the list.
