@@ -53,8 +53,9 @@ def fuse_sources(sources: Mapping[str, Sequence[str]], weights: Mapping[str, flo
     sources: имя → упорядоченные UID; источник может добавлять кандидатов.
     candidates: явный упорядоченный пул кандидатов (по умолчанию — кандидаты источников с ненулевым
         весом в порядке базового слияния). Порядок пула — запасной порядок для кандидатов без вклада.
-    preferences: имя → {uid: ключ}, меньший ключ лучше. Список строится только из кандидатов,
-        равные ключи разрешаются базовым порядком (RRF только по источникам), затем UID.
+    preferences: имя → {uid: ключ}, меньший ключ лучше. Список строится только из кандидатов; равные
+        ключи получают одну позицию (вклад одинаков), в списке они стоят в базовом порядке (RRF только по
+        источникам), затем по UID.
     eligible: жёсткие условия; не прошедший кандидат исключается из всех списков до слияния.
     Вес 0 отключает список; источник без веса в таблице получает default_weight. Кандидат пула без
     вклада остаётся в выдаче с баллом 0 после остальных, в порядке пула.
@@ -77,12 +78,19 @@ def fuse_sources(sources: Mapping[str, Sequence[str]], weights: Mapping[str, flo
     in_pool = set(pool)
     lists = {n: kept for n, v in lists.items() if (kept := [u for u in v if u in in_pool])}
     position = {uid: i for i, uid in enumerate(pool)}
+    tied: dict[str, list[int]] = {}
     for name, keys in (preferences or {}).items():
         members = [u for u in pool if u in keys]
         members.sort(key=lambda u: (keys[u], position[u], u))
         if members:
             lists[name] = members
-    fused = rrf_fuse(lists, weights, k=k, default_weight=default_weight)
+            # равный ключ — равная позиция (1, 1, 3): предпочтение не различает равных кандидатов
+            positions: list[int] = []
+            for i, uid in enumerate(members):
+                same = i and keys[members[i - 1]] == keys[uid]
+                positions.append(positions[-1] if same else i + 1)
+            tied[name] = positions
+    fused = rrf_fuse(lists, weights, k=k, default_weight=default_weight, ranks=tied)
     seen = {f.uid for f in fused}
     fused.sort(key=lambda f: (-f.score, position.get(f.uid, len(pool)), f.uid))
     tail = [Fused(uid, 0.0) for uid in pool if uid not in seen]

@@ -54,6 +54,13 @@ GRID = {
 }
 
 
+def catalog_agent_linear():
+    """Каталожный агент с прежним линейным смешиванием (для run_eval --agent eval.rrf_grid:catalog_agent_linear)."""
+    from ivi_agent.agent import Agent
+    from ivi_agent.rank import RankConfig
+    return Agent(cfg=RankConfig(fusion="linear"))
+
+
 def sha256(path: Path) -> str | None:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
 

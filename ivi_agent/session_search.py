@@ -1002,8 +1002,10 @@ class SessionSearch:
         preference_masks = [self.base.index.filter_mask(criteria) for _, criteria in catalog_preferences]
         light_tone = light_comedy and not (direct or story)
         # Soft preferences become ranked lists over the found candidates (smaller key is better).
+        genre_led = bool(strict_duration and plan.constraints.genres_all and not (
+            direct or story or plan.constraints.categories_any or plan.constraints.tags_all))
         preferences = {name: {} for name in ("tone", "runtime_pref", "catalog_pref", "credits", "ivi_top_250",
-                                             "external_rating", "primary_genre")}
+                                             "external_rating", "primary_genre", "ivi_rating")}
         specifics_of = {}
         for hit in hits:
             uid = hit.item.uid
@@ -1054,12 +1056,12 @@ class SessionSearch:
                 specifics.append(Reason("rating", "На карточке Иви есть отметка «Топ-250».",
                                         "ivi:shield", self.mood.meta[uid].source_url))
             # On a genre-led search with a running-time limit, prefer ordinary
-            # features whose primary catalogue genre matches.
-            if (strict_duration and plan.constraints.genres_all and not (
-                    direct or story or plan.constraints.categories_any or plan.constraints.tags_all)
-                    and "Фильмы" in hit.item.categories and hit.item.genres
-                    and hit.item.genres[0] in plan.constraints.genres_all):
-                preferences["primary_genre"][uid] = 0.0
+            # features whose primary catalogue genre matches, then the Иви rating.
+            if genre_led:
+                preferences["ivi_rating"][uid] = -(hit.item.rating or 0.0)
+                if ("Фильмы" in hit.item.categories and hit.item.genres
+                        and hit.item.genres[0] in plan.constraints.genres_all):
+                    preferences["primary_genre"][uid] = 0.0
             specifics_of[uid] = specifics
         if quantities:
             hits = [hit for hit in hits if any(supports_quantities(reason.text, quantities)
@@ -1075,7 +1077,7 @@ class SessionSearch:
             ("runtime_only", bool(preferred_duration and preferred_duration.approximate
                                   and not (open_selection or positive or story or catalog_preferences))),
             ("catalog_pref", bool(catalog_preferences)), ("external_rating", bool(rt_request)),
-            ("topic", bool(topic)), ("genre_runtime", bool(preferences["primary_genre"])),
+            ("topic", bool(topic)), ("genre_runtime", genre_led),
         ):
             if active:
                 plan_types.append(kind)

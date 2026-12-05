@@ -47,8 +47,18 @@ def test_soft_preference_reorders_softly_and_adds_no_candidates():
     assert rest == [uid for uid in retrieval if uid not in prefs["tone"]]
     # при одинаковом ключе предпочтения порядок задаёт сам поиск (базовое слияние)
     tied = fuse_sources({"catalog_text": retrieval}, weights,
-                        preferences={"tone": {"m:20": 0.0, "m:10": 0.0}}).lists["tone"]
-    assert tied == ["m:10", "m:20"]
+                        preferences={"tone": {"m:20": 0.0, "m:10": 0.0, "m:05": 1.0}})
+    assert tied.lists["tone"] == ["m:10", "m:20", "m:05"]
+    # равный ключ — равный вклад: предпочтение не различает равных кандидатов
+    parts = {f.uid: f for f in tied.order}
+    assert parts["m:10"].parts["tone"] == parts["m:20"].parts["tone"] == pytest.approx(0.1 / 61)
+    assert parts["m:05"].ranks["tone"] == 3
+
+
+def test_rrf_fuse_accepts_explicit_tied_ranks():
+    fused = {f.uid: f for f in rrf_fuse({"pref": ["m:1", "m:2", "m:3"]}, ranks={"pref": [1, 1, 3]})}
+    assert fused["m:1"].score == fused["m:2"].score == pytest.approx(1 / 61)
+    assert fused["m:3"].ranks["pref"] == 3
 
 
 def test_hard_filter_excludes_candidate_before_fusion():

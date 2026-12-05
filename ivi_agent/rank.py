@@ -40,15 +40,18 @@ class RankConfig:
     fusion: str = "rrf"               # "rrf" | "linear" (прежнее линейное смешивание, для сравнения)
     w_quality: float = 0.06           # вклад качества в итог при linear
     rrf_k: int = 60
-    # Веса источников. Все веса слияния — только здесь; подбор по сетке на dev: eval/rrf_grid.py.
+    # Веса источников. Все веса слияния — только здесь. Веса, которые задействует eval/queries.jsonl
+    # (semantic, bm25, catalog_text, catalog_filter, tone, rating_prior и др.), подобраны по сетке на dev
+    # (eval/rrf_grid.py, eval/results/t0040-rrf-grid-dev.json); веса сцен, BGE, кредитов и длительности —
+    # перенос прежних констант SessionSearch (числители 1/(10+rank)), сеткой не проверялись.
     rrf_weights: dict[str, float] = field(default_factory=lambda: {
         # компоненты каталожного смыслового балла (rank.py)
         # semantic — итоговый балл SearchIndex.semantic (сам источник уже смешивает BM25F, понятия и LSA);
         # bm25/concept/lsa/title — его компоненты отдельными списками (по умолчанию выключены, см. EXPERIMENTS)
-        "semantic": 1.0, "bm25": 0.0, "concept": 0.0, "lsa": 0.0, "title": 0.0, "quality": 0.3, "soft_genre": 0.5,
+        "semantic": 2.0, "bm25": 0.25, "concept": 0.0, "lsa": 0.0, "title": 0.0, "quality": 0.3, "soft_genre": 0.5,
         # источники кандидатов SessionSearch (могут добавлять кандидатов)
-        "catalog_text": 1.4,      # выдача rank.py по описаниям каталога (BM25 + понятия + LSA)
-        "catalog_filter": 1.0,    # выдача rank.py без текста: фильтр, порядок — качество
+        "catalog_text": 3.0,      # выдача rank.py по описаниям каталога (BM25 + понятия + LSA)
+        "catalog_filter": 2.0,    # выдача rank.py без текста: фильтр, порядок — качество
         "title_lookup": 2.0,      # совпадение названия
         "plot_lexical": 1.3,      # синопсисы: лексическое совпадение
         "plot_dense": 0.8,        # синопсисы: эмбеддинги
@@ -59,14 +62,15 @@ class RankConfig:
         "story_facts": 1.2,       # подтверждённые внешние факты о сюжете
         # мягкие предпочтения: упорядочивают уже найденных кандидатов, новых не добавляют
         "credits": 1.0,           # число совпавших ролей в кредитах Иви
-        "tone": 1.5,              # близость профиля тона
+        "tone": 10.0,             # близость профиля тона
         "runtime_pref": 1.0,      # близость к желаемой длительности
         "catalog_pref": 1.0,      # каталожное «желательно …»
         "primary_genre": 0.5,     # основной жанр тайтла совпадает с запрошенным
+        "ivi_rating": 1.0,        # каталожная оценка Иви (жанровый поиск с длительностью, тип genre_runtime)
         "topic_support": 1.0,     # тема центральная для тайтла (жанр, название, ≥2 слова темы)
         "ivi_top_250": 0.3,       # отметка «Топ-250» на карточке Иви
         "external_rating": 1.0,   # оценки Rotten Tomatoes (критики, затем зрители)
-        "rating_prior": 0.3,      # сглаженный рейтинг Иви и свежесть (T-0036): слабый prior качества
+        "rating_prior": 0.1,      # сглаженный рейтинг Иви и свежесть (T-0036): слабый prior качества
     })
     # Множители весов по типу плана: план повышает вес инструмента, на который опирается запрос.
     # Тип плана — признак разбора (явная сцена, актёр, тон, …), а не ветка кода ранжирования.
@@ -77,7 +81,10 @@ class RankConfig:
         "tone": {},
         "light_comedy": {"catalog_text": 0.1, "catalog_filter": 0.1, "rating_prior": 0.3, "ivi_top_250": 3.0},
         "runtime": {},
-        "runtime_only": {"runtime_pref": 10.0, "catalog_filter": 0.1, "rating_prior": 0.1},
+        # запрос только о длительности: порядок — близость к ней, равные — в каталожном порядке
+        "runtime_only": {"runtime_pref": 10.0, "catalog_filter": 0.0, "rating_prior": 0.0},
+        # жанр + предел длительности: основной жанр совпадает, затем оценка Иви
+        "genre_runtime": {"primary_genre": 4.0, "catalog_filter": 0.1, "rating_prior": 0.0},
         "external_rating": {},
         "filter": {},
         "semantic": {},
