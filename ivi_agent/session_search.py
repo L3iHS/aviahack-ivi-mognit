@@ -28,7 +28,7 @@ from .scene_search import SceneIndex, number_phrase, supports_quantities
 from .scene_vectors import SceneVectorIndex
 from .text import normalize, stems, tokens
 from .title_parts import verified_parts
-from .types import Constraints, Hit, Item, QueryPlan, Reason, Response
+from .types import Constraints, Hit, Item, QueryPlan, Reason, Response, SearchIntent
 from .viewer_intent import TonePreference, detect_viewer_intent
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -123,10 +123,9 @@ TIME_APPROX = re.compile(
 )
 SHORT_RUNTIME_PREFIX = re.compile(r"\b(?:недолг|непродолжительн|коротк)(?:ую|ий|ая|ое|ой)\s*[,—–:-]?\s*$", re.I)
 LONG_EVENING = re.compile(r"\b(?:только\s+)?не\s+на\s+(?:три|3)\s+часа\b", re.I)
-GENTLE_AGE = re.compile(r"\b(?:только\s+)?не\s+ж[её]стк(?:ое|ий|ую)\b"
-                        r"(?=\s*(?:$|[,.!?;—–]|(?:и|но|чтобы|фильм|кино|комеди\w*)\b))", re.I)
 UNVERIFIABLE = re.compile(
-    r"\bбез\s+(?:насилия|жестокости|крови|мата)\b|\bв\s+оригинальной\s+озвучке\b|"
+    r"\b(?:без\s+(?:насилия|жестокости|крови|мата)|не\s+ж[её]стк(?:ое|ий|ую))\b|"
+    r"\bв\s+оригинальной\s+озвучке\b|"
     r"\b(?:до|свыше|меньше|больше)\s+\d+\s+(?:серий|сезонов)\b", re.I,
 )
 ROMANTIC_BREAKUP = re.compile(r"\bна\s+(?:грани|пороге)\s+(?:развода|расставания)\b", re.I)
@@ -161,6 +160,9 @@ class ConversationResult:
     clarification: dict | None = None
     suggestions: tuple[dict, ...] = ()
     discussion_kind: str | None = None
+    search_intents: tuple[SearchIntent | None, ...] = ()
+    assistant_sources: tuple[dict, ...] = ()
+    assistant_mode: str = "local"
 
     @property
     def status(self) -> str:
@@ -303,7 +305,7 @@ def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood, 
     merged: dict = {}
     for turn in turns:
         cleaned, _, _ = parse_duration(parse_intent(turn).remaining_query)
-        filters = AGE_BOUND.sub(r"до \1+", GENTLE_AGE.sub("до 16+", cleaned))
+        filters = AGE_BOUND.sub(r"до \1+", cleaned)
         if not strict_quote:
             filters, _ = split_story(filters)
         filters, _ = split_catalog_preferences(filters)
@@ -513,6 +515,59 @@ class SessionSearch:
         # A first-person sentence can also describe the viewer. Require a track match.
         return addressed or bool(self.scene and self.scene.search(query, limit=1, exact_only=True))
 
+    def preserves_conditions(self, query: str, intent: SearchIntent) -> bool:
+        remaining = intent.conditions(query)
+        if remaining == query:
+            return True
+        # A quoted subject supplies the lookup text. Metadata conditions
+        # are read from the rest of the original request, before LLM masking.
+        subject = intent.focus if intent.route == "quote" else intent.title
+        outside = QUOTED_TEXT.sub(
+            lambda match: " " if any(group and group.strip() == subject for group in match.groups())
+            else match[0], query)
+        approved_filter_text, approved_quote = split_literal_quote(outside)
+        if approved_quote and approved_quote == subject and intent.route == "quote":
+            outside = approved_filter_text
+        before, strict_before, _ = parse_duration(outside)
+        after, strict_after, _ = parse_duration(remaining)
+        if strict_before and strict_before != strict_after:
+            return False
+        before, _ = split_catalog_preferences(before)
+        after, _ = split_catalog_preferences(after)
+        if any(match[0] not in after for match in UNVERIFIABLE.finditer(before)):
+            return False
+        source = self.credit.resolve(before)
+        target = self.credit.resolve(after)
+        if any(getattr(source, part) != getattr(target, part) for part in ("matches", "ambiguous", "excluded", "unknown")):
+            return False
+        def filter_plan(text):
+            text = detect_viewer_intent(text).remaining_query
+            return parse_query(AGE_BOUND.sub(r"до \1+", RELEASE_YEAR_MARKER.sub("", text)))
+
+        source_plan, target_plan = filter_plan(before), filter_plan(after)
+        if (source_plan.top_n is not None and source_plan.top_n != target_plan.top_n
+                or not set(source_plan.not_terms) <= set(target_plan.not_terms)):
+            return False
+        source_fields, target_fields = source_plan.constraints, target_plan.constraints
+        for field in fields(Constraints):
+            value = getattr(source_fields, field.name)
+            if value is not None and value != set() and value != getattr(target_fields, field.name):
+                return False
+        return True
+
+    def quoted_line(self, query: str) -> tuple[str, str] | None:
+        """Recover one complete quoted line when a track actually contains it."""
+        excerpts = list(QUOTED_TEXT.finditer(query))
+        if self.scene is None or len(excerpts) != 1:
+            return None
+        excerpt = excerpts[0]
+        line = next(group.strip() for group in excerpt.groups() if group is not None)
+        if (normalize(line) in self.by_title or len(tokens(line, drop_stop=False)) < 2
+                or not self.scene.search(line, limit=1, exact_only=True)):
+            return None
+        outer = (query[:excerpt.start()] + " " + query[excerpt.end():]).strip()
+        return outer, line
+
     def _title_intent(self, query: str) -> tuple[str, str, str] | None:
         """Explicit title, optionally followed by existing kind/year constraints."""
         named = NAMED_TITLE.fullmatch(query.strip())
@@ -573,8 +628,9 @@ class SessionSearch:
                 return result, [*turns[:index], *turns[index + 1:]], (turn, canonical)
         return self.credit.resolve(". ".join(turns)), turns, None
 
-    def search(self, query: str, context: dict | None = None) -> ConversationResult:
-        kind = discussion_kind(query, has_selection=bool(context and context.get("turns")))
+    def search(self, query: str, context: dict | None = None, *, intent: SearchIntent | None = None,
+               previous_intents: tuple[SearchIntent | None, ...] = (), retry_focus: str = "") -> ConversationResult:
+        kind = None if intent else discussion_kind(query, has_selection=bool(context and context.get("turns")))
         if kind and normalize(query) not in self.by_title:
             previous = {"turns": _context_turns(context)}
             if context and context.get("awaiting") is True:
@@ -586,6 +642,8 @@ class SessionSearch:
                                 trace={"discussion_kind": kind})
             return ConversationResult(response, previous, {}, discussion_kind=kind)
         turns = continuation(query, context)
+        history = previous_intents if len(previous_intents) == len(turns) - 1 else (None,) * (len(turns) - 1)
+        intents = (*history, intent)
         full_query = ". ".join(turns)
         direct = []
         exact_only = False
@@ -597,7 +655,36 @@ class SessionSearch:
         excluded_titles = {}
         missing_title = None
         title_key = ""
-        for index, text in enumerate(turns):
+        search_route = ""
+        planned_moods = []
+        for index, (text, directive) in enumerate(zip(turns, intents)):
+            if directive:
+                # The planner chooses an operation and copies the source spans.
+                # The remaining user text still goes through catalogue validation.
+                if directive.route in {"quote", "plot", "scene", "episode"} or directive.focus:
+                    search_route = "plot" if directive.route == "mood" else directive.route
+                    literal_quote = directive.focus if search_route == "quote" else ""
+                    quoted_story = "" if literal_quote else directive.focus
+                    recovered_quote = ""
+                    episode_question = search_route == "episode"
+                if title := directive.title:
+                    titles, remainder, only, matched_key = self._title(title)
+                    if not titles:
+                        variants = self.inflected_titles.get(tuple(stems(title, drop_stop=False)), ())
+                        if len(variants) == 1:
+                            matched_key = next(iter(variants))
+                            titles, remainder = self.by_title[matched_key], ""
+                    if titles and not remainder:
+                        direct, exact_only, title_key = titles, only or bool(TITLE_PREFIX.match(text)[1]), matched_key
+                        missing_title = None
+                    else:
+                        missing_title = title
+                if directive.situation or directive.goal or directive.tones:
+                    planned_moods.append(directive)
+                conditions = directive.conditions(text)
+                if conditions:
+                    search_turns.append(conditions)
+                continue
             if index and (followup := STORY_FOLLOW_UP.fullmatch(text)):
                 text = "где " + followup[1]
             if frame := EPISODE_QUESTION.match(text):
@@ -614,8 +701,8 @@ class SessionSearch:
                 else:
                     text = f"сериал{title}, где {plot}"
             titles, remainder, only, matched_key = self._title(text)
-            if not titles and (intent := self._title_intent(text)):
-                candidate, kind, tail = intent
+            if not titles and (title_intent := self._title_intent(text)):
+                candidate, kind, tail = title_intent
                 if candidate:
                     lookup = " ".join(part for part in (kind, candidate, tail) if part)
                     titles, remainder, only, matched_key = self._title(lookup)
@@ -655,6 +742,9 @@ class SessionSearch:
                     excluded_titles.update((item.uid, item.title) for item in omitted)
                     continue
             filters, quote = split_literal_quote(text)
+            if not (quote or titles or index) and not split_story(filters)[1]:
+                if matched := self.quoted_line(text):
+                    filters, quote = matched
             if quote:
                 verbatim = re.search(r"\bдословн|\bслово в слово|\bточн(?:ая|ую) цитат", filters, re.I)
                 recovered_quote = self.scene.recover_quote(quote) if self.scene and not verbatim else ""
@@ -682,6 +772,12 @@ class SessionSearch:
         legacy = self.tone_mode == "legacy"
         parse_intent = detect_mood if legacy else detect_viewer_intent
         mood = parse_intent(credit.remaining_query)
+        if planned_moods and not legacy:
+            situation = next((directive.situation for directive in reversed(planned_moods)
+                              if directive.situation), mood.situation)
+            preferences = (*mood.preferences, *(pref for directive in planned_moods for pref in directive.tones))
+            mood = replace(mood, situation=situation, preferences=preferences,
+                           needs_clarification=mood.needs_clarification and not preferences)
         if legacy:
             tone_preferences = (TonePreference(mood.tone, "whole", False, ""),) if mood.tone else ()
             viewer_trace = {}
@@ -689,13 +785,18 @@ class SessionSearch:
             tone_preferences = tuple({(pref.tone, pref.part, pref.excluded): pref
                                       for pref in mood.preferences}.values())
             viewer_trace = {"viewer_intent": {**asdict(mood), "open_situation": mood.open_situation}}
+            if planned_moods:
+                viewer_trace["viewer_intent"]["planned"] = [
+                    {"turn": i, "situation": directive.situation, "goal": directive.goal,
+                     "effect": [asdict(tone) for tone in directive.tones]}
+                    for i, directive in enumerate(intents) if directive in planned_moods]
         positive = tuple(wanted for wanted in tone_preferences if not wanted.excluded)
         negative = tuple(wanted for wanted in tone_preferences if wanted.excluded)
         cleaned, strict_duration, preferred_duration = parse_duration(mood.remaining_query)
-        cleaned = AGE_BOUND.sub(r"до \1+", GENTLE_AGE.sub("до 16+", cleaned))
+        cleaned = AGE_BOUND.sub(r"до \1+", cleaned)
         strict_quote = bool(literal_quote)
-        recall = bool(RECALL.search(full_query))
-        explicit_scene = strict_quote or recall or bool(EXPLICIT_SCENE.search(cleaned))
+        recall = search_route in {"scene", "episode"} if search_route else bool(RECALL.search(full_query))
+        explicit_scene = strict_quote or recall or (not search_route and bool(EXPLICIT_SCENE.search(cleaned)))
         scene_intent = explicit_scene or bool(SCENE_CUE.search(cleaned))
         filters, supplied_story = (cleaned, "") if strict_quote else split_story(cleaned)
         supplied_story = quoted_story or supplied_story
@@ -713,6 +814,8 @@ class SessionSearch:
                 plan.constraints.kinds.add("movie")
             plan.reasons.append(rt_request.label)
         story = literal_quote or SCENE_PREFIX.sub("", supplied_story or plan.semantic_text).strip()
+        if intent and intent.route in {"title", "mood"} and not (literal_quote or supplied_story):
+            story = ""
         # The catalogue parser consumes standalone numerals. Keep unbound
         # quantities from plot text, so a word such as «балла» cannot suffice.
         head, comma, tail = turns[0].partition(",")
@@ -761,8 +864,6 @@ class SessionSearch:
         if rt_request:
             interpretation["strict"].append(rt_request.label)
         interpretation["preferences"].extend(text for text, _ in catalog_preferences)
-        if GENTLE_AGE.search(mood.remaining_query):
-            interpretation["preferences"].append("«Не жёсткое» учтено по возрастной метке Иви")
         if not legacy and mood.situation:
             interpretation["situation"] = [mood.situation]
         if not legacy and plan.not_terms:
@@ -828,7 +929,8 @@ class SessionSearch:
                         "film_tone": FILM_TONE_VERSION if self.film_tone else None}
             response = Response(query, plan, hits, not hits, message, warnings or [],
                                 {"indexes": versions, **viewer_trace, **(trace or {})})
-            return ConversationResult(response, next_context, interpretation, clarification, suggestions)
+            return ConversationResult(response, next_context, interpretation, clarification, suggestions,
+                                      search_intents=intents)
 
         if missing_title:
             return reply(trace={"why_empty": "title_not_in_catalog"},
@@ -838,7 +940,10 @@ class SessionSearch:
                 "question": "Какого актёра вы имеете в виду?",
                 "options": list(self._actor_options(credit.ambiguous))[:5],
             })
-        if credit.unknown or credit.excluded or UNVERIFIABLE.search(". ".join(search_turns)) or any(
+        if unsupported := UNVERIFIABLE.search(". ".join(search_turns)):
+            return reply(trace={"why_empty": "unsupported_required_condition"},
+                         warnings=[f"По доступным данным не могу надёжно проверить условие «{unsupported[0]}»."])
+        if credit.unknown or credit.excluded or any(
             reason.startswith(("UNSUPPORTED:", "CONFLICT:")) for reason in plan.reasons
         ):
             return reply(trace={"why_empty": "unsupported_required_condition"})
@@ -953,8 +1058,9 @@ class SessionSearch:
                     base.trace = {**base.trace, "tone_catalogue_prior": len(by_uid),
                                   "semantic_used": tone_prior.trace["semantic_used"]}
             stages = {"catalogue": _stage([hit.item.uid for hit in base.hits], started, "used")}
-            hits, extra_trace = self._retrieve_story(
-                base.hits, story, eligible, explicit_scene, recall, strict_quote, episode_question, topic=topic)
+            hits, extra_trace = self._retrieve_story(base.hits, story, eligible, explicit_scene, recall,
+                                                   strict_quote, episode_question, topic=topic,
+                                                   route=search_route, retry_focus=retry_focus)
             stages.update(extra_trace.pop("retrieval"))
             trace = {**base.trace, **extra_trace, "n_after_filters": len(eligible), "retrieval": stages}
 
@@ -1153,18 +1259,20 @@ class SessionSearch:
         return eligible
 
     def _retrieve_story(self, catalogue_hits, story, eligible, explicit_scene, recall, strict_quote,
-                        episode_question=False, *, recovered_quote="", topic=None):
-        requested = set(stems(story))
+                        episode_question=False, *, recovered_quote="", topic=None, route="", retry_focus=""):
+        lookup = retry_focus or story
+        requested = set(stems(lookup))
         started = perf_counter()
-        plots = self.plot.search(story, eligible, limit=16) if requested and not strict_quote else []
+        plots = self.plot.search(lookup, eligible, limit=16) if requested and not strict_quote else []
         plot_status = "exact_quote_only" if strict_quote else ("used" if requested else "no_story")
         stages = {"synopses": _stage([p.uid for p in plots], started, plot_status)}
         started = perf_counter()
-        scenes = (self.scene.search(recovered_quote or story, eligible, limit=30, exact_only=strict_quote)
-                  if self.scene is not None and not topic and (requested or strict_quote) else [])
+        use_dialogue = not (topic or route == "plot")
+        scenes = (self.scene.search(recovered_quote or lookup, eligible, limit=30, exact_only=strict_quote)
+                  if self.scene is not None and use_dialogue and (requested or strict_quote) else [])
         if recovered_quote:
             scenes = [replace(scene, match_kind="lexical") for scene in scenes]
-        lexical_status = ("whole_title_topic" if topic else "no_story" if not (requested or strict_quote)
+        lexical_status = ("whole_title_topic" if not use_dialogue else "no_story" if not (requested or strict_quote)
                           else ("used" if self.scene is not None else "no_index"))
         stages["subtitles_fts"] = _stage([s.uid for s in scenes], started, lexical_status)
         facts = [
@@ -1188,15 +1296,15 @@ class SessionSearch:
             vector_status = "short_query"
         else:
             try:
-                dense = self.vectors.search(story, eligible, limit=8)
+                dense = self.vectors.search(lookup, eligible, limit=8)
                 vector_status = "used"
             except (ImportError, OSError, RuntimeError, ValueError):
                 LOG.warning("Optional scene vector search failed", exc_info=True)
                 vector_status = "unavailable"
         stages["subtitles_e5"] = _stage([s.uid for s in dense], started, vector_status)
         semantic, stages["bge_m3"] = bge_retrieval.retrieve(
-            self.bge_index, story, eligible, self.items, self.movie_ids, strict_quote=strict_quote,
-            episode_only=episode_question, topic=topic)
+            self.bge_index, lookup, eligible, self.items, self.movie_ids, strict_quote=strict_quote,
+            episode_only=episode_question, topic=topic, synopsis_only=route == "plot")
         hits = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic)
         return hits, {"scene_candidates": len(scenes) + len(dense), "external_story_facts": len(facts),
                       "scene_vector_search": vector_status, "retrieval": stages}

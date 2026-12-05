@@ -127,7 +127,8 @@ function App() {
       let next;
       const keepsSelection = data.selection_unchanged === true && request.context?.refine && snapshot?.conversation === request.conversation_id;
       if (keepsSelection) {
-        next = { ...snapshot, discussion: [...previousTurns, { query: request.query, answer: data.message, selectionUnchanged: true }] };
+        next = { ...snapshot, discussion: [...previousTurns, { query: request.query, answer: data.message,
+          sources: data.assistant_sources, mode: data.assistant_mode, selectionUnchanged: true }] };
       } else if (base) {
         if (validSnapshot(base.response.snapshot_id) && data.snapshot_id !== base.response.snapshot_id) throw new Error('snapshot_mismatch');
         const seen = new Set(base.response.hits.map(hit => hit.item.uid));
@@ -142,7 +143,8 @@ function App() {
       } else {
         next = { id: newId(), conversation: request.conversation_id, query: request.query,
           inputContext: request.context, response: data,
-          discussion: [...previousTurns, { query: request.query, answer: answerText(data) }] };
+          discussion: [...previousTurns, { query: request.query, answer: answerText(data),
+            sources: data.assistant_sources, mode: data.assistant_mode }] };
       }
       setSnapshot(next);
       setHistory(entries => base || keepsSelection

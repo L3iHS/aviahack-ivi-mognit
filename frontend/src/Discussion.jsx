@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { safeUrl } from './search';
 
 export function answerText(response) {
   return response?.clarification?.question || response?.message ||
@@ -45,16 +46,23 @@ export default function Discussion({ snapshot, pending, failure, submit, retry, 
       <button className="close" aria-label="Закрыть чат" onClick={close}>×</button></div>
     <div className="talk-log" ref={log} role="log" aria-label="Обсуждение подборки" aria-live="polite">
       {turns.map((turn, i) => <React.Fragment key={i}><p className="talk-user"><span className="sr">Вы. </span>{turn.query}</p>
-        {turn.answer && <div className="talk-answer"><b>Сеанс</b><p>{turn.answer}</p></div>}</React.Fragment>)}
+        {turn.answer && <div className="talk-answer"><b>Сеанс</b><p>{turn.answer}</p>
+          {turn.mode === 'fallback' && <small className="talk-mode">Ответ по данным каталога</small>}
+          {Array.isArray(turn.sources) && turn.sources.length > 0 && <div className="talk-sources" aria-label="Источники ответа">{turn.sources.map((source, j) => {
+            if (!source) return null;
+            const href = safeUrl(source.url);
+            return href && <a key={j} href={href} target="_blank" rel="noreferrer">{source.title || 'Источник'} ↗</a>;
+          })}</div>}
+        </div>}</React.Fragment>)}
       {(pending || failure) && <p className="talk-user">{(pending || failure.request).query}</p>}
-      {pending && <p role="status">Обновляем подборку…</p>}
-      {failure && <div role="alert">Не удалось обновить подборку. <button className="history-action" onClick={retry}>Повторить</button></div>}
+      {pending && <p role="status">Ищем ответ…</p>}
+      {failure && <div role="alert">Не удалось получить ответ. <button className="history-action" onClick={retry}>Повторить</button></div>}
     </div>
     <div className="talk-foot">
       {!pending && !failure && options.length > 0 && <div className="talk-options">{options.map(option => <button key={option.query} onClick={() => submit(option.query)}>{option.label}</button>)}</div>}
       <form className="talk-form" onSubmit={e => { e.preventDefault(); submit(value); }}>
         <label className="sr" htmlFor="agentReply">Уточнить эту подборку</label>
-        <input ref={input} id="agentReply" value={value} maxLength={500} autoComplete="off" placeholder="Уточнить подборку…" onChange={e => change(e.target.value)}/>
+        <input ref={input} id="agentReply" value={value} maxLength={500} autoComplete="off" enterKeyHint="send" placeholder="Спросите о подборке…" onChange={e => change(e.target.value)}/>
         <button aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}>↑</button>
       </form>
     </div>

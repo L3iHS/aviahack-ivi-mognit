@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .text import normalize
+from .text import normalize, tokens
 from .types import Hit
 
 
@@ -50,6 +50,7 @@ _WHY = re.compile(r"\b(?:почему|за что)\b.{0,90}\b(?:подош\w*|п
                   r"предлож\w*|порекоменд\w*|выбра\w*|в (?:эт\w+ )?(?:подборк\w*|выдач\w*)|так высоко|на \w+ месте)\b")
 _RECOMMENDATION_REFERENCE = re.compile(r"\b(?:подборк\w*|выдач\w*|ты|вы|этот фильм|этот сериал|этот вариант)\b")
 _DETAILS = re.compile(r"^(?:расскаж(?:и|ите|и подробнее)|что известно|о чем|про что|давай подробнее)\b")
+_SELECTED_ITEM = re.compile(r"^(?:(?:этот|этот самый) )?(?:фильм|сериал|мультфильм|вариант)$")
 _QUOTED_TITLE = re.compile(r'«([^»]+)»|"([^"]+)"')
 
 
@@ -70,12 +71,19 @@ def discussion_kind(query: str, *, has_selection: bool) -> str | None:
     if _COMPARE.search(text) and (ordinals or _PAIR.search(text) or _NUMBERED_PAIR.search(text)
                                   or _QUOTED_TITLE.search(query) or text.startswith("сравни")):
         return "comparison"
-    if _asks_for_reason(text) or (_DETAILS.match(text) and (ordinals or _PAIR.search(text))):
+    if _asks_for_reason(text):
         return "explanation"
+    if details := _DETAILS.match(text):
+        if ordinals or _PAIR.search(text) or _SELECTED_ITEM.fullmatch(text[details.end():].strip()):
+            return "details"
+    if not tokens(text) and query.strip().endswith("?"):
+        return "clarification"
     return None
 
 
 def answer_discussion(query: str, kind: str, hits: list[Hit]) -> str:
+    if kind == "clarification":
+        return "Что хотите узнать об этой подборке? Могу рассказать о сюжете или сравнить фильмы."
     if not hits:
         return "В этой подборке нет карточек для обсуждения."
     text = normalize(query)
@@ -101,10 +109,12 @@ def answer_discussion(query: str, kind: str, hits: list[Hit]) -> str:
     if max(ranks) > len(hits):
         return f"В подборке нет карточки №{max(ranks)}."
 
-    why = kind == "explanation" and _asks_for_reason(text)
+    return render_discussion([hits[rank - 1] for rank in ranks], why=kind == "explanation")
+
+
+def render_discussion(hits: list[Hit], *, why: bool) -> str:
     lines = []
-    for rank in ranks:
-        hit = hits[rank - 1]
+    for hit in hits:
         item = hit.item
         label = f"«{item.title}» ({item.year_from})" if item.year_from else f"«{item.title}»"
         if why:
@@ -117,3 +127,22 @@ def answer_discussion(query: str, kind: str, hits: list[Hit]) -> str:
         lines.append(f"{label} — {content}")
     intro = "По объяснениям к карточкам." if why else "По описаниям Иви."
     return "\n\n".join([intro, *lines])
+
+
+def discussion_sources(kind: str, message: str, hits: list[Hit]) -> tuple[dict, ...]:
+    """Link only the cards and source facts used by the local answer."""
+    if kind not in {"details", "comparison", "explanation"}:
+        return ()
+    cited, lines = [], message.splitlines()
+    for hit in hits:
+        title = f"«{hit.item.title}»"
+        label = f"{title} ({hit.item.year_from})" if hit.item.year_from else title
+        if not any(line.startswith(label + " — ") for line in lines):
+            continue
+        urls = (reason.url for reason in hit.reasons
+                if reason.kind != "caveat" and reason.text.rstrip(".") in message)
+        if kind == "explanation":
+            cited.extend({"title": title, "url": url} for url in dict.fromkeys(urls) if url)
+        elif hit.item.url:
+            cited.append({"title": f"{title} на Иви", "url": hit.item.url})
+    return tuple(cited)

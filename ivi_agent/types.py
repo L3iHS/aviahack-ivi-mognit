@@ -1,7 +1,28 @@
 """Общий контракт между модулями. Меняет только оркестратор."""
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .viewer_intent import TonePreference
+
+
+@dataclass(frozen=True)
+class SearchIntent:
+    """Verified source spans and a tool chosen by the planner."""
+
+    route: str
+    focus: str = ""
+    title: str = ""
+    situation: str = ""
+    goal: str = ""
+    tones: tuple[TonePreference, ...] = ()
+
+    def conditions(self, query: str) -> str:
+        spans = (self.focus, self.title, self.situation, self.goal, *(tone.text for tone in self.tones))
+        for span in sorted(set(spans) - {""}, key=len, reverse=True):
+            query = query.replace(span, " ", 1)
+        return query.strip(" ,.!?;:…—–\"«»„“”")
 
 
 @dataclass(frozen=True)

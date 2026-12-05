@@ -11,6 +11,7 @@ from ivi_agent.viewer_intent import detect_viewer_intent
     "Посмотреть что-нибудь с детьми",
     "Устал после смены",
     "Мне весело",
+    "Мне не спокойно",
 ])
 def test_situation_is_open_without_explicit_wish(query):
     intent = detect_viewer_intent(query)
@@ -39,8 +40,23 @@ def test_wish_takes_priority_over_situation_and_irony(query, tone):
     assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [(tone, False)]
 
 
+def test_desired_feeling_is_separate_from_present_state():
+    intent = detect_viewer_intent("Мне грустно, хочу, чтобы мне не было грустно")
+
+    assert intent.situation == "Мне грустно"
+    assert intent.remaining_query == ""
+    assert intent.preferences == ()
+    assert intent.needs_clarification
+    assert not intent.open_situation
+    assert [(span.role, span.text) for span in intent.spans] == [
+        ("situation", "Мне грустно"), ("viewing_goal", "хочу, чтобы мне не было грустно"),
+    ]
+
+
 @pytest.mark.parametrize("query", [
     "Фильм про спокойного врача",
+    "Фильм о тяжёлой промышленности",
+    "Сериал об уютном доме",
     "Спокойный главный герой",
     "Герой, который спокойно пережил развод",
     "Найди реплику «Ничего о любви»",
@@ -121,6 +137,28 @@ def test_negative_list_ends_at_contrast():
     intent = detect_viewer_intent("Без мрачного и напряжённого, но смешное")
 
     assert intent.remaining_query == ""
+    assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [
+        ("dark", True), ("tense", True), ("funny", False),
+    ]
+
+
+@pytest.mark.parametrize("query", [
+    "Не хочу смотреть мрачный фильм, хочу смешное",
+    "Не хочется включать ничего мрачного, хочу смешной фильм",
+    "Нужен не мрачный и смешной фильм",
+])
+def test_negation_covers_the_rejected_tone_and_preserves_a_positive_preference(query):
+    intent = detect_viewer_intent(query)
+
+    assert parse_query(intent.remaining_query).semantic_text == ""
+    assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [
+        ("dark", True), ("funny", False),
+    ]
+
+
+def test_negated_request_can_govern_multiple_coordinated_tones():
+    intent = detect_viewer_intent("Не хочу смотреть мрачное или напряжённое, нужно весёлое")
+
     assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [
         ("dark", True), ("tense", True), ("funny", False),
     ]

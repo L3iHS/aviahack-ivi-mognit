@@ -1,0 +1,246 @@
+"""Regressions for model decisions at the production search boundary."""
+from collections import deque
+from contextlib import contextmanager
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from ivi_agent.agent import Agent
+from ivi_agent.agent_loop import AgentLoop
+from ivi_agent.router_client import ModelUnavailable
+from ivi_agent.scene_search import build_scene_index
+from ivi_agent.server import State
+from ivi_agent.session_search import SessionSearch
+from ivi_agent.types import SearchIntent
+
+
+def plan(operation="search", route="catalogue", **fields):
+    source = fields.pop("focus", "")
+    return {"operation": operation, "route": route, "source": source, "title": "", "situation": "", "goal": "",
+            "tones": [], "ranks": [], "question": "", **fields}
+
+
+class Planner:
+    model = "test-planner"
+    provider = "test"
+
+    def __init__(self, *steps):
+        self.steps = deque(steps)
+        self.calls = []
+
+    def complete(self, name, schema, instruction, facts, *, deadline):
+        self.calls.append((name, facts))
+        response = self.steps.popleft()
+        if isinstance(response, ModelUnavailable):
+            raise response
+        return (response(facts) if callable(response) else response), {"prompt_tokens": 25}
+
+
+def cite_first(packet):
+    first = packet["evidence"][0]
+    return {"status": "supported", "citations": [{"id": first["id"], "excerpt": first["text"][:150]}],
+            "retry_focus": ""}
+
+
+@pytest.fixture(scope="module")
+def scenes(tmp_path_factory):
+    source_dir = tmp_path_factory.mktemp("film_track")
+    source = Path("subtitles/491781.ru.srt")
+    (source_dir / source.name).write_bytes(source.read_bytes())
+    db = source_dir / "scenes.db"
+    build_scene_index(Path("subtitles/manifest.csv"), source_dir, db)
+    return db
+
+
+@pytest.fixture(scope="module")
+def engine(scenes):
+    session = SessionSearch(Agent(), scenes)
+    yield session
+    session.close()
+
+
+def test_loop_routes_quote_without_changing_number_and_checks_year(engine):
+    focus = "можно 92 балла"
+    query = "Подскажи кино по словам «можно 92 балла», только 2022 года"
+    client = Planner(plan(route="quote", focus=focus), cite_first)
+    turn = AgentLoop(client).run(engine, query, None)
+    assert turn.response.query == query
+    assert turn.response.plan.constraints.year_min == turn.response.plan.constraints.year_max == 2022
+    assert [hit.item.uid for hit in turn.response.hits] == ["m:491781"]
+    assert turn.response.hits[0].reasons[0].match_kind == "numeric"
+    assert "Девяносто два балла" in turn.response.hits[0].reasons[0].text
+    assert turn.assistant_mode == "llm"
+    assert [step[0] for step in client.calls] == ["plan", "review"]
+
+    for wrong, number in (("1997", focus), ("2022", "можно 93 балла")):
+        wrong_query = f"Подскажи кино по словам «{number}», только {wrong} года"
+        client = Planner(plan(route="quote", focus=number))
+        wrong_turn = AgentLoop(client).run(engine, wrong_query, None)
+        assert not wrong_turn.response.hits
+        assert wrong_turn.response.trace["agent"]["searches"] == 1
+        assert [step[0] for step in client.calls] == ["plan"]
+
+
+def test_planner_cannot_rewrite_exact_words(engine):
+    query = "Подскажи кино по словам «можно 93 балла»"
+    client = Planner(plan(route="quote", focus="можно 92 балла"))
+    turn = AgentLoop(client).run(engine, query, None)
+    assert turn.assistant_mode == "fallback"
+    assert turn.response.trace["agent"]["fallback"] == "unbound_span"
+    assert all(not getattr(reason, "match_kind", "") == "numeric"
+               for hit in turn.response.hits for reason in hit.reasons)
+
+
+def test_unproductive_plot_plan_checks_quoted_words_once(engine):
+    focus = "можно 92 балла"
+    query = "Подскажи кино по словам «можно 92 балла»"
+    client = Planner(plan(route="plot", focus=focus), cite_first)
+    turn = AgentLoop(client).run(engine, query, None)
+    assert turn.response.hits[0].item.uid == "m:491781"
+    assert turn.response.trace["agent"]["retry_route"] == "quote"
+    assert turn.response.trace["agent"]["searches"] == 2
+    assert "Девяносто два балла" in turn.response.hits[0].reasons[0].text
+    local = AgentLoop().run(engine, "Откуда этот диалог “Сегодня тебе можно. 92 балла”?", None)
+    assert local.response.hits[0].item.uid == "m:491781"
+
+
+def test_gentle_content_is_not_treated_as_an_age_rating(engine):
+    turn = AgentLoop().run(engine, "Хочу комедию, только не жёсткую", None)
+    assert turn.response.plan.constraints.age_max is None
+    assert turn.response.trace["why_empty"] == "unsupported_required_condition"
+    assert "не жёсткую" in turn.response.warnings[0]
+
+
+def test_model_cannot_remove_strict_duration_or_substitute_another_film(engine):
+    q = "Хочу французскую комедию не дольше 60 минут"
+    client = Planner(plan(route="mood", goal="не дольше 60 минут"))
+    turn = AgentLoop(client).run(engine, q, None)
+    assert turn.response.trace["agent"]["fallback"] == "condition_lost"
+    for hit in turn.response.hits:
+        assert engine.credit.runtime(hit.item.uid)["minutes"] <= 60
+
+    q = "Говорят ли в фильме «Несуществующий фильм» фразу «можно 92 балла»?"
+    client = Planner(plan(route="quote", focus="можно 92 балла", title="Несуществующий фильм"))
+    turn = AgentLoop(client).run(engine, q, None)
+    assert turn.response.trace["why_empty"] == "title_not_in_catalog"
+    assert not turn.response.hits
+
+    q = "Хочу французскую комедию, только не про ограбление"
+    client = Planner(plan(route="mood", goal="только не про ограбление"))
+    turn = AgentLoop(client).run(engine, q, None)
+    assert turn.response.trace["agent"]["fallback"] == "condition_lost"
+    assert turn.response.plan.not_terms
+
+
+def test_model_interprets_desired_effect_and_open_situation(engine):
+    situation = "Отстояла полдня в очередях."
+    goal = "Хочется чего-нибудь, от чего можно наконец выдохнуть."
+    client = Planner(plan(route="mood", situation=situation, goal=goal, tones=[
+        {"tone": "cozy", "part": "whole", "excluded": False, "source": "можно наконец выдохнуть"},
+    ]), cite_first)
+    turn = AgentLoop(client).run(engine, f"{situation} {goal}", None)
+    assert turn.response.hits
+    assert not turn.response.plan.semantic_text
+    assert turn.interpretation["situation"] == [situation]
+    assert turn.response.trace["viewer_intent"]["preferences"][0]["tone"] == "cozy"
+    assert not turn.response.trace["viewer_intent"]["open_situation"]
+
+    open_query = "Наконец сдал последний экзамен, уже дома"
+    client = Planner(plan(route="mood", situation=open_query), cite_first)
+    turn = AgentLoop(client).run(engine, open_query, None)
+    assert turn.response.trace["strategy"] == "open_tone_selection"
+    assert len(turn.response.hits) == 3 and turn.suggestions
+
+
+def test_local_discussion_has_sources_without_new_search(scenes):
+    with _state(scenes) as state:
+        first = state.search_dialog("Брат", 3, "local-test", None, None)
+        context = {**first["context"], "refine": True}
+        synopsis = state.search_dialog("О чем фильм?", 3, "local-test", context, None)
+        answer = state.search_dialog("А?", 3, "local-test", context, None)
+        assert synopsis["discussion_kind"] == "details"
+        assert synopsis["assistant_sources"][0]["url"] == first["hits"][0]["item"]["url"]
+        assert answer["discussion_kind"] == "clarification" and "?" in answer["message"]
+        for turn in (synopsis, answer):
+            assert turn["hits"] == first["hits"] and turn["trace_id"] == first["trace_id"]
+            assert turn["selection_unchanged"] is True
+
+
+def test_model_discussion_reuses_snapshot_and_rejects_made_up_sources(scenes):
+    with _state(scenes) as state:
+        first = state.search_dialog("Французские комедии", 2, "loop-test", None, None)
+        client = Planner(
+            plan(operation="details", ranks=[2]), cite_first,
+            plan(operation="explanation", ranks=[2]),
+            {"status": "supported", "citations": [{"id": 999, "excerpt": "Выдуманная сцена с вертолётом"}]},
+            plan(operation="clarification", question="Какую подробность уточнить?"),
+        )
+        state._agent_loop.client = client
+        context = {**first["context"], "refine": True}
+        synopsis = state.search_dialog("О чем второй фильм?", 2, "loop-test", context, None)
+        assert synopsis["assistant_mode"] == "llm"
+        assert first["hits"][1]["item"]["title"] in synopsis["message"]
+        assert synopsis["assistant_sources"][0]["url"] == first["hits"][1]["item"]["url"]
+        assert set(client.calls[1][1]["evidence"][0]) == {"id", "rank", "title", "kind", "text"}
+
+        explanation = state.search_dialog("Почему именно второй?", 2, "loop-test", context, None)
+        assert explanation["assistant_mode"] == "fallback" and "вертолётом" not in explanation["message"]
+        assert first["hits"][1]["item"]["title"] in explanation["message"]
+        clarification = state.search_dialog("А?", 2, "loop-test", context, None)
+        assert clarification["message"] == "Какую подробность уточнить?"
+        assert client.calls[-1][1]["dialogue"][-1][0] == "Почему именно второй?"
+        for turn in (synopsis, explanation, clarification):
+            assert turn["selection_unchanged"]
+            for key in ("hits", "context", "trace_id", "next_cursor", "total"):
+                assert turn[key] == first[key]
+
+
+def test_provider_failure_has_local_answer_and_pagination_stays_cached(scenes):
+    with _state(scenes) as state:
+        client = Planner(ModelUnavailable("timeout"))
+        state._agent_loop.client = client
+        first = state.search_dialog("Французские комедии", 2, "failed-test", None, None)
+        assert first["assistant_mode"] == "fallback" and first["hits"]
+        assert first["trace"]["agent"]["fallback"] == "timeout"
+        page = state.search_dialog("Французские комедии", 2, "failed-test", first["context"], first["next_cursor"])
+        assert [hit["rank"] for hit in page["hits"]] == [3, 4]
+        assert len(client.calls) == 1
+
+
+def test_retry_changes_only_lookup_and_needs_new_evidence(engine):
+    query = "Найди фильм про рубин в портфеле у инженера, только 2022 года"
+    focus = "рубин в портфеле у инженера"
+    shorter = "рубин в портфеле"
+    fact = engine.search("Молодой человек").response.hits[0]
+    original = engine.search(query, intent=SearchIntent("scene", focus))
+    original.response.hits = []
+    original.response.trace["why_empty"] = "no_supported_match"
+    second = replace(original, response=replace(original.response, hits=[fact]))
+
+    class RetryProbe:
+        preserves_conditions = engine.preserves_conditions
+
+        def search(self, query_arg, context, *, intent, previous_intents, retry_focus=""):
+            assert query_arg == query and intent.focus == focus
+            if retry_focus:
+                assert retry_focus == shorter
+                return second
+            return original
+
+    client = Planner(plan(route="scene", focus=focus),
+                     {"status": "retry", "citations": [], "retry_focus": shorter}, cite_first)
+    turn = AgentLoop(client).run(RetryProbe(), query, None)
+    assert turn.response.trace["agent"]["searches"] == 2
+    assert len(client.calls) == 3
+    assert turn.response.plan.constraints.year_min == 2022
+    assert AgentLoop._retry_focus("говорит 93 балла о победе", "балла о победе") == ""
+
+
+@contextmanager
+def _state(scenes):
+    state = State(scenes_path=scenes)
+    try:
+        yield state
+    finally:
+        state.close()

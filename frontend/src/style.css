@@ -323,6 +323,10 @@ body.has-results #wallShapes {opacity:.17}
 .talk-log p {margin:0;overflow-wrap:anywhere}
 .talk-user {align-self:flex-end;background:#493040;padding:10px 14px;border-radius:15px 15px 4px 15px;max-width:90%}
 .talk-answer b {display:block;color:var(--accent-text);font-size:13px;margin-bottom:4px}
+.talk-answer p {white-space:pre-wrap}
+.talk-mode {display:block;margin-top:8px;color:var(--muted)}
+.talk-sources {display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:13px}
+.talk-sources a {color:var(--accent-text);overflow-wrap:anywhere}
 .talk-foot {padding:14px 16px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .talk-options {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .talk-options button {font-size:13px;padding:6px 10px;border:1px solid var(--line2);border-radius:12px}

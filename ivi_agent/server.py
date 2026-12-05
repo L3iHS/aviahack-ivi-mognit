@@ -23,8 +23,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
+from .agent_loop import AgentLoop
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
 from .langfuse_local import Channel, LocalLangfuse, Operation
+from .router_client import RouterAI
 from .types import Constraints, Hit, QueryPlan, Response
 
 if TYPE_CHECKING:
@@ -152,6 +154,7 @@ class SearchSnapshot:
     conversation_id: str
     result: ConversationResult
     page_size: int
+    exchanges: tuple[tuple[str, str], ...] = ()
 
 
 class State:
@@ -174,6 +177,7 @@ class State:
         self._bge_device = bge_device
         self._bge_index: BgeIndex | None = None
         self._bge_mode = "pending" if self._bge_path or self._bge_model else "off"
+        self._agent_loop = AgentLoop(None if force_stub else RouterAI.from_env())
         self._pages: OrderedDict[str, SearchSnapshot] = OrderedDict()
         self._selections: OrderedDict[tuple[str, tuple[str, ...], bool], tuple[str, SearchSnapshot]] = OrderedDict()
         self._cursor_key = secrets.token_bytes(32)
@@ -278,6 +282,8 @@ class State:
                                             "require_scenes": self.require_scenes, "modes": self.modes()}
         if self._bge_mode != "off":
             self.deployment["configuration"]["bge_device"] = self._bge_device
+        if client := self._agent_loop.client:
+            self.deployment["configuration"]["llm"] = {"model": client.model, "provider": client.provider}
         self.deployment["snapshot_id"] = digest(self.deployment)
 
     def readiness(self) -> dict:
@@ -301,8 +307,10 @@ class State:
                 "issues": issues}
 
     def health(self, ui: str) -> dict:
+        llm = self.deployment.get("configuration", {}).get("llm")
         return {"status": "ok", "agent_loaded": self._agent is not None, "service": "ivi-foundation",
                 "build": self.deployment["code_sha256"][:12], "snapshot_id": self.deployment["snapshot_id"],
+                "assistant": {"mode": "llm", **llm} if llm else {"mode": "local"},
                 "deployment": self.deployment, "readiness": self.readiness(), "ui": ui, "modes": self.modes(),
                 "stub": self._stub if self._agent is not None else None, "dialog_loaded": self._dialog is not None,
                 "scene_index": self.modes()["scene_fts"] == "active"}
@@ -387,10 +395,10 @@ class State:
         with self._search_scope():
             agent, stub = self.agent()
             channel = Channel.STUB if stub else Channel.CATALOGUE
-            if self._bge_mode == "active":
-                response = self._dialog_agent().search(query).response
+            if self._bge_mode == "active" or self._agent_loop.client:
+                response = self._agent_loop.run(self._dialog_agent(), query, None).response
                 resp = dataclasses.replace(response, hits=response.hits[:k])
-                channel = Channel.BGE
+                channel = Channel.BGE if self._bge_mode == "active" else Channel.SESSION
             else:
                 resp = agent.search(query, k=k)
         elapsed = time.perf_counter() - t0
@@ -458,30 +466,34 @@ class State:
     def _selection_key(conversation_id: str, context: dict) -> tuple[str, tuple[str, ...], bool]:
         return conversation_id, tuple(context["turns"]), context.get("awaiting") is True
 
-    def _discuss_selection(
-        self, conversation_id: str, result: ConversationResult, kind: str,
-    ) -> tuple[str, SearchSnapshot, str, bool] | None:
-        from .discussion import answer_discussion
+    def _known_selection(self, conversation_id: str, context: dict | None):
+        if not context:
+            return None, None
+        from .session_search import _context_turns
 
-        key = self._selection_key(conversation_id, result.context)
+        key = self._selection_key(conversation_id, {**context, "turns": _context_turns(context)})
         with self._lock:
             previous = self._selections.get(key)
-            if previous is None:
-                return None
-            self._selections.move_to_end(key)
-            trace_id, snapshot = previous
+            if previous is not None:
+                self._selections.move_to_end(key)
+        return key, previous
+
+    def _discuss_selection(self, key, previous, result):
+        trace_id, snapshot = previous
+        query = result.response.query
+        message = result.response.message
+        with self._lock:
             has_cursor = trace_id in self._pages
             if has_cursor:
                 self._pages.move_to_end(trace_id)
+            current = self._selections.get(key)
+            if current is not None and current[0] == trace_id:
+                recent = (*current[1].exchanges[-1:], (query, message[:450]))
+                self._selections[key] = (trace_id, dataclasses.replace(current[1], exchanges=recent))
         original = snapshot.result
-        query = result.response.query
-        message = result.response.message
-        if kind == "out_of_scope":
-            message += " Подборка осталась прежней."
-        else:
-            message = answer_discussion(query, kind, original.response.hits)
         response = dataclasses.replace(original.response, query=query, message=message, trace=result.response.trace)
-        discussion = dataclasses.replace(original, response=response, discussion_kind=kind)
+        discussion = dataclasses.replace(original, response=response, discussion_kind=result.discussion_kind,
+                                         assistant_sources=result.assistant_sources, assistant_mode=result.assistant_mode)
         return trace_id, dataclasses.replace(snapshot, result=discussion), original.response.query, has_cursor
 
     def search_dialog(self, query: str, k: int, conversation_id: str | None,
@@ -494,13 +506,16 @@ class State:
         selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
+            selection_key, previous = self._known_selection(conversation_id, context)
             with self._search_scope():
-                result = self._dialog_agent().search(query, context)
+                result = self._agent_loop.run(self._dialog_agent(), query, context,
+                                              previous[1].result if previous else None,
+                                              previous[1].exchanges if previous else ())
             self._record_trace(trace_id, result, (time.perf_counter() - t0) * 1000)
             snapshot = SearchSnapshot(conversation_id, result, k)
-            if kind := result.discussion_kind:
-                if previous := self._discuss_selection(conversation_id, result, kind):
-                    trace_id, snapshot, selection_query, has_cursor = previous
+            if result.discussion_kind:
+                if previous:
+                    trace_id, snapshot, selection_query, has_cursor = self._discuss_selection(selection_key, previous, result)
                     k = snapshot.page_size
             else:
                 with self._lock:
@@ -528,6 +543,7 @@ class State:
                     interpretation=result.interpretation, clarification=result.clarification,
                     suggestions=list(result.suggestions), total=len(hits),
                     trace_id=trace_id, next_cursor=self._cursor(trace_id, end) if has_cursor and end < len(hits) else None)
+        data.update(assistant_mode=result.assistant_mode, assistant_sources=list(result.assistant_sources))
         if result.discussion_kind:
             data.update(discussion_kind=result.discussion_kind, selection_query=selection_query,
                         selection_unchanged=bool(result.context["turns"]))

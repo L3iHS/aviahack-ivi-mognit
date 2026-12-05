@@ -134,17 +134,20 @@ def _reason(row, item: Item, query_words, collision, canonical_url):
                           "catalog:synopsis" if layer == "card" else "ivi:description", url, **common)
 
 
-def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_only=False, topic=None):
+def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_only=False, topic=None,
+             synopsis_only=False):
     started = perf_counter()
     trace = {"groups": {}, "selected_uids": [], "count": 0}
     words = set(stems(story))
     anchors = {w[:5] for w in words if len(w) >= 4}
-    if index is None or strict_quote or (len(words) < 2 and not topic):
+    if index is None or strict_quote or (len(words) < 2 and not topic and not (words and synopsis_only)):
         trace["status"] = ("disabled" if index is None else "exact_quote_only" if strict_quote
                            else "short_query" if words else "no_story")
         return [], trace
     layers_by_group = {**GROUPS, "episodes": ("episode",)} if episode_only else GROUPS
     query = story
+    if synopsis_only:
+        layers_by_group = {"synopses": GROUPS["synopses"]}
     if topic:
         layers_by_group = {"synopses": GROUPS["synopses"]}
         query = lexicon.concept_name(topic)

@@ -49,9 +49,18 @@ def test_difficult_week_and_comic_relief(session):
         assert session.credit.runtime(hit.item.uid)["minutes"] <= 120
 
 
+def test_unsupported_desired_effect_asks_for_tone_instead_of_open_selection(session):
+    result = session.search("Мне грустно, хочу, чтобы мне не было грустно")
+
+    assert result.response.plan.semantic_text == ""
+    assert result.interpretation["situation"] == ["Мне грустно"]
+    assert result.clarification and not result.response.hits
+
+
 def test_surname_runtime_and_age_match_all_eligible_cast(session):
     case = CASES["H02"]
-    for query in (case["query"], "Фильмы с Константином Хабенским до 90 минут без 18+"):
+    for query in ("Есть что-нибудь с Хабенским до 16+ и до полутора часов?",
+                  "Фильмы с Константином Хабенским до 90 минут без 18+"):
         result = session.search(query)
         hits = result.response.hits
         assert result.response.plan.semantic_text == ""

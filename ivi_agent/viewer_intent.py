@@ -34,7 +34,7 @@ class ViewerIntent:
 
     @property
     def open_situation(self) -> bool:
-        return bool(self.situation and not self.preferences)
+        return bool(self.situation and not self.preferences and not self.needs_clarification)
 
     @property
     def tone(self) -> str | None:
@@ -46,6 +46,7 @@ def _words(pattern: str) -> re.Pattern:
 
 
 _QUOTES = re.compile(r'«[^»]+»|„[^“]+“|“[^”]+”|"[^"]+"')
+_STATE_PREDICATES = r"грустно|тревожно|скучно"
 _SITUATION = _words(
     r"пока\s+(?:складываю\s+бель[её]|глажу\s+бель[её]|готовлю(?:\s+(?:ужин|обед|еду))?|"
     r"мою\s+посуду|убираюсь|ем|завтракаю|ужинаю|работаю)|"
@@ -55,8 +56,9 @@ _SITUATION = _words(
     r"(?:сдал[аи]?|закрыл[аи]?)\s+(?:(?:последн\w*|все)\s+)?(?:экзамен\w*|сесси\w*)|"
     r"экзамены\s+вс[её]|(?:экзамены|сессия)\s+(?:позади|законч\w*)|"
     r"(?:наконец\s+)?(?:добрал(?:ся|ась)|вернул(?:ся|ась))\s+домой|"
-    r"(?:(?:я|очень|совсем)\s+)*устал(?:а|и)?|(?:мне\s+(?:не\s+)?)?(?:грустно|тревожно|скучно)|"
-    r"мне\s+(?:сегодня\s+)?(?:очень\s+)?(?:весело|спокойно|не\s+по\s+себе)|"
+    r"(?:(?:я|очень|совсем)\s+)*устал(?:а|и)?|"
+    rf"(?:мне\s+(?:не\s+)?)?(?:{_STATE_PREDICATES})|"
+    r"мне\s+(?:сегодня\s+)?(?:не\s+)?(?:очень\s+)?(?:весело|спокойно|не\s+по\s+себе)|"
     r"на\s+(?:свидани\w*|вечер)|вдво[её]м|в\s+компании\s+друзей|"
     r"с\s+(?:друзьями|мамой|папой|семь[её]й|детьми|реб[её]нком|малышами)"
 )
@@ -65,7 +67,11 @@ _IRONY = _words(
     r"только\s+[^.!?;]{1,60}?\s+и\s+не\s+хватало"
 )
 _GOAL = _words(r"(?:хочу|хочется|чтобы)\s+(?:отвлечься|переключиться)")
-_PLOT_INTRO = _words(r"про|где|в\s+которо(?:м|й|ых)|там|в\s+сюжете|монолог|реплик\w*|цитат\w*")
+_EFFECT_GOAL = _words(
+    r"(?:(?:хочу|хочется)(?:[,\s]+чтобы)?|чтобы)\s+"
+    rf"(?:(?:мне|зрителю)\s+)?(?:не\s+)?(?:(?:было|стало)(?:\s+бы)?\s+)?(?:{_STATE_PREDICATES})"
+)
+_PLOT_INTRO = _words(r"про|о|об|обо|где|в\s+которо(?:м|й|ых)|там|в\s+сюжете|монолог|реплик\w*|цитат\w*")
 _PLOT_BREAK = re.compile(
     r"[.!?;]|\b(?:а|но|зато)\b(?=\s+(?:хочу|хочется|желательно|по\s+настроению)\b)|"
     r",\s*(?=(?:хочу|хочется|желательно|только\s+без|ничего\s+(?:о|об|про))\b)", re.I
@@ -100,7 +106,7 @@ _PART_LINK = re.compile(
     r"\s*(?:(?:очень|слишком|поскорее|пускай|должн\w*|будет|быть|было|пусть|не|без)\s+)*", re.I
 )
 _COORDINATION = re.compile(r"\s*(?:и|или|ни)\s*", re.I)
-_NEGATIVE_COORDINATION = re.compile(r"\s*(?:,?\s*ни|или|и)\s*", re.I)
+_NEGATIVE_COORDINATION = re.compile(r"\s*,?\s*ни\s*", re.I)
 
 _EXTRA_TONES = {
     "cozy": r"мил(?:ое|ый|ая|ую)|добр(?:ое|ый|ая|ую)|выдохнуть|выключить\s+голову|разгрузить\s+голову|тих\w*|поспокойнее|поуютнее|уют",
@@ -116,7 +122,8 @@ for _tone in TONE_PATTERNS.keys() & _EXTRA_TONES.keys():
     _TONE_WORDS[_tone] += "|" + _EXTRA_TONES[_tone]
 _TONE = _words("|".join(f"(?P<{tone}>{pattern})" for tone, pattern in _TONE_WORDS.items()))
 _NEGATION = re.compile(
-    r"\b(?:без|не(?:\s+(?:хочу|хочется|хотелось\s+бы|нужно|надо|был[оаи]?|долж\w*\s+быть))?"
+    r"\b(?:без|не(?:\s+(?P<request>хочу|хочется|хотелось\s+бы|нужно|надо|был[оаи]?|долж\w*\s+быть)"
+    r"(?:\s+(?:смотреть|посмотреть|включать|включить))?(?:\s+ничего)?)?"
     r"(?:\s+чтобы\s+(?:было|был[аи]?))?|"
     r"никак(?:ого|ой|их))\s+(?:(?:ни|очень|слишком|прям)\s+)?$", re.I
 )
@@ -234,8 +241,10 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
     # Explicit irony and first-person affect supply context. They carry no tone wish.
     irony = list(_IRONY.finditer(own_words))
     own_words = _mask(own_words, [match.span() for match in irony])
-    situations = sorted([*irony, *_SITUATION.finditer(own_words)], key=lambda match: match.start())
-    goals = list(_GOAL.finditer(own_words))
+    effect_goals = list(_EFFECT_GOAL.finditer(own_words))
+    goals = [*_GOAL.finditer(own_words), *effect_goals]
+    present_state = _mask(own_words, [match.span() for match in goals])
+    situations = sorted([*irony, *_SITUATION.finditer(present_state)], key=lambda match: match.start())
     spans = [*plot_spans, *(_span(query, "situation", *match.span()) for match in situations),
              *(_span(query, "viewing_goal", *match.span()) for match in goals)]
     removed = [match.span() for match in [*situations, *goals]]
@@ -244,6 +253,7 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
     preferences = []
     prior_end = 0
     prior_negative = False
+    prior_negative_request = False
     for tone, direct_part, part in _coordinated_parts(list(_TONE.finditer(affect)), markers, affect):
         label = tone.lastgroup
         start, end = tone.span()
@@ -263,21 +273,26 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
         negation = _NEGATION.search(affect[:start]) or _NEGATION.search(left)
         if negation and negation.start() < prior_end:
             negation = None
-        continued = prior_negative and _NEGATIVE_COORDINATION.fullmatch(affect[prior_end:start])
+        between = affect[prior_end:start]
+        continued = prior_negative and _NEGATIVE_COORDINATION.fullmatch(between)
+        request_scope = bool(negation and negation["request"]) or bool(
+            prior_negative_request and (continued or _COORDINATION.fullmatch(between))
+        )
         after = _NEGATION_AFTER.match(affect[end:])
         shared = any(scope.start() <= tone.start() < scope.end() for scope in without_clauses)
-        excluded = bool(negation or continued or after or shared)
+        excluded = bool(negation or continued or request_scope or after or shared)
         if negation:
             start = min(start, negation.start())
         if after:
             end += after.end()
-        if continued and "ни" in continued.group().lower():
+        if continued:
             start = prior_end
         span = _span(query, "tone_exclusion" if excluded else "effect", start, end)
         spans.append(span)
         removed.append((start, end))
         preferences.append(TonePreference(label, part.lastgroup if part else "whole", excluded, span.text))
         prior_end, prior_negative = end, excluded
+        prior_negative_request = request_scope
 
     for span, cue_removed in _without_terms(query, without_clauses, removed):
         spans.append(span)
@@ -285,4 +300,5 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
             rewrites.append((span.start, span.start, "без "))
     spans.sort(key=lambda span: (span.start, span.end))
     situation = ", ".join(span.text for span in spans if span.role == "situation") or None
-    return ViewerIntent(_remaining(query, removed, guarded, rewrites), situation, tuple(preferences), tuple(spans))
+    return ViewerIntent(_remaining(query, removed, guarded, rewrites), situation, tuple(preferences), tuple(spans),
+                        needs_clarification=bool(effect_goals and not preferences))
