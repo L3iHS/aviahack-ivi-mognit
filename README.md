@@ -107,7 +107,7 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 | `ivi_agent/enrich.py`, `enrich_external.py` | обогащение каталога, выключенный внешний коннектор → `docs/ENRICHMENT.md` |
 | `ivi_agent/session_search.py` | диалог, строгие условия, поиск по нескольким источникам |
 | `ivi_agent/viewer_intent.py`, `discussion.py` | ситуация зрителя и пожелания к тону; реплики чата, не меняющие подборку → `docs/VIEWER_TONE.md` |
-| `ivi_agent/mood.py`, `film_tone.py`, `emotion_model.py` | профили тона `mood-text-v2` для 5 000 позиций, подробные профили 14 фильмов, необязательная модель RuBERT-tiny2 |
+| `ivi_agent/mood.py`, `film_tone.py`, `emotion_model.py` | профили тона `mood-text-v2` для 5 000 позиций, подробные профили 14 фильмов, необязательная модель RuBERT-tiny2 |
 | `ivi_agent/credits.py`, `cast_runtime.py` | индекс актёров и длительности, сборка `data/cast_runtime.ivi.jsonl.gz` → `docs/CAST_ENRICHMENT.md` |
 | `ivi_agent/scene_search.py`, `scene_vectors.py`, `plot_search.py` | FTS5 по репликам, необязательные индексы E5 для сцен и синопсисов |
 | `ivi_agent/bge_retrieval.py` | кандидаты BGE-M3 с источником и пометкой «по смыслу» (индекс — `eval/bge_index.py`) |
