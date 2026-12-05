@@ -27,9 +27,8 @@ export function ConceptB() {
 
   const [lead, ...rest] = s.shown
 
-  return (
-    <div className="w-full pb-24">
-      <header className="relative z-20 pt-2">
+  const topBar = (
+    <header className="relative z-20 pt-2">
         <div className={`${EDGE} flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3`}>
           <h2 className="min-w-0 flex-1 truncate font-display text-lg font-semibold sm:text-xl">
             Нашёл {s.total} {plural(s.total)}
@@ -55,14 +54,17 @@ export function ConceptB() {
         </div>
         <ul className={`${EDGE} flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none]`} aria-label="Условия поиска">
           {s.result.conditions.map((c) => (
-            <li key={c} className="shrink-0 rounded-full bg-white/[0.06] px-3 py-1 text-sm text-muted">
+            <li key={c} className="shrink-0 rounded-full bg-bg/60 px-3 py-1 text-sm text-fg/85 backdrop-blur-md">
               {c}
             </li>
           ))}
         </ul>
-      </header>
+    </header>
+  )
 
-      {lead && <LeadBanner film={lead} onOpen={s.openDetail} />}
+  return (
+    <div className="w-full pb-24">
+      {lead ? <LeadBanner film={lead} onOpen={s.openDetail} top={topBar} /> : topBar}
 
       {(s.result.story || s.notice) && (
         <div className={`${EDGE} flex flex-wrap items-center gap-x-3 gap-y-1 pt-4`}>
