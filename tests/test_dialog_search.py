@@ -81,7 +81,7 @@ def test_pagination_preserves_results_and_isolates_conversations(search):
 
 
 def test_clarification_answer_updates_context_and_new_search_resets_it(search):
-    status, vague = search("Устал после работы", "clarify")
+    status, vague = search("Что посмотреть?", "clarify")
     assert status == 200 and vague["status"] == "needs_clarification"
     assert vague["hits"] == [] and vague["next_cursor"] is None
     prompt = vague["clarification"]
@@ -95,6 +95,34 @@ def test_clarification_answer_updates_context_and_new_search_resets_it(search):
     assert status == 200 and new["status"] == "ok"
     assert not new["interpretation"]["preferences"]
     assert all("Комедии" in hit["item"]["genres"] for hit in new["hits"])
+
+
+@pytest.mark.parametrize("query", ["Сдал последний экзамен, наконец добрался домой",
+                                   "Что посмотреть, пока складываю бельё?", "Устал после работы"])
+def test_open_viewer_situation_has_diverse_cards_and_optional_refinement(search, query):
+    status, result = search(query, "viewer-situation")
+    assert status == 200 and result["status"] == "ok"
+    assert result["clarification"] is None and result["next_cursor"] is None
+    assert result["plan"]["semantic_text"] == ""
+    assert result["interpretation"]["situation"]
+    assert len({hit["item"]["uid"] for hit in result["hits"]}) == 3
+    reasons = [next(reason for reason in hit["reasons"] if reason["kind"] == "mood") for hit in result["hits"]]
+    assert all(reason["url"] for reason in reasons)
+    assert len(result["suggestions"]) == 3
+    chosen = result["suggestions"][0]["query"]
+    status, refined = search(chosen, "viewer-situation", context={**result["context"], "refine": True})
+    assert status == 200 and refined["status"] == "ok"
+    assert refined["context"]["turns"] == [query, chosen]
+    assert refined["interpretation"]["preferences"] == ["Настроение · уютное"]
+    assert refined["plan"]["semantic_text"] == ""
+
+
+def test_viewer_situation_does_not_override_plot_exclusion(search):
+    status, result = search("После расставания хочу отвлечься, ничего о любви", "viewer-exclusion")
+    assert status == 200 and result["status"] == "ok"
+    assert result["plan"]["semantic_text"] == "" and "любв" in result["plan"]["not_terms"]
+    assert all("Мелодрамы" not in hit["item"]["genres"] for hit in result["hits"])
+    assert all(hit["item"]["uid"] not in {"m:161032", "m:614854"} for hit in result["hits"])
 
 
 def test_ambiguous_credit_accepts_the_selected_person(search):

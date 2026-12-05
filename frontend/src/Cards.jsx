@@ -34,7 +34,7 @@ function Meta({ item }) {
   return <div className="metaline">{item.rating != null && <span className="r">Рейтинг {item.rating}</span>}{metadata(item).map(m => <span key={m}>{m}</span>)}</div>;
 }
 
-export function Card({ hit, index, open }) {
+export function Card({ hit, index, open, diverse = false }) {
   const it = hit.item;
   const firstReason = hit.reasons?.find(r => r.kind !== 'caveat') || hit.reasons?.[0];
   const reason = firstReason?.kind === 'scene'
@@ -42,7 +42,7 @@ export function Card({ hit, index, open }) {
     : firstReason?.text;
   if (index === 0) return <button className="feat" onClick={open} aria-label={'Подробнее: ' + it.title}>
     {safeUrl(it.poster) && <img className="bd" src={safeUrl(it.poster)} alt="" onError={e => { e.currentTarget.hidden = true; }} />}
-    <div className="feat-in"><Poster item={it} className="p"/><div className="feat-txt"><span className="badge">Лучшее совпадение</span>
+    <div className="feat-in"><Poster item={it} className="p"/><div className="feat-txt">{!diverse && <span className="badge">Лучшее совпадение</span>}
       <h2>{it.title}</h2><Meta item={it}/>{reason && <p className="why"><b>Почему подходит.</b> {reason}</p>}<span className="btn pri">Подробнее</span></div></div></button>;
   return <button className={index < 3 ? 'tall' : 'tile'} onClick={open}><div className="pw"><Poster item={it}/>
     <span className="rank">{hit.rank || index + 1}</span>{it.rating != null && <span className="rate">{it.rating}</span>}</div>
