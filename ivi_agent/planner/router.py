@@ -101,6 +101,8 @@ class PlannerRouter:
                 raise
             except PlannerFailure as exc:
                 reason, partial = exc.reason, exc.trace
+                if reason.startswith("internal_error:"):
+                    LOG.exception("Planner failed; using the local parser")
             except Exception as exc:  # noqa: BLE001 — сбой планировщика не должен ронять поиск
                 LOG.exception("Planner failed; using the local parser")
                 reason = f"internal_error:{type(exc).__name__}"

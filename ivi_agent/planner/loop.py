@@ -43,6 +43,7 @@ from ..text import normalize as norm, stems
 from ..types import Constraints, Hit, QueryPlan, Reason, Response
 from ..viewer_intent import TonePreference
 from .fusion import RRF_K, Fused, rrf_fuse
+from .llm import LLMError
 from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
                      SceneDense, SceneExact, TitleLookup, ToneProfile, json_schema)
 from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContext, ToolResult, Tools, constraints_of
@@ -252,6 +253,15 @@ class AgentLoop:
 
     # ------------------------------------------------------------------ основной цикл
     def run(self, query: str, context: dict | None = None, selection: list[Hit] | None = None) -> LoopResult:
+        trace: dict[str, Any] = {}
+        try:
+            return self._run(query, context, selection, trace)
+        except (InvalidContext, PlannerFailure):
+            raise
+        except Exception as exc:  # noqa: BLE001 — сохраняем накопленную трассу при внутреннем сбое
+            raise PlannerFailure(f"internal_error:{type(exc).__name__}", trace) from exc
+
+    def _run(self, query: str, context: dict | None, selection: list[Hit] | None, trace: dict[str, Any]) -> LoopResult:
         started = perf_counter()
         deadline = started + self.budget_s
         previous = _context_turns(context)
@@ -259,8 +269,8 @@ class AgentLoop:
         api = self.api
         selection_view = [{"rank": rank, "uid": hit.item.uid, "title": hit.item.title, "year": hit.item.year_from}
                           for rank, hit in enumerate(selection[:10], 1)]
-        trace: dict[str, Any] = {"planner": "llm", "fallback_reason": None, "query": query, "history": previous,
-                                 "model": getattr(self.client, "model", None), "turns": []}
+        trace.update(planner="llm", fallback_reason=None, query=query, history=previous,
+                     model=getattr(self.client, "model", None), turns=[])
         observations: list[dict] | None = None
         carried_hard: list = []
         first: tuple | None = None       # (calls, execution, outcome) первого исполненного хода
@@ -278,22 +288,32 @@ class AgentLoop:
             trace["turns"].append(record)
             turn_started = perf_counter()
             messages = api.build_messages(query, previous, selection_view, observations, api.hint)
+            call_started = perf_counter()
             try:
                 llm = self.client.complete(messages, self.schema, name="agent_step",
                                            timeout=min(self.timeout_s, remaining))
             except Exception as exc:  # noqa: BLE001 — любой сбой провайдера ведёт в локальный разбор
                 record["error"] = llm_reason(exc)
+                record["llm_outcome"] = "failed"
+                if isinstance(exc, LLMError) and (exc.usage or exc.cost_rub is not None):
+                    record["llm"] = {"usage": exc.usage, "cost_rub": exc.cost_rub}
                 if best:
                     trace["stopped"] = record["error"]
                     break
                 raise PlannerFailure(record["error"], trace) from exc
+            finally:
+                record["llm_call_ms"] = round((perf_counter() - call_started) * 1000, 3)
+            record["llm_outcome"] = "success"
             record["llm"] = {"seconds": llm.seconds, "usage": llm.usage, "cost_rub": llm.cost_rub, "model": llm.model,
                              "provider": llm.provider, "generation_id": llm.generation_id}
             record["raw_plan"] = llm.content
+            validation_started = perf_counter()
             try:
                 step = api.parse_step(llm.content)
             except Exception as exc:  # noqa: BLE001 — PlanRejected и любой мусор в ответе
                 record["error"] = "plan_rejected:" + str(getattr(exc, "reason", type(exc).__name__))
+                record["validation_outcome"] = "rejected"
+                record["validation_ms"] = round((perf_counter() - validation_started) * 1000, 3)
                 if best:
                     trace["stopped"] = record["error"]
                     break
@@ -301,6 +321,8 @@ class AgentLoop:
             validated = api.validate_step(step, query, api.dictionary,
                                           selection_uids=[hit.item.uid for hit in selection], history=previous)
             record["validation"] = validated.to_trace()
+            record["validation_outcome"] = "accepted" if validated.usable else "rejected"
+            record["validation_ms"] = round((perf_counter() - validation_started) * 1000, 3)
             record["llm_ms"] = round((perf_counter() - turn_started) * 1000, 1)
             step = validated.step
             if perf_counter() > deadline:
@@ -339,7 +361,10 @@ class AgentLoop:
                 record["hard_kept"] = [c.model_dump(mode="json") for c in kept]
                 calls = [*calls, *kept]
             tools_started = perf_counter()
-            execution = self._execute(calls, query, selection, deadline)
+            try:
+                execution = self._execute(calls, query, selection, deadline)
+            except PlannerFailure as exc:
+                raise PlannerFailure(exc.reason, trace) from exc
             outcome = self._fuse(execution, calls)
             record.update(calls=[result.to_trace() for _, result in execution.pairs],
                           tools_ms=round((perf_counter() - tools_started) * 1000, 1),

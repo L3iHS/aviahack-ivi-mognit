@@ -6,7 +6,6 @@ import http.client
 import json
 import logging
 import os
-import re
 import secrets
 import threading
 from enum import Enum
@@ -27,7 +26,12 @@ _STAGE_STATUSES = {
 }
 _INT64_MAX = (1 << 63) - 1
 _PLANNER_MODES = {"llm", "fallback"}
-_FALLBACK_REASON = re.compile(r"[a-z_]{1,32}(?::[A-Za-z_]{1,40})?")
+_PLANNER_REASONS = {
+    "no_api_key", "llm_no_key", "llm_timeout", "llm_http", "llm_provider", "llm_empty", "llm_bad_json",
+    "llm_error", "plan_rejected", "empty_plan", "budget_exceeded", "budget_exhausted", "unusable_followup",
+    "tool_error", "planner_modules_missing", "internal_error",
+}
+_PLANNER_USAGE = ("prompt_tokens", "completion_tokens", "total_tokens", "reasoning_tokens")
 
 
 class Operation(str, Enum):
@@ -66,18 +70,60 @@ def _retrieval_attributes(retrieval: object) -> list[dict]:
 
 
 def _planner_attributes(planner: object) -> list[dict]:
-    """Метод разбора (T-0040): llm | fallback и короткий код причины отказа. Текст запроса не отправляется."""
-    attributes = []
+    """Экспортирует только фиксированные коды, счётчики и измеренные значения."""
     if not isinstance(planner, dict):
+        return []
+    mode = planner.get("planner")
+    if type(mode) is not str or mode not in _PLANNER_MODES:
+        return []
+    attributes = []
+
+    def add(name, value, kind="stringValue"):
+        attributes.append({"key": "langfuse.observation.metadata." + name,
+                           "value": {kind: str(value) if kind == "intValue" else value}})
+
+    def outcome(failed, count):
+        return "success" if not failed else "failed" if failed == count else "mixed"
+
+    add("planner", mode)
+    for field in ("fallback_reason", "stopped"):
+        reason = planner.get(field)
+        code = reason.partition(":")[0] if type(reason) is str else None
+        if code in _PLANNER_REASONS:
+            add("planner_" + field, code)
+    turns = planner.get("turns" if mode == "llm" else "planner_turns")
+    turns = turns[:3] if isinstance(turns, list) else []
+    calls = [turn for turn in turns if isinstance(turn, dict) and _valid_measurement(turn.get("llm_call_ms"))
+             and turn.get("llm_outcome") in ("success", "failed")]
+    add("agent_plan_calls", len(calls), "intValue")
+    if not calls:
         return attributes
-    if planner.get("planner") in _PLANNER_MODES:
-        attributes.append({"key": "langfuse.observation.metadata.planner",
-                           "value": {"stringValue": planner["planner"]}})
-    reason = planner.get("fallback_reason")
-    if type(reason) is str and _FALLBACK_REASON.fullmatch(reason):
-        attributes.append({"key": "langfuse.observation.metadata.planner_fallback_reason",
-                           "value": {"stringValue": reason}})
+    add("agent_plan_retries", len(calls) - 1, "intValue")
+    add("agent_plan_duration_ms", round(sum(turn["llm_call_ms"] for turn in calls), 3), "doubleValue")
+    add("agent_plan_outcome", outcome(sum(turn["llm_outcome"] == "failed" for turn in calls), len(calls)))
+    validated = [turn for turn in calls if turn.get("validation_outcome") in ("accepted", "rejected")
+                 and _valid_measurement(turn.get("validation_ms"))]
+    if validated:
+        add("planner_validation_count", len(validated), "intValue")
+        add("planner_validation_duration_ms", round(sum(turn["validation_ms"] for turn in validated), 3), "doubleValue")
+        add("planner_validation_outcome", outcome(sum(turn["validation_outcome"] == "rejected" for turn in validated),
+                                                  len(validated)))
+    returned = [turn["llm"] for turn in calls if isinstance(turn.get("llm"), dict)]
+    for field in _PLANNER_USAGE:
+        reported = [llm["usage"][field] for llm in returned if isinstance(llm.get("usage"), dict)
+                    and type(llm["usage"].get(field)) is int and _valid_measurement(llm["usage"][field])]
+        if reported:
+            add("agent_plan_" + field + "_reported", sum(reported), "intValue")
+            add("agent_plan_" + field + "_reported_calls", len(reported), "intValue")
+    costs = [llm["cost_rub"] for llm in returned if _valid_measurement(llm.get("cost_rub"))]
+    if costs:
+        add("agent_plan_cost_rub_reported", round(sum(costs), 6), "doubleValue")
+        add("agent_plan_cost_rub_reported_calls", len(costs), "intValue")
     return attributes
+
+
+def _valid_measurement(value: object) -> bool:
+    return type(value) in (float, int) and 0 <= value < 10**9
 
 
 class LocalLangfuse:

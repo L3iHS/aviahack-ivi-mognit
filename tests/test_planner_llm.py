@@ -114,6 +114,18 @@ def test_routerai_cost_from_usage(net):
     assert len(net.requests) == 1
 
 
+def test_empty_completion_keeps_reported_usage_and_cost(net):
+    body = chat_body(content=" ")
+    body["usage"]["cost"] = 0
+    net.responses = [FakeResponse(body)]
+    with pytest.raises(LLMError) as exc:
+        RouterAIClient(KEY, env={}).complete(MESSAGES, {})
+    assert exc.value.kind == "empty"
+    assert exc.value.usage == {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15, "reasoning_tokens": 2}
+    assert exc.value.cost_rub == 0
+    assert len(net.requests) == 1
+
+
 # --- ошибки ------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("failure,kind", [
