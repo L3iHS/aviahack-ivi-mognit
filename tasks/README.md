@@ -4,6 +4,12 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0021 · Расширить покрытие медиаданных Иви](T-0021-ivi-metadata-coverage.md) | 05.12.2026 10:15 | [#18](https://github.com/L3iHS/aviahack-ivi-mognit/issues/18) |
+| [T-0020 · Описать техническую основу «Сеанса»](T-0020-technical-foundation-guide.md) | 05.12.2026 10:15 | [#20](https://github.com/L3iHS/aviahack-ivi-mognit/issues/20) |
+| [T-0019 · Сквозная приёмка основы](T-0019-foundation-e2e.md) | 05.12.2026 10:15 | [#19](https://github.com/L3iHS/aviahack-ivi-mognit/issues/19) |
+| [T-0018 · Исправить промах по «1+1» и разбор даты](T-0018-fix-foundation-query-regressions.md) | 05.12.2026 10:15 | [#21](https://github.com/L3iHS/aviahack-ivi-mognit/issues/21) |
+| [T-0017 · Проверка каталога, субтитров и источников](T-0017-verify-input-snapshot.md) | 05.12.2026 10:15 | [#17](https://github.com/L3iHS/aviahack-ivi-mognit/issues/17) |
+| [T-0016 · Единый запуск и маркировка сборки](T-0016-one-team-launch.md) | 05.12.2026 10:15 | [#16](https://github.com/L3iHS/aviahack-ivi-mognit/issues/16) |
 | [T-0015 · Проверять смысловое совпадение сцены по самому фрагменту](T-0015-validate-scene-evidence.md) | 05.12.2026 09:37 | [#15](https://github.com/L3iHS/aviahack-ivi-mognit/issues/15) |
 | [T-0014 · Находить дословную цитату внутри вопроса о фильме](T-0014-quoted-scene-query.md) | 05.12.2026 09:30 | [#14](https://github.com/L3iHS/aviahack-ivi-mognit/issues/14) |
 | [T-0013 · Проверить и выпустить второй MVP «Сеанса»](T-0013-search-mvp-acceptance.md) | 05.12.2026 09:22 | [#13](https://github.com/L3iHS/aviahack-ivi-mognit/issues/13) |
