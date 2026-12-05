@@ -20,8 +20,10 @@ FROM python-base AS scene-index
 
 COPY ivi_agent/__init__.py ivi_agent/scene_search.py ivi_agent/lexicon.py ivi_agent/text.py ivi_agent/
 COPY subtitles/ subtitles/
-RUN python -m ivi_agent.scene_search build --output data/scenes.db \
-    && gzip -n data/scenes.db
+RUN --mount=type=tmpfs,target=/tmp/scene-build,size=734003200 \
+    python -m ivi_agent.scene_search build --output /tmp/scene-build/scenes.db \
+    && mkdir -p data \
+    && gzip -nc /tmp/scene-build/scenes.db > data/scenes.db.gz
 
 FROM python-base AS runtime
 

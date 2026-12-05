@@ -252,3 +252,5 @@ dialog::backdrop {background:rgba(6,4,12,.75)}
   .new-search {white-space:nowrap}
   .land-in {min-width:0}
 }
+
+.build-info { position: relative; z-index: 1; padding: 4px 5%; color: #bdb8c5; font-size: 12px; }

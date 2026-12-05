@@ -1,11 +1,12 @@
 """HTTP-сервер демо-интерфейса (только stdlib).
 
-Запуск:  python3 -m ivi_agent.server --port 8000
+Командный запуск: docker compose up --build
 """
 from __future__ import annotations
 
 import argparse
 import dataclasses
+import hashlib
 import hmac
 import json
 import logging
@@ -158,6 +159,20 @@ class State:
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
 
+    def modes(self) -> dict[str, str]:
+        dialog = self._dialog
+
+        def vector_mode(path: Path | None, loaded: bool) -> str:
+            if dialog is None and path is not None:
+                return "pending"
+            return "active" if loaded else "off"
+
+        return {
+            "scene_fts": "active" if self._scenes_path.is_file() else "off",
+            "scene_e5": vector_mode(self._scene_vectors, bool(dialog and dialog.vectors)),
+            "plot_e5": vector_mode(self._plot_vectors, bool(dialog and dialog.plot.vector_version)),
+        }
+
     def agent(self) -> tuple[Any, bool]:
         with self._lock:
             if self._agent is None:
@@ -281,7 +296,8 @@ def load_examples() -> list[dict]:
 class Handler(BaseHTTPRequestHandler):
     state: State = State()
     web_dir = WEB_DIR
-    server_version = "IviDemo/1.0"
+    build: str
+    server_version = "IviFoundation/1.0"
 
     def log_message(self, fmt: str, *args: Any) -> None:  # тише в консоли
         if getattr(self.server, "verbose", False):
@@ -363,7 +379,9 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/health":
             stub = self.state._stub if self.state._agent is not None else None
             return self._json(200, {"status": "ok", "agent_loaded": self.state._agent is not None,
-                                    "stub": stub, "dialog_loaded": self.state._dialog is not None,
+                                    "service": "ivi-foundation", "build": self.build,
+                                    "ui": "seans" if self.web_dir == SEANS_WEB_DIR else "legacy",
+                                    "modes": self.state.modes(), "stub": stub, "dialog_loaded": self.state._dialog is not None,
                                     "scene_index": self.state._scenes_path.is_file()})
         if u.path == "/api/examples":
             return self._json(200, {"examples": load_examples()})
@@ -401,7 +419,15 @@ def make_server(host: str = "127.0.0.1", port: int = 8000, force_stub: bool = Fa
                 web: Path = WEB_DIR, scenes: Path = SCENES_PATH, scene_vectors: Path | None = None,
                 scene_model: Path | None = None, plot_vectors: Path | None = None,
                 trace_log: Path | None = None) -> ThreadingHTTPServer:
+    fingerprint = hashlib.sha256()
+    for folder, paths in [(ROOT / "ivi_agent", (ROOT / "ivi_agent").glob("*.py")),
+                          (web, web.rglob("*"))]:
+        for path in sorted(p for p in paths if p.is_file()):
+            fingerprint.update(str(path.relative_to(folder)).encode() + b"\0")
+            fingerprint.update(hashlib.sha256(path.read_bytes()).digest())
+
     class H(Handler):
+        build = fingerprint.hexdigest()[:12]
         state = State(force_stub=force_stub, scenes_path=scenes, scene_vectors=scene_vectors,
                       scene_model=scene_model, plot_vectors=plot_vectors, trace_log=trace_log)
         web_dir = web
@@ -413,7 +439,7 @@ def make_server(host: str = "127.0.0.1", port: int = 8000, force_stub: bool = Fa
 def main() -> None:
     ap = argparse.ArgumentParser(description="Демо-сервер агента подбора фильмов Иви")
     ap.add_argument("--host", default="127.0.0.1")
-    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--stub", action="store_true", help="принудительно использовать заглушку")
     ap.add_argument("--scene-index", type=Path, default=SCENES_PATH, help="путь к индексу субтитров")
     ap.add_argument("--scene-vectors", type=Path, help="путь к дополнительному индексу E5")
@@ -424,7 +450,9 @@ def main() -> None:
     a = ap.parse_args()
     if bool(a.scene_vectors or a.plot_vectors) != bool(a.scene_model):
         ap.error("Укажите --scene-model вместе с --plot-vectors или --scene-vectors")
-    web = SEANS_WEB_DIR if not a.stub and (SEANS_WEB_DIR / "index.html").is_file() else WEB_DIR
+    web = WEB_DIR if a.stub else SEANS_WEB_DIR
+    if not (web / "index.html").is_file():
+        ap.error("Витрина не собрана. Запустите docker compose up --build")
     with make_server(a.host, a.port, a.stub, web=web, scenes=a.scene_index,
                      scene_vectors=a.scene_vectors, scene_model=a.scene_model, plot_vectors=a.plot_vectors,
                      trace_log=a.trace_log) as srv:
