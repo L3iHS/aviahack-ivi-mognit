@@ -1,3 +1,4 @@
+import gzip
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -39,6 +40,7 @@ def test_verified_alias(credits, name):
     result = credits.resolve('с ' + name)
     assert len(result.matches) == 1
     match = result.matches[0]
+    assert match.person_id == 'Q3386444'
     assert 'm:543790' in match.uids
     assert credits.evidence('m:543790', match)['url'] == 'https://www.ivi.ru/watch/graf-monte-kristo/person'
 
@@ -100,3 +102,72 @@ def test_all_verified_public_names_resolve(credits):
         for person in row['cast']:
             result = credits.resolve(person['name'])
             assert any(row['uid'] in match.uids for match in (*result.matches, *result.ambiguous)), person['name']
+
+
+@pytest.mark.parametrize(('nominative', 'instrumental'), [
+    ('Гоша Куценко', 'Гошей Куценко'),
+    ('Даша Некрасова', 'Дашей Некрасовой'),
+    ('Серёжа Тарасов', 'Серёжей Тарасовым'),
+])
+def test_sibilant_name_instrumental(credits, nominative, instrumental):
+    expected = credits.resolve(nominative).matches
+    assert len(expected) == 1
+    assert credits.resolve('с ' + instrumental).matches == expected
+    negative = credits.resolve('не с ' + instrumental)
+    assert negative.excluded == expected and not negative.matches
+
+
+def test_two_inflected_actors_preserve_intersection_and_namesakes(credits):
+    result = credits.resolve('Фильмы с Константином Хабенским и Гошей Куценко')
+    assert len(result.matches) == 2 and not result.ambiguous
+    left, right = result.matches
+    assert {'m:7995', 'm:8196', 'm:70404'} <= left.uids & right.uids
+    other = credits.resolve('с Гошей Куценко и Александром Петровым')
+    assert other.matches == (right,)
+    assert len(other.ambiguous) > 1
+    omitted = credits.resolve('не с Константином Хабенским и Гошей Куценко')
+    assert set(omitted.excluded) == {left, right} and not omitted.matches
+    separate = credits.resolve('без Гоши Куценко и с Константином Хабенским')
+    assert separate.excluded == (right,) and separate.matches == (left,)
+
+
+def test_different_transliterations_require_shared_name_evidence(tmp_path):
+    item = next(i for i in load_catalog() if i.uid == 'm:543790')
+    item = replace(item, id=1, uid='m:1')
+    cast = tmp_path / 'cast.jsonl'
+    cast.write_text(json.dumps(dict(uid=item.uid, title=item.title, year=item.year_from,
+        source_url='https://www.wikidata.org/wiki/Q1#P161',
+        cast=[dict(person_id='Q3386444', name_ru='Пьер Нине', name_en='Pierre Niney')])))
+    ivi = tmp_path / 'ivi.jsonl'
+    ivi.write_text(json.dumps(dict(uid=item.uid, title=item.title, year=item.year_from,
+        credits_url='https://www.ivi.ru/watch/1/person',
+        cast=[dict(name='Пьер Нинэ', url='https://www.ivi.ru/person/per-nine')])))
+    index = CreditIndex([item], wikidata_path=cast, ivi_path=ivi, projection_path=None)
+    assert index.resolve('Пьер Нине').matches[0].person_id == 'Q3386444'
+    assert index.resolve('Пьер Нинэ').matches[0].person_id != 'Q3386444'
+
+@pytest.mark.parametrize(('second_wikidata', 'second_ivi', 'old_format', 'linked'), [
+    (False, False, False, True),
+    (True, False, False, False),
+    (False, True, False, False),
+    (False, False, True, False),
+])
+def test_bilingual_cast_link_requires_unique_identity_on_both_sides(
+        tmp_path, second_wikidata, second_ivi, old_format, linked):
+    item = replace(load_catalog()[0], uid='m:1', id=1, kind='movie', title='Контроль', year_from=2001)
+    cast = [dict(person_id='Q1', name_ru='Джон Смис', name_en='John Smith')]
+    if second_wikidata:
+        cast.append(dict(person_id='Q2', name_ru='Иван Смит', name_en='John Smith'))
+    wiki = tmp_path / 'cast.jsonl'
+    wiki.write_text(json.dumps(dict(uid=item.uid, title=item.title, year=item.year_from,
+                                    source_url='https://www.wikidata.org/wiki/Q3#P161', cast=cast)))
+    actors = [[10, 'Джон Смит']] if old_format else [[10, 'Джон Смит', 'John Smith']]
+    if second_ivi:
+        actors.append([11, 'Джонни Смит', 'John Smith'])
+    projection = tmp_path / 'cast.gz'
+    with gzip.open(projection, 'wt', encoding='utf-8') as stream:
+        stream.write(json.dumps([item.uid, item.title, item.url, 90, actors]) + '\n')
+    index = CreditIndex([item], wikidata_path=wiki, ivi_path=None, projection_path=projection)
+    result = index.resolve('с Джоном Смитом')
+    assert len(result.matches) == 1
+    assert result.matches[0].person_id == ('Q1' if linked else 'ivi:10')

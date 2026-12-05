@@ -82,6 +82,61 @@ def parse_srt(text: str) -> tuple[list[tuple[str, int, int, str]], int]:
     return sorted(cues, key=lambda x: (x[1], x[2], x[0])), invalid
 
 
+# Nominative/accusative cardinal forms in Russian dialogue. Exact matching keeps
+# the transcript intact and uses offsets into the original subtitle window.
+_CARDINALS = {
+    **dict(zip("ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать".split(), range(20))),
+    **dict(zip("двадцать тридцать сорок пятьдесят шестьдесят семьдесят восемьдесят девяносто".split(), range(20, 100, 10))),
+    **dict(zip("сто двести триста четыреста пятьсот шестьсот семьсот восемьсот девятьсот".split(), range(100, 1000, 100))),
+    "нуль": 0, "одна": 1, "одно": 1, "две": 2,
+}
+_SCALES = {"тысяча", "тысячи", "тысяч", "миллион", "миллиона", "миллионов", "миллиард", "миллиарда", "миллиардов"}
+_SPOKEN_TOKEN = re.compile(r"(?<!\w)[−-]\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)+|[0-9a-zа-яё]+(?:[-'][0-9a-zа-яё]+)*", re.I)
+
+
+def _number_tokens(text: str):
+    words = list(_SPOKEN_TOKEN.finditer(text.lower().replace("ё", "е")))
+    index = 0
+    while index < len(words):
+        word = words[index]
+        value = _CARDINALS.get(word[0])
+        last = word
+        index += 1
+        if value is not None:
+            while index < len(words) and text[last.end():words[index].start()].isspace():
+                following = _CARDINALS.get(words[index][0], -1)
+                if not ((value % 100 == 0 and value > 0 and 0 < following < 100) or
+                        (20 <= value % 100 <= 90 and value % 10 == 0 and 0 < following < 10)):
+                    break
+                value += following
+                last = words[index]
+                index += 1
+        yield str(value) if value is not None else word[0], word.start(), last.end()
+
+
+def _number_span(text: str, phrase: tuple[str, ...]) -> tuple[int, int] | None:
+    spans = list(_number_tokens(text))
+    words = [word for word, _, _ in spans]
+    for i in range(len(words) - len(phrase) + 1):
+        if tuple(words[i:i + len(phrase)]) != phrase:
+            continue
+        if phrase[0].isdigit() and i and (words[i - 1] in _SCALES or words[i - 1] == "минус"):
+            continue  # 92 must not match the tail of «тысяча девяносто два».
+        return spans[i][1], spans[i + len(phrase) - 1][2]
+    return None
+
+
+def number_phrase(text: str) -> tuple[str, ...]:
+    words = tuple(word for word, _, _ in _number_tokens(text))
+    return words if any(w.isdigit() for w in words) else ()
+
+
+def supports_quantities(text: str, phrase: tuple[str, ...]) -> bool:
+    """Bind each story number to the following word in the cited evidence."""
+    quantities = [phrase[i:i + 2] for i, word in enumerate(phrase) if word.isdigit()]
+    return all(_number_span(text, quantity) is not None for quantity in quantities)
+
+
 def _terms(text: str) -> str:
     return " ".join(stem_word(w) for w in tokens(text))
 
@@ -204,6 +259,8 @@ class SceneIndex:
         self.db = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.create_function("supports_word_pair", 4, _supports_word_pair, deterministic=True)
+        self.db.create_function("has_number_phrase", 2, lambda text, phrase:
+                                _number_span(text, tuple(phrase.split())) is not None, deterministic=True)
         self.metadata = json.loads(self.db.execute("SELECT value FROM metadata WHERE key='build'").fetchone()[0])
 
     def close(self) -> None:
@@ -262,10 +319,53 @@ class SceneIndex:
                 return variants.pop()
         return ""
 
+    def _number_search(self, query, phrase, anchors, allowed_uids, limit):
+        expression = " AND ".join(f'stems:"{stem_word(w)}"' for w in anchors)
+        # Cheap substring checks reduce calls into Python even for number
+        # words that the existing FTS index treats as stopwords (e.g. «два»).
+        digits = next(word for word in phrase if word.isdigit())
+        spellings = [digits]
+        if len(digits) <= 3:
+            value = int(digits)
+            first = value // 100 * 100 if value >= 100 else value // 10 * 10 if value >= 20 else value
+            spellings.extend(word for word, n in _CARDINALS.items() if n == first)
+        prefilter = " OR ".join("instr(s.normalized, ?) > 0" for _ in spellings)
+        where = f" WHERE scene_fts MATCH ? AND ({prefilter}) AND has_number_phrase(s.text, ?)"
+        params = [expression, *spellings, " ".join(phrase)]
+        if allowed_uids is not None:
+            where += " AND uid IN (" + ",".join("?" for _ in allowed_uids) + ")"
+            params.extend(sorted(allowed_uids))
+        rows = self.db.execute("SELECT s.*, bm25(scene_fts) AS relevance FROM scene_fts JOIN scenes s "
+                               "ON s.rowid=scene_fts.rowid" + where +
+                               " ORDER BY relevance,uid,start_ms LIMIT ?", [*params, max(100, limit * 20)])
+        hits = []
+        for row in rows:
+            if any(hit.uid == row["uid"] and hit.start_ms < row["end_ms"] and hit.end_ms > row["start_ms"]
+                   for hit in hits):
+                continue
+            start, end = _number_span(row["text"], phrase)
+            # Clip around the evidence, never rewrite the source words as digits.
+            offset = max(0, min(start, max(start - 30, end - 159)))
+            excerpt = row["text"][offset:offset + 159].strip()
+            if offset + 159 < len(row["text"]):
+                excerpt += "…"
+            kind = "exact" if normalize(row["text"][start:end]) == normalize(query) else "numeric"
+            hits.append(SceneHit(row["uid"], excerpt, row["start_ms"], row["end_ms"],
+                                 tuple(json.loads(row["cue_ids"])), row["source"], row["source_url"],
+                                 row["manifest_ref"], row["srt_file"], row["release"], row["sha256"],
+                                 -row["relevance"], kind))
+            if len(hits) >= limit:
+                break
+        return hits
+
     def search(self, query: str, allowed_uids: set[str] | None = None, limit: int = 10, *,
                exact_only: bool = False) -> list[SceneHit]:
         if limit <= 0 or allowed_uids == set():
             return []
+        if exact_only and (numbered := number_phrase(query)):
+            anchors = [w for w in numbered if not w.isdigit() and w not in _SCALES and tokens(w)]
+            if anchors:
+                return self._number_search(query, numbered, anchors, allowed_uids, limit)
         words = _terms(query).split()
         phrase = normalize(query)
         if not phrase:

@@ -22,6 +22,33 @@ def test_cast_preserves_nested_role():
     assert "123" not in doc.text
 
 
+def test_descriptions_skip_empty_placeholders_but_preserve_episodes():
+    item = SimpleNamespace(title="Сериал", uid="c:1", synopsis="Краткое описание")
+    descriptions = """## synopsis
+(empty)
+## description
+Персонаж видит слово (empty) на экране.
+## seasons_description
+### Сезон 1
+(empty)
+### Сезон 2
+Второй сезон описан.
+"""
+    episodes = """## Сезон 1
+(empty)
+### Эпизод 1
+- id эпизода на Иви: 42, Это описание эпизода.
+"""
+    docs = [*bge.scrape_documents(item, "description", {}, {}, descriptions),
+            *bge.scrape_documents(item, "episodes", {}, {}, episodes)]
+    assert [(doc.layer, doc.text) for doc in docs] == [
+        ("description", "Сериал. Персонаж видит слово (empty) на экране."),
+        ("season_description", "Сериал. Сезон 2. Второй сезон описан."),
+        ("episode", "Сериал. Сезон 1. Эпизод 1. Это описание эпизода."),
+    ]
+    assert docs[-1].source["episode_id"] == 42
+
+
 def test_interrupted_build_resumes_only_missing_rows(monkeypatch, tmp_path):
     db = sqlite3.connect(tmp_path / "vectors.sqlite")
     db.execute("CREATE TABLE docs (id PRIMARY KEY, n, tokens, vector)")
@@ -131,6 +158,13 @@ def test_search_loads_complete_snapshot_and_filters_before_topk(tmp_path, monkey
                 ("a", "m:1", "subtitle", "first", '{"start_ms":42}', best.tobytes()),
                 ("b", "c:1", "episode", "second", "{}", best.tobytes()),
                 ("c", "c:2", "card", "third", "{}", None),
+                ("d", "c:1", "card", "Сериал. Тип: series. Полная карточка", "{}", best.tobytes()),
+                ("e", "c:1", "season_description", "Сериал. Сезон 1. (empty)",
+                 '{"season":"Сезон 1"}', best.tobytes()),
+                ("f", "c:1", "description", "Сериал. (empty)", "{}", best.tobytes()),
+                ("g", "c:1", "season_description", "Сериал. Сезон 1. Текст содержит слово (empty)",
+                 '{"season":"Сезон 1"}', best.tobytes()),
+                ("h", "c:1", "description", "Сериал. Героиня читает (empty) на экране.", "{}", best.tobytes()),
             ],
         )
     monkeypatch.setattr(bge, "tokenizer_at", lambda _: lambda text, **kwargs: {"input_ids": [0, 5, 2]})
@@ -155,5 +189,13 @@ def test_search_loads_complete_snapshot_and_filters_before_topk(tmp_path, monkey
         assert [x["id"] for x in index.search("test", top_k=2)] == ["a", "b"]
         assert index.search("test", allowed_uids={"c:1"}, top_k=1)[0]["id"] == "b"
         assert index.search("test", layers={"subtitle"})[0]["source"] == {"start_ms": 42}
+        assert (index.rows, index.encoded) == (8, 7)
+        grouped = index.search_groups(
+            "test", allowed_uids={"c:1"}, top_k=1,
+            groups={"seasons": ["season_description"], "descriptions": ["description"]},
+        )
+        assert [x["id"] for x in grouped["seasons"]] == ["g"]
+        assert [x["id"] for x in grouped["descriptions"]] == ["h"]
+        assert [x["id"] for x in index.search("test", allowed_uids={"c:1"}, top_k=7)] == ["b", "d", "g", "h"]
     finally:
         index.close()

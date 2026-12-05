@@ -27,7 +27,7 @@ def _cast(item, path):
         elif active and line.startswith("|"):
             fields = [cell.strip() for cell in line.strip("|").split("|")]
             if len(fields) == 5 and fields[2].isdecimal() and fields[0]:
-                actors.append([int(fields[2]), fields[0]])
+                actors.append([int(fields[2]), fields[0], fields[1]] if fields[1] else [int(fields[2]), fields[0]])
     return actors
 
 

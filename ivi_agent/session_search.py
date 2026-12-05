@@ -24,7 +24,7 @@ from .mood import VERSION as MOOD_VERSION, MoodIndex, MoodMatch, detect_mood
 from .plot_search import PlotSearch
 from .query import parse_query
 from .rotten_tomatoes import load_ratings, parse_dual_rating_request
-from .scene_search import SceneIndex
+from .scene_search import SceneIndex, number_phrase, supports_quantities
 from .scene_vectors import SceneVectorIndex
 from .text import normalize, stems, tokens
 from .title_parts import verified_parts
@@ -495,6 +495,11 @@ class SessionSearch:
         if not 2 <= len(words) <= 16:
             return False
         addressed = bool(ADDRESS_PRONOUNS.intersection(words))
+        if (self.scene and 1 < len(number_phrase(query)) <= 4 and not any(cue.search(query) for cue in
+                (VIEWING_REQUEST, FOLLOW_UP, RECALL, EXPLICIT_SCENE, PERSON_CUE, TIME))):
+            plan = parse_query(query)
+            if plan.constraints.is_empty() and not plan.top_n and self.scene.search(query, limit=1, exact_only=True):
+                return True
         if not addressed and not SPEAKER_PRONOUNS.intersection(words):
             # Two ordinary catalogue words often occur incidentally in dialogue.
             return bool(self.scene and len(words) == 2 and len(tokens(query)) == 2
@@ -653,11 +658,15 @@ class SessionSearch:
             if quote:
                 verbatim = re.search(r"\bдословн|\bслово в слово|\bточн(?:ая|ую) цитат", filters, re.I)
                 recovered_quote = self.scene.recover_quote(quote) if self.scene and not verbatim else ""
-            if (not quote and index == 0 and not titles and self.scene and
-                    not any(cue.search(text) for cue in (VIEWING_REQUEST, FOLLOW_UP, RECALL, EXPLICIT_SCENE, PERSON_CUE))):
-                recovered_quote = self.scene.recover_quote(text)
-            if not quote and index == 0 and (recovered_quote or self._bare_quote(text)):
-                filters, quote = "", text
+            elif index == 0 and not titles:
+                head, comma, tail = text.partition(",")
+                scoped = bool(comma and FOLLOW_UP.match(tail.strip()))
+                candidate = head.strip() if scoped else text
+                if self.scene and not any(cue.search(candidate) for cue in
+                                          (VIEWING_REQUEST, FOLLOW_UP, RECALL, EXPLICIT_SCENE, PERSON_CUE)):
+                    recovered_quote = self.scene.recover_quote(candidate)
+                if recovered_quote or self._bare_quote(candidate):
+                    filters, quote = tail.strip() if scoped else "", candidate
             if quote:
                 literal_quote = quote
             elif (quoted := QUOTED_TEXT.search(filters)):
@@ -704,6 +713,28 @@ class SessionSearch:
                 plan.constraints.kinds.add("movie")
             plan.reasons.append(rt_request.label)
         story = literal_quote or SCENE_PREFIX.sub("", supplied_story or plan.semantic_text).strip()
+        # The catalogue parser consumes standalone numerals. Keep unbound
+        # quantities from plot text, so a word such as «балла» cannot suffice.
+        head, comma, tail = turns[0].partition(",")
+        scoped_head = head if comma and FOLLOW_UP.match(tail.strip()) else ""
+        unfiltered = (not (plan.top_n or rt_request or strict_duration or preferred_duration)
+                      and plan.constraints.is_empty() and not VIEWING_REQUEST.search(cleaned))
+        quantity_story = supplied_story or scoped_head or (cleaned if unfiltered else "")
+        numbered = number_phrase(quantity_story) if not (strict_quote or direct) else ()
+        if numbered:
+            story = quantity_story
+        elif not (strict_quote or direct or plan.top_n) and story:
+            # A leading format can coexist with a numeric phrase. Require
+            # its unit to survive parsing, so years/ratings stay filters.
+            original = number_phrase(cleaned)
+            if len(original) <= 5:
+                remaining = set(stems(story))
+                numbered = tuple(part for i, word in enumerate(original[:-1])
+                                 if word.isdigit() and remaining.intersection(stems(original[i + 1]))
+                                 for part in original[i:i + 2])
+        parsed_words = set(number_phrase(plan.semantic_text))
+        quantities = numbered if (len(numbered) <= 4 and
+                                  any(w.isdigit() and w not in parsed_words for w in numbered)) else ()
         if not strict_quote and not (set(tokens(story)) - FILLER):
             story = ""
             plan.semantic_text = ""
@@ -774,8 +805,13 @@ class SessionSearch:
                 count = "одно совпадение" if len(hits) == 1 else f"{len(hits)} совпадения"
                 message = f"В текущей подборке нашлось только {count}."
             if strict_quote and hits and not clarification:
-                message = ("Похожая реплика найдена в доступных субтитрах." if recovered_quote else
-                           "Реплика найдена в доступных субтитрах.")
+                if any(getattr(reason, "match_kind", "") == "numeric" for hit in hits for reason in hit.reasons):
+                    interpretation["strict"] = [("Реплика с тем же числом" if label == "Дословная реплика" else label)
+                                                for label in interpretation["strict"]]
+                    message = "Реплика найдена в доступных субтитрах. Число совпадает, запись отличается."
+                else:
+                    message = ("Похожая реплика найдена в доступных субтитрах." if recovered_quote else
+                               "Реплика найдена в доступных субтитрах.")
             if len(hits) > 1 and direct and len({normalize(hit.item.title) for hit in hits}) == 1:
                 versions = [(("Фильм" if hit.item.kind == "movie" else "Сериал"), hit.item.year_from) for hit in hits]
                 if all(year for _, year in versions) and len(set(versions)) == len(versions):
@@ -1042,6 +1078,8 @@ class SessionSearch:
             hits.sort(key=lambda hit: -sum(
                 self.credit.evidence(hit.item.uid, actor)["source"] == "ivi:cast" for actor in credit.matches
             ))
+        if quantities:
+            hits = [hit for hit in hits if any(supports_quantities(reason.text, quantities) for reason in hit.reasons)]
         if topic:
             supported = []
             for hit in hits:

@@ -24,7 +24,7 @@ def trace_file(tmp_path_factory):
 def search(tmp_path_factory, trace_file):
     directory = tmp_path_factory.mktemp("dialog-scene")
     subtitles = Path(__file__).resolve().parents[1] / "subtitles"
-    for filename in ("39492.ru.srt", "33531.ru.srt", "33560.ru.srt", "115686.ru.srt"):
+    for filename in ("39492.ru.srt", "33531.ru.srt", "33560.ru.srt", "115686.ru.srt", "491781.ru.srt"):
         shutil.copyfile(subtitles / filename, directory / filename)
     index = directory / "scenes.db"
     build_scene_index(subtitles / "manifest.csv", directory, index)
@@ -634,3 +634,39 @@ def test_standalone_approximate_duration_returns_verified_close_movies(search):
     for hit in result["hits"]:
         assert hit["score_parts"]["runtime_distance_seconds"] < 60
         assert any(reason["source"] == "ivi:duration" and reason["url"] for reason in hit["reasons"])
+
+
+@pytest.mark.parametrize(("query", "kind"), [
+    ("сегодня тебе можно", "exact"),
+    ("можно 92 балла", "numeric"),
+    ("Сегодня тебе можно. 92 балла", "numeric"),
+    ("92 балла", "numeric"),
+    ("можно девяносто два балла", "exact"),
+    ("В каком фильме звучит реплика «можно 92 балла»?", "numeric"),
+])
+def test_numeric_quote_returns_track_in_its_original_spelling(search, query, kind):
+    status, result = search(query, "numeric-quote")
+    assert status == 200 and result["hits"][0]["item"]["uid"] == "m:491781"
+    reason = result["hits"][0]["reasons"][0]
+    assert reason["match_kind"] == kind and reason["track_file"] == "491781.ru.srt"
+    if kind == "numeric":
+        assert "Число совпадает, запись отличается" in result["message"]
+        assert "Девяносто два балла." in reason["text"]
+        assert reason["start_ms"] <= 186210 and reason["end_ms"] >= 187830
+        assert "Дословная реплика" not in result["interpretation"]["strict"]
+
+
+@pytest.mark.parametrize("query", ["можно 93 балла", "можно 2 балла", "голосование 92 балла", "фильм про 93 балла"])
+def test_plot_word_without_requested_number_is_not_evidence(search, query):
+    status, result = search(query, "numeric-negative")
+    assert status == 200 and not result["hits"]
+
+
+def test_numeric_quote_remains_bound_to_year_and_named_title_wins(search):
+    _, inside = search("можно 92 балла, только 2022 года", "numeric-with-year")
+    assert [hit["item"]["uid"] for hit in inside["hits"]] == ["m:491781"]
+    assert "Год · 2022" in inside["interpretation"]["strict"]
+    _, outside = search("можно 92 балла, только 1997 года", "numeric-other-year")
+    assert not outside["hits"]
+    _, absent = search("фильм по названию можно 92 балла", "numeric-title")
+    assert not absent["hits"] and absent["trace"]["why_empty"] == "title_not_in_catalog"

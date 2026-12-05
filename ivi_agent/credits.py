@@ -1,19 +1,19 @@
 """Deterministic, positive-only cast evidence from offline public sources."""
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 import gzip
 import json
 from pathlib import Path
 import re
 from typing import Iterable
+from unicodedata import name as unicode_name
 
 from .types import Item
 from .cast_runtime import PACKAGED
 
 DATA = Path(__file__).resolve().parent.parent / 'data'
-
 
 def _norm(text: str) -> str:
     return ' '.join(re.findall(r'[\w-]+', text.lower().replace('ё', 'е')))
@@ -24,6 +24,22 @@ def _ordered(name: str) -> str:
         surname, rest = name.split(',', 1)
         return rest.strip() + ' ' + surname.strip()
     return name
+
+
+def _bilingual_links(uid, cast, wikidata_english):
+    """Match actor rows through unique Latin names in both casts of this work."""
+    english = [_norm(person[2]) if len(person) > 2 else "" for person in cast]
+    names = Counter(_norm(person[1]) for person in cast)
+    spellings = Counter(english)
+    links = {}
+    for (_, name, *_), en in zip(cast, english):
+        if not en or spellings[en] != 1 or names[_norm(name)] != 1:
+            continue
+        candidates = wikidata_english.get((uid, en), ())
+        if (len(candidates) == 1 and any(c.isalpha() for c in en)
+                and all("LATIN" in unicode_name(c, "") for c in en if c.isalpha())):
+            links[uid, _norm(name)] = next(iter(candidates))
+    return links
 
 
 def _forms(word: str) -> set[str]:
@@ -41,6 +57,8 @@ def _forms(word: str) -> set[str]:
         forms.update(word[:-1] + end for end in ('я', 'ю', 'ем', 'е'))
     elif word.endswith('а'):
         forms.update(word[:-1] + end for end in ('ы', 'и', 'е', 'у', 'ой', 'ою'))
+        if word.endswith(('жа', 'ша', 'ча', 'ща', 'ца')):
+            forms.update((word[:-1] + 'ей', word[:-1] + 'ею'))
     elif word.endswith('я'):
         forms.update(word[:-1] + end for end in ('и', 'е', 'ю', 'ей', 'ею'))
     elif word.endswith(('ов', 'ев', 'ин', 'ын')):
@@ -100,6 +118,7 @@ class CreditIndex:
                     self.rejected.append(row['uid'])
                     continue
                 rows.append((row, source))
+        wikidata_english = defaultdict(set)
         for row, source in rows:
             if source != 'wikidata:P161':
                 continue
@@ -108,6 +127,8 @@ class CreditIndex:
             for person in row['cast']:
                 pid = person['person_id']
                 name = _ordered(person.get('name_ru') or person['name_en'])
+                if en := person.get('name_en'):
+                    wikidata_english[row['uid'], _norm(en)].add(pid)
                 self._names[pid] = name
                 for alias in (name, person.get('name_en', ''), *person.get('aliases', [])):
                     if alias:
@@ -115,9 +136,19 @@ class CreditIndex:
                 parts = name.split()
                 if len(parts) == 3 and parts[1].endswith(('вич', 'вна', 'ична')):
                     self._aliases[_norm(parts[0] + ' ' + parts[-1])].add(pid)
-                if _norm(name) == 'пьер нине':
-                    self._aliases['пьер нинэ'].add(pid)
                 self._add(row, pid, name, source, row['source_url'])
+        projection = []
+        bilingual = {}
+        if projection_path and Path(projection_path).is_file():
+            with gzip.open(projection_path, "rt", encoding="utf-8") as handle:
+                for line in handle:
+                    row = json.loads(line)
+                    uid, title, _, _, cast, *_ = row
+                    item = self.items.get(uid)
+                    if item is None or item.title != title:
+                        continue
+                    projection.append(row)
+                    bilingual.update(_bilingual_links(uid, cast, wikidata_english))
         for row, source in rows:
             if source != 'ivi:cast':
                 continue
@@ -130,21 +161,19 @@ class CreditIndex:
                 self._runtime[row['uid']] = runtime
             for person in row['cast']:
                 name = person['name']
-                aliases = {_norm(name)}
-                if _norm(name) == 'пьер нинэ':
-                    aliases.add('пьер нине')
+                alias = _norm(name)
                 # A short public name may link to an expanded Wikidata name only
                 # when the same title provides a unique matching identity.
-                candidates = set().union(*(self._aliases[a] for a in aliases))
+                candidates = self._aliases[alias]
                 local = {pid for pid in candidates if row['uid'] in self._uids[pid]}
+                if linked := bilingual.get((row['uid'], alias)):
+                    local.add(linked)
                 pid = (next(iter(local)) if len(local) == 1 else
-                       next(iter(candidates)) if len(candidates) == 1 else person['url'])
+                       next(iter(candidates)) if not local and len(candidates) == 1 else person['url'])
                 self._names.setdefault(pid, name)
-                for alias in aliases:
-                    self._aliases[alias].add(pid)
+                self._aliases[alias].add(pid)
                 self._add(row, pid, name, source, row['credits_url'])
-        if projection_path and Path(projection_path).is_file():
-            self._load_projection(projection_path)
+        self._load_projection(projection, bilingual)
 
         # Build a trie of names in dictionary form. Inflection is indexed per
         # distinct word, so lookup only visits names starting at a query token.
@@ -166,31 +195,26 @@ class CreditIndex:
                 if words[-1] == _norm(self._names[pid]).split()[-1]:
                     self._surnames[words[-1]].add(pid)
 
-    def _load_projection(self, path):
+    def _load_projection(self, projection, bilingual):
         # Join external identities only on a shared title and alias. Keep
         # distinct Ivi person IDs for namesakes even when their names agree.
-        rows = []
         links = defaultdict(set)
-        with gzip.open(path, "rt", encoding="utf-8") as handle:
-            for line in handle:
-                uid, title, url, minutes, cast, *reviews = json.loads(line)
-                item = self.items.get(uid)
-                if item is None or item.title != title:
-                    continue
-                rows.append((uid, url, cast))
-                for review in (reviews[0] if reviews else ()):
-                    self.role_reviews[uid, review["person_id"]] = review
-                if item.kind == "movie" and minutes:
-                    self._runtime.setdefault(uid, {"minutes": minutes, "url": url})
-                for person_id, name in cast:
-                    links[person_id].update(pid for pid in self._aliases.get(_norm(name), ())
-                                            if uid in self._uids[pid])
+        for uid, _, url, minutes, cast, *reviews in projection:
+            for review in (reviews[0] if reviews else ()):
+                self.role_reviews[uid, review["person_id"]] = review
+            if self.items[uid].kind == "movie" and minutes:
+                self._runtime.setdefault(uid, {"minutes": minutes, "url": url})
+            for person_id, name, *_ in cast:
+                alias = _norm(name)
+                links[person_id].update(pid for pid in self._aliases.get(alias, ()) if uid in self._uids[pid])
+                if linked := bilingual.get((uid, alias)):
+                    links[person_id].add(linked)
         owners = defaultdict(set)
         for person_id, candidates in links.items():
             for pid in candidates:
                 owners[pid].add(person_id)
-        for uid, url, cast in rows:
-            for person_id, name in cast:
+        for uid, _, url, _, cast, *_ in projection:
+            for person_id, name, *_ in cast:
                 matched = links[person_id]
                 pid = next(iter(matched)) if len(matched) == 1 else None
                 if pid is None or len(owners[pid]) != 1:
@@ -255,12 +279,18 @@ class CreditIndex:
                 selected.append((start, end, pids))
         matches, ambiguous, excluded = {}, {}, {}
         chars = list(query)
-        for start, end, pids in selected:
+        excluded_end = None
+        for start, end, pids in sorted(selected):
             negative = re.search(
                 r'\b(?:без|кроме|исключая|не\s+(?:только\s+)?с)\s+(?:(?:участия|участием|актера|актрисы)\s+)?$',
                 normalized[:start],
             )
-            target = excluded if negative else matches if len(pids) == 1 else ambiguous
+            continues_exclusion = excluded_end is not None and re.fullmatch(
+                r'\s*(?:,|и|или)\s*', normalized[excluded_end:start]
+            )
+            is_excluded = bool(negative or continues_exclusion)
+            excluded_end = end if is_excluded else None
+            target = excluded if is_excluded else matches if len(pids) == 1 else ambiguous
             for pid in pids:
                 target[pid] = self._match(pid)
             # Include the grammatical actor prefix in removed search text.

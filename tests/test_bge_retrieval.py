@@ -34,17 +34,19 @@ def session():
     agent.close()
 
 
-def test_semantic_episode_enters_ordinary_search_with_source_and_without_time(session):
+@pytest.mark.parametrize("count", ["три", "3"])
+def test_semantic_episode_enters_ordinary_search_with_source_and_without_time(session, count):
     index = session.bge_index
     uid = "c:10035"
     index.rows = {"episodes": [passage(uid, "episode", "Подруги находят незнакомца в санатории.",
                                       "data/ivi_scrape/episodes/series/10035.md",
                                       url="https://www.ivi.ru/watch/10035", season="Сезон 1",
                                       episode="Серия 1", episode_id=150050)]}
-    result = session.search("Хочу сериал, где три приятельницы вместе распутывают загадочное преступление").response
+    result = session.search(f"Хочу сериал, где {count} приятельницы вместе распутывают загадочное преступление").response
     reason = next(r for h in result.hits for r in h.reasons if r.kind == "episode")
     assert (reason.uid, reason.match_kind, reason.episode_id) == (uid, "semantic", 150050)
     assert not hasattr(reason, "start_ms")
+    assert f"{count} приятельницы" in index.calls[-1][0]
     assert index.calls[-1][1] == GROUPS and all(v.startswith("c:") for v in index.calls[-1][2])
     assert uid in result.trace["retrieval"]["bge_m3"]["selected_uids"]
     assert result.trace["indexes"]["bge_m3"] == "test-corpus"

@@ -36,6 +36,7 @@ MODEL = "BAAI/bge-m3"
 DEFAULT = Path("build/bge-m3")
 SCHEMA = 1
 DIM = 1024
+EMPTY_DESCRIPTION = "(empty)"
 
 
 def compact(data):
@@ -74,14 +75,17 @@ def scrape_documents(item, layer, source, meta, body):
         for heading, content in sections(body, 2):
             if heading == "seasons_description":
                 for season, prose in sections(content, 3):
-                    if clean(prose):
+                    if clean(prose) not in {"", EMPTY_DESCRIPTION}:
                         yield doc("season_description", season + ". " + prose, season=season)
-            elif clean(content) and (heading != "synopsis" or clean(content) != clean(item.synopsis)):
-                yield doc("description", content, section=heading)
+            else:
+                description = clean(content)
+                if (description not in {"", EMPTY_DESCRIPTION}
+                        and (heading != "synopsis" or description != clean(item.synopsis))):
+                    yield doc("description", content, section=heading)
     elif layer == "episodes":
         for season, content in sections(body, 2):
             intro = re.split(r"(?m)^### ", content, maxsplit=1)[0].strip()
-            if intro:
+            if clean(intro) not in {"", EMPTY_DESCRIPTION}:
                 yield doc("season_description", season + ". " + intro, season=season)
             for episode, info in sections(content, 3):
                 match = re.search(r"(?m)^- id эпизода на Иви: (\d+)(?:, ([^\n]*))?$", info)
@@ -629,6 +633,39 @@ def verify(db, root, *, allow_partial=False):
     )
 
 
+def _legacy_empty_description_rows(db):
+    """Find old placeholders without dropping prose that happens to contain the marker."""
+    candidates = db.execute(
+        "SELECT rowid,uid,layer,text,source FROM docs "
+        "WHERE vector IS NOT NULL AND layer IN ('description','season_description') AND text LIKE ?",
+        ("%" + EMPTY_DESCRIPTION,),
+    ).fetchall()
+    if not candidates:
+        return set()
+    # Card text starts with the same cleaned title as the scraped passages.
+    titles = {}
+    for uid, text in db.execute("SELECT uid,text FROM docs WHERE layer='card' ORDER BY rowid"):
+        title, delimiter, _ = text.partition(". Тип: ")
+        if delimiter:
+            titles.setdefault(uid, title)
+    empty_rows = set()
+    for rowid, uid, layer, text, source in candidates:
+        if text == EMPTY_DESCRIPTION:
+            empty_rows.add(rowid)
+            continue
+        if uid not in titles:
+            continue
+        prefix = titles[uid] + ". "
+        if layer == "season_description":
+            season = json.loads(source).get("season")
+            if not isinstance(season, str):
+                continue
+            prefix += clean(season) + ". "
+        if text == prefix + EMPTY_DESCRIPTION:
+            empty_rows.add(rowid)
+    return empty_rows
+
+
 class BgeIndex:
     """Load a frozen corpus and encoder once. Hits are passages with their own sources."""
 
@@ -659,6 +696,8 @@ class BgeIndex:
                     b"".join(vectors), dtype="<f2"
                 ).reshape(-1, DIM)
                 position += len(batch)
+            empty_rows = _legacy_empty_description_rows(self._db)
+            self._searchable = np.flatnonzero([rowid not in empty_rows for rowid in self._rowids])
             self._uids = np.array(uids)
             self._layers = np.array(layers)
             self.canonical_urls = {}
@@ -678,9 +717,9 @@ class BgeIndex:
         if top_k <= 0 or not query.strip():
             raise ValueError("Expected a query and a positive top_k")
         results = {name: [] for name in groups}
-        eligible = np.arange(self.encoded)
+        eligible = self._searchable
         if allowed_uids is not None:
-            eligible = np.flatnonzero(np.isin(self._uids, tuple(allowed_uids)))
+            eligible = eligible[np.isin(self._uids[eligible], tuple(allowed_uids))]
         if not len(eligible) or not groups:
             return results
         layers = self._layers[eligible]

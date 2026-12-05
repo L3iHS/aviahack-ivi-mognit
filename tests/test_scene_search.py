@@ -159,3 +159,26 @@ def test_distinctive_exclamation_requires_spoken_form_and_one_title(tmp_path):
         assert not index.is_distinctive_exclamation(["почтовый", "голубь"])
     finally:
         index.close()
+
+
+def test_numeric_quotes_preserve_transcript_scope_order_and_cue_gaps(tmp_path):
+    index, _ = fixture_index(tmp_path, [
+        cue("Проверили. Осталось") + cue("Сорок две детали.", 2, "00:00:04,000", "00:00:06,000"),
+        cue("Осталось 41 деталь."),
+        cue("Осталось") + cue("42 детали.", 2, "00:00:24,000", "00:00:26,000"),
+        cue("Осталось сто сорок две детали."),
+        cue("В отчёте 42 детали."),
+        cue("Сорок. Две детали."),
+    ])
+    try:
+        hit, = index.search("осталось 42 детали", exact_only=True)
+        assert hit.uid == "m:1" and hit.match_kind == "numeric"
+        assert hit.text == "Проверили. Осталось Сорок две детали."
+        assert (hit.start_ms, hit.end_ms, hit.cue_ids) == (1000, 6000, ("1", "2"))
+        assert not index.search("осталось 42 детали", {"m:3", "m:4"}, exact_only=True)
+        spelled, = index.search("в отчёте сорок две детали", exact_only=True)
+        assert spelled.uid == "m:5" and spelled.text == "В отчёте 42 детали."
+        assert not index.search("42 детали", {"m:6"}, exact_only=True)
+        assert not index.search("2 детали", {"m:1", "m:4"}, exact_only=True)
+    finally:
+        index.close()
