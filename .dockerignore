@@ -15,6 +15,7 @@
 !frontend/src/**
 !data/
 !data/ivi.db
+!data/ivi_rating_votes.csv
 !data/enriched.jsonl
 !data/cast.wikidata.jsonl
 !data/credits.ivi.jsonl

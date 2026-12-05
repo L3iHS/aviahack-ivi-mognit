@@ -87,6 +87,14 @@ def test_filter_raw_genre_aliases(index, items, raw):
     assert got == exp and len(got) > 400
 
 
+def test_excluded_years_reject_overlapping_series_and_unknown_years(index, items, raw):
+    exclusions = {(2023, 2024), (2005, 2005)}
+    got = {items[i].uid for i in index.filter(Constraints(year_ranges_not=exclusions))}
+    expected = {uid for uid, row in raw.items() if (years := row["years"])
+                and all(max(years) < lo or min(years) > hi for lo, hi in exclusions)}
+    assert got == expected
+
+
 def test_filter_raw_categories_and_unknown_country(index, items, raw):
     got = {items[i].uid for i in index.filter(Constraints(categories_any={"Мультфильмы"}))}
     assert got == {u for u, r in raw.items() if "Мультфильмы" in r["cats"]}

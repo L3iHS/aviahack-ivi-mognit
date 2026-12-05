@@ -730,7 +730,7 @@ def parse_query(raw: str) -> QueryPlan:
     _MIN_W = {"выше", "больше", "от", "более", "свыше", "минимум", "плюс", "лучше"}
     _MAX_W = {"ниже", "меньше", "менее", "до", "хуже", "максимум"}
     _FILL_W = {"не", "хотя", "бы", "как", "минимальный", "минимальная", "оценка", "рейтинг", "по", "шкале", "из",
-               "быть", "был", "чем"}
+               "быть", "был", "чем", "иви"}
     i = 0
     while i < n:
         t = toks[i].t
@@ -759,7 +759,7 @@ def parse_query(raw: str) -> QueryPlan:
             has_plus = False
             if v is None and re.match(r"^(\d+(?:dot\d+)?)plus$", w):
                 v, has_plus = _num(w[:-4]), True
-            if v is not None and 4 <= v <= 10:
+            if v is not None and 0 <= v <= 10:
                 # «9 и выше / 6 и ниже»: хвост поглощается
                 end = k
                 tail = toks[k + 1].t if k + 1 < n and not toks[k + 1].used else ""
@@ -788,10 +788,9 @@ def parse_query(raw: str) -> QueryPlan:
                 ok = True
                 k = end + 1
                 # «от 7 до 9»: второе число задаёт верхнюю границу
-                if (k + 1 < n and not toks[k].used and toks[k].t == "до" and _num(toks[k + 1].t) is not None
-                        and not toks[k + 1].used and 4 <= (_num(toks[k + 1].t) or 0) <= 10):
-                    v2 = _num(toks[k + 1].t)
-                    c.rating_max = v2
+                if (free(k) and toks[k].t == "до" and free(k + 1)
+                        and (v2 := _num(toks[k + 1].t)) is not None and 0 <= v2 <= 10):
+                    c.rating_max = v2 if c.rating_max is None else min(c.rating_max, v2)
                     st.note(f"Рейтинг ≤ {v2:g} (поле rating, rating_max)")
                     use(k, k + 1)
                     k += 2
@@ -840,6 +839,8 @@ def parse_query(raw: str) -> QueryPlan:
     abs_specs: list[tuple[int, int]] = []     # явные годы/десятилетия/диапазоны -> объединение
     cmp_min: Optional[int] = None
     cmp_max: Optional[int] = None
+    negators = {"не", "кроме", "без", "исключая"}
+    next_excluded = -1
 
     def cmp_lo(v: int) -> None:
         nonlocal cmp_min
@@ -856,21 +857,35 @@ def parse_query(raw: str) -> QueryPlan:
             continue
         t = toks[i].t
         mr = re.match(r"^((?:19|20)\d\d)-((?:19|20)\d\d)$", t)
-        if mr:
-            a_, b_ = int(mr.group(1)), int(mr.group(2))
-            abs_specs.append((min(a_, b_), max(a_, b_)))
-            use(i)
-            skip_year_word(i + 1)
-            i += 1
-            continue
         y = _year(t)
         dec = _decade(t)
-        if y is None and dec is None:
+        if not mr and y is None and dec is None:
             i += 1
             continue
-        lo, hi = (y, y) if y is not None else dec  # type: ignore[misc]
+        lo, hi = sorted(map(int, mr.groups())) if mr else ((y, y) if y is not None else dec)
         p1 = toks[i - 1].t if i > 0 and not toks[i - 1].used else ""
         p2 = toks[i - 2].t if i > 1 and not toks[i - 2].used else ""
+        negative_prefix = 1 if p1 in negators or i == next_excluded else 0
+        if p2 in negators and p1 in {"в", "из", "с", "от"}:
+            negative_prefix = 2
+        if negative_prefix:
+            end = i
+            if free(i + 1) and toks[i + 1].t in {"по", "до"} and free(i + 2):
+                last_year = _year(toks[i + 2].t)
+                if last_year is not None:
+                    lo, hi = sorted((lo, last_year))
+                    end += 2
+            c.year_ranges_not.add((lo, hi))
+            use(*range(i - negative_prefix, end + 1))
+            i = skip_year_word(end + 1)
+            if free(i) and toks[i].t in {"и", "или", "ни"}:
+                next_excluded = i + 1
+            continue
+        if mr:
+            abs_specs.append((lo, hi))
+            use(i)
+            i = skip_year_word(i + 1)
+            continue
         # «про 90-е» / «в стиле 90-х»: сеттинг сюжета, а не год выпуска -> остаётся в тексте (понятие nineties)
         if y is None and (p1 in _THEME_PREV or (p2 == "в" and p1 == "стиле")):
             st.note(f"«{t}» после «{p1}» -- тема/эпоха сюжета, а не год выпуска: остаётся в смысловом тексте")
@@ -885,7 +900,7 @@ def parse_query(raw: str) -> QueryPlan:
             incl = p1 == "до" and i >= 2 and toks[i - 2].used and _year(toks[i - 2].t) is not None
             mx = hi if incl else lo - 1
             used_prev = 1
-            if p2 == "не" and p1 in ("раньше", "ранее", "старше"):
+            if p2 == "не":
                 mn, mx, used_prev = lo, None, 2
         elif p1 == "по":
             mx = hi
@@ -893,7 +908,7 @@ def parse_query(raw: str) -> QueryPlan:
         elif p1 in ("после", "позже", "позднее", "новее", "свыше"):
             mn = hi + 1 if (y is not None or dec) else lo
             used_prev = 1
-            if p2 == "не" and p1 in ("позже", "позднее", "новее"):
+            if p2 == "не":
                 mn, mx, used_prev = None, hi, 2
         elif p1 in ("с", "от", "начиная"):
             mn = lo
@@ -1541,6 +1556,8 @@ def _strong_parts(c: Constraints, st: _State) -> list[str]:
         parts.append("категория " + ", ".join(sorted(c.categories_any)))
     if c.year_min is not None or c.year_max is not None:
         parts.append(f"годы {c.year_min or '…'}–{c.year_max or '…'}")
+    for lo, hi in sorted(c.year_ranges_not):
+        parts.append(f"исключить годы {lo}–{hi}")
     if c.age_max is not None:
         parts.append(f"возраст ≤{c.age_max}")
     if c.rating_min is not None:

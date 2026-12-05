@@ -41,11 +41,12 @@ class Constraints:
     rating_min: Optional[float] = None
     rating_max: Optional[float] = None                      # "рейтинг ниже 6"
     sort: Optional[str] = None                              # None | "rating" | "year_desc" | "year_asc"
+    year_ranges_not: set[tuple[int, int]] = field(default_factory=set)
 
     def is_empty(self) -> bool:
         return not (self.kinds or self.genres_all or self.genres_any or self.genres_not or self.tags_all
                     or self.tags_not or self.countries_any or self.countries_not or self.categories_any
-                    or self.year_min is not None or self.year_max is not None or self.age_max is not None
+                    or self.year_min is not None or self.year_max is not None or self.year_ranges_not or self.age_max is not None
                     or self.rating_min is not None or self.rating_max is not None)
 
 

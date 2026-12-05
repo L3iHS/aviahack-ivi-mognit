@@ -35,7 +35,7 @@ export async function fetchSearch(request, signal) {
   });
   if (result.status === 409) {
     const failure = await result.json();
-    if (failure.code === 'cursor_unavailable') throw new Error(failure.code);
+    if (['cursor_unavailable', 'snapshot_mismatch'].includes(failure.code)) throw new Error(failure.code);
   }
   if (!result.ok) throw new Error('search');
   const data = await result.json();

@@ -12,6 +12,7 @@ import pytest
 from ivi_agent.scene_search import build_scene_index
 from ivi_agent.server import make_server
 from ivi_agent.session_search import SessionSearch
+from ivi_agent.types import Hit
 
 
 @pytest.fixture(scope="module")
@@ -476,3 +477,84 @@ def test_strict_duration_uses_verified_seconds(search):
     assert any(reason["text"] == "Длительность — 84 мин 48 с" for reason in accepted["hits"][0]["reasons"])
     status, excluded = search("до 84 минут", "runtime-seconds", context=short["context"])
     assert status == 200 and excluded["status"] == "no_results"
+
+
+@pytest.mark.parametrize(("word", "uid"), [("фильм", "m:543790"), ("сериал", "c:19881")])
+def test_homonyms_preserve_explicit_format(search, word, uid):
+    status, result = search(f"Ищу {word} «Граф Монте-Кристо» 2024 года", "homonym")
+    assert status == 200 and [hit["item"]["uid"] for hit in result["hits"]] == [uid]
+
+
+def test_low_rating_ceiling_does_not_become_a_story(search):
+    _, low = search("Фильмы с рейтингом не выше 3", "low")
+    assert low["plan"]["constraints"]["rating_max"] == 3
+    assert low["plan"]["semantic_text"] == ""
+    assert low["status"] == "no_results"
+    _, matches = search("Фильмы с рейтингом не выше 7", "low")
+    assert matches["hits"] and all(h["item"]["rating"] <= 7 for h in matches["hits"])
+
+
+def test_correcting_an_exact_year_in_dialogue(search):
+    _, first = search("Французские фильмы 2024 года", "correct-year")
+    _, result = search("Не 2024 года", "correct-year", context=first["context"])
+    assert result["plan"]["constraints"]["year_ranges_not"] == [[2024, 2024]]
+    assert result["hits"] and all(h["item"]["year_from"] != 2024 and h["item"]["country"] == "Франция"
+                                  for h in result["hits"])
+
+
+@pytest.mark.parametrize(("limits", "matches"), [
+    ("до 95 минут, желательно до 100 минут", False),
+    ("желательно до 100 минут, до 95 минут", False),
+    ("до 95 минут, до 100 минут", False),
+    ("желательно до 95 минут, до 100 минут", True),
+])
+def test_duration_intersection(search, limits, matches):
+    _, result = search(f"Рыцари неба {limits}", "strict-and-preferred")
+    assert [h["item"]["uid"] for h in result["hits"]] == (["m:573916"] if matches else [])
+    assert result["plan"]["semantic_text"] == ""
+    assert ("До 100 минут" if matches else "До 95 минут") in result["interpretation"]["strict"]
+
+
+def test_soft_year_is_a_preference_even_with_no_matching_titles(search):
+    _, result = search("Комедии, желательно после 2099 года", "soft-year")
+    assert result["hits"] and all("Комедии" in h["item"]["genres"] for h in result["hits"])
+    assert result["interpretation"]["strict"] == ["Жанр · Комедии"]
+    assert result["interpretation"]["preferences"] == ["после 2099 года"]
+    assert result["plan"]["semantic_text"] == ""
+    assert result["trace"]["retrieval"]["subtitles_fts"]["status"] == "no_story"
+
+
+def test_mood_negation_after_genre(search):
+    _, result = search("Французские комедии, без мрачного", "negative-mood")
+    assert result["hits"] and result["interpretation"]["preferences"] == ["Настроение · избегать: мрачное"]
+    assert result["plan"]["semantic_text"] == ""
+
+
+def test_optional_catalogue_clause_keeps_nonmatching_title_in_dialogue(search):
+    _, initial = search("Рыцари неба", "option-country")
+    _, result = search("Предпочтительно японские", "option-country", context={**initial["context"], "refine": True})
+    assert result["interpretation"]["preferences"] == ["японские"]
+    assert result["plan"]["constraints"]["countries_any"] == []
+    assert result["hits"][0]["item"]["uid"] == "m:573916"
+
+
+@pytest.mark.parametrize("frame", ["Ищу фильм с репликой", "Помню сцену"])
+def test_year_and_duration_in_quoted_speech_do_not_filter_titles(search, frame):
+    quote = "Мы снимали не в 2024 году и ждали до 95 минут"
+    _, result = search(f"{frame} «{quote}»", "quote-with-constraints")
+    assert result["plan"]["semantic_text"] == quote
+    assert result["plan"]["constraints"]["year_ranges_not"] == []
+    assert not any("минут" in rule for rule in result["interpretation"]["strict"])
+
+
+def test_merged_streams_cannot_reintroduce_an_ineligible_hit(search, monkeypatch):
+    combine = SessionSearch._combine
+
+    def inject_out_of_scope_hit(self, *args):
+        hits = combine(self, *args)
+        return [Hit(self.items["c:19881"], 1000, 1), *hits]
+
+    monkeypatch.setattr(SessionSearch, "_combine", inject_out_of_scope_hit)
+    _, result = search("Фильмы не 2024 года", "gate")
+    assert result["hits"] and all(hit["item"]["kind"] == "movie" and hit["item"]["year_from"] != 2024
+                                  for hit in result["hits"])

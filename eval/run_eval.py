@@ -12,12 +12,16 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import importlib
+import importlib.metadata
+import hashlib
 import json
 import os
 import re
 import sys
 import time
 import traceback
+import subprocess
+from pathlib import Path
 from collections import defaultdict
 from dataclasses import asdict, is_dataclass
 from typing import Any, Optional
@@ -296,15 +300,84 @@ COMPARE_KEYS = ["ndcg@10", "p@3", "top3_clean", "recall@10", "mrr", "map@10", "c
 NEUTRAL = {"semantic_actual_rate"}  # «лучше» = ближе к semantic_ideal_rate, а не больше/меньше
 LOWER_IS_BETTER = {"cvr@10", "false_refusal_rate", "semantic_unnecessary_rate", "semantic_missed_rate",
                    "ils@10", "dup_rate@10", "error_rate", "latency_p50_ms", "latency_p95_ms"}
+METHOD_DIFFERENCES = {"agent", "code_revision", "agent_code_sha256", "index_sha256"}
+JUDGE_FILES = ("run_eval.py", "metrics.py", "gold.py", "checks.py", "catalog.py")
 
 
-def compare(a_path: str, b_path: str, top: int = 10) -> None:
+def _file_hash(path):
+    path = Path(path)
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def comparison_identity(split, k, queries, agent_spec):
+    root = Path(__file__).resolve().parent.parent
+    index = Path(os.environ.get("IVI_EVAL_SCENES", root / "data/scenes.db"))
+    try:
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        revision = None
+    deps = sorted((d.metadata.get("Name", ""), d.version) for d in importlib.metadata.distributions())
+    return {
+        "version": 2, "split": split, "k": k, "query_ids": [q["id"] for q in queries], "agent": agent_spec,
+        "queries_sha256": _file_hash(root / "eval/queries.jsonl"),
+        "qrels_sha256": _file_hash(root / "eval/qrels.jsonl"),
+        "catalog_sha256": _file_hash(root / "data/ivi.db"),
+        "data_sha256": {p.name: _file_hash(p) for p in sorted((root / "data").iterdir())
+                        if p.is_file() and p.suffix in {".jsonl", ".csv"}},
+        "index_sha256": (_file_hash(index) if agent_spec == "eval.seans:SeansAgent" else "not_used"
+                         if agent_spec.startswith("baseline:") or agent_spec == "ivi_agent.agent:Agent" else None),
+        "judge_sha256": {name: _file_hash(root / "eval" / name) for name in JUDGE_FILES},
+        "code_revision": revision,
+        "agent_code_sha256": ({"ivi_agent/" + p.name: _file_hash(p) for p in sorted((root / "ivi_agent").glob("*.py"))}
+                              | {"eval/" + name: _file_hash(root / "eval" / name) for name in ("seans.py", "baselines.py")}),
+        "python": sys.version,
+        "dependencies_sha256": hashlib.sha256(json.dumps(deps).encode()).hexdigest(),
+    }
+
+
+def validate_comparable(a, b, allowed_differences=(), note=None):
+    ia, ib = a.get("meta", {}).get("comparison_identity"), b.get("meta", {}).get("comparison_identity")
+    if not ia or not ib:
+        raise ValueError("Отчёт не содержит данных для проверки сопоставимости; выполните оба прогона заново")
+    required = {"version", "split", "k", "query_ids", "agent", "queries_sha256", "qrels_sha256", "catalog_sha256", "data_sha256", "index_sha256", "judge_sha256", "code_revision", "agent_code_sha256", "python", "dependencies_sha256"}
+    if not required <= ia.keys() or not required <= ib.keys():
+        raise ValueError("Неполные данные для проверки сопоставимости")
+    if any(ia.get(key) is None or ib.get(key) is None for key in required):
+        raise ValueError("Неизвестны обязательные данные для проверки сопоставимости")
+    allowed = set(allowed_differences)
+    if allowed - METHOD_DIFFERENCES:
+        raise ValueError("Нельзя разрешить изменение входов или методики судьи: " + ", ".join(sorted(allowed - METHOD_DIFFERENCES)))
+    if allowed and (not isinstance(note, str) or not note.strip()):
+        raise ValueError("Для разрешённых различий метода требуется непустое описание")
+    mismatch = {key for key in required if ia[key] != ib[key]}
+    unexpected = mismatch - allowed
+    if unexpected:
+        raise ValueError("Несопоставимые прогоны: " + ", ".join(sorted(unexpected)))
+    unused = allowed - mismatch
+    if unused:
+        raise ValueError("Заявленные различия отсутствуют: " + ", ".join(sorted(unused)))
+    for report, identity in ((a, ia), (b, ib)):
+        if [row["id"] for row in report.get("per_query", [])] != identity["query_ids"]:
+            raise ValueError("Список запросов не соответствует метаданным")
+    return sorted(mismatch)
+
+
+def compare(a_path: str, b_path: str, top: int = 10, allowed_differences=(), note=None) -> None:
     A, B = (json.load(open(p, encoding="utf-8")) for p in (a_path, b_path))
+    differences = validate_comparable(A, B, allowed_differences, note)
     na, nb = A["meta"]["name"], B["meta"]["name"]
-    if A["meta"].get("split") != B["meta"].get("split"):
-        print(f"ВНИМАНИЕ: разные сплиты ({A['meta'].get('split')} vs {B['meta'].get('split')})")
     oa, ob = A["summary"]["overall"], B["summary"]["overall"]
     print(f"A = {na}\nB = {nb}")
+    if differences:
+        print(f"Изменение метода: {note.strip()}")
+        for key in differences:
+            old, new = A["meta"]["comparison_identity"][key], B["meta"]["comparison_identity"][key]
+            if isinstance(old, dict) and isinstance(new, dict):
+                for name in sorted(old.keys() | new.keys()):
+                    if old.get(name) != new.get(name):
+                        print(f"  {key}.{name}: {old.get(name)} -> {new.get(name)}")
+            else:
+                print(f"  {key}: {old} -> {new}")
     print(f"{'metric':<28}{'A':>12}{'B':>12}{'delta':>10}")
     sa, sb = oa["baseline_score"]["score"], ob["baseline_score"]["score"]
     print(f"{'BASELINE SCORE':<28}{sa:>12.2f}{sb:>12.2f}{sb - sa:>+10.2f}")
@@ -388,7 +461,8 @@ def run(agent_spec: str, split: str, k: int, out: Optional[str], name: Optional[
     name = name or (os.path.splitext(os.path.basename(out))[0] if out else agent_spec)
     result = {
         "meta": {"name": name, "agent": agent_spec, "split": split, "k": k, "n": len(rows),
-                 "types": types, "timestamp": _dt.datetime.now().isoformat(timespec="seconds")},
+                 "types": types, "timestamp": _dt.datetime.now().isoformat(timespec="seconds"),
+                 "comparison_identity": comparison_identity(split, k, qs, agent_spec)},
         "summary": summary,
         "per_query": rows,
     }
@@ -415,9 +489,16 @@ def main(argv=None) -> int:
     ap.add_argument("--types", nargs="*", help="только эти типы запросов")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--compare", nargs=2, metavar=("A.json", "B.json"))
+    ap.add_argument("--allow-method-difference", nargs="+", choices=sorted(METHOD_DIFFERENCES), default=[],
+                    help="Явно перечислить различающиеся агент, ревизию, код агента и/или индекс")
+    ap.add_argument("--comparison-note", help="Описание запланированного изменения метода")
     args = ap.parse_args(argv)
     if args.compare:
-        compare(*args.compare)
+        try:
+            compare(*args.compare, allowed_differences=args.allow_method_difference, note=args.comparison_note)
+        except ValueError as e:
+            print(str(e), file=sys.stderr)
+            return 2
         return 0
     spec = f"baseline:{args.baseline}" if args.baseline else args.agent
     try:
