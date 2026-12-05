@@ -228,7 +228,7 @@ class MoodIndex:
 
 def build_profiles(items, manifest_path=ROOT / "subtitles/manifest.csv", srt_dir=ROOT / "subtitles", meta=None):
     """Return reproducible compact profiles bound to catalogue and track hashes."""
-    from .scene_search import parse_srt
+    from .scene_search import SRT_PARSER_VERSION, parse_srt
     items = list(items)
     if meta is None:
         meta = read_scrape(items, SCRAPE_DIR) if (SCRAPE_DIR / "meta").is_dir() else load_mood_inputs(items)
@@ -261,6 +261,7 @@ def build_profiles(items, manifest_path=ROOT / "subtitles/manifest.csv", srt_dir
             separated = len(bins) >= 3
             profiles[uid]["subtitle"] = {
                 "sha256": hashlib.sha256(raw).hexdigest(), "file": filename,
+                "srt_parser": SRT_PARSER_VERSION,
                 "manifest_row": line, "release": row.get("release", ""),
                 "url": row.get("source_url", ""), "cue_count": len(cues),
                 "bins": sorted(bins), "signals": sorted(set().union(*bins.values())) if bins else [],

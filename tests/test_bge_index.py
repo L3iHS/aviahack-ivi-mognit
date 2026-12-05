@@ -14,6 +14,17 @@ def test_nested_srt_preserves_both_intervals():
     assert cues == [("1", 1000, 2000, "first"), ("2", 5000, 6000, "second")]
 
 
+def test_unversioned_srt_snapshot_keeps_legacy_cue_positions():
+    raw = (b"1\n00:00:01,000 --> 00:00:02,000\nfirst\n"
+           b"2\n00:00:03,000 --> 00:00:04,000\n\nsecond\n"
+           b"3\n00:00:05,000 --> 00:00:06,000\nthird")
+    cues, invalid = bge.track_cues(raw, parser=None)
+    assert cues == [("1", 1000, 2000, "first"), ("3", 5000, 6000, "third")]
+    assert invalid == 2
+    assert bge.track_cues(raw) == ([("1", 1000, 2000, "first"), ("2", 3000, 4000, "second"),
+                                   ("3", 5000, 6000, "third")], 0)
+
+
 def test_cast_preserves_nested_role():
     body = "## Прочее\n\n### Оператор\n\n| Имя | Английское имя |\n| Иван | Ivan | 123 |\n"
     (doc,) = bge.scrape_documents(SimpleNamespace(title="Кино", uid="m:1"), "cast", {}, {}, body)

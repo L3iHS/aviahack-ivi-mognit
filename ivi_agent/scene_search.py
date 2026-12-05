@@ -18,10 +18,12 @@ allowed_uids scope, retaining the existing provenance/short-excerpt contract.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Iterator
 import csv
 from dataclasses import dataclass, replace
 import hashlib
 import html
+from itertools import pairwise
 import json
 from pathlib import Path
 import re
@@ -32,7 +34,10 @@ from . import lexicon
 from .text import bounded_osa_distance, normalize, stem_word, tokens
 
 VERSION = "scene-fts5-v1"
+SRT_PARSER_VERSION = "numbered-cue-boundaries-v2"
 _TIME = re.compile(r"^(\d+):([0-5]\d):([0-5]\d)[,.](\d{3})$")
+_SRT_GAP = re.compile(r"\n\s*\n")
+_NUMBERED_TIMING = re.compile(r"(?m)^[ \t]*(?P<id>[0-9]+)[ \t]*\n[ \t\u200b]*[0-9]+:[0-9:,. \t\u200b]*-->")
 
 
 @dataclass(frozen=True)
@@ -61,10 +66,32 @@ def _time(value: str) -> int | None:
     return ((h * 60 + m) * 60 + s) * 1000 + ms
 
 
-def parse_srt(text: str) -> tuple[list[tuple[str, int, int, str]], int]:
+def _cue_blocks(text: str) -> Iterator[str]:
+    # A numbered timing header can start a cue without a blank separator.
+    headers = list(_NUMBERED_TIMING.finditer(text))
+    if not headers:
+        yield from _SRT_GAP.split(text)
+        return
+    yield from _SRT_GAP.split(text[:headers[0].start()])
+    for header, following in pairwise(headers):
+        block = text[header.start():following.start()].rstrip()
+        chunks = _SRT_GAP.split(block)
+        # Recover text separated from an otherwise empty header when the
+        # next numbered cue bounds it and there is no intervening timing.
+        if (len(chunks) == 2 and len(chunks[0].splitlines()) == 2 and block.count("-->") == 1
+                and int(following["id"]) == int(header["id"]) + 1):
+            yield block
+        else:
+            yield from chunks
+    yield from _SRT_GAP.split(text[headers[-1].start():])
+
+
+def parse_srt(text: str, *, legacy_separators: bool = False) -> tuple[list[tuple[str, int, int, str]], int]:
     """Preserve cue IDs, drop malformed/nonpositive intervals, sort by time."""
     cues, invalid = [], 0
-    for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n").lstrip("\ufeff").strip()):
+    text = text.replace("\r\n", "\n").replace("\r", "\n").lstrip("\ufeff").strip()
+    blocks = _SRT_GAP.split(text) if legacy_separators else _cue_blocks(text)
+    for block in blocks:
         lines = block.splitlines()
         position = next((i for i, line in enumerate(lines) if "-->" in line), None)
         if position is None:
@@ -196,6 +223,7 @@ def build_scene_index(manifest_path: str | Path = "subtitles/manifest.csv",
     """Build atomically from local files, recording corpus hash and coverage."""
     manifest_path, srt_dir, output_path = Path(manifest_path), Path(srt_dir), Path(output_path)
     report = dict(version=VERSION, manifest_sha256=hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+                  srt_parser=SRT_PARSER_VERSION,
                   saved_tracks=0, indexed_tracks=0, excluded_source_tracks=0,
                   missing_tracks=0, invalid_cues=0, valid_cues=0, windows=0)
     rows = list(csv.DictReader(manifest_path.open(encoding="utf-8-sig")))

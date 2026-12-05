@@ -180,7 +180,8 @@ def _subtitles(directory, movies, errors, tracks):
             path = directory / filename
             try:
                 raw = path.read_bytes()
-                cues, invalid = parse_srt(raw.decode("utf-8-sig"))
+                text = raw.decode("utf-8-sig")
+                cues, invalid = parse_srt(text)
             except (OSError, UnicodeError) as exc:
                 errors.append(f"{context}: {filename}: {exc}")
                 continue
@@ -188,7 +189,8 @@ def _subtitles(directory, movies, errors, tracks):
             hashes[sha].append(uid)
             if source == "OpenSubtitles" and cues:
                 tracks[uid] = dict(file=filename, sha256=sha, manifest_row=row_number,
-                                   url=row["source_url"], release=row["release"], cue_count=len(cues))
+                                   url=row["source_url"], release=row["release"], cue_count=len(cues),
+                                   legacy_cue_count=len(parse_srt(text, legacy_separators=True)[0]))
             if not cues:
                 errors.append(f"{context}: {filename} has no usable cues")
                 continue

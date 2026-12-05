@@ -26,7 +26,7 @@ import numpy as np
 
 from eval.index_budget import META, clean, file_sha256
 from ivi_agent.data import load_catalog
-from ivi_agent.scene_search import parse_srt
+from ivi_agent.scene_search import SRT_PARSER_VERSION, parse_srt
 from ivi_agent.scene_vectors import _windows
 
 REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
@@ -107,13 +107,18 @@ def scrape_documents(item, layer, source, meta, body):
         yield doc("awards", re.sub(r"(?m)^#+\s*", "", text))
 
 
-def track_cues(raw):
+def track_cues(raw, *, parser=SRT_PARSER_VERSION):
+    if parser == SRT_PARSER_VERSION:
+        return parse_srt(raw.decode("utf-8-sig"))
+    if parser is not None:
+        raise ValueError(f"Unknown subtitle parser version: {parser}")
+    # Reproduce the cue positions stored in BGE snapshots built before versioning.
     text = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
-    cues, invalid = parse_srt(text)
+    cues, invalid = parse_srt(text, legacy_separators=True)
     if any("-->" in cue[3] for cue in cues):
         # A few SRTs omit the blank separator before a numbered cue.
         text = re.sub(r"(?m)^(?=[ \t]*\d+[ \t]*\n[ \t]*\d+:\d{2}:\d{2}[,.]\d{3}\s*-->)", "\n", text)
-        cues, invalid = parse_srt(text)
+        cues, invalid = parse_srt(text, legacy_separators=True)
         if any("-->" in cue[3] for cue in cues):
             raise ValueError("Unrecovered nested SRT timing line")
     return cues, invalid
@@ -403,6 +408,7 @@ def prepare(args):
             revision=REVISION,
             tokenizer=TOKENIZER_SHA,
             corpus_sha256=digest.hexdigest(),
+            srt_parser=SRT_PARSER_VERSION,
             max_tokens=args.max_tokens,
             counts=dict(counts),
         )
@@ -590,7 +596,7 @@ def verify(db, root, *, allow_partial=False):
         path = "subtitles/" + row["srt_file"]
         raw = (root / path).read_bytes()
         checksum = hashlib.sha256(raw).hexdigest()
-        cues, _ = track_cues(raw)
+        cues, _ = track_cues(raw, parser=meta.get("srt_parser"))
         expected = {
             (left, right): (cues[left][1], max(c[2] for c in cues[left:right]))
             for left, right, _ in _windows(cues)

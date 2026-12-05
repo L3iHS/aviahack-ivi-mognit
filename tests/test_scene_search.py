@@ -30,6 +30,39 @@ def test_parse_validation_order_and_cleanup():
     assert invalid == 1
 
 
+def test_numbered_cues_survive_missing_and_misplaced_blank_lines():
+    raw = (
+        '\ufeff1\r\n00:00:01,000 --> 00:00:02,000\r\n\r\nПервая реплика.\r\n'
+        '2\r\n00:00:03,000 --> 00:00:04,000\r\n<i>Вторая &amp; последняя.</i>\r\n'
+        '3\r\n00:00:06,000 --> 00:00:05,000\r\nПовреждённая реплика.\r\n'
+        '4\r\n00:00:07,000 --> 00:00:08,000 X1:000\r\nЦелая реплика.\r\n'
+    )
+    assert parse_srt(raw) == ([
+        ('1', 1000, 2000, 'Первая реплика.'),
+        ('2', 3000, 4000, 'Вторая & последняя.'),
+        ('4', 7000, 8000, 'Целая реплика.'),
+    ], 1)
+
+
+def test_isolated_text_after_complete_cue_remains_unbound():
+    raw = cue('Сохранить эту строку.') + 'Абзац без подтверждённого времени.\n\n' + cue(
+        'Следующая реплика.', 2, '00:00:04,000', '00:00:06,000')
+    assert parse_srt(raw) == ([
+        ('1', 1000, 3000, 'Сохранить эту строку.'),
+        ('2', 4000, 6000, 'Следующая реплика.'),
+    ], 1)
+
+
+def test_master_track_retains_original_ids_and_timing():
+    raw = Path('subtitles/551119.ru.srt').read_text(encoding='utf-8-sig')
+    cues, invalid = parse_srt(raw)
+    assert [int(cue[0]) for cue in cues] == list(range(1, 1247))
+    assert cues[0][:3] == ('1', 220386, 223283)
+    assert cues[-1][:3] == ('1246', 6619078, 6620045)
+    assert all('-->' not in cue[3] for cue in cues)
+    assert invalid == 1
+
+
 def test_quote_stemming_scope_and_provenance(tmp_path):
     index, report = fixture_index(tmp_path, [cue('Мы получили загадочное письмо.'), cue('Мы получили письмо от Александра.')])
     hits = index.search('загадочное письмо')

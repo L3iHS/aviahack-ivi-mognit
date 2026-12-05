@@ -7,6 +7,7 @@ import pytest
 from ivi_agent import film_tone, mood
 from ivi_agent.data import load_catalog
 from ivi_agent.enrich import build_enrichment, write_enrichment
+from ivi_agent.scene_search import SRT_PARSER_VERSION
 from ivi_agent.validate_data import main, validate
 from ivi_agent.validate_records import STORY_SOURCES
 
@@ -77,14 +78,14 @@ def test_catalog_collisions_and_coverage_gaps(snapshot):
 
 
 @pytest.mark.parametrize(("cue_id", "example_cue_id"), [("1", "1"), ("Служебная строка", None)])
-def test_nested_timing_is_reported_without_cue_text(snapshot, monkeypatch, capsys, cue_id, example_cue_id):
+def test_unnumbered_nested_timing_is_reported_without_cue_text(snapshot, monkeypatch, capsys, cue_id, example_cue_id):
     (snapshot / "subtitles" / "1.ru.srt").write_text(
         f"{cue_id}\n00:00:01,000 --> 00:00:02,000\nПервая реплика.\n"
-        "2\n00:00:02,000 --> 00:00:03,000\nВторая реплика.\n"
-        "3\n00:00:03.000-->00:00:04.000\nТретья реплика.\n"
+        "00:00:02,000 --> 00:00:03,000\nВторая реплика.\n"
+        "00:00:03.000-->00:00:04.000\nТретья реплика.\n"
         "4\n00:00:04,000 --> 00:00:04,000\nНулевой интервал.\n\n"
         "Служебная строка\n00:00:05,000 --> 00:00:06,000\nЧетвёртая реплика.\n"
-        "6\n00:00:06,000 --> 00:00:07,000 X1:000\nПятая реплика.\n"
+        "00:00:06,000 --> 00:00:07,000 X1:000\nПятая реплика.\n"
         "7\n00:60:00,000 --> 01:01:00,000\nНекорректные минуты.\n\n"
         "8\n00:00:08,000 --> 00:00:09,000\nСтрелка --> сама по себе.\n", encoding="utf-8",
     )
@@ -175,6 +176,10 @@ def test_open_subtitles_profiles_bound_to_manifest_and_srt(snapshot):
         writer = csv.DictWriter(stream, fieldnames=row)
         writer.writeheader()
         writer.writerow(row)
+    (directory / "1.ru.srt").write_text(
+        "1\n00:00:01,000 --> 00:00:02,000\nПервая реплика.\n"
+        "2\n00:00:02,000 --> 00:00:03,000\nВторая реплика.\n", encoding="utf-8",
+    )
     data = snapshot / "data"
     items = load_catalog(data / "ivi.db")
     for module, name in ((mood, "mood_profiles.jsonl"), (film_tone, "film_tone_profiles.jsonl")):
@@ -183,6 +188,7 @@ def test_open_subtitles_profiles_bound_to_manifest_and_srt(snapshot):
     for name in ("mood_profiles.jsonl", "film_tone_profiles.jsonl"):
         path = data / name
         rows = list(map(json.loads, path.read_text().splitlines()))
+        assert rows[-1]["subtitle"]["srt_parser"] == SRT_PARSER_VERSION
         rows[-1]["subtitle"]["url"] = "https://example.org/2.srt"
         path.write_text("".join(json.dumps(r) + "\n" for r in rows))
     errors = validate(snapshot)["errors"]

@@ -6,6 +6,7 @@ import re
 
 from . import film_tone, mood
 from .enrich import SOURCE_HOW
+from .scene_search import SRT_PARSER_VERSION
 
 # Slug URLs and publisher pages individually verified in CAST_ENRICHMENT.md and DEMO.md.
 IVI_SLUGS = {"m:575950": "akira", "m:543790": "graf-monte-kristo", "m:573916": "ryitsari-neba"}
@@ -70,10 +71,13 @@ def _tone(row, item, tracks, directory, film, meta):
         return
     expected = tracks.get(item.uid)
     _require(isinstance(track, dict) and expected is not None, "subtitle binding")
+    legacy_separators = "srt_parser" not in track
+    _require(legacy_separators or track["srt_parser"] == SRT_PARSER_VERSION, "subtitle.srt_parser")
     for field in ("file", "url", "sha256", "manifest_row", "release"):
         _require(_equal(track.get(field), expected[field]), f"subtitle.{field}")
     if not film:
-        _require(_equal(track.get("cue_count"), expected["cue_count"]), "subtitle.cue_count")
+        count_field = "legacy_cue_count" if legacy_separators else "cue_count"
+        _require(_equal(track.get("cue_count"), expected[count_field]), "subtitle.cue_count")
         bins = track.get("bins")
         _require(isinstance(bins, list) and all(type(b) is int and 0 <= b < 4 for b in bins)
                  and bins == sorted(set(bins)), "subtitle.bins")
@@ -81,7 +85,8 @@ def _tone(row, item, tracks, directory, film, meta):
             _require(_strings(track.get(field)), f"subtitle.{field}")
         _require(track.get("rule") == "threat-words-in-at-least-3-of-4-time-quarters-v1", "subtitle.rule")
         return
-    generated = film_tone._track_view(expected, directory / expected["file"], None, None)
+    generated = film_tone._track_view(expected, directory / expected["file"], None, None,
+                                      legacy_separators=legacy_separators)
     for field in ("source", "parts", "axes", "coverage"):
         _require(generated and _equal(track.get(field), generated[field]), f"subtitle.{field}")
     _require("emotion_model" in track, "subtitle.emotion_model")

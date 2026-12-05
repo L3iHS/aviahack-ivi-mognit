@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from .mood import ROOT, MoodMatch, _catalog_hash, build_profiles as build_legacy_profiles
-from .scene_search import parse_srt
+from .scene_search import SRT_PARSER_VERSION, parse_srt
 
 VERSION = "film-tone-v1"
 FILM_TONE_PATH = ROOT / "data/film_tone_profiles.jsonl"
@@ -132,11 +132,11 @@ def _track_emotions(by_part, score_dialogue):
             for key, total in sums.items()}
 
 
-def _track_view(metadata, path, score_dialogue, model_id):
+def _track_view(metadata, path, score_dialogue, model_id, *, legacy_separators=False):
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != metadata["sha256"]:
         raise ValueError(f"Subtitle changed while building the profile: {path.name}")
-    cues, invalid = parse_srt(raw.decode("utf-8-sig"))
+    cues, invalid = parse_srt(raw.decode("utf-8-sig"), legacy_separators=legacy_separators)
     end = max((cue[2] for cue in cues), default=0)
     if not end:
         return None
@@ -174,6 +174,8 @@ def build_profiles(items, manifest_path=ROOT / "subtitles/manifest.csv", srt_dir
     for item in items:
         metadata = tracks.get(item.uid)
         track = _track_view(metadata, Path(srt_dir) / metadata["file"], score_dialogue, model_id) if metadata else None
+        if track is not None:
+            track["srt_parser"] = SRT_PARSER_VERSION
         profiles.append({"uid": item.uid, "version": VERSION, "catalog_sha256": _catalog_hash(item),
                          "catalog": _catalog_view(item), "subtitle": track})
     return profiles
