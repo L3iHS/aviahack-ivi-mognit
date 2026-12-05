@@ -31,7 +31,7 @@ COPY --from=scene-index /app/data/scenes.db.gz data/
 COPY ivi_agent/ ivi_agent/
 COPY web/ web/
 COPY --from=frontend-build /app/frontend/dist frontend/dist/
-COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/story_facts.jsonl data/
+COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/film_tone_profiles.jsonl data/story_facts.jsonl data/
 COPY eval/queries.jsonl eval/
 
 # Expand the index into writable temporary storage before starting the server.

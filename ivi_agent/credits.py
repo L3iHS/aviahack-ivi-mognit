@@ -80,6 +80,7 @@ class CreditIndex:
         self._uids = defaultdict(set)
         self._aliases = defaultdict(set)
         self._evidence = {}
+        self._wikidata_cast = {}
         self._runtime = {}
         self.rejected = []
         rows = []
@@ -99,6 +100,8 @@ class CreditIndex:
         for row, source in rows:
             if source != 'wikidata:P161':
                 continue
+            ids = {person['person_id'] for person in row['cast']}
+            self._wikidata_cast[row['uid']] = (ids, row['source_url'])
             for person in row['cast']:
                 pid = person['person_id']
                 name = _ordered(person.get('name_ru') or person['name_en'])
@@ -192,3 +195,12 @@ class CreditIndex:
     def runtime(self, uid: str):
         value = self._runtime.get(uid)
         return dict(value) if value else None
+
+    def shared_cast(self, anchor_uid: str, candidate_uid: str) -> tuple[list[str], str] | None:
+        """Return independently identified performers and the candidate's P161 source."""
+        left, _ = self._wikidata_cast.get(anchor_uid, (set(), ''))
+        right, url = self._wikidata_cast.get(candidate_uid, (set(), ''))
+        common = sorted(left & right)
+        if len(common) >= 2:
+            return [self._names[pid] for pid in common[:2]], url
+        return None

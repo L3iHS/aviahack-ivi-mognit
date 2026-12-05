@@ -85,6 +85,19 @@ class Smoke:
         result = self.ok('Такси 2')
         require(result['hits'][0]['item']['uid'] == 'm:114984', 'Exact title not first')
 
+    def film_series(self):
+        cid = uuid4().hex
+        brother, sequel = 'm:33531', 'm:33560'
+        first = self.ok('Брат', conversation=cid)
+        switched = self.ok('Брат 2', conversation=cid, context={**first['context'], 'refine': True})
+        fresh = self.ok('Брат 2')
+        for result, order in [(first, [brother, sequel]), (switched, [sequel, brother]), (fresh, [sequel, brother])]:
+            require([h['item']['uid'] for h in result['hits'][:2]] == order, 'Wrong order of verified parts')
+            require(any(r['kind'] == 'franchise' and r.get('url') for r in result['hits'][1]['reasons']),
+                    'Related part lacks evidence')
+        narrow = self.ok('Только «Брат 2»')
+        require([h['item']['uid'] for h in narrow['hits']] == [sequel], 'Explicit exact title was broadened')
+
     def filters(self):
         cid = uuid4().hex
         original = self.ok('Французские комедии, рейтинг Иви от 7', conversation=cid)
@@ -131,11 +144,25 @@ class Smoke:
 
     def clarification(self):
         cid = uuid4().hex
-        vague = self.post('Устал после работы', conversation=cid)
+        vague = self.post('Что посмотреть?', conversation=cid)
         require(vague['status'] == 'needs_clarification' and not vague['hits'], 'Missing clarification')
         prompt = vague['clarification']
         require(prompt['question'].count('?') == 1 and 'Спокойное' in prompt['options'], 'Missing actionable question')
         self.ok('Спокойное', conversation=cid, context=vague['context'])
+
+    def situation_selection(self):
+        cid = uuid4().hex
+        query = 'Сдал последний экзамен, наконец добрался домой'
+        first = self.ok(query, conversation=cid)
+        require(first['interpretation'].get('situation') and not first['clarification'], 'Missing open situation')
+        require(len(first['hits']) == 3 and not first['next_cursor'], 'Expected a small first selection')
+        moods = [{r['text'] for r in hit['reasons'] if r['kind'] == 'mood' and r.get('url')} for hit in first['hits']]
+        require(all(moods) and len(set.union(*moods)) >= 3, 'Expected three grounded tone explanations')
+        calm = next((s for s in first['suggestions'] if s['query'] == 'Спокойное'), None)
+        require(calm is not None, 'Missing optional calm refinement')
+        choice = self.ok(calm['query'], conversation=cid, context={**first['context'], 'refine': True})
+        require(choice['context']['turns'] == [query, calm['query']] and choice['interpretation']['situation']
+                and 'Настроение · уютное' in choice['interpretation']['preferences'], 'Lost situation or chosen tone')
 
     def confirmation(self):
         cid = uuid4().hex
@@ -200,7 +227,7 @@ class Smoke:
         require(any(h['item']['title'].casefold() == 'после' and h['item']['year_from'] == 2019 for h in result['hits']), 'Actual title После lost')
 
 
-SCENARIOS = ('title', 'filters', 'actor', 'duration', 'plot', 'quote', 'mood', 'clarification',
+SCENARIOS = ('title', 'film_series', 'filters', 'actor', 'duration', 'plot', 'quote', 'mood', 'clarification', 'situation_selection',
              'confirmation', 'strict_empty', 'cursor', 'screenshot_regression', 'neutral_paraphrase',
              'date_collision', 'positive_after_title', 'quote_then_title')
 
