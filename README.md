@@ -58,6 +58,20 @@ python -m pytest -q
 python -m eval.run_eval --split dev --out eval/results/my-exp.json
 ```
 
+### Планировщик LLM
+
+Диалоговый поиск разбирает реплику моделью DeepSeek напрямую или через RouterAI, затем проверяет план и исполняет инструменты кодом. Без ключа сервер работает на прежнем локальном разборе. Ключ берётся только из окружения или локального `.env`, который исключён из Git. [Маршрут запроса](docs/ARCHITECTURE.md#маршрут-запроса-через-планировщик-llm-t-0040) · [Клиенты и проверка плана](docs/PLANNER.md)
+
+| Переменная | Значение |
+|---|---|
+| `IVI_PLANNER` | `auto` по умолчанию: LLM при наличии ключа. `off` — только локальный разбор. `on` — без ключа каждый запрос уходит в локальный разбор с причиной `no_api_key` |
+| `DEEPSEEK_API_KEY` или `ROUTERAI_API_KEY` | ключ провайдера; `IVI_PLANNER_PROVIDER=deepseek\|routerai` выбирает провайдера явно |
+| `IVI_PLANNER_MODEL` | модель, по умолчанию `deepseek-flash` для DeepSeek и `deepseek/deepseek-v4-flash` для RouterAI |
+| `IVI_PLANNER_TIMEOUT_S` | таймаут одного вызова модели, по умолчанию 8 с |
+| `IVI_PLANNER_BUDGET_S` | бюджет агентского цикла на реплику (до трёх ходов), по умолчанию 20 с |
+
+`/api/health` показывает `planner` (`llm`, `fallback` или `off`) и `planner_model`. Каждый ответ содержит в `trace` метку `planner` и при отказе `fallback_reason`. Тесты по умолчанию выключают планировщик (`tests/conftest.py`) и проверяют цикл на скриптовой модели.
+
 ## Карта репозитория
 | Путь | Что |
 |---|---|
