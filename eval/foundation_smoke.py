@@ -175,6 +175,21 @@ class Smoke:
         hit = self.target(self.ok('Аристократ колясочник'), 'm:109726')
         require(any(r['source'] == 'catalog:synopsis' for r in hit['reasons']), 'Paraphrase lacks synopsis evidence')
 
+    def quote_then_title(self):
+        phrase = 'не брат ты мне'
+        cid = uuid4().hex
+        original = self.ok(phrase, conversation=cid, k=3)
+        for uid in ('m:33531', 'm:115686'):
+            hit = self.target(original, uid)
+            require(any(r.get('match_kind') == 'exact' and phrase in r['text'].lower()
+                        for r in hit['reasons']), f'Missing literal evidence for {uid}')
+        narrowed = self.ok('брат', conversation=cid, context={**original['context'], 'refine': True})
+        require([h['item']['uid'] for h in narrowed['hits']] == ['m:33531'], 'Title did not narrow the quote')
+        require(any(r.get('match_kind') == 'exact' for r in narrowed['hits'][0]['reasons']), 'Lost quote evidence')
+        fresh = self.ok('брат', conversation=cid)
+        require(fresh['context']['turns'] == ['брат'], 'Fresh search reused a previous quote')
+        require(any(r['kind'] == 'title' for r in self.target(fresh, 'm:33531')['reasons']), 'Lost title evidence')
+
     def date_collision(self):
         result = self.ok('Ищу фильм после 2018 года')
         require(all(h['item']['year_from'] > 2018 for h in result['hits']), 'Date was interpreted as title')
@@ -187,7 +202,7 @@ class Smoke:
 
 SCENARIOS = ('title', 'filters', 'actor', 'duration', 'plot', 'quote', 'mood', 'clarification',
              'confirmation', 'strict_empty', 'cursor', 'screenshot_regression', 'neutral_paraphrase',
-             'date_collision', 'positive_after_title')
+             'date_collision', 'positive_after_title', 'quote_then_title')
 
 
 def main():

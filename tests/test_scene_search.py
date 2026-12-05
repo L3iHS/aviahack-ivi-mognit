@@ -99,4 +99,13 @@ def test_exact_short_stopword_quote(tmp_path):
 def test_exact_is_whole_phrase_not_substring(tmp_path):
     index, _ = fixture_index(tmp_path, [cue('О войнах рассказывают книги.')])
     assert index.search('война')[0].match_kind == 'lexical'
+    assert index.search('война', exact_only=True) == []
+    index.close()
+
+
+def test_exact_search_requires_word_order_and_respects_scope(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue('Не брат ты мне!'), cue('Ты мне не брат.')])
+    assert [hit.uid for hit in index.search('не брат ты мне', exact_only=True)] == ['m:1']
+    assert index.search('не брат ты мне', {'m:2'}, exact_only=True) == []
+    assert index.search('ты мне', exact_only=True)[0].match_kind == 'exact'
     index.close()
