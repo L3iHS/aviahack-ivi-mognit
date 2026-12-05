@@ -4,6 +4,7 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0043 · Добавить стадию намерений: отдельный вызов LLM перед построением схемы плана](T-0043-intent-stage-before-planner.md) | 05.12.2026 22:57 | [#46](https://github.com/L3iHS/aviahack-ivi-mognit/issues/46) |
 | [T-0042 · Уточнить контракт инструментов агента и подключить Langfuse для настройки и разбора вызовов](T-0042-tool-contract-langfuse-tracing.md) | 05.12.2026 21:42 | [#44](https://github.com/L3iHS/aviahack-ivi-mognit/issues/44) |
 | [T-0040 · Выбирать инструменты поиска с помощью LLM и ранжировать кандидатов единым слоем](T-0040-llm-tool-router.md) | 05.12.2026 17:41 | [#42](https://github.com/L3iHS/aviahack-ivi-mognit/issues/42) |
 | [T-0039 · Выбрать хранилище для текстового и векторного поиска](T-0039-retrieval-storage.md) | 05.12.2026 13:12 | [#40](https://github.com/L3iHS/aviahack-ivi-mognit/issues/40) |
