@@ -302,6 +302,8 @@ semantic(d) = 0.26·bm25 + 0.08·exact + 0.06·bigram + 0.10·lsa + 0.20·concep
 («стюардесса» в запросе про истребители), поэтому по сетке `concept/lsa/title = 0`, `bm25 = 0.25`,
 `semantic = 2.0`.
 
+Маршрут планировщика LLM ([PLANNER](PLANNER.md)) использует ту же формулу и те же веса, но вызывает `rrf_fuse` напрямую из `planner/loop.py`: каждый инструмент плана — отдельный список, вес берётся из `RankConfig.rrf_weights` по имени инструмента (`catalog_text` 2,0, `catalog_filter` 2,0, `title_lookup` 2,0, `scene_exact` 1,2, `plot_dense` 0,8, `scene_dense` 0,8, `external_rating` 1,0, `rating_prior` 0,1, `soft_genre` 0,5). Для `person_search` (0,6) и `tone_profile` (0,8) в таблице весов записей нет, берутся базовые значения `DEFAULT_WEIGHTS` в `loop.py`. Множители `plan_weight_boosts` и предпочтения с равными позициями (`fuse_sources`) в этом маршруте не применяются; веса для него не подбирались отдельно. В трассе `trace["fusion"]` у planner — `k`, веса, размеры списков, `dedup_removed` и топ‑20 с вкладами.
+
 Подобранные на dev веса и сравнение с прежним ранжированием — [EXPERIMENTS](EXPERIMENTS.md#взвешенный-rrf-t-0040).
 Ограничение: RRF не видит абсолютной силы совпадения; на смысловых запросах dev nDCG@10 ниже прежнего
 линейного смешивания (0,770 против 0,800), на test — выше (0,722 против 0,709).
