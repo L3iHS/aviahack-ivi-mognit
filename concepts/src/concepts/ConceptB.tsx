@@ -1,99 +1,174 @@
 import { useState } from 'react'
-import { Composer } from '../components/Composer'
-import { DetailSheet } from '../components/Evidence'
-import { FilmCard, Poster, SkeletonCards } from '../components/FilmCard'
-import { Landing, ShowMore } from '../components/Landing'
-import { MessageBubble, Thinking } from '../components/Thread'
+import { DetailSheet } from '../components/Detail'
+import { Poster, SkeletonCards } from '../components/FilmCard'
+import { Landing } from '../components/Landing'
+import { PosterCell } from '../components/PosterCell'
+import { useReview } from '../components/Review'
+import { SmartField } from '../components/SmartField'
+import { TopCard } from '../components/TopCard'
+import { BotAvatar } from '../components/Tip'
+import { Thread } from '../components/Thread'
 import { useSession } from '../hooks/useSession'
 
-/** Концепция Б: афиша с главным постером, агент — плавающая строка внизу. */
+const EDGE = 'px-[clamp(1rem,4vw,4rem)]'
+
+function plural(n: number) {
+  const m = n % 10
+  const h = n % 100
+  if (h >= 11 && h <= 14) return 'вариантов'
+  if (m === 1) return 'вариант'
+  if (m >= 2 && m <= 4) return 'варианта'
+  return 'вариантов'
+}
+
 export function ConceptB() {
   const s = useSession()
-  const [peekOpen, setPeekOpen] = useState(true)
+  const { layout } = useReview()
+  const [field, setField] = useState<'search' | 'help' | null>(null)
 
-  if (s.status !== 'ready') return <Landing session={s} />
+  if (s.status !== 'ready' || !s.result) return <Landing session={s} />
 
-  const [lead, ...rest] = s.shown
-  const last = s.messages.slice(-2)
-
-  const ask = (id: string | null) => {
-    s.openDetail(null)
-    s.askAbout(id)
-    setPeekOpen(true)
-  }
+  const lead = s.shown[0]
+  const top = s.shown.slice(0, 3)
+  const gridStart = layout === 'top3' ? 3 : 1
+  const tail = s.shown.slice(gridStart)
+  const topCols = top.length === 1 ? 'sm:grid-cols-[minmax(0,22rem)]' : top.length === 2 ? 'sm:grid-cols-[3fr_2fr]' : 'sm:grid-cols-[3fr_2fr_2fr]'
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-72 pt-4 sm:px-6">
-      <header key={s.runId} className="mb-6 flex animate-rise flex-wrap items-center gap-2">
-        <h2 className="mr-2 font-display text-lg font-medium text-balance">{s.result?.title}</h2>
-        {s.result?.conditions.map((c) => (
-          <span key={c} className="rounded-full bg-raised px-3 py-1 text-sm">{c}</span>
-        ))}
-        {s.notice && <p className="w-full text-base text-accent" role="status">{s.notice}</p>}
+    <div className="w-full pb-24">
+      <header className="sticky top-20 z-40 bg-bg/60 backdrop-blur-md">
+        <div className={`${EDGE} flex items-center justify-between gap-3 py-3`}>
+          <h2 className="min-w-0 truncate font-display text-lg font-semibold sm:text-xl">
+            Нашёл {s.total} {plural(s.total)}
+          </h2>
+          <div className="flex items-center gap-2">
+            <SmartField
+              open={field === 'help'}
+              onOpenChange={(v) => setField(v ? 'help' : null)}
+              label="Помощник"
+              icon={<BotAvatar className="size-[42px]" />}
+              edgeIcon
+              collapsedRem={10.5}
+              placeholder="Спросите о подборке"
+              submitLabel="Спросить"
+              busy={s.thinking}
+              onSubmit={(t) => s.ask(t, null)}
+              panel={
+                (s.messages.length > 0 || s.thinking) && (
+                  <div className="mt-2 max-h-[55vh] w-full animate-pop overflow-y-auto rounded-3xl border border-white/10 bg-surface/95 p-4 shadow-2xl backdrop-blur-xl">
+                    <Thread messages={s.messages} thinking={s.thinking} />
+                  </div>
+                )
+              }
+            />
+            <SmartField
+              open={field === 'search'}
+              onOpenChange={(v) => setField(v ? 'search' : null)}
+              label="Новый поиск"
+              icon={
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              }
+              collapsedRem={9.75}
+              placeholder="Опишите, что хотите посмотреть"
+              submitLabel="Искать"
+              onSubmit={(t) => {
+                setField(null)
+                void s.search(t)
+              }}
+            />
+          </div>
+        </div>
       </header>
 
-      {lead && (
-        <section key={`${s.runId}-${lead.id}`} className="mb-12 grid animate-rise gap-6 sm:grid-cols-[minmax(0,18rem)_1fr] sm:gap-10" aria-label="Лучшее совпадение">
-          <button type="button" onClick={() => s.openDetail(lead.id)} aria-label={`${lead.title}: почему подходит`} className="rounded-2xl transition hover:-translate-y-1">
-            <Poster film={lead} className="shadow-[0_30px_60px_-20px_rgb(0_0_0/0.9)]" />
-          </button>
-          <div className="flex flex-col justify-center gap-4">
-            <p className="text-sm font-medium text-accent">Лучшее совпадение</p>
-            <h3 className="font-display text-2xl font-medium leading-tight text-balance sm:text-4xl">{lead.title}</h3>
-            <p className="text-sm text-muted">{lead.year} · {lead.kind} · {lead.durationMin} мин</p>
-            <p className="text-xl leading-snug text-pretty">{lead.reason}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => s.openDetail(lead.id)} className="rounded-full bg-fg px-5 py-3 text-base font-semibold text-bg">
-                Почему подходит
-              </button>
-              <button type="button" onClick={() => ask(lead.id)} className="rounded-full border border-line px-5 py-3 text-base font-medium hover:border-muted">
-                Спросить
+      <div className={`${EDGE} mb-6 flex flex-wrap items-center gap-x-3 gap-y-2`}>
+        {s.result.conditions.map((c) => (
+          <span key={c} className="rounded-full bg-white/[0.06] px-3 py-1 text-sm text-muted">
+            {c}
+          </span>
+        ))}
+        {s.result.story && <span className="text-base italic text-fg/80">{s.result.story}</span>}
+        {s.notice && (
+          <span role="status" className="animate-fade text-sm text-accent">
+            {s.notice}
+          </span>
+        )}
+      </div>
+
+      {layout === 'lead' && lead && (
+        <section aria-label="Лучшее совпадение" className={`${EDGE} mb-10`}>
+          <div className="flex min-w-0 items-start gap-5 sm:gap-8">
+            <button
+              type="button"
+              onClick={() => s.openDetail(lead.id)}
+              aria-label={`${lead.title}: подробности`}
+              className="w-32 shrink-0 rounded-xl transition hover:-translate-y-1 sm:w-48 lg:w-60"
+            >
+              <Poster film={lead} />
+            </button>
+            <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
+              <p className="text-sm font-medium text-accent">Лучшее совпадение</p>
+              <h3 className="font-display text-2xl font-semibold leading-tight text-balance sm:text-4xl">{lead.title}</h3>
+              <p className="text-sm text-muted">
+                {lead.year} · {lead.kind} · {lead.durationMin} мин
+              </p>
+              <p className="max-w-prose text-base leading-relaxed text-pretty sm:text-lg">{lead.reason}</p>
+              <button
+                type="button"
+                onClick={() => s.openDetail(lead.id)}
+                className="mt-1 w-fit rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-bg transition hover:brightness-90"
+              >
+                Подробности
               </button>
             </div>
           </div>
         </section>
       )}
 
-      <div key={s.runId} className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-        {rest.map((f, i) => (
-          <FilmCard
-            key={f.id}
-            film={f}
-            index={i + 1 >= s.freshFrom ? i + 1 - s.freshFrom : 0}
-            onOpen={s.openDetail}
-            onAsk={ask}
-            titleClass="text-lg"
-            active={s.target.kind === 'film' && s.target.id === f.id}
-          />
-        ))}
-        {s.loadingMore && <SkeletonCards count={5} className="contents" />}
-      </div>
-      <ShowMore session={s} className="mt-10" />
-
-      {/* Плавающий агент: ответ всплывает над строкой ввода */}
-      <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:px-6">
-        <div className="mx-auto flex max-w-3xl flex-col gap-3">
-          {(last.length > 0 || s.thinking) && peekOpen && (
-            <div className="flex max-h-[38dvh] animate-sheet flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface/95 p-4 shadow-2xl backdrop-blur" aria-live="polite">
-              <button type="button" onClick={() => setPeekOpen(false)} className="ml-auto text-sm text-muted hover:text-fg">
-                Скрыть ответ
-              </button>
-              {last.map((m) => <MessageBubble key={m.id} m={m} />)}
-              {s.thinking && <Thinking />}
-            </div>
-          )}
-          {!peekOpen && last.length > 0 && (
-            <button type="button" onClick={() => setPeekOpen(true)} className="w-fit rounded-full border border-line bg-surface px-4 py-2 text-sm">
-              Показать ответ агента
-            </button>
-          )}
-          <div className="rounded-3xl border border-line bg-surface/95 p-3 shadow-2xl backdrop-blur">
-            <Composer session={s} />
+      {layout === 'top3' && top.length > 0 && (
+        <section aria-label="Лучшие совпадения" className={`${EDGE} mb-10`}>
+          <div className={`grid max-w-[54rem] grid-cols-2 items-start gap-4 sm:gap-5 ${topCols}`}>
+            {top.map((f, i) => (
+              <TopCard
+                key={f.id}
+                film={f}
+                rank={i as 0 | 1 | 2}
+                onOpen={s.openDetail}
+                active={s.detail?.id === f.id}
+                className={i === 0 ? 'col-span-2 max-w-[20rem] sm:col-span-1 sm:max-w-none' : ''}
+              />
+            ))}
           </div>
-        </div>
+        </section>
+      )}
+
+      <div className={`${EDGE} grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]`}>
+        {tail.map((f, i) => (
+          <PosterCell key={f.id} film={f} index={Math.max(0, i + gridStart - s.freshFrom)} onOpen={s.openDetail} active={s.detail?.id === f.id} />
+        ))}
       </div>
 
-      {s.detail && <DetailSheet film={s.detail} onClose={() => s.openDetail(null)} onAsk={() => ask(s.detail!.id)} />}
+      {s.loadingMore && <SkeletonCards count={4} className={`${EDGE} mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]`} />}
+
+      <div className="mt-12 flex flex-col items-center gap-3">
+        <p className="text-sm text-muted" role="status">
+          Показано {s.shown.length} из {s.total}
+        </p>
+        {s.hasMore && (
+          <button
+            type="button"
+            onClick={() => void s.showMore()}
+            disabled={s.loadingMore}
+            className="rounded-full border border-white/10 bg-white/[0.06] px-6 py-3 text-base font-medium transition hover:border-white/30 disabled:opacity-50"
+          >
+            Показать ещё
+          </button>
+        )}
+      </div>
+
+      {s.detail && <DetailSheet film={s.detail} session={s} onClose={() => s.openDetail(null)} />}
     </div>
   )
 }
