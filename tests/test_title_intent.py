@@ -121,6 +121,23 @@ def test_title_homonyms_respect_kind_and_year(session):
         assert [hit.item.uid for hit in result.response.hits] == [uid]
 
 
+@pytest.mark.parametrize('query', ['ДЖОН УИК', 'Название: жон Уи', 'Название: Wick: Chapter'])
+def test_title_fragment_matches_catalog_and_original_titles(session, query):
+    result = session.search(query)
+    assert [hit.item.uid for hit in result.response.hits] == ['m:137070', 'm:184614', 'm:513744']
+    assert result.interpretation['strict'][0].startswith('Часть названия · ')
+    for hit in result.response.hits:
+        reason = hit.reasons[0]
+        expected = 'ivi:original_title' if 'Wick' in query else 'catalog:title'
+        assert reason.kind == 'title' and reason.source == expected and reason.url
+        assert 'часть' in reason.text
+
+
+def test_title_fragment_respects_explicit_year(session):
+    result = session.search('фильм «Джон Уик» 2019 года')
+    assert [hit.item.uid for hit in result.response.hits] == ['m:184614']
+
+
 def test_normal_plot_query_keeps_its_search(session):
     result = session.search('фильм где аристократ нанимает помощника')
     assert any(hit.item.uid == 'm:109726' for hit in result.response.hits)
@@ -144,6 +161,18 @@ def test_ambiguous_short_query_uses_neutral_empty_message(session):
     assert result.status == 'no_results'
     assert result.response.message == 'По запросу «живая сталь» ничего не нашли. Можно уточнить название или описать сюжет.'
     assert not any(value.startswith('Сюжет · ') for value in result.interpretation['preferences'])
+
+
+def test_unknown_single_word_asks_for_detail_and_accepts_a_new_title(session):
+    result = session.search('какшки')
+
+    assert result.status == 'needs_clarification'
+    assert result.clarification['question']
+    assert result.context == {'turns': [], 'awaiting': True}
+
+    clarified = session.search('Такси 2', {**result.context, 'refine': True})
+    assert clarified.response.hits[0].item.uid == 'm:114984'
+    assert clarified.context['turns'] == ['Такси 2']
 
 
 def test_original_titles_validate_identity_and_keep_collisions(session, tmp_path):
