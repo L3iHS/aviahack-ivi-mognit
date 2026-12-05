@@ -136,7 +136,7 @@ def test_model_cannot_remove_strict_duration_or_substitute_another_film(engine):
 def test_model_interprets_desired_effect_and_open_situation(engine):
     situation = "Отстояла полдня в очередях."
     goal = "Хочется чего-нибудь, от чего можно наконец выдохнуть."
-    client = Planner(plan(route="mood", situation=situation, goal=goal, tones=[
+    client = Planner(plan(route="mood", focus=goal, situation=situation, goal=goal, tones=[
         {"tone": "cozy", "part": "whole", "excluded": False, "source": "можно наконец выдохнуть"},
     ]), cite_first)
     turn = AgentLoop(client).run(engine, f"{situation} {goal}", None)
@@ -147,7 +147,9 @@ def test_model_interprets_desired_effect_and_open_situation(engine):
     assert not turn.response.trace["viewer_intent"]["open_situation"]
 
     open_query = "Наконец сдал последний экзамен, уже дома"
-    client = Planner(plan(route="mood", situation=open_query), cite_first)
+    client = Planner(plan(route="mood", focus=open_query, situation=open_query, tones=[
+        {"tone": "cozy", "part": "whole", "excluded": False, "source": "уже дома"},
+    ]), cite_first)
     turn = AgentLoop(client).run(engine, open_query, None)
     assert turn.response.trace["strategy"] == "open_tone_selection"
     assert len(turn.response.hits) == 3 and turn.suggestions

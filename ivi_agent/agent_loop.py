@@ -138,9 +138,15 @@ def parse_plan(data, query, count):
                 or item["tone"] not in TONES or item["part"] not in PARTS or type(item["excluded"]) is not bool):
             raise ModelUnavailable("invalid_tone")
         source = _span(query, item["source"])
-        if not source or source == situation or (route == "quote" and source in focus):
+        if not source or (route == "quote" and source in focus):
             raise ModelUnavailable("unbound_tone")
+        # A description of the current situation cannot justify a desired tone.
+        if situation and normalize(source) in normalize(situation):
+            continue
         preferences.append(TonePreference(item["tone"], item["part"], item["excluded"], source))
+    if route == "mood" and focus and any(normalize(focus) in normalize(span)
+                                         for span in (situation, goal, *(tone.text for tone in preferences))):
+        focus = ""
     if route == "quote":
         quoted = [next(group for group in match.groups() if group is not None).strip()
                   for match in QUOTED_TEXT.finditer(query)]
