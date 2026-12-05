@@ -4,6 +4,10 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0025 · Построить проверяемый план запроса и объяснение агента](T-0025-agent-plan-grounded-answer.md) | 05.12.2026 10:54 | [#25](https://github.com/L3iHS/aviahack-ivi-mognit/issues/25) |
+| [T-0024 · Сопоставить ситуацию зрителя с эмоциональным профилем фильма](T-0024-viewer-intent-film-tone.md) | 05.12.2026 10:54 | [#24](https://github.com/L3iHS/aviahack-ivi-mognit/issues/24) |
+| [T-0023 · Сравнить эмбеддеры и объединение кандидатов по сюжету](T-0023-semantic-retrieval-comparison.md) | 05.12.2026 10:54 | [#23](https://github.com/L3iHS/aviahack-ivi-mognit/issues/23) |
+| [T-0022 · Проверить и подготовить текст дорожек для поиска](T-0022-subtitle-preprocessing.md) | 05.12.2026 10:54 | [#22](https://github.com/L3iHS/aviahack-ivi-mognit/issues/22) |
 | [T-0021 · Расширить покрытие медиаданных Иви](T-0021-ivi-metadata-coverage.md) | 05.12.2026 10:15 | [#18](https://github.com/L3iHS/aviahack-ivi-mognit/issues/18) |
 | [T-0020 · Описать техническую основу «Сеанса»](T-0020-technical-foundation-guide.md) | 05.12.2026 10:15 | [#20](https://github.com/L3iHS/aviahack-ivi-mognit/issues/20) |
 | [T-0019 · Сквозная приёмка основы](T-0019-foundation-e2e.md) | 05.12.2026 10:15 | [#19](https://github.com/L3iHS/aviahack-ivi-mognit/issues/19) |

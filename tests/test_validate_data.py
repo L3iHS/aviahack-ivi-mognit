@@ -60,7 +60,40 @@ def test_catalog_collisions_and_coverage_gaps(snapshot):
     assert report["subtitles"]["fts_eligible_tracks"] == 0
     assert report["subtitles"]["fts_excluded_source_tracks"] == 1
     assert report["subtitles"]["dropped_blocks"] == {"LordFilm": 1}
+    assert report["subtitles"]["warnings"]["nested_timing_in_cue_text"] == {}
     assert report["credits"]["ivi_runtime_rows"] == 1
+
+
+@pytest.mark.parametrize(("cue_id", "example_cue_id"), [("1", "1"), ("Служебная строка", None)])
+def test_nested_timing_is_reported_without_cue_text(snapshot, monkeypatch, capsys, cue_id, example_cue_id):
+    (snapshot / "subtitles" / "1.ru.srt").write_text(
+        f"{cue_id}\n00:00:01,000 --> 00:00:02,000\nПервая реплика.\n"
+        "2\n00:00:02,000 --> 00:00:03,000\nВторая реплика.\n"
+        "3\n00:00:03.000-->00:00:04.000\nТретья реплика.\n"
+        "4\n00:00:04,000 --> 00:00:04,000\nНулевой интервал.\n\n"
+        "Служебная строка\n00:00:05,000 --> 00:00:06,000\nЧетвёртая реплика.\n"
+        "6\n00:00:06,000 --> 00:00:07,000 X1:000\nПятая реплика.\n"
+        "7\n00:60:00,000 --> 01:01:00,000\nНекорректные минуты.\n\n"
+        "8\n00:00:08,000 --> 00:00:09,000\nСтрелка --> сама по себе.\n", encoding="utf-8",
+    )
+    monkeypatch.setattr("sys.argv", ["validate_data", "--root", str(snapshot)])
+    assert main() == 0
+    output = capsys.readouterr().out
+    report = json.loads(output)
+    assert report["errors"] == []
+    assert report["subtitles"]["valid_cues"] == {"LordFilm": 3}
+    assert report["subtitles"]["warnings"]["nested_timing_in_cue_text"] == {
+        "LordFilm": {
+            "affected_tracks": 1,
+            "affected_cues": 2,
+            "timing_markers": 3,
+            "by_uid": {"m:1": {
+                "parsed_cues": 3, "affected_cues": 2, "timing_markers": 3, "example_cue_id": example_cue_id,
+            }},
+        },
+    }
+    assert "Первая реплика" not in output
+    assert "Служебная строка" not in output
 
 
 def test_integrity_errors_are_reported_with_nonzero_status(snapshot, monkeypatch, capsys):

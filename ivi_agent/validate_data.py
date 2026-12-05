@@ -11,15 +11,19 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 import sqlite3
 from urllib.parse import urlsplit
 
 from .data import _build
-from .scene_search import parse_srt
+from .scene_search import _time, parse_srt
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_STATES = {"saved", "no_russian_subtitles", "unmatched", "ambiguous", "no_valid_russian_srt"}
 SUBTITLE_SOURCES = {"OpenSubtitles", "LordFilm"}
+_TIMING_IN_TEXT = re.compile(
+    r"(?<!\S)(\d+:\d{2}:\d{2}[,.]\d{3})\s*-->\s*(\d+:\d{2}:\d{2}[,.]\d{3})(?!\S)"
+)
 
 
 def _positive_number(value):
@@ -87,12 +91,40 @@ def _catalog(path, errors):
                    "numeric_id_collisions": collisions, "missing_fields": completeness}
 
 
+def _nested_timing_in_cue_text(cues):
+    """Count valid SRT timing markers embedded in parsed text as a warning."""
+    affected_cues = timing_markers = 0
+    example_cue_id = None
+    for cue_id, _, _, text in cues:
+        if "-->" not in text:
+            continue
+        markers_in_cue = 0
+        for marker in _TIMING_IN_TEXT.finditer(text):
+            try:
+                start, end = map(_time, marker.groups())
+            except ValueError:
+                continue
+            if start is not None and end is not None and end > start:
+                markers_in_cue += 1
+        if markers_in_cue:
+            affected_cues += 1
+            timing_markers += markers_in_cue
+            # The parser can treat an arbitrary preceding line as an ID.
+            if example_cue_id is None and cue_id.isdecimal():
+                example_cue_id = cue_id
+    if not affected_cues:
+        return None
+    return {"parsed_cues": len(cues), "affected_cues": affected_cues, "timing_markers": timing_markers,
+            "example_cue_id": example_cue_id}
+
+
 def _subtitles(directory, movies, errors):
     manifest = directory / "manifest.csv"
     digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
     stats = defaultdict(Counter)
     seen, files = set(), set()
     hashes = defaultdict(list)
+    nested_timing_by_source = defaultdict(dict)
     imdb_runtimes = 0
     with manifest.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
@@ -159,17 +191,27 @@ def _subtitles(directory, movies, errors):
             stats["dropped_blocks"][source] += invalid
             if len(cues) != int(row["cues"]):
                 stats["cue_count_differences"][source] += 1
+            if warning := _nested_timing_in_cue_text(cues):
+                nested_timing_by_source[source][uid] = warning
     absent = sorted(movies.keys() - seen)
     if absent:
         errors.append(f"manifest.csv: missing {len(absent)} movies, first keys {absent[:10]}")
     actual = {p.name for p in directory.iterdir() if p.suffix.lower() == ".srt" and p.is_file()}
     if unexpected := sorted(actual - files):
         errors.append(f"Unmanifested SRT files: {unexpected}")
+    nested_timing = {
+        source: {"affected_tracks": len(tracks),
+                 "affected_cues": sum(track["affected_cues"] for track in tracks.values()),
+                 "timing_markers": sum(track["timing_markers"] for track in tracks.values()),
+                 "by_uid": tracks}
+        for source, tracks in nested_timing_by_source.items()
+    }
     return {**stats, "manifest_sha256": digest, "manifest_movies": len(seen), "actual_srt_files": len(actual),
             "identical_tracks": sorted(sorted(uids) for uids in hashes.values() if len(uids) > 1),
             "imdb_runtime_rows": imdb_runtimes,
             "fts_eligible_tracks": stats["usable_tracks"]["OpenSubtitles"],
-            "fts_excluded_source_tracks": stats["saved_tracks"]["LordFilm"]}
+            "fts_excluded_source_tracks": stats["saved_tracks"]["LordFilm"],
+            "warnings": {"nested_timing_in_cue_text": nested_timing}}
 
 
 def _jsonl(path, items, errors):
