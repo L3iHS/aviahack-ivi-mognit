@@ -57,6 +57,9 @@ PROTOCOL = "t0040-planner-v1"
 TYPE_ORDER = ("filter", "numeric", "negation", "semantic", "hybrid", "mood", "typo", "trap", "mvp", "human", "tone")
 REPORT_KEYS = ("p@3", "ndcg@10", "recall@10", "mrr", "cvr@10", "parse_f1", "top3_clean")
 DEFAULT_CACHE = Path(tempfile.gettempdir()) / "ivi_planner_eval_cache"
+EVAL_CASE_FILES = {"bench": "queries.jsonl", "mvp": "mvp_cases.jsonl",
+                   "human": "human_cases/human_cases_10.jsonl", "tone": "viewer_tone_cases.jsonl"}
+DEV_ONLY_SUITES = {"human", "tone"}
 
 # Жёсткие условия человеческих кейсов (в самих кейсах они записаны словами). Только то, что проверяется
 # по сырым полям каталога; мягкие («не на три часа») сюда не входят.
@@ -110,16 +113,23 @@ def _tone_case(row: dict) -> dict:
             "kind": row["family"]}
 
 
+def eval_files_sha256(split: str, suites: tuple[str, ...]) -> dict[str, str | None]:
+    files = ["qrels.jsonl"]
+    files.extend(filename for suite, filename in EVAL_CASE_FILES.items()
+                 if suite in suites and (suite not in DEV_ONLY_SUITES or split in ("dev", "all")))
+    return {name: sha256(ROOT / "eval" / name) for name in files}
+
+
 def load_cases(split: str, suites: tuple[str, ...]) -> list[dict]:
     cases: list[dict] = []
     if "bench" in suites:
-        cases += [dict(q, suite="bench") for q in load_queries(split=split)]
+        cases += [dict(q, suite="bench") for q in load_queries(path=str(ROOT / "eval" / EVAL_CASE_FILES["bench"]), split=split)]
     if "mvp" in suites:
-        cases += [c for c in map(_mvp_case, _jsonl(ROOT / "eval/mvp_cases.jsonl")) if split in ("all", c["split"])]
+        cases += [c for c in map(_mvp_case, _jsonl(ROOT / "eval" / EVAL_CASE_FILES["mvp"])) if split in ("all", c["split"])]
     if "human" in suites and split in ("dev", "all"):
-        cases += list(map(_human_case, _jsonl(ROOT / "eval/human_cases/human_cases_10.jsonl")))
+        cases += list(map(_human_case, _jsonl(ROOT / "eval" / EVAL_CASE_FILES["human"])))
     if "tone" in suites and split in ("dev", "all"):
-        cases += list(map(_tone_case, _jsonl(ROOT / "eval/viewer_tone_cases.jsonl")))
+        cases += list(map(_tone_case, _jsonl(ROOT / "eval" / EVAL_CASE_FILES["tone"])))
     return cases
 
 
@@ -506,7 +516,7 @@ def rank_config(session) -> dict:
     return json.loads(json.dumps(dataclasses.asdict(cfg), default=str)) if dataclasses.is_dataclass(cfg) else str(cfg)
 
 
-def meta_block(args, session, cases: list[dict], client) -> dict:
+def meta_block(args, session, cases: list[dict], client, *, eval_hashes: dict[str, str | None]) -> dict:
     from ivi_agent.planner.contract import version_fields
 
     inner = getattr(client, "inner", client)
@@ -516,8 +526,7 @@ def meta_block(args, session, cases: list[dict], client) -> dict:
             "provider": getattr(inner, "provider_name", None), "route": getattr(inner, "route", None),
             "timeout_s": getattr(client, "timeout", None), "workers": args.workers,
             "rank_config": rank_config(session), "corpus": corpus_version(args.scenes),
-            "eval_files_sha256": {name: sha256(ROOT / "eval" / name) for name in
-                                  ("queries.jsonl", "mvp_cases.jsonl", "viewer_tone_cases.jsonl", "qrels.jsonl")},
+            "eval_files_sha256": eval_hashes,
             "prompts_sha256": sha256(ROOT / "ivi_agent/planner/prompts.py"),
             "validate_sha256": sha256(ROOT / "ivi_agent/planner/validate.py"),
             **version_fields(),
@@ -548,6 +557,7 @@ def print_table(local: dict, planner: dict, header: str) -> None:
 
 
 def cmd_run(args) -> int:
+    eval_hashes = eval_files_sha256(args.split, tuple(args.suites))
     catalog = load_catalog()
     cases = load_cases(args.split, tuple(args.suites))
     if args.types:
@@ -568,7 +578,7 @@ def cmd_run(args) -> int:
     session = make_session(args.scenes)
     try:
         router = make_router(session, client)
-        meta = meta_block(args, session, cases, client)
+        meta = meta_block(args, session, cases, client, eval_hashes=eval_hashes)
         if source:
             source_meta = source["meta"]
             meta["replay"] = {"source_report_sha256": sha256(args.replay_report),
@@ -658,6 +668,14 @@ def _publish(dataset_name: str, run_name: str, cases: list[dict], catalog: dict,
     from eval.planner_langfuse import publish_run
 
     try:
+        meta = report["meta"]
+        recorded = meta.get("eval_files_sha256")
+        current = eval_files_sha256(meta["split"], tuple(meta["suites"]))
+        if not isinstance(recorded, dict):
+            raise ValueError("в отчёте отсутствуют хеши набора оценки")
+        for filename, digest in current.items():
+            if filename not in recorded or recorded[filename] != digest:
+                raise ValueError(f"{filename} не подтверждён хешем исходного прогона")
         result = publish_run(dataset_name, run_name, cases, catalog, report)
     except (RuntimeError, ValueError) as exc:
         raise SystemExit(f"Langfuse: {exc}. Локальный отчёт доступен.") from None

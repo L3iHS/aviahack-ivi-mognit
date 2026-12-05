@@ -128,7 +128,10 @@ def publish_run(dataset_name: str, run_name: str, cases: list[dict], catalog: di
     meta = report["meta"]
     items = _item_data(cases, catalog, rows)
     dataset_version = _id(meta["corpus"], sorted(items, key=lambda item: item["metadata"]["case_id"]))
-    record_time = datetime.fromisoformat(meta["timestamp"])
+    try:
+        record_time = datetime.fromisoformat(meta.get("timestamp") or meta.get("date") or "")
+    except (TypeError, ValueError):
+        raise ValueError("в отчёте отсутствует корректная дата прогона") from None
     if record_time.tzinfo is None:
         record_time = record_time.replace(tzinfo=timezone.utc)
     timestamp = record_time.isoformat()
