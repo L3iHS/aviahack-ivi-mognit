@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DetailSheet } from '../components/Detail'
 import { SkeletonCards } from '../components/FilmCard'
+import { LeadBanner } from '../components/LeadBanner'
 import { LeadCard } from '../components/LeadCard'
 import { Landing } from '../components/Landing'
 import { PosterCell } from '../components/PosterCell'
@@ -35,6 +36,7 @@ export function ConceptB() {
 
   return (
     <div className="w-full pb-24">
+      {!top3 && lead && <LeadBanner film={lead} onOpen={s.openDetail} />}
       <header className="sticky top-20 z-40 bg-bg/60 backdrop-blur-md">
         <div className={`${EDGE} flex items-center justify-between gap-3 py-3`}>
           <h2 className="min-w-0 truncate font-display text-lg font-semibold sm:text-xl">
@@ -86,12 +88,6 @@ export function ConceptB() {
               <TopCard key={f.id} film={f} rank={i as 1 | 2} onOpen={s.openDetail} active={s.detail?.id === f.id} />
             ),
           )}
-        </section>
-      )}
-
-      {!top3 && lead && (
-        <section aria-label="Лучшее совпадение" className={`${EDGE} mb-10`}>
-          <LeadCard film={lead} onOpen={s.openDetail} active={s.detail?.id === lead.id} className="h-[clamp(26rem,48vw,34rem)]" />
         </section>
       )}
 
