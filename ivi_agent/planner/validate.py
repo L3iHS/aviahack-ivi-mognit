@@ -21,12 +21,13 @@ from typing import Any, Iterable, Optional, Sequence
 
 from pydantic import ValidationError
 
+from ..occasions import clean_occasion_query, clean_tool_query
 from ..query import parse_query
-from ..session_search import (LONG_EVENING, QUOTED_TEXT, SCENE_SUFFIX, TIME, TIME_POSTFIX, parse_duration,
-                              split_literal_quote, split_story)
+from ..session_search import (LONG_EVENING, OCCASION_CHILD_AGE, QUOTED_TEXT, SCENE_SUFFIX, TIME, TIME_POSTFIX,
+                              _explicit_child_age, parse_duration, split_literal_quote, split_story)
 from .schema import (MAX_CALLS, MAX_EXCLUDE_TERMS, MAX_TEXT, MINUTES_MAX, STANDARD_AGES, TOP_N_MAX, YEAR_CEIL,
-                     YEAR_FLOOR, AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch,
-                     PlotDense, SceneDense, SceneExact, TitleLookup, ToneProfile)
+                     YEAR_FLOOR, AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, OccasionStep,
+                     PersonSearch, PlotDense, SceneDense, SceneExact, TitleLookup, ToneProfile)
 
 # Признаки того, что в реплике речь о человеке; без них неопознанное «имя» (город, студия) отбрасывается.
 _PERSON_CUE = re.compile(
@@ -126,7 +127,7 @@ class PlanRejected(ValueError):
         super().__init__(f"{reason}: {detail}" if detail else reason)
 
 
-def parse_step(raw: str, *, include_intents: bool = False) -> AgentStep:
+def parse_step(raw: str, *, include_intents: bool = False, occasions: bool = False) -> AgentStep:
     text = (raw or "").strip()
     fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.S)
     if fence:
@@ -147,7 +148,7 @@ def parse_step(raw: str, *, include_intents: bool = False) -> AgentStep:
             elif {"intent_ids", "derived"} & call.keys():
                 raise PlanRejected("schema", "поля намерений вне режима намерений")
     try:
-        return AgentStep.model_validate(data)
+        return (OccasionStep if occasions else AgentStep).model_validate(data)
     except ValidationError as exc:
         errors = exc.errors(include_url=False, include_input=False)
         detail = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {e['type']}" for e in errors[:6])
@@ -262,6 +263,7 @@ class ValidatedStep:
     usable: bool = True
     original: Optional[AgentStep] = None
     unresolved_people: list[str] = field(default_factory=list)
+    occasions: tuple = ()
 
     def to_trace(self) -> dict:
         return {
@@ -298,14 +300,19 @@ _LIST_FIELDS = {
 
 class _Check:
     def __init__(self, step: AgentStep, query: str, history: Sequence[str], dictionary: CatalogDictionary,
-                 selection_uids: Iterable[str], restore_fields: bool):
+                 selection_uids: Iterable[str], restore_fields: bool, occasions: tuple = ()):
         self.step, self.dictionary = step, dictionary
         self.query_n = norm(query)
         self.query = query
-        self.frames = [_catalog_frame(text) for text in (query, *history)]
+        self.utterances = (query, *history)
+        self.frames = [_catalog_frame(text) for text in self.utterances]
         self.haystack = " ".join(filter(None, [self.query_n, *(norm(h) for h in history)]))
         self.selection = set(selection_uids)
         self.restore_fields = restore_fields
+        self.occasions = occasions
+        self.catalogue_query = clean_occasion_query(query, occasions)
+        if occasions:
+            self.frames[0] = _catalog_frame(self.catalogue_query)
         self.dropped: list[Dropped] = []
         self.notes: list[str] = []
         self.unresolved: list[str] = []
@@ -397,6 +404,8 @@ class _Check:
         if self.restore_fields:
             self.infer_kinds(call, update)
         result = call.model_copy(update=update)
+        if self.occasions and result.required and result.source:
+            result = self.check_occasion_filter(result)
         constrained = any((result.kinds, result.categories_any, result.genres_all, result.genres_any, result.genres_not,
                            result.tags_all, result.tags_not, result.countries_any, result.countries_not,
                            result.excluded_year_ranges)) or any(
@@ -411,6 +420,44 @@ class _Check:
             self.notes.append(f"{call.id}: жёсткое условие ослаблено после отбрасывания полей, см. dropped")
         return result
 
+    def check_occasion_filter(self, call: CatalogFilter) -> CatalogFilter:
+        from .intents import Intent, format_values, grounded_text, numeric_fields
+
+        source = _catalog_frame(clean_tool_query(call.source, self.query, self.occasions))
+        if any(match.id == "with_kids" for match in self.occasions):
+            source = OCCASION_CHILD_AGE.sub(_explicit_child_age, source)
+        parsed = parse_query(source)
+        constraints = parsed.constraints
+        kinds, categories = format_values(source)
+        if norm(source) == "советское":
+            kinds.add("movie")
+        allowed = {"kinds": kinds, "categories_any": categories,
+                   "genres_all": constraints.genres_all | constraints.genres_any,
+                   "genres_any": constraints.genres_all | constraints.genres_any,
+                   "excluded_year_ranges": constraints.year_ranges_not}
+        allowed.update((field, getattr(constraints, field)) for field in _LIST_FIELDS if field not in allowed)
+        update = {}
+        for field, names in allowed.items():
+            kept = []
+            for name in getattr(call, field):
+                literal = field in _LIST_FIELDS and grounded_text(name, source, flex=True)
+                if name in names or literal:
+                    kept.append(name)
+                else:
+                    self.drop(call, field, name, "occasion_derived_condition")
+            update[field] = kept
+        _, hard_duration, soft_duration = parse_duration(source)
+        duration = (numeric_fields(Intent(id="duration", kind="duration", source=source, value=source))
+                    if source and (hard_duration or not soft_duration) else {})
+        values = {**{field: getattr(constraints, field) for field in
+                     ("year_min", "year_max", "age_max", "rating_min", "rating_max", "sort")},
+                  "top_n": parsed.top_n, "min_minutes": None, "max_minutes": None, **duration}
+        for field, expected in values.items():
+            if (value := getattr(call, field)) is not None and value != expected:
+                self.drop(call, field, value, "occasion_derived_condition")
+                update[field] = None
+        return call.model_copy(update=update)
+
     def infer_kinds(self, call: CatalogFilter, update: dict) -> None:
         """Согласованность ответа модели: жёсткий фильтр, чей собственный `source` называет формат, обязан его нести.
         Модель цитирует «французские фильмы», но оставляет `kinds` пустым — тогда выдача содержит сериалы.
@@ -418,7 +465,8 @@ class _Check:
         и «не фильм» формат не задают."""
         if not call.required or call.kinds or call.categories_any:
             return
-        kind = _requested_kind(_catalog_frame(call.source))
+        source = clean_tool_query(call.source, self.query, self.occasions)
+        kind = _requested_kind(_catalog_frame(source))
         if kind and any(kind == _requested_kind(frame) for frame in self.frames):
             update["kinds"] = [kind]
             self.notes.append(f"{call.id}.kinds: «{kind}» выведено из основания «{call.source}»")
@@ -432,7 +480,7 @@ class _Check:
         return call
 
     def grounded_year_bound(self, source: str, *, proposed: bool = False) -> tuple[str, int] | None:
-        source_frame = _catalog_frame(source)
+        source_frame = _catalog_frame(clean_tool_query(source, self.query, self.occasions))
         uttered = _year_bound_phrases(self.frames[0])
         # Составное основание могло опустить тему между форматом и годом. При уже
         # предложенной моделью границе сохраняем её только с прямой привязкой к формату
@@ -465,11 +513,11 @@ class _Check:
 
     def restore_catalog_fields(self, calls: list) -> list[CatalogFilter]:
         """Восстанавливает явные условия из реплики при пропуске поля в пригодном плане."""
-        if not calls or self.step.action not in ("new_search", "refine"):
+        if (not calls and not self.occasions) or self.step.action not in ("new_search", "refine"):
             return []
         literals = [call.title for call in calls if isinstance(call, TitleLookup)]
         literals.extend(call.quote for call in calls if isinstance(call, SceneExact))
-        text = _catalog_frame(self.query, literals)
+        text = _catalog_frame(self.catalogue_query, literals)
         filters = [c for c in calls if isinstance(c, CatalogFilter)]
         hard = [c for c in filters if c.required]
         soft = [c for c in filters if not c.required]
@@ -571,7 +619,26 @@ class _Check:
         return call.model_copy(update={"description": text[:MAX_TEXT]})
 
     def tone_profile(self, call: ToneProfile) -> Optional[ToneProfile]:
-        return call.model_copy(update={"situation": call.situation.strip()[:MAX_TEXT]})
+        from ..arc_search import ARC_FIELDS, arc_matches, arcs_enabled, extract_arc
+
+        remainder, grounded = extract_arc(call.source) if arcs_enabled() else (call.source, {})
+        if grounded:
+            evidence = {(field, value) for text in self.utterances for field, value, match in arc_matches(text)
+                        if norm(match.group()) in norm(call.source)}
+            grounded = {field: value for field, value in grounded.items() if (field, value) in evidence}
+        update = {"situation": call.situation.strip()[:MAX_TEXT]}
+        for field in ARC_FIELDS:
+            requested = getattr(call, field)
+            expected = grounded.get(field)
+            if requested is not None and requested != expected:
+                self.drop(call, field, requested, "ungrounded_arc_preference")
+            update[field] = expected
+        if grounded and not remainder:
+            update.update(tone=None, excluded=False, situation="")
+        if update.get("tone", call.tone) is None and not grounded:
+            self.drop(call, "tone", None, "missing_tone_or_arc")
+            return None
+        return call.model_copy(update=update)
 
     def external_rating(self, call: ExternalRating) -> Optional[ExternalRating]:
         update = {}
@@ -604,8 +671,18 @@ class _Check:
 
 def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
                   selection_uids: Iterable[str] = (), history: Sequence[str] = (),
-                  restore_fields: bool = True) -> ValidatedStep:
-    check = _Check(step, query, history, dictionary, selection_uids, restore_fields)
+                  restore_fields: bool = True, occasions: bool = False) -> ValidatedStep:
+    original = step
+    matches = ()
+    notes = []
+    if occasions:
+        from .occasion_plan import prepare_occasions
+
+        selection_uids = tuple(selection_uids)
+        prepared = prepare_occasions(step, query, has_previous_selection=bool(selection_uids))
+        step, matches, notes = prepared.step, prepared.matches, prepared.notes
+    check = _Check(step, query, history, dictionary, selection_uids, restore_fields, matches)
+    check.notes.extend(notes)
     calls, seen = [], set()
     for call in step.calls:
         result = check.run(call)
@@ -636,7 +713,7 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
         used.add(call.id)
     result_step = step.model_copy(update={"calls": calls})
     if step.action in ("new_search", "refine"):
-        usable = bool(calls)
+        usable = bool(calls or matches)
     elif step.action == "discuss":
         usable = any(c.tool == "discuss_selection" for c in calls)
     elif step.action == "clarify":
@@ -646,4 +723,4 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
     if not usable:
         check.notes.append(f"после проверки не осталось применимых вызовов для action={step.action}")
     return ValidatedStep(step=result_step, dropped=check.dropped, notes=check.notes, usable=usable,
-                         original=step, unresolved_people=check.unresolved)
+                         original=original, unresolved_people=check.unresolved, occasions=matches)

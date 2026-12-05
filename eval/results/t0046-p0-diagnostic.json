@@ -1,0 +1,2631 @@
+{
+  "task": "T-0046",
+  "protocol": "t0046-before-occasion-diagnostic-v1",
+  "revision": "f8ceced15dcc29a62936fb0812eb9f1782398276",
+  "corpus": {
+    "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+    "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+    "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+    "scenes": {
+      "version": "scene-fts5-v1",
+      "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+      "windows": 837980
+    }
+  },
+  "sources": {
+    "http": {
+      "file": "t0046-p0-diagnostic.json",
+      "sha256": "8d5d23514e48328b3ba0c0612a0f725705023d7ccd1ecea21f47a8d1be24d142"
+    },
+    "local_session": {
+      "file": "p0-local-screenshot.json",
+      "sha256": "57c95831c24be811984a5406ea39b0d13197e1595f7013e93e4c3146bc3f9aee"
+    }
+  },
+  "provider_mode": "P0 RouterAI/Baidu с флагом поводов off",
+  "local_mode": "IVI_PLANNER=off",
+  "http": {
+    "p0-local": {
+      "isolated": [
+        {
+          "query": "под пиво что то",
+          "sequence": false,
+          "status": "no_results",
+          "planner": "local",
+          "fallback_reason": null,
+          "semantic_text": "пиво",
+          "context": {
+            "turns": [
+              "под пиво что то"
+            ]
+          },
+          "message": "По запросу «под пиво что то» ничего не нашли. Можно уточнить название или описать сюжет.",
+          "total": 0,
+          "shown": [],
+          "took_ms": 25.6,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "пиво",
+            "strategy": "semantic",
+            "reasons": [
+              "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": []
+        },
+        {
+          "query": "что под пиво",
+          "sequence": false,
+          "status": "no_results",
+          "planner": "local",
+          "fallback_reason": null,
+          "semantic_text": "пиво",
+          "context": {
+            "turns": [
+              "что под пиво"
+            ]
+          },
+          "message": "По запросу «что под пиво» ничего не нашли. Можно уточнить название или описать сюжет.",
+          "total": 0,
+          "shown": [],
+          "took_ms": 16.3,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "пиво",
+            "strategy": "semantic",
+            "reasons": [
+              "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": []
+        },
+        {
+          "query": "я хочу отдохнуть и пить пиво",
+          "sequence": false,
+          "status": "ok",
+          "planner": "local",
+          "fallback_reason": null,
+          "semantic_text": "пить пиво",
+          "context": {
+            "turns": [
+              "я хочу отдохнуть и пить пиво"
+            ]
+          },
+          "message": "В текущей подборке нашлось только 2 совпадения.",
+          "total": 2,
+          "shown": [
+            {
+              "uid": "m:214252",
+              "title": "Стрельцов",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Спорт, Биография, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/214252"
+                },
+                {
+                  "kind": "scene",
+                  "text": "Ну что, пойдёмте пить пиво? - Да! - Да! - Вы лучше всех. - Спасибо.",
+                  "source": "subtitles:OpenSubtitles",
+                  "url": null,
+                  "start_ms": 2953760,
+                  "end_ms": 2967936,
+                  "time_label": "время в дорожке",
+                  "release": "Streltsov.2020.1080p.WEB-DLRip",
+                  "manifest_ref": "subtitles/manifest.csv#L807",
+                  "match_kind": "exact",
+                  "uid": "m:214252",
+                  "track_file": "214252.ru.srt",
+                  "sha256": "d4e6ef3e0ffe5b970594007dcdd67e721f0047160359f70401f0d7b8e230c8ee"
+                }
+              ]
+            },
+            {
+              "uid": "m:131487",
+              "title": "Белые росы",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/131487"
+                },
+                {
+                  "kind": "scene",
+                  "text": "Почту носишь. Ношу. Все хлопцы, пошли пиво пить. Ой.",
+                  "source": "subtitles:OpenSubtitles",
+                  "url": null,
+                  "start_ms": 4263920,
+                  "end_ms": 4288317,
+                  "time_label": "время в дорожке",
+                  "release": "Belie_rosy_[torrents.ru]_Yanka",
+                  "manifest_ref": "subtitles/manifest.csv#L503",
+                  "match_kind": "lexical",
+                  "uid": "m:131487",
+                  "track_file": "131487.ru.srt",
+                  "sha256": "399d9dc032ad820b35a815f023587728d1953d278ee1a2d7388253ac6c42029a"
+                }
+              ]
+            }
+          ],
+          "took_ms": 14.4,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "пить пиво",
+            "strategy": "semantic",
+            "reasons": [
+              "Фильтровых условий нет, запрос описывает сюжет/настроение «пить пиво» → смысловой поиск"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": []
+        }
+      ],
+      "dialogue": [
+        {
+          "query": "под пиво что то",
+          "sequence": true,
+          "status": "no_results",
+          "planner": "local",
+          "fallback_reason": null,
+          "semantic_text": "пиво",
+          "context": {
+            "turns": [
+              "под пиво что то"
+            ]
+          },
+          "message": "По запросу «под пиво что то» ничего не нашли. Можно уточнить название или описать сюжет.",
+          "total": 0,
+          "shown": [],
+          "took_ms": 15.9,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "пиво",
+            "strategy": "semantic",
+            "reasons": [
+              "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": []
+        },
+        {
+          "query": "что под пиво",
+          "sequence": true,
+          "status": "no_results",
+          "planner": "local",
+          "fallback_reason": null,
+          "semantic_text": "пиво",
+          "context": {
+            "turns": [
+              "что под пиво"
+            ]
+          },
+          "message": "По запросу «что под пиво» ничего не нашли. Можно уточнить название или описать сюжет.",
+          "total": 0,
+          "shown": [],
+          "took_ms": 16.2,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "пиво",
+            "strategy": "semantic",
+            "reasons": [
+              "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": []
+        },
+        {
+          "query": "я хочу отдохнуть и пить пиво",
+          "sequence": true,
+          "status": "ok",
+          "planner": "local",
+          "fallback_reason": null,
+          "semantic_text": "пить пиво",
+          "context": {
+            "turns": [
+              "я хочу отдохнуть и пить пиво"
+            ]
+          },
+          "message": "В текущей подборке нашлось только 2 совпадения.",
+          "total": 2,
+          "shown": [
+            {
+              "uid": "m:214252",
+              "title": "Стрельцов",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Спорт, Биография, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/214252"
+                },
+                {
+                  "kind": "scene",
+                  "text": "Ну что, пойдёмте пить пиво? - Да! - Да! - Вы лучше всех. - Спасибо.",
+                  "source": "subtitles:OpenSubtitles",
+                  "url": null,
+                  "start_ms": 2953760,
+                  "end_ms": 2967936,
+                  "time_label": "время в дорожке",
+                  "release": "Streltsov.2020.1080p.WEB-DLRip",
+                  "manifest_ref": "subtitles/manifest.csv#L807",
+                  "match_kind": "exact",
+                  "uid": "m:214252",
+                  "track_file": "214252.ru.srt",
+                  "sha256": "d4e6ef3e0ffe5b970594007dcdd67e721f0047160359f70401f0d7b8e230c8ee"
+                }
+              ]
+            },
+            {
+              "uid": "m:131487",
+              "title": "Белые росы",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/131487"
+                },
+                {
+                  "kind": "scene",
+                  "text": "Почту носишь. Ношу. Все хлопцы, пошли пиво пить. Ой.",
+                  "source": "subtitles:OpenSubtitles",
+                  "url": null,
+                  "start_ms": 4263920,
+                  "end_ms": 4288317,
+                  "time_label": "время в дорожке",
+                  "release": "Belie_rosy_[torrents.ru]_Yanka",
+                  "manifest_ref": "subtitles/manifest.csv#L503",
+                  "match_kind": "lexical",
+                  "uid": "m:131487",
+                  "track_file": "131487.ru.srt",
+                  "sha256": "399d9dc032ad820b35a815f023587728d1953d278ee1a2d7388253ac6c42029a"
+                }
+              ]
+            }
+          ],
+          "took_ms": 12.8,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "пить пиво",
+            "strategy": "semantic",
+            "reasons": [
+              "Фильтровых условий нет, запрос описывает сюжет/настроение «пить пиво» → смысловой поиск"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": []
+        }
+      ]
+    },
+    "p0-routerai": {
+      "isolated": [
+        {
+          "query": "под пиво что то",
+          "sequence": false,
+          "status": "ok",
+          "planner": "llm",
+          "fallback_reason": null,
+          "semantic_text": "",
+          "context": {
+            "turns": [
+              "под пиво что то"
+            ]
+          },
+          "message": "Подборка с разным настроением",
+          "total": 3,
+          "shown": [
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Комедии, Драмы, Биография; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Комедии, Драмы, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            },
+            {
+              "uid": "m:109726",
+              "title": "1+1",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/109726"
+                }
+              ]
+            },
+            {
+              "uid": "m:112399",
+              "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: напряжённое (жанры: Духовные, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/112399"
+                }
+              ]
+            }
+          ],
+          "took_ms": 2979.3,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: tone_profile"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": [
+            {
+              "turn": 1,
+              "validation": {
+                "usable": true,
+                "action": "new_search",
+                "done": true,
+                "clarification": "",
+                "note": "Ситуация 'под пиво' без явного пожелания настроения: три варианта тона, код покажет по карточке каждого.",
+                "calls": [
+                  {
+                    "id": "c1",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  }
+                ],
+                "model_calls": [
+                  {
+                    "id": "c1",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  }
+                ],
+                "dropped": [],
+                "notes": [],
+                "unresolved_people": []
+              },
+              "llm_ms": 2740.8,
+              "calls": [
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c1",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1883,
+                  "candidate_uids": [
+                    "c:10000",
+                    "c:10161",
+                    "c:10182",
+                    "c:10184",
+                    "c:10195",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10329",
+                    "c:10330",
+                    "c:10363"
+                  ],
+                  "ms": 15.03
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c2",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1517,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10117",
+                    "c:10161",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10306",
+                    "c:10330",
+                    "c:10363",
+                    "c:10367",
+                    "c:10385"
+                  ],
+                  "ms": 9.82
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c3",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 2006,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10074",
+                    "c:10110",
+                    "c:10114",
+                    "c:10117",
+                    "c:10127",
+                    "c:10182",
+                    "c:10190",
+                    "c:10196",
+                    "c:10203",
+                    "c:10383",
+                    "c:10389"
+                  ],
+                  "ms": 180.38
+                }
+              ],
+              "tools_ms": 214.8,
+              "after_hard_filters": 5000,
+              "pool": 1617,
+              "results": 3
+            }
+          ]
+        },
+        {
+          "query": "что под пиво",
+          "sequence": false,
+          "status": "ok",
+          "planner": "llm",
+          "fallback_reason": null,
+          "semantic_text": "",
+          "context": {
+            "turns": [
+              "что под пиво"
+            ]
+          },
+          "message": "Подборка с разным настроением",
+          "total": 3,
+          "shown": [
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Комедии, Драмы, Биография; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Комедии, Драмы, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            },
+            {
+              "uid": "m:109726",
+              "title": "1+1",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/109726"
+                }
+              ]
+            },
+            {
+              "uid": "m:112399",
+              "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: напряжённое (жанры: Духовные, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/112399"
+                }
+              ]
+            }
+          ],
+          "took_ms": 2375.7,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: tone_profile"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": [
+            {
+              "turn": 1,
+              "validation": {
+                "usable": true,
+                "action": "new_search",
+                "done": true,
+                "clarification": "",
+                "note": "Ситуация без пожелания: три настроения, код покажет по карточке каждого.",
+                "calls": [
+                  {
+                    "id": "c1",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  }
+                ],
+                "model_calls": [
+                  {
+                    "id": "c1",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  }
+                ],
+                "dropped": [],
+                "notes": [],
+                "unresolved_people": []
+              },
+              "llm_ms": 2349.6,
+              "calls": [
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c1",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1883,
+                  "candidate_uids": [
+                    "c:10000",
+                    "c:10161",
+                    "c:10182",
+                    "c:10184",
+                    "c:10195",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10329",
+                    "c:10330",
+                    "c:10363"
+                  ],
+                  "ms": 9.4
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c2",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1517,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10117",
+                    "c:10161",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10306",
+                    "c:10330",
+                    "c:10363",
+                    "c:10367",
+                    "c:10385"
+                  ],
+                  "ms": 6.05
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c3",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 2006,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10074",
+                    "c:10110",
+                    "c:10114",
+                    "c:10117",
+                    "c:10127",
+                    "c:10182",
+                    "c:10190",
+                    "c:10196",
+                    "c:10203",
+                    "c:10383",
+                    "c:10389"
+                  ],
+                  "ms": 8.29
+                }
+              ],
+              "tools_ms": 25.7,
+              "after_hard_filters": 5000,
+              "pool": 1617,
+              "results": 3
+            }
+          ]
+        },
+        {
+          "query": "я хочу отдохнуть и пить пиво",
+          "sequence": false,
+          "status": "ok",
+          "planner": "llm",
+          "fallback_reason": null,
+          "semantic_text": "",
+          "context": {
+            "turns": [
+              "я хочу отдохнуть и пить пиво"
+            ]
+          },
+          "message": "В подборке: 679",
+          "total": 679,
+          "shown": [
+            {
+              "uid": "m:100072",
+              "title": "Ходячий замок",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Фэнтези, Фантастика, Приключения, Мелодрамы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/100072"
+                }
+              ]
+            },
+            {
+              "uid": "m:100108",
+              "title": "Хатико: Самый верный друг",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Драмы, Семейные, Биография; есть признаки в описании; теги и плашки Иви: семейные). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/100108"
+                }
+              ]
+            },
+            {
+              "uid": "m:100075",
+              "title": "Мой сосед Тоторо",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Приключения, Семейные; есть признаки в описании; теги и плашки Иви: семейные). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/100075"
+                }
+              ]
+            },
+            {
+              "uid": "m:105914",
+              "title": "Рыбка Поньо на утёсе",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Семейные, Приключения; есть признаки в описании; теги и плашки Иви: семейные). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/105914"
+                }
+              ]
+            },
+            {
+              "uid": "m:105685",
+              "title": "Эта замечательная жизнь",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Драмы, Семейные, Фэнтези; есть признаки в описании; теги и плашки Иви: семейные). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/105685"
+                }
+              ]
+            }
+          ],
+          "took_ms": 1941.4,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: tone_profile"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": [
+            {
+              "turn": 1,
+              "validation": {
+                "usable": true,
+                "action": "new_search",
+                "done": true,
+                "clarification": "",
+                "note": "Зритель хочет отдохнуть — мягкое пожелание уюта; пиво не является условием поиска.",
+                "calls": [
+                  {
+                    "id": "c1",
+                    "source": "я хочу отдохнуть",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "отдохнуть"
+                  }
+                ],
+                "model_calls": [
+                  {
+                    "id": "c1",
+                    "source": "я хочу отдохнуть",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "отдохнуть"
+                  }
+                ],
+                "dropped": [],
+                "notes": [],
+                "unresolved_people": []
+              },
+              "llm_ms": 1913.6,
+              "calls": [
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c1",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1883,
+                  "candidate_uids": [
+                    "c:10000",
+                    "c:10161",
+                    "c:10182",
+                    "c:10184",
+                    "c:10195",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10329",
+                    "c:10330",
+                    "c:10363"
+                  ],
+                  "ms": 17.96
+                }
+              ],
+              "tools_ms": 27.5,
+              "after_hard_filters": 5000,
+              "pool": 679,
+              "results": 679
+            }
+          ]
+        }
+      ],
+      "dialogue": [
+        {
+          "query": "под пиво что то",
+          "sequence": true,
+          "status": "ok",
+          "planner": "llm",
+          "fallback_reason": null,
+          "semantic_text": "",
+          "context": {
+            "turns": [
+              "под пиво что то"
+            ]
+          },
+          "message": "Подборка с разным настроением",
+          "total": 3,
+          "shown": [
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Комедии, Драмы, Биография; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Комедии, Драмы, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            },
+            {
+              "uid": "m:109726",
+              "title": "1+1",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/109726"
+                }
+              ]
+            },
+            {
+              "uid": "m:112399",
+              "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: напряжённое (жанры: Духовные, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/112399"
+                }
+              ]
+            }
+          ],
+          "took_ms": 30.0,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: tone_profile"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": [
+            {
+              "turn": 1,
+              "validation": {
+                "usable": true,
+                "action": "new_search",
+                "done": true,
+                "clarification": "",
+                "note": "Ситуация 'под пиво' без явного пожелания настроения: три варианта тона, код покажет по карточке каждого.",
+                "calls": [
+                  {
+                    "id": "c1",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  }
+                ],
+                "model_calls": [
+                  {
+                    "id": "c1",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "под пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  }
+                ],
+                "dropped": [],
+                "notes": [],
+                "unresolved_people": []
+              },
+              "llm_ms": 0.9,
+              "calls": [
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c1",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1883,
+                  "candidate_uids": [
+                    "c:10000",
+                    "c:10161",
+                    "c:10182",
+                    "c:10184",
+                    "c:10195",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10329",
+                    "c:10330",
+                    "c:10363"
+                  ],
+                  "ms": 16.59
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c2",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1517,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10117",
+                    "c:10161",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10306",
+                    "c:10330",
+                    "c:10363",
+                    "c:10367",
+                    "c:10385"
+                  ],
+                  "ms": 11.36
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c3",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 2006,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10074",
+                    "c:10110",
+                    "c:10114",
+                    "c:10117",
+                    "c:10127",
+                    "c:10182",
+                    "c:10190",
+                    "c:10196",
+                    "c:10203",
+                    "c:10383",
+                    "c:10389"
+                  ],
+                  "ms": 9.07
+                }
+              ],
+              "tools_ms": 28.7,
+              "after_hard_filters": 5000,
+              "pool": 1617,
+              "results": 3
+            }
+          ]
+        },
+        {
+          "query": "что под пиво",
+          "sequence": true,
+          "status": "ok",
+          "planner": "llm",
+          "fallback_reason": null,
+          "semantic_text": "",
+          "context": {
+            "turns": [
+              "что под пиво"
+            ]
+          },
+          "message": "Подборка с разным настроением",
+          "total": 3,
+          "shown": [
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Комедии, Драмы, Биография; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Комедии, Драмы, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            },
+            {
+              "uid": "m:109726",
+              "title": "1+1",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/109726"
+                }
+              ]
+            },
+            {
+              "uid": "m:112399",
+              "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: напряжённое (жанры: Духовные, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/112399"
+                }
+              ]
+            }
+          ],
+          "took_ms": 2698.8,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: tone_profile"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": [
+            {
+              "turn": 1,
+              "validation": {
+                "usable": true,
+                "action": "new_search",
+                "done": true,
+                "clarification": "",
+                "note": "Ситуация 'под пиво' без явного пожелания настроения: три варианта тона, код покажет по карточке каждого.",
+                "calls": [
+                  {
+                    "id": "c1",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  }
+                ],
+                "model_calls": [
+                  {
+                    "id": "c1",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "что под пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "под пиво"
+                  }
+                ],
+                "dropped": [],
+                "notes": [],
+                "unresolved_people": []
+              },
+              "llm_ms": 2671.2,
+              "calls": [
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c1",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1883,
+                  "candidate_uids": [
+                    "c:10000",
+                    "c:10161",
+                    "c:10182",
+                    "c:10184",
+                    "c:10195",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10329",
+                    "c:10330",
+                    "c:10363"
+                  ],
+                  "ms": 9.64
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c2",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1517,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10117",
+                    "c:10161",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10306",
+                    "c:10330",
+                    "c:10363",
+                    "c:10367",
+                    "c:10385"
+                  ],
+                  "ms": 6.95
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c3",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 2006,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10074",
+                    "c:10110",
+                    "c:10114",
+                    "c:10117",
+                    "c:10127",
+                    "c:10182",
+                    "c:10190",
+                    "c:10196",
+                    "c:10203",
+                    "c:10383",
+                    "c:10389"
+                  ],
+                  "ms": 8.48
+                }
+              ],
+              "tools_ms": 27.1,
+              "after_hard_filters": 5000,
+              "pool": 1617,
+              "results": 3
+            }
+          ]
+        },
+        {
+          "query": "я хочу отдохнуть и пить пиво",
+          "sequence": true,
+          "status": "ok",
+          "planner": "llm",
+          "fallback_reason": null,
+          "semantic_text": "",
+          "context": {
+            "turns": [
+              "я хочу отдохнуть и пить пиво"
+            ]
+          },
+          "message": "Подборка с разным настроением",
+          "total": 3,
+          "shown": [
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Комедии, Драмы, Биография; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Комедии, Драмы, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            },
+            {
+              "uid": "m:109726",
+              "title": "1+1",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/109726"
+                }
+              ]
+            },
+            {
+              "uid": "m:112399",
+              "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: напряжённое (жанры: Духовные, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/112399"
+                }
+              ]
+            }
+          ],
+          "took_ms": 2677.5,
+          "plan": {
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: tone_profile"
+            ],
+            "not_terms": [],
+            "must_terms": []
+          },
+          "planner_turns": [
+            {
+              "turn": 1,
+              "validation": {
+                "usable": true,
+                "action": "new_search",
+                "done": true,
+                "clarification": "",
+                "note": "Только обстоятельство без пожелания: три настроения, код покажет по карточке каждого.",
+                "calls": [
+                  {
+                    "id": "c1",
+                    "source": "я хочу отдохнуть и пить пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "отдохнуть и пить пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "я хочу отдохнуть и пить пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "отдохнуть и пить пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "я хочу отдохнуть и пить пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "отдохнуть и пить пиво"
+                  }
+                ],
+                "model_calls": [
+                  {
+                    "id": "c1",
+                    "source": "я хочу отдохнуть и пить пиво",
+                    "tool": "tone_profile",
+                    "tone": "cozy",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "отдохнуть и пить пиво"
+                  },
+                  {
+                    "id": "c2",
+                    "source": "я хочу отдохнуть и пить пиво",
+                    "tool": "tone_profile",
+                    "tone": "funny",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "отдохнуть и пить пиво"
+                  },
+                  {
+                    "id": "c3",
+                    "source": "я хочу отдохнуть и пить пиво",
+                    "tool": "tone_profile",
+                    "tone": "tense",
+                    "part": "whole",
+                    "excluded": false,
+                    "situation": "отдохнуть и пить пиво"
+                  }
+                ],
+                "dropped": [],
+                "notes": [],
+                "unresolved_people": []
+              },
+              "llm_ms": 2634.8,
+              "calls": [
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c1",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1883,
+                  "candidate_uids": [
+                    "c:10000",
+                    "c:10161",
+                    "c:10182",
+                    "c:10184",
+                    "c:10195",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10329",
+                    "c:10330",
+                    "c:10363"
+                  ],
+                  "ms": 24.73
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c2",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 1517,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10117",
+                    "c:10161",
+                    "c:10233",
+                    "c:10272",
+                    "c:10274",
+                    "c:10275",
+                    "c:10306",
+                    "c:10330",
+                    "c:10363",
+                    "c:10367",
+                    "c:10385"
+                  ],
+                  "ms": 17.99
+                },
+                {
+                  "tool": "tone_profile",
+                  "call_id": "c3",
+                  "status": "ok",
+                  "soft": true,
+                  "count": 2006,
+                  "candidate_uids": [
+                    "c:10035",
+                    "c:10074",
+                    "c:10110",
+                    "c:10114",
+                    "c:10117",
+                    "c:10127",
+                    "c:10182",
+                    "c:10190",
+                    "c:10196",
+                    "c:10203",
+                    "c:10383",
+                    "c:10389"
+                  ],
+                  "ms": 15.05
+                }
+              ],
+              "tools_ms": 42.2,
+              "after_hard_filters": 5000,
+              "pool": 1617,
+              "results": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "local_session": {
+    "isolated": [
+      {
+        "query": "под пиво что то",
+        "incoming": null,
+        "status": "no_results",
+        "context": {
+          "turns": [
+            "под пиво что то"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": []
+        },
+        "message": "По запросу «под пиво что то» ничего не нашли. Можно уточнить название или описать сюжет.",
+        "warnings": [],
+        "total": 0,
+        "top3": [],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "под пиво что то",
+            "situation": null,
+            "preferences": [],
+            "spans": [],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "why_empty": "no_supported_match",
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      },
+      {
+        "query": "что под пиво",
+        "incoming": null,
+        "status": "no_results",
+        "context": {
+          "turns": [
+            "что под пиво"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": []
+        },
+        "message": "По запросу «что под пиво» ничего не нашли. Можно уточнить название или описать сюжет.",
+        "warnings": [],
+        "total": 0,
+        "top3": [],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "что под пиво",
+            "situation": null,
+            "preferences": [],
+            "spans": [],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "why_empty": "no_supported_match",
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      },
+      {
+        "query": "я хочу отдохнуть и пить пиво",
+        "incoming": null,
+        "status": "ok",
+        "context": {
+          "turns": [
+            "я хочу отдохнуть и пить пиво"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · уютное",
+            "Сюжет · пить пиво"
+          ]
+        },
+        "message": "В текущей подборке нашлось только 2 совпадения.",
+        "warnings": [],
+        "total": 2,
+        "top3": [
+          {
+            "uid": "m:214252",
+            "title": "Стрельцов",
+            "reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Спорт, Биография, Драмы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/214252"
+              },
+              {
+                "kind": "scene",
+                "text": "Ну что, пойдёмте пить пиво? - Да! - Да! - Вы лучше всех. - Спасибо.",
+                "source": "subtitles:OpenSubtitles",
+                "url": null,
+                "start_ms": 2953760,
+                "end_ms": 2967936,
+                "time_label": "время в дорожке",
+                "release": "Streltsov.2020.1080p.WEB-DLRip",
+                "manifest_ref": "subtitles/manifest.csv#L807",
+                "match_kind": "exact",
+                "uid": "m:214252",
+                "track_file": "214252.ru.srt",
+                "sha256": "d4e6ef3e0ffe5b970594007dcdd67e721f0047160359f70401f0d7b8e230c8ee"
+              }
+            ]
+          },
+          {
+            "uid": "m:131487",
+            "title": "Белые росы",
+            "reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии, Драмы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/131487"
+              },
+              {
+                "kind": "scene",
+                "text": "Почту носишь. Ношу. Все хлопцы, пошли пиво пить. Ой.",
+                "source": "subtitles:OpenSubtitles",
+                "url": null,
+                "start_ms": 4263920,
+                "end_ms": 4288317,
+                "time_label": "время в дорожке",
+                "release": "Belie_rosy_[torrents.ru]_Yanka",
+                "manifest_ref": "subtitles/manifest.csv#L503",
+                "match_kind": "lexical",
+                "uid": "m:131487",
+                "track_file": "131487.ru.srt",
+                "sha256": "399d9dc032ad820b35a815f023587728d1953d278ee1a2d7388253ac6c42029a"
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пить пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пить пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "я и пить пиво",
+            "situation": null,
+            "preferences": [
+              {
+                "tone": "cozy",
+                "part": "whole",
+                "excluded": false,
+                "text": "отдохнуть"
+              }
+            ],
+            "spans": [
+              {
+                "role": "effect",
+                "text": "отдохнуть",
+                "start": 7,
+                "end": 16
+              }
+            ],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      }
+    ],
+    "dialogue": [
+      {
+        "query": "под пиво что то",
+        "incoming": null,
+        "status": "no_results",
+        "context": {
+          "turns": [
+            "под пиво что то"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": []
+        },
+        "message": "По запросу «под пиво что то» ничего не нашли. Можно уточнить название или описать сюжет.",
+        "warnings": [],
+        "total": 0,
+        "top3": [],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "под пиво что то",
+            "situation": null,
+            "preferences": [],
+            "spans": [],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "why_empty": "no_supported_match",
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      },
+      {
+        "query": "что под пиво",
+        "incoming": {
+          "turns": [
+            "под пиво что то"
+          ]
+        },
+        "status": "no_results",
+        "context": {
+          "turns": [
+            "что под пиво"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": []
+        },
+        "message": "По запросу «что под пиво» ничего не нашли. Можно уточнить название или описать сюжет.",
+        "warnings": [],
+        "total": 0,
+        "top3": [],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "что под пиво",
+            "situation": null,
+            "preferences": [],
+            "spans": [],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "why_empty": "no_supported_match",
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      },
+      {
+        "query": "я хочу отдохнуть и пить пиво",
+        "incoming": {
+          "turns": [
+            "что под пиво"
+          ]
+        },
+        "status": "ok",
+        "context": {
+          "turns": [
+            "я хочу отдохнуть и пить пиво"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · уютное",
+            "Сюжет · пить пиво"
+          ]
+        },
+        "message": "В текущей подборке нашлось только 2 совпадения.",
+        "warnings": [],
+        "total": 2,
+        "top3": [
+          {
+            "uid": "m:214252",
+            "title": "Стрельцов",
+            "reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Спорт, Биография, Драмы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/214252"
+              },
+              {
+                "kind": "scene",
+                "text": "Ну что, пойдёмте пить пиво? - Да! - Да! - Вы лучше всех. - Спасибо.",
+                "source": "subtitles:OpenSubtitles",
+                "url": null,
+                "start_ms": 2953760,
+                "end_ms": 2967936,
+                "time_label": "время в дорожке",
+                "release": "Streltsov.2020.1080p.WEB-DLRip",
+                "manifest_ref": "subtitles/manifest.csv#L807",
+                "match_kind": "exact",
+                "uid": "m:214252",
+                "track_file": "214252.ru.srt",
+                "sha256": "d4e6ef3e0ffe5b970594007dcdd67e721f0047160359f70401f0d7b8e230c8ee"
+              }
+            ]
+          },
+          {
+            "uid": "m:131487",
+            "title": "Белые росы",
+            "reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии, Драмы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/131487"
+              },
+              {
+                "kind": "scene",
+                "text": "Почту носишь. Ношу. Все хлопцы, пошли пиво пить. Ой.",
+                "source": "subtitles:OpenSubtitles",
+                "url": null,
+                "start_ms": 4263920,
+                "end_ms": 4288317,
+                "time_label": "время в дорожке",
+                "release": "Belie_rosy_[torrents.ru]_Yanka",
+                "manifest_ref": "subtitles/manifest.csv#L503",
+                "match_kind": "lexical",
+                "uid": "m:131487",
+                "track_file": "131487.ru.srt",
+                "sha256": "399d9dc032ad820b35a815f023587728d1953d278ee1a2d7388253ac6c42029a"
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пить пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пить пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "я и пить пиво",
+            "situation": null,
+            "preferences": [
+              {
+                "tone": "cozy",
+                "part": "whole",
+                "excluded": false,
+                "text": "отдохнуть"
+              }
+            ],
+            "spans": [
+              {
+                "role": "effect",
+                "text": "отдохнуть",
+                "start": 7,
+                "end": 16
+              }
+            ],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      }
+    ],
+    "refine_button": [
+      {
+        "query": "под пиво что то",
+        "incoming": null,
+        "status": "no_results",
+        "context": {
+          "turns": [
+            "под пиво что то"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": []
+        },
+        "message": "По запросу «под пиво что то» ничего не нашли. Можно уточнить название или описать сюжет.",
+        "warnings": [],
+        "total": 0,
+        "top3": [],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "под пиво что то",
+            "situation": null,
+            "preferences": [],
+            "spans": [],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "why_empty": "no_supported_match",
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      },
+      {
+        "query": "что под пиво",
+        "incoming": {
+          "turns": [
+            "под пиво что то"
+          ],
+          "refine": true
+        },
+        "status": "no_results",
+        "context": {
+          "turns": [
+            "под пиво что то",
+            "что под пиво"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": []
+        },
+        "message": "По запросу «что под пиво» ничего не нашли. Можно уточнить название или описать сюжет.",
+        "warnings": [],
+        "total": 0,
+        "top3": [],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пиво пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "под пиво что то. что под пиво",
+            "situation": null,
+            "preferences": [],
+            "spans": [],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "why_empty": "no_supported_match",
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      },
+      {
+        "query": "я хочу отдохнуть и пить пиво",
+        "incoming": {
+          "turns": [
+            "под пиво что то",
+            "что под пиво"
+          ],
+          "refine": true
+        },
+        "status": "ok",
+        "context": {
+          "turns": [
+            "под пиво что то",
+            "что под пиво",
+            "я хочу отдохнуть и пить пиво"
+          ]
+        },
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · уютное",
+            "Сюжет · пиво пиво пить пиво"
+          ]
+        },
+        "message": "В подборке: 7",
+        "warnings": [],
+        "total": 7,
+        "top3": [
+          {
+            "uid": "m:214252",
+            "title": "Стрельцов",
+            "reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Спорт, Биография, Драмы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/214252"
+              },
+              {
+                "kind": "scene",
+                "text": "Ну что, пойдёмте пить пиво? - Да! - Да! - Вы лучше всех. - Спасибо.",
+                "source": "subtitles:OpenSubtitles",
+                "url": null,
+                "start_ms": 2953760,
+                "end_ms": 2967936,
+                "time_label": "время в дорожке",
+                "release": "Streltsov.2020.1080p.WEB-DLRip",
+                "manifest_ref": "subtitles/manifest.csv#L807",
+                "match_kind": "lexical",
+                "uid": "m:214252",
+                "track_file": "214252.ru.srt",
+                "sha256": "d4e6ef3e0ffe5b970594007dcdd67e721f0047160359f70401f0d7b8e230c8ee"
+              }
+            ]
+          },
+          {
+            "uid": "m:131487",
+            "title": "Белые росы",
+            "reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии, Драмы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/131487"
+              },
+              {
+                "kind": "scene",
+                "text": "Почту носишь. Ношу. Все хлопцы, пошли пиво пить. Ой.",
+                "source": "subtitles:OpenSubtitles",
+                "url": null,
+                "start_ms": 4263920,
+                "end_ms": 4288317,
+                "time_label": "время в дорожке",
+                "release": "Belie_rosy_[torrents.ru]_Yanka",
+                "manifest_ref": "subtitles/manifest.csv#L503",
+                "match_kind": "lexical",
+                "uid": "m:131487",
+                "track_file": "131487.ru.srt",
+                "sha256": "399d9dc032ad820b35a815f023587728d1953d278ee1a2d7388253ac6c42029a"
+              }
+            ]
+          },
+          {
+            "uid": "m:515382",
+            "title": "Идеальная ложь",
+            "reasons": [
+              {
+                "kind": "scene",
+                "text": "- Как дела? - Хорошо. Что будешь пить? Панаше - пиво с содовой.",
+                "source": "subtitles:OpenSubtitles",
+                "url": null,
+                "start_ms": 3539500,
+                "end_ms": 3549958,
+                "time_label": "время в дорожке",
+                "release": "De grandes esperances.2022.WEB-DLRip.ELEKTRI4KA.UNIONGANG.(1.45.17)",
+                "manifest_ref": "subtitles/manifest.csv#L1130",
+                "match_kind": "lexical",
+                "uid": "m:515382",
+                "track_file": "515382.ru.srt",
+                "sha256": "4ffad725cb2339ae9ae07d1a7c808773fdebb5be6d6dee9440194e337bb8a8c0"
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "пиво пиво пить пиво",
+          "strategy": "semantic",
+          "reasons": [
+            "Фильтровых условий нет, запрос описывает сюжет/настроение «пиво пиво пить пиво» → смысловой поиск"
+          ],
+          "not_terms": [],
+          "must_terms": []
+        },
+        "trace": {
+          "viewer_intent": {
+            "remaining_query": "под пиво . что под пиво. я и пить пиво",
+            "situation": null,
+            "preferences": [
+              {
+                "tone": "cozy",
+                "part": "whole",
+                "excluded": false,
+                "text": "отдохнуть"
+              }
+            ],
+            "spans": [
+              {
+                "role": "effect",
+                "text": "отдохнуть",
+                "start": 38,
+                "end": 47
+              }
+            ],
+            "needs_clarification": false,
+            "open_situation": false
+          },
+          "strategy": "semantic",
+          "indexes": {
+            "mood": "mood-text-v2",
+            "scenes": "scene-fts5-v1",
+            "scene_vectors": null,
+            "plot_vectors": null,
+            "bge_m3": null,
+            "film_tone": "film-tone-v1"
+          }
+        }
+      }
+    ]
+  },
+  "findings": {
+    "local_http_totals": [
+      0,
+      0,
+      2
+    ],
+    "local_session_forced_refine_totals": [
+      0,
+      0,
+      7
+    ],
+    "routerai_isolated_totals": [
+      3,
+      3,
+      679
+    ],
+    "routerai_dialogue_totals": [
+      3,
+      3,
+      3
+    ],
+    "explanation": "В исходном локальном пути первые две реплики уходят в короткий поиск по словам, третья выделяет уютный тон. Контекст с refine=true сохраняет предыдущие пустые поиски. Живой P0 RouterAI в этом запуске вернул карточки для всех трёх реплик."
+  }
+}

@@ -14,6 +14,7 @@
 !frontend/src/
 !frontend/src/**
 !data/
+!data/viewing-occasions-v1.json
 !data/ivi.db
 !data/ivi_rating_votes.csv
 !data/ivi_original_titles.csv
@@ -27,6 +28,17 @@
 !data/mood_ivi_inputs.jsonl.gz
 !data/film_tone_profiles.jsonl
 !data/story_facts.jsonl
+!data/emotion_arcs.jsonl
+!data/visual_demo/
+!data/visual_demo/collection.json
+!data/visual_demo/manifest.jsonl
+!data/visual_demo/captions.jsonl
+!data/visual_demo/stills-bge-m3.json
+!data/visual_demo/stills-bge-m3.npz
+!data/visual_demo/images/
+!data/visual_demo/images/*/
+!data/visual_demo/images/*/*.jpg
+data/visual_demo/images/**/*.txt
 !subtitles/
 !subtitles/manifest.csv
 !subtitles/*.srt

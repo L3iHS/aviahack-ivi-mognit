@@ -1,0 +1,316 @@
+{
+  "model": "intfloat/multilingual-e5-small",
+  "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "weights_sha256": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+  "device": "cpu",
+  "threads": 2,
+  "document_format": "titled",
+  "documents": 24,
+  "encode_seconds": 0.3082,
+  "cases_sha256": "edb71a39b8e80368e1ec42aa02303a4ffd4f6874520239533d4189c22134263c",
+  "corpus_sha256": "7ecb362c02d69bba9e1254b2cf0469e7c04bf9e47018b1397b482cdb855b4032",
+  "min_sim": 0.85,
+  "margin": 0.03,
+  "dev": {
+    "counts": {
+      "positive": 39,
+      "matched_uid": 22,
+      "matched_image": 22,
+      "negative": 39
+    },
+    "by_kind": {
+      "close": {
+        "positive": 24,
+        "wrong_uid": 0,
+        "matched_uid": 17,
+        "matched_image": 17
+      },
+      "loosely": {
+        "positive": 12,
+        "wrong_uid": 0,
+        "matched_uid": 2,
+        "matched_image": 2
+      },
+      "mixed": {
+        "positive": 3,
+        "matched_uid": 3,
+        "matched_image": 3,
+        "negative": 2
+      },
+      "other_scene": {
+        "negative": 18
+      },
+      "general": {
+        "negative": 16
+      },
+      "exact_quote": {
+        "negative": 3
+      }
+    },
+    "recall_at_3": 0.5641025641025641,
+    "recall_at_5": 0.5641025641025641,
+    "false_positive_rate": 0.0,
+    "false_positives": [],
+    "missed_positive_cases": [
+      {
+        "id": "intouchables_2011_01:p1",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_01:p3",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_03:p1",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_03:p2",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_03:p3",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_06:p3",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_08:p3",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_02:p3",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_04:p1",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_04:p3",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_06:p3",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_08:p2",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_08:p3",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_01:p2",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_01:p3",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_06:p2",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_06:p3",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      }
+    ]
+  },
+  "holdout": {
+    "counts": {
+      "positive": 39,
+      "matched_uid": 18,
+      "matched_image": 18,
+      "negative": 38,
+      "false_positive": 1
+    },
+    "by_kind": {
+      "close": {
+        "positive": 24,
+        "matched_uid": 13,
+        "matched_image": 13,
+        "wrong_uid": 0
+      },
+      "loosely": {
+        "positive": 12,
+        "wrong_uid": 0,
+        "matched_uid": 2,
+        "matched_image": 2
+      },
+      "mixed": {
+        "positive": 3,
+        "matched_uid": 3,
+        "matched_image": 3,
+        "negative": 2
+      },
+      "other_scene": {
+        "negative": 18,
+        "false_positive": 1
+      },
+      "general": {
+        "negative": 16
+      },
+      "exact_quote": {
+        "negative": 2
+      }
+    },
+    "recall_at_3": 0.46153846153846156,
+    "recall_at_5": 0.46153846153846156,
+    "false_positive_rate": 0.02631578947368421,
+    "false_positives": [
+      {
+        "id": "other_scene:holdout:05",
+        "kind": "other_scene",
+        "uid": "m:439400",
+        "image_id": "green_book_2018_08",
+        "similarity": 0.8529,
+        "gap": 0.0458
+      }
+    ],
+    "missed_positive_cases": [
+      {
+        "id": "intouchables_2011_02:p2",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_02:p3",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_04:p1",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_04:p2",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_04:p3",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_05:p2",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "intouchables_2011_05:p3",
+        "expected_uid": "m:109726",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_01:p2",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_01:p3",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_03:p3",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_07:p1",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_07:p2",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "green_book_2018_07:p3",
+        "expected_uid": "m:439400",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_02:p2",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_02:p3",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_03:p1",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_03:p2",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_03:p3",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_05:p3",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_08:p2",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      },
+      {
+        "id": "brat_1997_08:p3",
+        "expected_uid": "m:33531",
+        "selected_uid": null
+      }
+    ]
+  },
+  "bge_m3": {
+    "dev": {
+      "positive": 39,
+      "matched_uid": 37,
+      "matched_image": 37,
+      "negative": 39
+    },
+    "holdout": {
+      "positive": 39,
+      "matched_uid": 35,
+      "matched_image": 35,
+      "negative": 38,
+      "false_positive": 2
+    }
+  }
+}

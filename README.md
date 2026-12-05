@@ -93,6 +93,16 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 
 `pytest` собирает 1 213 тестов. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
 
+### Кадры и эмоциональная дуга
+
+Опциональный поиск по описаниям кадров рассчитан на три демофильма. Для запуска с локальными весами и индексом BGE:
+
+```bash
+IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build --wait seans
+```
+
+В поиске по кадрам действуют `IVI_STILLS_MIN_SIM=0.56` и `IVI_STILLS_MARGIN=0.02`. В профиле по умолчанию `IVI_STILLS=off`. Дуги доступны у трёх проверенных дорожек. `IVI_EMOTION_ARCS=off` выключает этот сигнал и график. Состояние доступно в `/api/health`. [Результаты T-0045](docs/EXPERIMENTS.md#кадры-и-эмоциональная-дуга-t-0045)
+
 ### Планировщик LLM
 
 В репозитории два независимо включаемых LLM-слоя. Агентский цикл (`IVI_LLM_ENABLED=1`, раздел «Запуск») выбирает действие и источник и проверяет ответ по найденным фактам. Когда он выключен, не дал плана или передаёт ход локальному поиску, реплика попадает в `SessionSearch.search`, где её разбирает планировщик T-0040 (`IVI_PLANNER`). Чтобы оставить только агентский цикл при общем ключе RouterAI, задайте `IVI_PLANNER=off`.
@@ -127,6 +137,10 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 
 Быстрая проверка настройки — поле `intent` в `/api/health`. Переменные передаются через `compose.yaml`. [Устройство двух стадий](docs/PLANNER.md#стадия-намерений-t-0043) · [Результаты оценки](docs/EXPERIMENTS.md#разбор-намерений-перед-планированием-t-0043)
 
+### Повод просмотра
+
+`IVI_OCCASION=on` включает экспериментальный подбор по контексту просмотра. Например, «что под пиво» добавляет мягкие предпочтения к выдаче, а «советское под пиво» сохраняет жёсткое условие СССР. Агент объясняет трактовку в чате и предлагает кнопки уточнения. При `IVI_PLANNER=off` работает локальный разбор по справочнику. В `compose.yaml` и `.env.example` по умолчанию действует `IVI_OCCASION=off`. [Разбор](docs/QUERY.md#повод-просмотра-t-0046) · [Сравнение режимов](docs/EXPERIMENTS.md#поводы-просмотра-t-0046)
+
 ## Карта репозитория
 
 | Путь | Что |
@@ -140,6 +154,7 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 | `ivi_agent/enrich.py`, `enrich_external.py` | обогащение каталога, выключенный внешний коннектор → `docs/ENRICHMENT.md` |
 | `ivi_agent/session_search.py` | диалог, строгие условия, поиск по нескольким источникам |
 | `ivi_agent/viewer_intent.py`, `discussion.py` | ситуация зрителя и пожелания к тону; реплики чата, не меняющие подборку → `docs/VIEWER_TONE.md` |
+| `ivi_agent/occasions.py`, `data/viewing-occasions-v1.json` | справочник поводов, мягкие предпочтения и объяснения → `docs/QUERY.md` |
 | `ivi_agent/mood.py`, `film_tone.py`, `emotion_model.py` | профили тона `mood-text-v2` для 5 000 позиций, подробные профили 14 фильмов, необязательная модель RuBERT-tiny2 |
 | `ivi_agent/credits.py`, `cast_runtime.py` | индекс актёров и длительности, сборка `data/cast_runtime.ivi.jsonl.gz` → `docs/CAST_ENRICHMENT.md` |
 | `ivi_agent/scene_search.py`, `scene_vectors.py`, `plot_search.py` | FTS5 по репликам, необязательные индексы E5 для сцен и синопсисов |

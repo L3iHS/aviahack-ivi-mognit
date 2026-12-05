@@ -19,9 +19,11 @@ GUIDANCE = {
     "plot_dense": "Выбирай вместе с catalog_text для формулировок сюжета и пересказа, где важен смысл. "
                   "Личные обстоятельства зрителя передавай в tone_profile.",
     "scene_exact": "Выбирай для дословной реплики. Отрицания и условия внутри неё принадлежат персонажу.",
-    "scene_dense": "Добавляй при пересказе запомнившейся сцены, когда нужна проверка по субтитрам.",
+    "scene_dense": "Добавляй при пересказе запомнившейся сцены или описании того, что зритель видит в кадре.",
     "tone_profile": "Выбирай для желаемого впечатления и ситуации зрителя. «Страшное» и «жуткое» передай "
-                     "мягким фильтром жанров Ужасы и Триллеры и лексическим поиском по слову зрителя.",
+                     "мягким фильтром жанров Ужасы и Триллеры и лексическим поиском по слову зрителя. "
+                     "Явное пожелание к началу, финалу или форме по репликам передавай в arc_opening, "
+                     "arc_ending или arc_shape с excluded=false. В чистом пожелании к дуге tone можно опустить.",
     "external_rating": "Применяй при просьбе об оценках критиков или зрителей. Укажи min_percent при названном пороге.",
     "discuss_selection": "Вызывай при action=discuss и открытой подборке. UID бери из selection.",
 }
@@ -35,7 +37,9 @@ REJECTIONS = {
     "plot_dense": "empty_query — убрать вызов без темы и исключений. Аргументы сверх лимита обрезаются.",
     "scene_exact": "empty_query / quote_not_in_utterance — убрать неподтверждённую цитату.",
     "scene_dense": "empty_query — убрать вызов. Длинный пересказ обрезается с out_of_range.",
-    "tone_profile": "Слишком длинная situation обрезается. Значения тона и части проверяет схема.",
+    "tone_profile": "Слишком длинная situation обрезается. Значения тона и части проверяет схема. "
+                    "ungrounded_arc_preference — убрать неподтверждённый аргумент дуги. "
+                    "missing_tone_or_arc — убрать вызов без применимого тона или дуги.",
     "external_rating": "out_of_range — убрать порог вне 0–100.",
     "discuss_selection": "no_open_selection — убрать вызов. unknown_uid — убрать чужие UID или вызов без оставшихся UID.",
 }
@@ -97,17 +101,22 @@ def _digest(value: object) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-@lru_cache(maxsize=1)
-def versions() -> tuple[str, str]:
+@lru_cache(maxsize=3)
+def versions(occasion_mode: str = "off") -> tuple[str, str]:
+    from .occasion_plan import occasion_rule
     from .prompts import build_system
 
     # Справочники зависят от снимка корпуса и версионируются вместе с ним.
-    prompt = _digest(build_system({}))
-    return _digest({"prompt": prompt, "schema": json_schema(), "reference": render_reference()}), prompt
+    system = build_system({})
+    if occasion_mode != "off":
+        system += "\n\n" + occasion_rule(occasion_mode)
+    prompt = _digest(system)
+    schema = json_schema(occasions=occasion_mode == "on")
+    return _digest({"prompt": prompt, "schema": schema, "reference": render_reference()}), prompt
 
 
-def version_fields() -> dict[str, str]:
-    contract, prompt = versions()
+def version_fields(occasion_mode: str = "off") -> dict[str, str]:
+    contract, prompt = versions(occasion_mode)
     return {"planner_contract_version": contract, "planner_prompt_version": prompt}
 
 

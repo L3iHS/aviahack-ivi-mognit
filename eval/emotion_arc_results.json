@@ -1,0 +1,598 @@
+{
+  "version": "emotion-arc-v1",
+  "source": "https://huggingface.co/Aniemore/rubert-tiny2-russian-emotion-detection/tree/dfa4b656340df459d2754b4531cdd1128e2a8346",
+  "method_reference": "https://doi.org/10.1140/epjds/s13688-016-0093-1",
+  "corpus_lock_sha256": "973e66bbf51308696f63e9fc96c1ffd5cabb908f0b7272d2064e610e3d732db1",
+  "before_inference": {
+    "expectations_commit": "e0103c32",
+    "expectations_sha256": "76ae6a67c34ee6e25e11045bf6df4f33a8649f5bfa3bbfd3d2cb215395662cc6",
+    "implementation_sha256": {
+      "ivi_agent/emotion_arc.py": "9a14bf430d7423a9aa899212377670685deb99e74689ec7fc95b4b84b0e2ee39",
+      "eval/emotion_arc.py": "d8d4fcf0b29e67a6308c8e4e2f5d16c98f791d9eb65408bbdcb7e66b04df8d1a"
+    }
+  },
+  "artifact_sha256": "8e8342780c8668b92ac2167b5e3e92863a6a1d97657b0f67c2d0377536d07df2",
+  "model": "Aniemore/rubert-tiny2-russian-emotion-detection@dfa4b656340df459d2754b4531cdd1128e2a8346:sha256:112f3a385f533f36ff4a405b89fda2d0fa767d5c4d9bf44fd85c96e2190e3088",
+  "runtime": {
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "python": "3.12.9",
+    "torch": "2.15.0",
+    "transformers": "5.26.0",
+    "threads": 2
+  },
+  "seconds": {
+    "model_load": 1.254869750002399,
+    "three_film_build": 2.024241124978289,
+    "artifact_load": 0.004247040953487158
+  },
+  "parameters": {
+    "points": 20,
+    "smoothing_radius": 1,
+    "valence": "mean_positive_minus_mean_negative",
+    "window": {
+      "max_cues": 6,
+      "max_ms": 30000,
+      "max_gap_ms": 20000,
+      "max_tokens": 128
+    },
+    "intensity": "1-neutral",
+    "smoothing": "moving_average_on_supported_bins",
+    "thresholds": {
+      "sparse_windows_lt": 2,
+      "shape_min_supported_share": 0.6,
+      "shape_min_range": 0.06,
+      "shape_min_fit": 0.65,
+      "shape_min_margin": 0.1,
+      "shape_null_p_max": 0.05,
+      "ending_start": 0.85,
+      "ending_min_supported": 2,
+      "ending_min_difference": 0.035,
+      "middle_range": [
+        0.35,
+        0.65
+      ],
+      "middle_min_supported": 3,
+      "opening_end": 0.25,
+      "opening_min_supported": 3,
+      "opening_rest_min_supported": 5,
+      "opening_min_intensity_difference": 0.04,
+      "opening_min_relative_density_difference": 0.15,
+      "dark_valence_max": -0.1
+    }
+  },
+  "null_control": "Перестановка оценок и текстовых весов окон между фиксированными временными позициями. Эмпирическое p = (1 + число совпадений или превышений fit) / 101.",
+  "sensitivity": {
+    "points": [
+      16,
+      20,
+      24
+    ],
+    "window_max_cues": [
+      3,
+      6,
+      10
+    ],
+    "smoothing_radii": [
+      1,
+      2
+    ],
+    "valence": [
+      "mean_positive_minus_mean_negative",
+      "max_positive_minus_max_negative"
+    ],
+    "variants": 36,
+    "required_majority": 19
+  },
+  "review": {
+    "type": "agent",
+    "pre_inference_reviewers": 2,
+    "windows_per_film": 10,
+    "sample_seed": 50045,
+    "blind_labels_sha256": "ca6d6ac9954824b521d078891125db3efe862273a1b327341e07587ab2b3e269",
+    "scope": "Технический прогон с агентской разметкой. Независимые человеческие ожидания и ручная разметка двумя людьми остаются условием приёмки. Три фильма и 30 смешанных диалоговых окон дают только локальные наблюдения.",
+    "exact_top_label_agreements": 9
+  },
+  "films": [
+    {
+      "uid": "m:109726",
+      "seconds": 0.7872688749339432,
+      "supported_points": 20,
+      "windows": 267,
+      "windows_by_max_cues": {
+        "6": 267,
+        "3": 508,
+        "10": 191
+      },
+      "shape": {
+        "code": "rags_to_riches",
+        "best": "rags_to_riches",
+        "fit": 0.786491531880136,
+        "runner_up": {
+          "code": "icarus",
+          "fit": 0.14766141553617335
+        },
+        "stability": {
+          "agree": 22,
+          "total": 36,
+          "classes": {
+            "rags_to_riches": 22,
+            "unclear": 13,
+            "man_in_hole": 1
+          }
+        },
+        "null_control": {
+          "repetitions": 100,
+          "seed": 50045,
+          "at_least_observed": 4,
+          "p": 0.04950495049504951
+        }
+      },
+      "ending": {
+        "class": "unknown",
+        "delta": 0.037557148987228006,
+        "vs_whole": 0.030132886273749788,
+        "stability": {
+          "agree": 18,
+          "total": 36,
+          "classes": {
+            "bright": 18,
+            "mixed": 18
+          }
+        }
+      },
+      "opening": {
+        "class": "unknown",
+        "intensity_lift": 0.1336441223307635,
+        "coverage_lift": 0.06545689342902217,
+        "stability": {
+          "agree": 36,
+          "total": 36,
+          "classes": {
+            "unknown": 36
+          }
+        }
+      },
+      "expectations": {
+        "published": {
+          "shape": "rags_to_riches",
+          "ending": "unknown",
+          "slow_opening": null
+        },
+        "comparisons": [
+          {
+            "reviewer": "integration_agent",
+            "reviewer_type": "agent",
+            "expected": {
+              "shape": "cinderella",
+              "ending": "bright",
+              "slow_opening": false
+            },
+            "equal": {
+              "shape": false,
+              "ending": false,
+              "slow_opening": false
+            }
+          },
+          {
+            "reviewer": "contract44",
+            "reviewer_type": "agent",
+            "expected": {
+              "shape": "cinderella",
+              "ending": "bright",
+              "slow_opening": false
+            },
+            "equal": {
+              "shape": false,
+              "ending": false,
+              "slow_opening": false
+            }
+          }
+        ]
+      },
+      "track": {
+        "sha256": "4d365922758572bc628dc2e18790597b6f68509288798c4f7ed0fe5d11e9852e",
+        "release": "Intouchables",
+        "match": "manually_verified",
+        "first_cue_ms": 95641,
+        "last_cue_ms": 6168269,
+        "valid_cues": 1492,
+        "invalid_blocks": 0,
+        "discarded_non_dialogue": 4
+      },
+      "observations": [
+        "Ожидалась форма cinderella. По репликам доминирует общий подъём. Смена отношений и эпизоды без диалога разложены по дорожке иначе, чем драматургические повороты. Граница нулевого контроля близка к порогу.",
+        "Финальные окна смешивают заботу, юмор и реакцию на конфликтные реплики. Средняя валентность в финале выше середины, разница со средним дорожки меньше порога. Две формулы расходятся по финалу в 18 из 36 вариантов.",
+        "Эмоциональная интенсивность начала ниже остальной дорожки, плотность реплик различается меньше порога. Стартовая погоня в основном визуальная."
+      ],
+      "review_matches": 3,
+      "window_review": [
+        {
+          "window": 15,
+          "agent": "neutral",
+          "model": "neutral"
+        },
+        {
+          "window": 34,
+          "agent": "anger",
+          "model": "happiness"
+        },
+        {
+          "window": 66,
+          "agent": "anger",
+          "model": "happiness"
+        },
+        {
+          "window": 73,
+          "agent": "anger",
+          "model": "anger"
+        },
+        {
+          "window": 96,
+          "agent": "fear",
+          "model": "happiness"
+        },
+        {
+          "window": 131,
+          "agent": "anger",
+          "model": "anger"
+        },
+        {
+          "window": 173,
+          "agent": "neutral",
+          "model": "sadness"
+        },
+        {
+          "window": 204,
+          "agent": "sadness",
+          "model": "enthusiasm"
+        },
+        {
+          "window": 255,
+          "agent": "neutral",
+          "model": "anger"
+        },
+        {
+          "window": 266,
+          "agent": "neutral",
+          "model": "enthusiasm"
+        }
+      ]
+    },
+    {
+      "uid": "m:33531",
+      "seconds": 0.37619045889005065,
+      "supported_points": 20,
+      "windows": 143,
+      "windows_by_max_cues": {
+        "6": 143,
+        "3": 231,
+        "10": 131
+      },
+      "shape": {
+        "code": "unclear",
+        "best": "icarus",
+        "fit": 0.4694739493948282,
+        "runner_up": {
+          "code": "oedipus",
+          "fit": 0.2940715397843709
+        },
+        "stability": {
+          "agree": 29,
+          "total": 36,
+          "classes": {
+            "unclear": 29,
+            "rags_to_riches": 2,
+            "icarus": 5
+          }
+        },
+        "null_control": {
+          "repetitions": 100,
+          "seed": 50045,
+          "at_least_observed": 72,
+          "p": 0.7227722772277227
+        }
+      },
+      "ending": {
+        "class": "unknown",
+        "delta": -0.04670485926913162,
+        "vs_whole": -0.026731748491051126,
+        "stability": {
+          "agree": 18,
+          "total": 36,
+          "classes": {
+            "mixed": 18,
+            "heavy": 18
+          }
+        }
+      },
+      "opening": {
+        "class": "unknown",
+        "intensity_lift": 0.18180714648441743,
+        "coverage_lift": -0.06437425584820311,
+        "stability": {
+          "agree": 36,
+          "total": 36,
+          "classes": {
+            "unknown": 36
+          }
+        }
+      },
+      "expectations": {
+        "published": {
+          "shape": "unclear",
+          "ending": "unknown",
+          "slow_opening": null
+        },
+        "comparisons": [
+          {
+            "reviewer": "integration_agent",
+            "reviewer_type": "agent",
+            "expected": {
+              "shape": "unclear",
+              "ending": "mixed",
+              "slow_opening": false
+            },
+            "equal": {
+              "shape": true,
+              "ending": false,
+              "slow_opening": false
+            }
+          },
+          {
+            "reviewer": "contract44",
+            "reviewer_type": "agent",
+            "expected": {
+              "shape": "unclear",
+              "ending": "mixed",
+              "slow_opening": false
+            },
+            "equal": {
+              "shape": true,
+              "ending": false,
+              "slow_opening": false
+            }
+          }
+        ]
+      },
+      "track": {
+        "sha256": "e145b3f1752e46155da6749ac0ee5f0318c022212984e35e566c74ea423cc8f3",
+        "release": "Brat_RUS_1997",
+        "match": "title_and_year",
+        "first_cue_ms": 99000,
+        "last_cue_ms": 5598996,
+        "valid_cues": 656,
+        "invalid_blocks": 1,
+        "discarded_non_dialogue": 1
+      },
+      "observations": [
+        "Лучший шаблон icarus часто воспроизводится перестановкой окон. Для реплик устойчивой формы не выявлено, как и в двух агентских ожиданиях.",
+        "В финальных окнах сильный положительный вклад получают отдельные фразы поддержки и успокоения, смешанные с отвержением или конфликтом. Формулы делят варианты финала поровну между mixed и heavy.",
+        "Плотность реплик в начале выше, а интенсивность ниже остальной дорожки. Признаки дают разные направления."
+      ],
+      "review_matches": 2,
+      "window_review": [
+        {
+          "window": 8,
+          "agent": "enthusiasm",
+          "model": "happiness"
+        },
+        {
+          "window": 17,
+          "agent": "anger",
+          "model": "neutral"
+        },
+        {
+          "window": 33,
+          "agent": "fear",
+          "model": "neutral"
+        },
+        {
+          "window": 37,
+          "agent": "neutral",
+          "model": "neutral"
+        },
+        {
+          "window": 48,
+          "agent": "anger",
+          "model": "anger"
+        },
+        {
+          "window": 66,
+          "agent": "happiness",
+          "model": "neutral"
+        },
+        {
+          "window": 87,
+          "agent": "neutral",
+          "model": "anger"
+        },
+        {
+          "window": 102,
+          "agent": "neutral",
+          "model": "enthusiasm"
+        },
+        {
+          "window": 128,
+          "agent": "anger",
+          "model": "happiness"
+        },
+        {
+          "window": 133,
+          "agent": "sadness",
+          "model": "neutral"
+        }
+      ]
+    },
+    {
+      "uid": "m:439400",
+      "seconds": 0.8607238749973476,
+      "supported_points": 20,
+      "windows": 265,
+      "windows_by_max_cues": {
+        "6": 265,
+        "3": 484,
+        "10": 220
+      },
+      "shape": {
+        "code": "unclear",
+        "best": "man_in_hole",
+        "fit": 0.7215980793405359,
+        "runner_up": {
+          "code": "cinderella",
+          "fit": 0.5003004008439728
+        },
+        "stability": {
+          "agree": 10,
+          "total": 36,
+          "classes": {
+            "unclear": 10,
+            "man_in_hole": 10,
+            "cinderella": 16
+          }
+        },
+        "null_control": {
+          "repetitions": 100,
+          "seed": 50045,
+          "at_least_observed": 12,
+          "p": 0.12871287128712872
+        }
+      },
+      "ending": {
+        "class": "bright",
+        "delta": 0.11029239514959506,
+        "vs_whole": 0.079521544181818,
+        "stability": {
+          "agree": 33,
+          "total": 36,
+          "classes": {
+            "bright": 33,
+            "mixed": 3
+          }
+        }
+      },
+      "opening": {
+        "class": "unknown",
+        "intensity_lift": 0.012770834911617235,
+        "coverage_lift": 0.004911379984362307,
+        "stability": {
+          "agree": 36,
+          "total": 36,
+          "classes": {
+            "unknown": 36
+          }
+        }
+      },
+      "expectations": {
+        "published": {
+          "shape": "unclear",
+          "ending": "bright",
+          "slow_opening": null
+        },
+        "comparisons": [
+          {
+            "reviewer": "integration_agent",
+            "reviewer_type": "agent",
+            "expected": {
+              "shape": "man_in_hole",
+              "ending": "bright",
+              "slow_opening": true
+            },
+            "equal": {
+              "shape": false,
+              "ending": true,
+              "slow_opening": false
+            }
+          },
+          {
+            "reviewer": "contract44",
+            "reviewer_type": "agent",
+            "expected": {
+              "shape": "man_in_hole",
+              "ending": "bright",
+              "slow_opening": true
+            },
+            "equal": {
+              "shape": false,
+              "ending": true,
+              "slow_opening": false
+            }
+          }
+        ]
+      },
+      "track": {
+        "sha256": "2f8d9782bf7a05e6c06e451a8652db4981aaa7a5dde73e5686210c96d1cd80a3",
+        "release": "Green.Book.2018.1080p.WEB-DL.DD5.1.H264-FGT",
+        "match": "manually_verified",
+        "first_cue_ms": 63454,
+        "last_cue_ms": 7341315,
+        "valid_cues": 1413,
+        "invalid_blocks": 0,
+        "discarded_non_dialogue": 0
+      },
+      "observations": [
+        "Базовый кандидат man_in_hole совпал с ожиданиями. Окна учтивого приёма и переписки дают локальные положительные пики. Форма меняется от способа агрегации и слабо выделяется на фоне перестановок.",
+        "Светлый финал поддерживают несколько окон приветствий и разговора на ужине. 33 из 36 вариантов дают bright.",
+        "Плотность и интенсивность реплик в начале близки к остальной дорожке. Начало ощущается вводным по сюжету, а речевые признаки устойчиво дают unknown."
+      ],
+      "review_matches": 4,
+      "window_review": [
+        {
+          "window": 15,
+          "agent": "enthusiasm",
+          "model": "anger"
+        },
+        {
+          "window": 34,
+          "agent": "neutral",
+          "model": "neutral"
+        },
+        {
+          "window": 66,
+          "agent": "neutral",
+          "model": "happiness"
+        },
+        {
+          "window": 73,
+          "agent": "neutral",
+          "model": "enthusiasm"
+        },
+        {
+          "window": 96,
+          "agent": "enthusiasm",
+          "model": "enthusiasm"
+        },
+        {
+          "window": 131,
+          "agent": "fear",
+          "model": "neutral"
+        },
+        {
+          "window": 173,
+          "agent": "neutral",
+          "model": "neutral"
+        },
+        {
+          "window": 204,
+          "agent": "fear",
+          "model": "neutral"
+        },
+        {
+          "window": 208,
+          "agent": "disgust",
+          "model": "neutral"
+        },
+        {
+          "window": 255,
+          "agent": "happiness",
+          "model": "happiness"
+        }
+      ]
+    }
+  ],
+  "repeat": {
+    "artifact_sha256": "8e8342780c8668b92ac2167b5e3e92863a6a1d97657b0f67c2d0377536d07df2",
+    "byte_equal": true,
+    "build_seconds": 2.2385829999111593,
+    "artifact_load_seconds": 0.005018749972805381
+  }
+}

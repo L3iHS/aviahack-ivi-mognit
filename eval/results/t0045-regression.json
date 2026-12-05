@@ -1,0 +1,656 @@
+{
+  "protocol": "t0045-offline-regression-v1",
+  "baseline_revision": "f8ceced15dcc29a62936fb0812eb9f1782398276",
+  "candidate_head_before_uncommitted_integration": "e0103c322ff4ef396612dedaf79f6638721a6dcd",
+  "candidate_backend_sha256": "5649a825a0fd78048344b27213197d9e185c08f4b743b15eba14a2d07bc262b4",
+  "baseline_backend_sha256": "1582e22b39d3e86f79d7f22221f7f37090142552c39325c458f2320786cdd5bb",
+  "candidate_entry_points_sha256": {
+    "ivi_agent/session_search.py": "f4e2d9151188290748468ca159d2eeac39e25fdd8fe4e825248f3d07d931ba57",
+    "ivi_agent/planner/loop.py": "f3eb6455fa9ef873c5c4ce091b1047025665e39e69f6efa65c2d11a42543b23c",
+    "ivi_agent/planner/tools.py": "45f9f8de58210f047cab369030b553ac7cf9961fd3f18b264ac54cd7ebddd35a",
+    "ivi_agent/planner/validate.py": "d74f623366fc1d033571599a1bd4488c769957c29439aa518679ef04f95be29d",
+    "ivi_agent/arc_search.py": "21fac9564a2d71bb9f7f83cac3b43efe056b343b6ae416fb46e1326d83ade8a2",
+    "ivi_agent/demo_stills.py": "308e581d833dae26a0c494164697b2f5a39b8eda93c7616d67aa102c4f0ad44f"
+  },
+  "runner_sha256": "df49c94ea491db219e45943b7e6c4483bc58a4fa5105c9d35ab0b50cd4d936bf",
+  "fixture_scope": {
+    "planner": "119 dev и 62 test, включая повторяющиеся случаи из tone и MVP",
+    "viewer_tone": "15 локальных случаев, профиль и штатная диагностика пожеланий",
+    "mvp": "21 локальный случай, штатная проверка условий и подтверждений"
+  },
+  "determinism": "Канонический JSON ответа включает порядок UID, карточки и причины, оценки, текст, предупреждения, интерпретацию и контекст. Сверка без времени запроса, внутренних трасс и поля графика.",
+  "offline": {
+    "provider_calls": 0,
+    "network": "Сетевые соединения заблокированы",
+    "plan_input": "Сохранённые ответы r5 по точным идентификаторам и запросам",
+    "python": "3.12.9",
+    "r5_original_revision": "5f3463b042f6b8c9e9833e0d4341d799cf99f7fd",
+    "r5_reports_sha256": {
+      "dev": "a5726c0894f8ad00cac6e40852fcbb7da34aff0973327fcb9afdc34fb368c17c",
+      "test": "8fadd4110e3630ba3bc9446db4312a53594b3f44b29d13e6a2aff98175ca99f8"
+    }
+  },
+  "data": {
+    "catalogue_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "fts_sha256": "b4ae62a4d7978e56699a751ff7473f180df6048ebcdc4d73a464b027d736c936",
+    "fts_metadata": {
+      "excluded_source_tracks": 12,
+      "indexed_tracks": 700,
+      "invalid_cues": 517,
+      "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+      "missing_tracks": 0,
+      "saved_tracks": 712,
+      "valid_cues": 837980,
+      "version": "scene-fts5-v1",
+      "windows": 837980
+    },
+    "mvp_cases_sha256": "5c093fd5c2908d7b9b646dbc8189f352f11602c42727d19177bd93b6bcace8e3",
+    "viewer_tone_cases_sha256": "0ad6eeb6d4ae2739fa10ea4c970a1b87428b297010eb411a1bd6bd9af3f300bb",
+    "bge_common": {
+      "corpus_sha256": "39f06fe8cd4b2428cd8f16f2db2a32e9cfb5f4bb80eb30ca0e64ac44b914d55e",
+      "encoded": 153329,
+      "model": "BAAI/bge-m3",
+      "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "rows": 153329
+    },
+    "stills_on_sha256": "b6bdfdf3911f6a10058bdc5577cb226697ae424337b5f9ade9e9f2b02e21d3ef",
+    "arcs_on_sha256": "8e8342780c8668b92ac2167b5e3e92863a6a1d97657b0f67c2d0377536d07df2"
+  },
+  "feature_health": {
+    "fts_off": {
+      "arcs": {
+        "issues": {},
+        "records": 0,
+        "sha256": null,
+        "status": "unavailable",
+        "version": "emotion-arc-v1"
+      },
+      "fallback_seam": false,
+      "stills": {
+        "stills": "off",
+        "stills_version": null,
+        "stills_warning": null
+      }
+    },
+    "bge_off": {
+      "arcs": {
+        "issues": {},
+        "records": 0,
+        "sha256": null,
+        "status": "unavailable",
+        "version": "emotion-arc-v1"
+      },
+      "fallback_seam": false,
+      "stills": {
+        "stills": "off",
+        "stills_version": null,
+        "stills_warning": null
+      }
+    },
+    "bge_on": {
+      "arcs": {
+        "issues": {},
+        "records": 3,
+        "sha256": "8e8342780c8668b92ac2167b5e3e92863a6a1d97657b0f67c2d0377536d07df2",
+        "status": "ready",
+        "version": "emotion-arc-v1"
+      },
+      "fallback_seam": false,
+      "stills": {
+        "stills": "ready",
+        "stills_version": "stills-bge-m3-v1",
+        "stills_warning": null
+      }
+    }
+  },
+  "comparisons": {
+    "fts_baseline_vs_features_off": {
+      "dev": {
+        "n": 119,
+        "same_uid_order": 119,
+        "same_response_bytes": 119,
+        "changed_response": [],
+        "violating_cards": [
+          9,
+          9
+        ],
+        "new_hard_violations": [],
+        "stills_on_trace": {},
+        "arc_requested_after": [],
+        "before": {
+          "metrics": {
+            "ndcg@10": {
+              "value": 0.833924,
+              "judged": 91
+            },
+            "p@3": {
+              "value": 0.882784,
+              "judged": 91
+            },
+            "recall@10": {
+              "value": 0.892923,
+              "judged": 91
+            }
+          },
+          "saved_raw_plan_turns": 131,
+          "consumed_raw_plan_turns": 131,
+          "replay_exhausted": [],
+          "fallbacks": {
+            "empty_plan": 1
+          }
+        },
+        "after": {
+          "metrics": {
+            "ndcg@10": {
+              "value": 0.833924,
+              "judged": 91
+            },
+            "p@3": {
+              "value": 0.882784,
+              "judged": 91
+            },
+            "recall@10": {
+              "value": 0.892923,
+              "judged": 91
+            }
+          },
+          "saved_raw_plan_turns": 131,
+          "consumed_raw_plan_turns": 131,
+          "replay_exhausted": [],
+          "fallbacks": {
+            "empty_plan": 1
+          }
+        }
+      },
+      "test": {
+        "n": 62,
+        "same_uid_order": 62,
+        "same_response_bytes": 62,
+        "changed_response": [],
+        "violating_cards": [
+          13,
+          13
+        ],
+        "new_hard_violations": [],
+        "stills_on_trace": {},
+        "arc_requested_after": [],
+        "before": {
+          "metrics": {
+            "ndcg@10": {
+              "value": 0.825841,
+              "judged": 54
+            },
+            "p@3": {
+              "value": 0.882716,
+              "judged": 54
+            },
+            "recall@10": {
+              "value": 0.894974,
+              "judged": 54
+            }
+          },
+          "saved_raw_plan_turns": 68,
+          "consumed_raw_plan_turns": 68,
+          "replay_exhausted": [],
+          "fallbacks": {}
+        },
+        "after": {
+          "metrics": {
+            "ndcg@10": {
+              "value": 0.825841,
+              "judged": 54
+            },
+            "p@3": {
+              "value": 0.882716,
+              "judged": 54
+            },
+            "recall@10": {
+              "value": 0.894974,
+              "judged": 54
+            }
+          },
+          "saved_raw_plan_turns": 68,
+          "consumed_raw_plan_turns": 68,
+          "replay_exhausted": [],
+          "fallbacks": {}
+        }
+      },
+      "tone": {
+        "n": 15,
+        "same_uid_order": 15,
+        "same_response_bytes": 15,
+        "changed_response": [],
+        "violating_cards": [
+          0,
+          0
+        ],
+        "new_hard_violations": [],
+        "stills_on_trace": {},
+        "arc_requested_after": [],
+        "before": {
+          "metrics": {
+            "exclusions_lost": 0,
+            "open_screen_cases": 3,
+            "open_screens_passed": 3,
+            "plot_words_lost": 0,
+            "queries": 15,
+            "tone_or_scope_errors": 0,
+            "top3_exclusion_marker_hits": 0,
+            "unnecessary_clarifications": 0,
+            "viewer_situation_leaks": 0,
+            "with_cards": 15
+          }
+        },
+        "after": {
+          "metrics": {
+            "exclusions_lost": 0,
+            "open_screen_cases": 3,
+            "open_screens_passed": 3,
+            "plot_words_lost": 0,
+            "queries": 15,
+            "tone_or_scope_errors": 0,
+            "top3_exclusion_marker_hits": 0,
+            "unnecessary_clarifications": 0,
+            "viewer_situation_leaks": 0,
+            "with_cards": 15
+          }
+        }
+      },
+      "mvp": {
+        "n": 21,
+        "same_uid_order": 21,
+        "same_response_bytes": 21,
+        "changed_response": [],
+        "violating_cards": [
+          0,
+          0
+        ],
+        "new_hard_violations": [],
+        "stills_on_trace": {},
+        "arc_requested_after": [],
+        "before": {
+          "metrics": {
+            "identification_grounded_hit_at_3": {
+              "count": 8,
+              "rate": 0.6667,
+              "total": 12
+            },
+            "discovery_known_grounded_hit_at_3": {
+              "count": 4,
+              "rate": 1.0,
+              "total": 4
+            },
+            "direct_control_hit_at_3": {
+              "count": 1,
+              "rate": 1.0,
+              "total": 1
+            },
+            "condition_checks": {
+              "pass": 26,
+              "unverified": 0,
+              "violated": 0
+            },
+            "negative_false_show": {
+              "count": 0,
+              "rate": 0.0,
+              "total": 4
+            }
+          }
+        },
+        "after": {
+          "metrics": {
+            "identification_grounded_hit_at_3": {
+              "count": 8,
+              "rate": 0.6667,
+              "total": 12
+            },
+            "discovery_known_grounded_hit_at_3": {
+              "count": 4,
+              "rate": 1.0,
+              "total": 4
+            },
+            "direct_control_hit_at_3": {
+              "count": 1,
+              "rate": 1.0,
+              "total": 1
+            },
+            "condition_checks": {
+              "pass": 26,
+              "unverified": 0,
+              "violated": 0
+            },
+            "negative_false_show": {
+              "count": 0,
+              "rate": 0.0,
+              "total": 4
+            }
+          }
+        }
+      }
+    },
+    "same_bge_features_off_vs_on": {
+      "dev": {
+        "n": 119,
+        "same_uid_order": 119,
+        "same_response_bytes": 118,
+        "changed_response": [
+          {
+            "id": "tone:V12",
+            "fields": [
+              "interpretation",
+              "warnings"
+            ],
+            "query": "Хочу уютное начало, но без мрачного финала",
+            "before": {
+              "interpretation": {
+                "preferences": [
+                  "Финал · избегать: мрачное",
+                  "Начало · уютное"
+                ],
+                "strict": []
+              },
+              "warnings": [
+                "Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. Для оставшихся фильмов данных может быть недостаточно."
+              ]
+            },
+            "after": {
+              "interpretation": {
+                "preferences": [
+                  "Начало · уютное",
+                  "Финал без тяжёлого тона"
+                ],
+                "strict": []
+              },
+              "warnings": [
+                "Форма сюжета пока известна только для части фильмов. Это пожелание не повлияло на порядок."
+              ]
+            },
+            "arc_events": [
+              {
+                "checked": 0,
+                "matched_uids": [],
+                "opposite_uids": [],
+                "requested": {
+                  "arc_ending": "not_heavy"
+                }
+              }
+            ],
+            "stills_events": []
+          }
+        ],
+        "violating_cards": [
+          9,
+          9
+        ],
+        "new_hard_violations": [],
+        "stills_on_trace": {
+          "no_match": 9
+        },
+        "arc_requested_after": [
+          "tone:V12"
+        ],
+        "before": {
+          "metrics": {
+            "ndcg@10": {
+              "value": 0.840999,
+              "judged": 91
+            },
+            "p@3": {
+              "value": 0.882784,
+              "judged": 91
+            },
+            "recall@10": {
+              "value": 0.892923,
+              "judged": 91
+            }
+          },
+          "saved_raw_plan_turns": 131,
+          "consumed_raw_plan_turns": 130,
+          "replay_exhausted": [],
+          "fallbacks": {
+            "empty_plan": 1
+          }
+        },
+        "after": {
+          "metrics": {
+            "ndcg@10": {
+              "value": 0.840999,
+              "judged": 91
+            },
+            "p@3": {
+              "value": 0.882784,
+              "judged": 91
+            },
+            "recall@10": {
+              "value": 0.892923,
+              "judged": 91
+            }
+          },
+          "saved_raw_plan_turns": 131,
+          "consumed_raw_plan_turns": 130,
+          "replay_exhausted": [],
+          "fallbacks": {
+            "empty_plan": 1
+          }
+        }
+      },
+      "test": {
+        "n": 62,
+        "same_uid_order": 62,
+        "same_response_bytes": 62,
+        "changed_response": [],
+        "violating_cards": [
+          13,
+          13
+        ],
+        "new_hard_violations": [],
+        "stills_on_trace": {
+          "no_match": 4
+        },
+        "arc_requested_after": [],
+        "before": {
+          "metrics": {
+            "ndcg@10": {
+              "value": 0.824205,
+              "judged": 54
+            },
+            "p@3": {
+              "value": 0.895062,
+              "judged": 54
+            },
+            "recall@10": {
+              "value": 0.892328,
+              "judged": 54
+            }
+          },
+          "saved_raw_plan_turns": 68,
+          "consumed_raw_plan_turns": 67,
+          "replay_exhausted": [],
+          "fallbacks": {}
+        },
+        "after": {
+          "metrics": {
+            "ndcg@10": {
+              "value": 0.824205,
+              "judged": 54
+            },
+            "p@3": {
+              "value": 0.895062,
+              "judged": 54
+            },
+            "recall@10": {
+              "value": 0.892328,
+              "judged": 54
+            }
+          },
+          "saved_raw_plan_turns": 68,
+          "consumed_raw_plan_turns": 67,
+          "replay_exhausted": [],
+          "fallbacks": {}
+        }
+      },
+      "tone": {
+        "n": 15,
+        "same_uid_order": 15,
+        "same_response_bytes": 14,
+        "changed_response": [
+          {
+            "id": "V12",
+            "fields": [
+              "interpretation",
+              "warnings"
+            ],
+            "query": "Хочу уютное начало, но без мрачного финала",
+            "before": {
+              "interpretation": {
+                "preferences": [
+                  "Начало · уютное",
+                  "Финал · избегать: мрачное"
+                ],
+                "strict": []
+              },
+              "warnings": [
+                "Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. Для оставшихся фильмов данных может быть недостаточно."
+              ]
+            },
+            "after": {
+              "interpretation": {
+                "preferences": [
+                  "Начало · уютное",
+                  "Финал без тяжёлого тона"
+                ],
+                "strict": []
+              },
+              "warnings": [
+                "Форма сюжета пока известна только для части фильмов. Это пожелание не повлияло на порядок."
+              ]
+            },
+            "arc_events": [
+              {
+                "checked": 0,
+                "matched_uids": [],
+                "opposite_uids": [],
+                "requested": {
+                  "arc_ending": "not_heavy"
+                }
+              }
+            ],
+            "stills_events": []
+          }
+        ],
+        "violating_cards": [
+          0,
+          0
+        ],
+        "new_hard_violations": [],
+        "stills_on_trace": {},
+        "arc_requested_after": [
+          "V12"
+        ],
+        "before": {
+          "metrics": {
+            "exclusions_lost": 0,
+            "open_screen_cases": 3,
+            "open_screens_passed": 3,
+            "plot_words_lost": 0,
+            "queries": 15,
+            "tone_or_scope_errors": 0,
+            "top3_exclusion_marker_hits": 0,
+            "unnecessary_clarifications": 0,
+            "viewer_situation_leaks": 0,
+            "with_cards": 15
+          }
+        },
+        "after": {
+          "metrics": {
+            "exclusions_lost": 0,
+            "open_screen_cases": 3,
+            "open_screens_passed": 3,
+            "plot_words_lost": 0,
+            "queries": 15,
+            "tone_or_scope_errors": 1,
+            "top3_exclusion_marker_hits": 0,
+            "unnecessary_clarifications": 0,
+            "viewer_situation_leaks": 0,
+            "with_cards": 15
+          }
+        }
+      },
+      "mvp": {
+        "n": 21,
+        "same_uid_order": 21,
+        "same_response_bytes": 21,
+        "changed_response": [],
+        "violating_cards": [
+          0,
+          0
+        ],
+        "new_hard_violations": [],
+        "stills_on_trace": {
+          "no_match": 6
+        },
+        "arc_requested_after": [],
+        "before": {
+          "metrics": {
+            "identification_grounded_hit_at_3": {
+              "count": 8,
+              "rate": 0.6667,
+              "total": 12
+            },
+            "discovery_known_grounded_hit_at_3": {
+              "count": 4,
+              "rate": 1.0,
+              "total": 4
+            },
+            "direct_control_hit_at_3": {
+              "count": 1,
+              "rate": 1.0,
+              "total": 1
+            },
+            "condition_checks": {
+              "pass": 31,
+              "unverified": 0,
+              "violated": 0
+            },
+            "negative_false_show": {
+              "count": 0,
+              "rate": 0.0,
+              "total": 4
+            }
+          }
+        },
+        "after": {
+          "metrics": {
+            "identification_grounded_hit_at_3": {
+              "count": 8,
+              "rate": 0.6667,
+              "total": 12
+            },
+            "discovery_known_grounded_hit_at_3": {
+              "count": 4,
+              "rate": 1.0,
+              "total": 4
+            },
+            "direct_control_hit_at_3": {
+              "count": 1,
+              "rate": 1.0,
+              "total": 1
+            },
+            "condition_checks": {
+              "pass": 31,
+              "unverified": 0,
+              "violated": 0
+            },
+            "negative_false_show": {
+              "count": 0,
+              "rate": 0.0,
+              "total": 4
+            }
+          }
+        }
+      }
+    }
+  },
+  "viewer_tone_v12": "Явное пожелание к финалу обрабатывает arc_ending=not_heavy. В подборке нет фильмов с подтверждённым признаком. Оценщик viewer_tone ожидает !dark:ending и считает одно расхождение тона и области.",
+  "scope": "Парное сравнение на сохранённых планах. Живые демонстрации по HTTP и разбор новых запросов проверяются отдельно."
+}

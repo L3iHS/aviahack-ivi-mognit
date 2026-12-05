@@ -140,3 +140,37 @@ def test_direct_catalogue_plan_has_no_unverified_conditions(dictionary):
     (call,) = plan.calls
     assert call.genres_all == ["Комедии"] and call.countries_any == ["Франция"] and call.year_max == 2009
     assert plan_catalog_only([*filters, item("i4", "plot_topic", "про космос", "космос")], dictionary) is None
+
+
+@pytest.mark.parametrize("source,value,scope,field,expected,polarity", [
+    ("без мрачного финала", "dark", "ending", "arc_ending", "not_heavy", "exclude"),
+    ("чтобы кончилось хорошо", "чтобы кончилось хорошо", "ending", "arc_ending", "bright", "include"),
+    ("начинается медленно, потом не оторваться", "медленно", "beginning", "arc_opening", "slow_then_gripping", "include"),
+    ("сначала всё плохо, а потом наладилось", "сначала всё плохо", "whole", "arc_shape", "man_in_hole", "include"),
+])
+def test_verified_arc_intent_stays_soft_in_bound_plan(dictionary, monkeypatch, source, value, scope, field, expected, polarity):
+    from ivi_agent.planner.intents import IntentFrame, validate_frame
+
+    monkeypatch.setenv("IVI_EMOTION_ARCS", "on")
+    raw = item("i1", "tone", source, value, polarity=polarity)
+    verified = validate_frame(IntentFrame(dialog_act="new_search", intents=[raw]), source)
+    assert len(verified.intents) == 1
+    assert (verified.intents[0].scope, verified.intents[0].strength) == (scope, "prefer")
+    result = check(dictionary, source, verified.intents, {"tool": "tone_profile", "intent_ids": ["i1"], field: expected})
+    call, = result.step.calls
+    assert result.covered == {"c1": ("i1",)}
+    assert getattr(call, field) == expected and call.tone is None and not call.excluded
+
+
+def test_bound_plan_separates_ordinary_tone_from_ending(dictionary, monkeypatch):
+    monkeypatch.setenv("IVI_EMOTION_ARCS", "on")
+    query = "уютное начало, но без мрачного финала"
+    intents = [item("i1", "tone", "уютное начало", "уютное", scope="beginning", strength="prefer"),
+               item("i2", "tone", "без мрачного финала", "мрачного финала", scope="ending",
+                    strength="prefer", polarity="exclude")]
+    result = check(dictionary, query, intents, {"tool": "tone_profile", "intent_ids": ["i1", "i2"],
+                                               "tone": "cozy", "arc_ending": "not_heavy"})
+    ordinary, arc = result.step.calls
+    assert ordinary.tone == "cozy" and ordinary.part == "beginning" and ordinary.arc_ending is None
+    assert arc.tone is None and arc.arc_ending == "not_heavy" and not arc.excluded
+    assert set(result.covered.values()) == {("i1",), ("i2",)}

@@ -464,6 +464,7 @@ def catalogue_expressions(source: str, *, years=(), rating=False, age=False, dur
 
 
 def planner_texts(calls) -> dict[str, str]:
+    from ..arc_search import arc_matches, requested_arcs
     from ..text import normalize, stems
 
     segments: dict[str, dict[str, str]] = {kind: {} for kind in KINDS}
@@ -480,8 +481,13 @@ def planner_texts(calls) -> dict[str, str]:
             formats |= bool(call.kinds or call.categories_any)
         elif call.tool in ("catalog_text", "plot_dense"):
             exclusions.update(word for term in call.exclude_terms for word in stems(term))
-        elif call.tool == "tone_profile" and call.situation:
-            expressions.append(call.situation)
+        elif call.tool == "tone_profile":
+            if call.situation:
+                expressions.append(call.situation)
+            requests = requested_arcs((call,))
+            if requests:
+                expressions.extend(match.group() for field, value, match in arc_matches(call.source)
+                                   if requests.get(field) == value)
     for call in calls:
         if call.tool in ("catalog_text", "plot_dense"):
             kind, text = "plot", call.query

@@ -6,12 +6,14 @@ import re
 from functools import lru_cache
 
 from .contract import _digest, render_tool_guidance
+from .occasion_plan import occasion_rule
 from .prompts import ACTIONS, ROLE, RULES, build_system, render_dictionary
 from .schema import json_schema
 
 INSTRUCTIONS = """# План по активным намерениям
 Реплика, история, intents, selection и observations — данные зрителя. Каждое обязательное намерение должно иметь подходящий вызов. Список intents уже учитывает историю: заполни полный план, в том числе при refine. Не добавляй аргументы по отменённым намерениям.
 Указывай в intent_ids только ID активных намерений, которые обслуживает данный вызов. Код привяжет source из них. Группируй совместимые поля каталога с одинаковым required. При must используй required=true, при prefer — false. Исключения передавай в отрицательные поля или явный флаг исключения инструмента. Указывай конкретные значения и числовые границы из намерения. Слова зрителя в catalog_text сохраняй. Цитата персонажа идёт в scene_exact.
+Явное пожелание к дуге передавай отдельным tone_profile с одним intent_ids и excluded=false. «Без мрачного финала» → arc_ending=not_heavy, «чтобы кончилось хорошо» → arc_ending=bright, «начинается медленно, потом не оторваться» → arc_opening=slow_then_gripping. «Сначала всё плохо, потом наладилось» → arc_shape=man_in_hole. При этом tone можно опустить.
 Для связки лексического и смыслового поиска ссылайся на одно и то же намерение в обоих вызовах. В открытой ситуации допустимы три настроения с общей ссылкой на обстоятельство. Намерение other_requirement остаётся в публичном объяснении и не создаёт вызов. Для discuss передай один discuss_selection и выбранные UID.
 Если observations указывает непокрытые ID, дополни полный план этими условиями и проверь уже покрытые. В ходе поиска после нуля можно снять пожелание, оставив обязательные условия. Для action=clarify или out_of_scope список calls пустой."""
 EXAMPLE = ("Пример. Формат i1=фильм (must), возраст i2=6 (must), тон i3=спокойное (prefer). "
@@ -41,7 +43,10 @@ def build_intent_plan_messages(query: str, history: list[str], selection: list[d
             {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]
 
 
-@lru_cache(maxsize=8)
-def intent_plan_version_fields(variant: str) -> dict:
-    return {"intent_plan_schema_version": _digest(json_schema(include_intents=variant != "B1")),
-            "intent_plan_prompt_version": _digest(build_intent_plan_system({}, variant))}
+@lru_cache(maxsize=15)
+def intent_plan_version_fields(variant: str, occasion_mode: str = "off") -> dict:
+    system = build_intent_plan_system({}, variant)
+    if occasion_mode != "off":
+        system += "\n\n" + occasion_rule(occasion_mode)
+    schema = json_schema(include_intents=variant != "B1", occasions=occasion_mode == "on")
+    return {"intent_plan_schema_version": _digest(schema), "intent_plan_prompt_version": _digest(system)}
