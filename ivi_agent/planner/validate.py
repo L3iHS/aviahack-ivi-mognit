@@ -608,7 +608,13 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
     for extra in calls[MAX_CALLS:]:
         check.drop(extra, "*", extra.tool, "over_limit")
     calls = calls[:MAX_CALLS]
-    calls.extend(check.restore_catalog_fields(calls))
+    recovered = check.restore_catalog_fields(calls)
+    if recovered:
+        # Восстановленные жёсткие условия важнее хвоста плана, но лимит вызовов остаётся прежним.
+        keep = max(0, MAX_CALLS - len(recovered))
+        for extra in calls[keep:]:
+            check.drop(extra, "*", extra.tool, "over_limit")
+        calls = [*calls[:keep], *recovered]
     used: set[str] = set()
     for index, call in enumerate(calls):
         if call.id in used or not call.id:
