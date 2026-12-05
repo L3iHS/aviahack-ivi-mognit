@@ -259,7 +259,7 @@ function App() {
         setHistory(entries => entries.filter(item => item.id !== entry.id));
         requestAnimationFrame(() => document.querySelector('dialog.drawer .close')?.focus());
       }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></svg></button></div></div>)}</div></Modal>}
-  {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>{[['Обязательно', groups.strict], ['Желательно', groups.preferences], ['Ситуация', groups.situation]].map(([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3><div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div></section>)}</Modal>}
+  {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>{[['Обязательно', groups.strict], ['Желательно', groups.preferences], ['Ситуация', groups.situation]].map(([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3><div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div></section>)}{response?.trace?.planner && <p className="parse-method">{response.trace.planner === 'llm' ? 'Запрос разобрала модель, условия проверены по каталогу.' : 'Запрос разобран правилами: модель сейчас недоступна.'}</p>}</Modal>}
   {panel?.item && <Details hit={panel} close={closePanel}/>}
   </>;
 }
