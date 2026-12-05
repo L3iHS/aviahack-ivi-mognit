@@ -23,7 +23,7 @@
 
 Скрипт `scripts/ivi_scrape/fetch_episodes.py`, папка `episodes/series/<id>.md`, индекс `episodes/INDEX.csv` (kind,id,title,count; count = число сохранённых серий).
 Источники: `compilationinfo/v5` (seasons, seasons_content_total, seasons_description, total_contents) и `videofromcompilation/v7` (параметры `season=N`, `from`, `to`; `to` включительно, страницами по 100).
-Охват: 3084 сериала из таблицы compilation; у 929 API вернул эпизоды, для остальных (нет сезонов, total_contents = 0) файл не создан. Сохранено 14 533 серии, около 9,3 тыс. из них с непустым описанием (у остальных поле description пусто на стороне Иви). Сериалов с более чем 300 сериями собрано полностью (макс. 820), `truncated: true` ни у одного нет. Объём около 11 МБ.
+Охват: 3084 сериала из таблицы compilation; у 931 API вернул эпизоды, для остальных (нет сезонов, total_contents = 0) файл не создан. Сохранено 14 545 серий, около 9,3 тыс. из них с непустым описанием (у остальных поле description пусто на стороне Иви). Сериалов с более чем 300 сериями собрано полностью (макс. 820), `truncated: true` ни у одного нет. Объём около 11 МБ.
 В файле: YAML (id, kind, title, source_url, seasons_count, total_contents, episodes_saved, fetched_at), на сезон раздел с описанием сезона, на серию номер, название, id эпизода на Иви, длительность в минутах и описание. `source_url` собран по шаблону `https://www.ivi.ru/watch/<id>`.
 
 ## Награды
