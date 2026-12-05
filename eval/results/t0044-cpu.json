@@ -1,0 +1,229 @@
+{
+  "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "backend": "CrossEncoderScorer",
+  "architecture": "arm64",
+  "platform": "macOS-26.5.1-arm64-arm-64bit",
+  "python": "3.12.9",
+  "threads_available": 15,
+  "torch": "2.15.0",
+  "model_load_s": 3.607,
+  "preheat": "one untimed call per shape",
+  "rows": [
+    {
+      "threads": 2,
+      "doc_tokens": 128,
+      "pairs": 1,
+      "measurements_ms": [
+        100.086,
+        102.026,
+        99.279
+      ],
+      "median_ms": 100.086,
+      "max_ms": 102.026
+    },
+    {
+      "threads": 2,
+      "doc_tokens": 128,
+      "pairs": 8,
+      "measurements_ms": [
+        570.954,
+        571.813,
+        591.641
+      ],
+      "median_ms": 571.813,
+      "max_ms": 591.641
+    },
+    {
+      "threads": 2,
+      "doc_tokens": 256,
+      "pairs": 1,
+      "measurements_ms": [
+        169.658,
+        166.65,
+        166.111
+      ],
+      "median_ms": 166.65,
+      "max_ms": 169.658
+    },
+    {
+      "threads": 2,
+      "doc_tokens": 256,
+      "pairs": 8,
+      "measurements_ms": [
+        1098.406,
+        1104.571,
+        1201.672
+      ],
+      "median_ms": 1104.571,
+      "max_ms": 1201.672
+    },
+    {
+      "threads": 2,
+      "doc_tokens": 512,
+      "pairs": 1,
+      "measurements_ms": [
+        334.955,
+        379.682,
+        346.066
+      ],
+      "median_ms": 346.066,
+      "max_ms": 379.682
+    },
+    {
+      "threads": 2,
+      "doc_tokens": 512,
+      "pairs": 8,
+      "measurements_ms": [
+        2350.091,
+        2352.448,
+        2325.966
+      ],
+      "median_ms": 2350.091,
+      "max_ms": 2352.448
+    },
+    {
+      "threads": 4,
+      "doc_tokens": 128,
+      "pairs": 1,
+      "measurements_ms": [
+        90.398,
+        90.32,
+        90.41
+      ],
+      "median_ms": 90.398,
+      "max_ms": 90.41
+    },
+    {
+      "threads": 4,
+      "doc_tokens": 128,
+      "pairs": 8,
+      "measurements_ms": [
+        503.939,
+        531.582,
+        519.908
+      ],
+      "median_ms": 519.908,
+      "max_ms": 531.582
+    },
+    {
+      "threads": 4,
+      "doc_tokens": 256,
+      "pairs": 1,
+      "measurements_ms": [
+        151.244,
+        160.754,
+        147.961
+      ],
+      "median_ms": 151.244,
+      "max_ms": 160.754
+    },
+    {
+      "threads": 4,
+      "doc_tokens": 256,
+      "pairs": 8,
+      "measurements_ms": [
+        1008.784,
+        1007.56,
+        1078.814
+      ],
+      "median_ms": 1008.784,
+      "max_ms": 1078.814
+    },
+    {
+      "threads": 4,
+      "doc_tokens": 512,
+      "pairs": 1,
+      "measurements_ms": [
+        294.122,
+        342.215,
+        602.569
+      ],
+      "median_ms": 342.215,
+      "max_ms": 602.569
+    },
+    {
+      "threads": 4,
+      "doc_tokens": 512,
+      "pairs": 8,
+      "measurements_ms": [
+        2099.093,
+        2093.995,
+        2084.415
+      ],
+      "median_ms": 2093.995,
+      "max_ms": 2099.093
+    },
+    {
+      "threads": 8,
+      "doc_tokens": 128,
+      "pairs": 1,
+      "measurements_ms": [
+        99.889,
+        109.924,
+        95.475
+      ],
+      "median_ms": 99.889,
+      "max_ms": 109.924
+    },
+    {
+      "threads": 8,
+      "doc_tokens": 128,
+      "pairs": 8,
+      "measurements_ms": [
+        518.58,
+        506.593,
+        522.668
+      ],
+      "median_ms": 518.58,
+      "max_ms": 522.668
+    },
+    {
+      "threads": 8,
+      "doc_tokens": 256,
+      "pairs": 1,
+      "measurements_ms": [
+        153.438,
+        152.82,
+        149.101
+      ],
+      "median_ms": 152.82,
+      "max_ms": 153.438
+    },
+    {
+      "threads": 8,
+      "doc_tokens": 256,
+      "pairs": 8,
+      "measurements_ms": [
+        982.097,
+        972.681,
+        981.479
+      ],
+      "median_ms": 981.479,
+      "max_ms": 982.097
+    },
+    {
+      "threads": 8,
+      "doc_tokens": 512,
+      "pairs": 1,
+      "measurements_ms": [
+        282.46,
+        277.614,
+        281.476
+      ],
+      "median_ms": 281.476,
+      "max_ms": 282.46
+    },
+    {
+      "threads": 8,
+      "doc_tokens": 512,
+      "pairs": 8,
+      "measurements_ms": [
+        1932.206,
+        1958.934,
+        1944.235
+      ],
+      "median_ms": 1944.235,
+      "max_ms": 1958.934
+    }
+  ]
+}

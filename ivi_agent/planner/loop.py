@@ -49,6 +49,7 @@ from .llm import LLMError
 from .schema import (LOOP_TURNS, AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
                      SceneDense, SceneExact, TitleLookup, ToneProfile, json_schema)
 from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContext, ToolResult, Tools, constraints_of
+from .rerank import planner_texts, scene_document
 
 DEFAULT_BUDGET_S = 20.0
 DEFAULT_TIMEOUT_S = 8.0
@@ -118,6 +119,7 @@ class Outcome:
     pool: int
     suggestions: tuple[dict, ...] = ()   # необязательное уточнение при открытой ситуации
     open_selection: bool = False
+    fused: list[Fused] = field(default_factory=list)
 
 
 @dataclass
@@ -493,6 +495,7 @@ class AgentLoop:
         if best is None:
             raise PlannerFailure("empty_plan", trace)
         calls, execution, outcome = best
+        outcome = self._rerank(outcome, execution, calls, deadline, trace)
         relaxed = []
         if first is not best:
             final = {call_key(c) for c in calls}
@@ -643,6 +646,7 @@ class AgentLoop:
                                                                                        DEFAULT_WEIGHTS["rating_prior"])))
         fused = rrf_fuse(lists, weights, k=int(getattr(cfg, "rrf_k", RRF_K)))
         fused, removed = self._dedup(fused, getattr(cfg, "dedup_text_jaccard", 0.5))
+        first_stage = fused
         sort = next((c.sort for c in calls if c.tool == "catalog_filter" and c.sort), None)
         if sort:
             fused = self._sorted(fused, sort)
@@ -654,7 +658,51 @@ class AgentLoop:
                   "lists": {name: len(uids) for name, uids in lists.items()}, "dedup_removed": removed,
                   "top": [{"uid": f.uid, "score": round(f.score, 6), "parts": {k: round(v, 6) for k, v in f.parts.items()},
                            "ranks": f.ranks} for f in fused[:20]]}
-        return Outcome(hits, fusion, len(pool))
+        return Outcome(hits, fusion, len(pool), fused=first_stage)
+
+    def _rerank(self, outcome: Outcome, execution: Execution, calls: list, deadline: float, trace: dict) -> Outcome:
+        layer = getattr(self.session, "reranker", None)
+        if layer is None or not layer.active:
+            return outcome
+        queries = planner_texts(calls)
+        exact = set()
+        skip = None
+        if outcome.fusion["sort"]:
+            skip = "skipped:explicit_sort"
+        elif outcome.open_selection:
+            skip = "skipped:no_text"
+        else:
+            for call, result in execution.pairs:
+                if ((call.tool == "title_lookup" and not call.exclude)
+                        or call.tool == "scene_exact"):
+                    exact.update(uid for uid in result.uids if uid in execution.allowed)
+            if exact and not queries:
+                skip = "skipped:exact_match"
+            elif not queries and (execution.mask is not None or execution.excluded):
+                skip = "skipped:pure_filter"
+
+        def document(uid, kind):
+            if kind == "plot":
+                return self.session._rerank_plot_document(uid)
+            reasons = (reason for call, result in execution.pairs if call.tool == "scene_dense"
+                       for reason in result.reasons.get(uid, ()))
+            return scene_document(uid, reasons)
+
+        result = layer.rank(outcome.fused, query_texts=queries, documents=document, rank_cfg=self.session.base.cfg,
+                            deadline=deadline, skip=skip, protected=exact)
+        trace["rerank"] = result.trace
+        if result.status != "used":
+            return outcome
+        shown = result.order
+        if limit := outcome.fusion["top_n"]:
+            shown = shown[:limit]
+        fusion = {**outcome.fusion,
+                  "second_stage": {"method": "weighted_rrf", "lists": result.trace["lists"],
+                                   "weights": result.trace["weights"], "partial": result.trace["partial"]},
+                  "top": [{"uid": f.uid, "score": round(f.score, 6),
+                           "parts": {key: round(value, 6) for key, value in f.parts.items()}, "ranks": f.ranks}
+                          for f in shown[:20]]}
+        return replace(outcome, hits=self._hits(shown, execution), fusion=fusion)
 
     @staticmethod
     def _open_tones(execution: Execution) -> list | None:

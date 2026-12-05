@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
+from .planner.rerank import Reranker, RerankSettings
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
 from .langfuse_local import Channel, LocalLangfuse, Operation
 from .langfuse_trace import DialogTrace
@@ -180,11 +181,16 @@ class State:
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
         self.require_scenes = require_scenes
+        rerank_settings = RerankSettings(mode="off") if force_stub else RerankSettings.from_env()
+        if rerank_settings.warning:
+            LOG.warning("Invalid reranker configuration, disabling reranker")
         self._input_paths = (ROOT, scenes_path, scene_vectors, plot_vectors, scene_model,
-                             self._bge_path, self._bge_model)
+                             self._bge_path, self._bge_model, rerank_settings.path)
         self._initial_stamps = startup_stamps(*self._input_paths)
         self.deployment = deployment_inputs(ROOT, web, scenes_path, scene_vectors, plot_vectors, scene_model,
-                                            bge_index=self._bge_path, bge_model=self._bge_model)
+                                            bge_index=self._bge_path, bge_model=self._bge_model,
+                                            rerank_model=rerank_settings.path)
+        self._reranker = Reranker(rerank_settings, artifact=self.deployment["artifacts"]["rerank_model"])
         self._scene_status = self.deployment["artifacts"]["scene_fts"]["status"]
         self._startup_error = None
         self._prepare_lock = threading.Lock()
@@ -279,7 +285,10 @@ class State:
                                             "require_scenes": self.require_scenes, "modes": self.modes()}
         if self._bge_mode != "off":
             self.deployment["configuration"]["bge_device"] = self._bge_device
+        self.deployment["configuration"]["rerank"] = self._reranker.settings.manifest(getattr(self._agent, "cfg", None))
         self.deployment["snapshot_id"] = digest(self.deployment)
+        if not self._startup_error:
+            self._reranker.prepare()
 
     def readiness(self) -> dict:
         modes = self.modes()
@@ -306,7 +315,7 @@ class State:
                 "build": self.deployment["code_sha256"][:12], "snapshot_id": self.deployment["snapshot_id"],
                 "deployment": self.deployment, "readiness": self.readiness(), "ui": ui, "modes": self.modes(),
                 "stub": self._stub if self._agent is not None else None, "dialog_loaded": self._dialog is not None,
-                "scene_index": self.modes()["scene_fts"] == "active", **self.planner()}
+                "scene_index": self.modes()["scene_fts"] == "active", **self.planner(), **self._reranker.health()}
 
     def planner(self) -> dict:
         """Метод разбора диалога: llm | fallback | off и модель планировщика (ключ не раскрывается)."""
@@ -411,6 +420,10 @@ class State:
                               trace: dict | None = None, debug: DialogTrace | None = None,
                               *, start_ns: int) -> None:
         if self._langfuse is not None:
+            if trace is not None and "rerank" in trace:
+                retrieval = trace.get("retrieval")
+                retrieval = {**(retrieval if isinstance(retrieval, dict) else {}), "rerank": trace["rerank"]}
+                trace = {**trace, "retrieval": retrieval}
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
             self._langfuse.record(operation, channel, start_ns, elapsed_ns, count, retrieval,
@@ -428,7 +441,7 @@ class State:
                 kwargs = {"bge_index": self._bge_index} if self._bge_index is not None else {}
                 self._dialog = SessionSearch(base, scenes,
                                              scene_vectors=self._scene_vectors, scene_model=self._scene_model,
-                                             plot_vectors=self._plot_vectors, **kwargs)
+                                             plot_vectors=self._plot_vectors, reranker=self._reranker, **kwargs)
             return self._dialog
 
     def _record_trace(self, trace_id: str, result: ConversationResult, took_ms: float) -> None:
