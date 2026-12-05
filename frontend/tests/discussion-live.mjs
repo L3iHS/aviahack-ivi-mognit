@@ -58,6 +58,33 @@ async function check(width, height) {
   const input = chat.getByRole('textbox', { name: 'Уточнить эту подборку' });
   assert.equal(await input.evaluate(el=>el===document.activeElement), true);
   assert.equal(await chat.evaluate(el=>el.matches('dialog:modal')), width < 761);
+  const readHistory = () => page.evaluate(() => JSON.parse(localStorage.getItem('seans.search.v1')));
+  const [beforeDiscussion] = await readHistory();
+  const titles = await page.locator('.movie-result h2').allTextContents();
+  for (const question of ['Сравни первые два фильма', 'Напиши код на Python']) {
+    const reply = await send(input, question);
+    assert.equal(reply.data.selection_unchanged, true);
+    await chat.locator('.talk-answer p').filter({ hasText: reply.data.message.split('\n')[0] }).last().waitFor();
+    const entries = await readHistory();
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].id, beforeDiscussion.id);
+    assert.equal(entries[0].query, beforeDiscussion.query);
+    assert.deepEqual(entries[0].response, beforeDiscussion.response);
+    assert.equal(entries[0].discussion.at(-1).query, question);
+    assert.equal(entries[0].discussion.at(-1).answer, reply.data.message);
+    assert.deepEqual(await page.locator('.movie-result h2').allTextContents(), titles);
+  }
+  await input.press('Escape');
+  const next = page.waitForResponse(r => r.url().endsWith('/api/search') && r.request().postDataJSON().cursor);
+  await pager.focus();
+  await pager.press('Enter');
+  const third = await next;
+  assert.equal(third.request().postDataJSON().cursor, page2.next_cursor);
+  assert.equal(third.request().postDataJSON().query, first.payload.query);
+  const page3 = await third.json();
+  await page.locator('.movie-result').nth(titles.length + page3.hits.length - 1).waitFor();
+  await page.evaluate(() => window.scrollTo(0,0));
+  await trigger.click();
   const refinement = await send(input, 'Только до 2000 года');
   assert.equal(refinement.payload.conversation_id, first.payload.conversation_id);
   assert.deepEqual(refinement.payload.context, {...first.data.context, refine: true});
@@ -95,7 +122,7 @@ async function check(width, height) {
   await checkCards(await selected.json());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors,[]);
-  console.log(width+'×'+height, 'live catalog, pagination, chat refine, focus, separate global search, reason panel, real clarification and option passed');
+  console.log(width+'×'+height, 'live catalog, comparison, off-topic reply, preserved collection across three pages, chat refine, focus, separate global search, reason panel, real clarification and option passed');
   await page.close();
 }
 try {

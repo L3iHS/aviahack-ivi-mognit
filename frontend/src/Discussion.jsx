@@ -39,7 +39,7 @@ export default function Discussion({ snapshot, pending, failure, submit, retry, 
     input.current?.focus({ preventScroll: true });
     return () => { if (phone) { dialog.close(); document.body.classList.remove('lock'); } };
   }, [phone]);
-  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [snapshot.id, pending, failure]);
+  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [snapshot.discussion, pending, failure]);
   const content = <>
     <div className="talk-head"><div className="talk-mark"><ChatIcon/></div><div><h2>Чат с агентом</h2><p>О подборке «{turns[0]?.query}»</p></div>
       <button className="close" aria-label="Закрыть чат" onClick={close}>×</button></div>
@@ -55,7 +55,7 @@ export default function Discussion({ snapshot, pending, failure, submit, retry, 
       <form className="talk-form" onSubmit={e => { e.preventDefault(); submit(value); }}>
         <label className="sr" htmlFor="agentReply">Уточнить эту подборку</label>
         <input ref={input} id="agentReply" value={value} maxLength={500} autoComplete="off" placeholder="Уточнить подборку…" onChange={e => change(e.target.value)}/>
-        <button aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}>↑</button>
+        <button aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}>Ответить</button>
       </form>
     </div>
   </>;
