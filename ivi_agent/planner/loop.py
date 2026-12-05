@@ -37,11 +37,12 @@ from ..index import title_key
 from ..mood import VERSION as MOOD_VERSION
 from ..rank import _filter_reasons, _rating_reason
 from ..session_search import (EMPTY, MAX_TURNS, OPEN_TONES, ConversationResult, Duration, InvalidContext,
-                              _context_turns, _interpretation)
+                              _context_turns, _interpretation, FOLLOW_UP)
 from ..text import normalize as norm, stems
 from ..types import Constraints, Hit, QueryPlan, Reason, Response
 from ..viewer_intent import TonePreference
 from .fusion import RRF_K, Fused, rrf_fuse
+from .occasion_plan import OCCASION_CALL_ID, add_prompt, make_vote, merge_occasions, occasion_mode
 from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
                      SceneDense, SceneExact, TitleLookup, ToneProfile, json_schema)
 from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContext, ToolResult, Tools, constraints_of
@@ -106,6 +107,8 @@ class Execution:
     mask: set[str] | None          # пересечение жёстких масок; None — жёстких масок нет
     excluded: set[str]
     allowed: set[str]              # маска минус исключения
+    occasions: tuple = ()
+    occasion_view: Any = None
 
 
 @dataclass
@@ -223,8 +226,9 @@ class AgentLoop:
             getattr(client, "timeout", None) or env_seconds("IVI_PLANNER_TIMEOUT_S", DEFAULT_TIMEOUT_S))
         self.max_turns = max_turns
         self.tools = tools or Tools(session)
-        self.schema = json_schema()
-        self._plans: OrderedDict[tuple[str, ...], list] = OrderedDict()
+        self.occasion_mode = occasion_mode()
+        self.schema = json_schema(occasions=self.occasion_mode == "on")
+        self._plans: OrderedDict[tuple[str, ...], tuple[list, tuple]] = OrderedDict()
         self._lock = threading.Lock()
 
     @property
@@ -237,16 +241,29 @@ class AgentLoop:
         return self._api
 
     # ------------------------------------------------------------------ память плана по диалогу
-    def _remember(self, turns: list[str], calls: list) -> None:
+    def _remember(self, turns: list[str], calls: list, occasions: tuple = ()) -> None:
         with self._lock:
-            self._plans[tuple(turns)] = list(calls)
+            self._plans[tuple(turns)] = (list(calls), occasions)
             self._plans.move_to_end(tuple(turns))
             while len(self._plans) > PLAN_CACHE:
                 self._plans.popitem(last=False)
 
     def _recall(self, turns: list[str]) -> list | None:
         with self._lock:
-            return self._plans.get(tuple(turns))
+            entry = self._plans.get(tuple(turns))
+        return entry[0] if entry is not None else None
+
+    def _recall_occasions(self, turns: list[str]) -> tuple:
+        with self._lock:
+            entry = self._plans.get(tuple(turns))
+        if entry is not None:
+            return entry[1]
+        from ..occasions import detect_occasions
+
+        matches: tuple = ()
+        for turn in turns:
+            matches = merge_occasions(matches, detect_occasions(turn))
+        return matches
 
     # ------------------------------------------------------------------ основной цикл
     def run(self, query: str, context: dict | None = None, selection: list[Hit] | None = None) -> LoopResult:
@@ -265,6 +282,9 @@ class AgentLoop:
         best: tuple | None = None
         turns_out = [query]
         asked_full_plan = False
+        occasion_enabled = self.occasion_mode == "on"
+        remembered_occasions = self._recall_occasions(previous) if occasion_enabled and previous else ()
+        active_occasions: tuple = ()
         for turn in range(1, self.max_turns + 1):
             remaining = deadline - perf_counter()
             if remaining <= 0:
@@ -276,6 +296,8 @@ class AgentLoop:
             trace["turns"].append(record)
             turn_started = perf_counter()
             messages = api.build_messages(query, previous, selection_view, observations, api.hint)
+            if self.occasion_mode != "off":
+                messages = add_prompt(messages, self.occasion_mode)
             try:
                 llm = self.client.complete(messages, self.schema, name="agent_step",
                                            timeout=min(self.timeout_s, remaining))
@@ -289,18 +311,39 @@ class AgentLoop:
                              "provider": llm.provider, "generation_id": llm.generation_id}
             record["raw_plan"] = llm.content
             try:
-                step = api.parse_step(llm.content)
+                step = api.parse_step(llm.content, occasions=True) if occasion_enabled else api.parse_step(llm.content)
             except Exception as exc:  # noqa: BLE001 — PlanRejected и любой мусор в ответе
                 record["error"] = "plan_rejected:" + str(getattr(exc, "reason", type(exc).__name__))
                 if best:
                     trace["stopped"] = record["error"]
                     break
                 raise PlannerFailure("plan_rejected", trace) from exc
+            check_options = {"occasions": True} if occasion_enabled else {}
             validated = api.validate_step(step, query, api.dictionary,
-                                          selection_uids=[hit.item.uid for hit in selection], history=previous)
+                                          selection_uids=[hit.item.uid for hit in selection], history=previous,
+                                          **check_options)
             record["validation"] = validated.to_trace()
             record["llm_ms"] = round((perf_counter() - turn_started) * 1000, 1)
             step = validated.step
+            if occasion_enabled:
+                if remembered_occasions and selection and step.action == "new_search":
+                    from ..occasions import OCCASIONS
+
+                    suggestions = {text for match in remembered_occasions if match.id in OCCASIONS
+                                   for _, text in OCCASIONS[match.id].refine}
+                    continuing = bool(FOLLOW_UP.match(query)) or query in suggestions
+                    if validated.occasions and all(match.id == "friends_group" for match in validated.occasions):
+                        from ..occasions import clean_occasion_query
+
+                        continuing |= not clean_occasion_query(query, validated.occasions).strip(" .,!?:")
+                    if continuing:
+                        step = step.model_copy(update={"action": "refine"})
+                        record["validation"]["action"] = step.action
+                if validated.occasions:
+                    inherited = remembered_occasions if step.action == "refine" else active_occasions
+                    active_occasions = merge_occasions(inherited, validated.occasions)
+                elif first is None and step.action == "refine":
+                    active_occasions = remembered_occasions
             if perf_counter() > deadline:
                 if best:
                     trace["stopped"] = "budget_exhausted"
@@ -337,7 +380,8 @@ class AgentLoop:
                 record["hard_kept"] = [c.model_dump(mode="json") for c in kept]
                 calls = [*calls, *kept]
             tools_started = perf_counter()
-            execution = self._execute(calls, query, selection, deadline)
+            execution = (self._execute(calls, query, selection, deadline, occasions=active_occasions)
+                         if active_occasions else self._execute(calls, query, selection, deadline))
             outcome = self._fuse(execution, calls)
             record.update(calls=[result.to_trace() for _, result in execution.pairs],
                           tools_ms=round((perf_counter() - tools_started) * 1000, 1),
@@ -361,7 +405,7 @@ class AgentLoop:
             relaxed = [soft_label(c) for c in first[0] if not is_hard(c) and call_key(c) not in final]
         trace["relaxed"] = relaxed
         trace["fusion"] = outcome.fusion
-        self._remember(turns_out, calls)
+        self._remember(turns_out, calls, execution.occasions)
         result = self._answer(query, turns_out, calls, execution, outcome, relaxed, trace)
         return self._finish(trace, started, result)
 
@@ -385,7 +429,7 @@ class AgentLoop:
             return self._discussion(query, context, previous, result.extra["answer"], result.extra.get("kind"))
         turns = [*previous, query] if previous and len(previous) < MAX_TURNS else [query]
         if previous and (base := self._recall(previous)) is not None:
-            self._remember(turns, base)
+            self._remember(turns, base, self._recall_occasions(previous) if self.occasion_mode == "on" else ())
         question = step.clarification.strip()
         response = Response(query, QueryPlan(query, Constraints(), ""), [], True, question, trace={})
         return ConversationResult(response, {"turns": turns, "awaiting": True}, {"strict": [], "preferences": []},
@@ -428,7 +472,7 @@ class AgentLoop:
             results.append(future.result())
         return results
 
-    def _execute(self, calls: list, query: str, selection: list[Hit], deadline: float) -> Execution:
+    def _execute(self, calls: list, query: str, selection: list[Hit], deadline: float, *, occasions: tuple = ()) -> Execution:
         hard = [c for c in calls if is_hard(c)]
         soft = [c for c in calls if not is_hard(c)]
         pairs = list(zip(hard, self._parallel(hard, ToolContext(query, None, selection), deadline)))
@@ -444,7 +488,14 @@ class AgentLoop:
         pairs += list(zip(soft, self._parallel(soft, ToolContext(query, allowed, selection), deadline)))
         for _, result in pairs[len(hard):]:
             excluded |= result.exclude
-        return Execution(pairs, mask, excluded, allowed - excluded)
+        occasion_view = None
+        if occasions:
+            from ..occasions import occasion_presentation
+
+            vote, result, preferences = make_vote(self.session, self.tools, calls, allowed - excluded, occasions)
+            pairs.append((vote, result))
+            occasion_view = occasion_presentation(occasions, preferences, path="llm")
+        return Execution(pairs, mask, excluded, allowed - excluded, occasions, occasion_view)
 
     def _fuse(self, execution: Execution, calls: list) -> Outcome:
         allowed = execution.allowed
@@ -456,12 +507,12 @@ class AgentLoop:
         tones = [(c, r) for c, r in execution.pairs if c.tool == "tone_profile" and not c.excluded]
         if retrieval:
             pool = {uid for _, r in retrieval for uid in r.uids if uid in allowed}
-        elif tones and execution.mask is None:
+        elif tones and execution.mask is None and not execution.occasions:
             pool = {uid for _, r in tones for uid in r.uids if uid in allowed}
         else:
             pool = set(allowed)
         hard_filters = [constraints_of(c) for c in calls if c.tool == "catalog_filter" and c.required]
-        if (tones and any(c.situation for c, _ in tones) and not retrieval
+        if (tones and any(c.situation for c, _ in tones) and not retrieval and not execution.occasions
                 and not any(f.kinds or f.categories_any for f in hard_filters)):
             # Ситуация зрителя без формата: по умолчанию фильм, а не шоу (как в локальном разборе).
             movies = {uid for uid in pool if self.session.items[uid].kind == "movie"
@@ -476,9 +527,15 @@ class AgentLoop:
             ranked = call.tool in RETRIEVAL_TOOLS or result.soft or call.tool == "person_search"
             if not ranked or (call.tool == "title_lookup" and call.exclude):
                 continue
-            name = call.tool if call.tool not in lists else f"{call.tool}#{call.id}"
+            if call.id == OCCASION_CALL_ID:
+                from ..occasions import OCCASION_WEIGHT
+
+                name, weight = "occasion_pref", OCCASION_WEIGHT
+            else:
+                name = call.tool if call.tool not in lists else f"{call.tool}#{call.id}"
+                weight = DEFAULT_WEIGHTS[call.tool]
             lists[name] = [uid for uid in result.uids if uid in pool]
-            weights[name] = float(weights_cfg.get(call.tool, DEFAULT_WEIGHTS[call.tool]))
+            weights[name] = float(weights_cfg.get(name if call.id == OCCASION_CALL_ID else call.tool, weight))
             names[name] = call.tool
         for call, _ in tones:
             # Мягкий жанр настроения, как `soft_genres` у локального разбора: «смешное» ≈ комедии.
@@ -597,6 +654,9 @@ class AgentLoop:
             for tool in REASON_ORDER:
                 for _, result in by_tool.get(tool, ()):
                     reasons.extend(result.reasons.get(entry.uid, ()))
+            for call, result in by_tool.get("catalog_filter", ()):
+                if call.id == OCCASION_CALL_ID:
+                    reasons[:0] = result.reasons.get(entry.uid, ())
             if not hard.is_empty():
                 reasons.extend(_filter_reasons(item, hard))
             for constraints, result in soft_filters:
@@ -687,10 +747,19 @@ class AgentLoop:
         }
         if why_empty:
             response_trace["why_empty"] = why_empty
+        suggestions = outcome.suggestions
+        if view := execution.occasion_view:
+            response_trace["occasion"] = view.trace
+            interpretation["occasion"] = list(view.labels)
+            interpretation["preferences"] = list(dict.fromkeys([*interpretation.get("preferences", []), *view.preferences]))
+            warnings.extend(warning for warning in view.warnings if warning not in warnings)
+            if hits:
+                message = view.message(len(hits))
+                suggestions = view.suggestions
         response = Response(query, plan, hits, not hits, message, warnings, response_trace)
         if outcome.open_selection:
             response_trace["strategy_detail"] = "open_tone_selection"
-        return ConversationResult(response, context, interpretation, clarification, outcome.suggestions)
+        return ConversationResult(response, context, interpretation, clarification, suggestions)
 
     def _message(self, hits, pairs, execution, clarification) -> tuple[str, str | None]:
         if clarification:
@@ -734,6 +803,8 @@ class AgentLoop:
         for minimum in sorted({c.min_minutes for c in hard if c.min_minutes}):
             strict.append(f"От {minimum} минут")
         for call, res in pairs:
+            if call.id == OCCASION_CALL_ID:
+                continue
             if call.tool == "title_lookup" and not call.exclude:
                 scope = "Название или другая часть" if res.extra.get("parts") else "Название"
                 strict.insert(0, f"{scope} · {(res.extra.get('titles') or [call.title])[0]}")

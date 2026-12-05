@@ -135,14 +135,27 @@ class AgentStep(Strict):
     note: str = Field("", description="Короткое пояснение выбора для трассы (не показывается как факт)")
 
 
+class OccasionRequest(Strict):
+    occasion_id: str = Field(max_length=40)
+    source: str = Field(min_length=1, max_length=160)
+    custom: str | None = Field(default=None, max_length=100)
+    tones: list[Literal["cozy", "funny", "tense", "dark", "heavy", "romantic"]] = Field(
+        default_factory=list, max_length=3, description="Только для custom")
+
+
+class OccasionStep(AgentStep):
+    occasions: list[OccasionRequest] = Field(default_factory=list, max_length=3,
+                                             description="Дословно названные поводы просмотра")
+
+
 # Поля, которые модель обязана указать явно, хотя в Pydantic у них есть значения по умолчанию. Без этого модель
 # нередко опускает `required=false` у мягкого пожелания (оно становится жёстким) и `kinds` при слове «фильм».
 EXPLICIT_FIELDS = {"CatalogFilter": ("required", "kinds")}
 
 
-def json_schema() -> dict:
+def json_schema(*, occasions: bool = False) -> dict:
     """JSON Schema плана для модели. Разбор ответа не строже: пропущенное поле по-прежнему берёт значение по умолчанию."""
-    schema = AgentStep.model_json_schema()
+    schema = (OccasionStep if occasions else AgentStep).model_json_schema()
     for name, fields in EXPLICIT_FIELDS.items():
         definition = schema["$defs"][name]
         definition["required"] = list(dict.fromkeys([*definition.get("required", []), *fields]))

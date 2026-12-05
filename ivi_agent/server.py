@@ -278,6 +278,9 @@ class State:
                                             "require_scenes": self.require_scenes, "modes": self.modes()}
         if self._bge_mode != "off":
             self.deployment["configuration"]["bge_device"] = self._bge_device
+        from .occasions import VERSION as OCCASION_VERSION, occasion_mode
+
+        self.deployment["configuration"]["occasion"] = {"mode": occasion_mode(), "version": OCCASION_VERSION}
         self.deployment["snapshot_id"] = digest(self.deployment)
 
     def readiness(self) -> dict:
@@ -408,6 +411,10 @@ class State:
     def _record_local_metrics(self, operation: Operation, channel: Channel, elapsed: float, count: int,
                               trace: dict | None = None) -> None:
         if self._langfuse is not None:
+            if trace is not None and "occasion" in trace:
+                retrieval = trace.get("retrieval")
+                retrieval = {**(retrieval if isinstance(retrieval, dict) else {}), "occasion": trace["occasion"]}
+                trace = {**trace, "retrieval": retrieval}
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
             planner = {key: trace.get(key) for key in ("planner", "fallback_reason")} if trace is not None else None

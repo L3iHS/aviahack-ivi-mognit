@@ -21,7 +21,7 @@ from typing import Any, Iterable, Optional, Sequence
 
 from pydantic import ValidationError
 
-from .schema import (AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
+from .schema import (AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, OccasionStep, PersonSearch, PlotDense,
                      SceneDense, SceneExact, TitleLookup, ToneProfile)
 
 MAX_CALLS = 6
@@ -53,7 +53,7 @@ class PlanRejected(ValueError):
         super().__init__(f"{reason}: {detail}" if detail else reason)
 
 
-def parse_step(raw: str) -> AgentStep:
+def parse_step(raw: str, *, occasions: bool = False) -> AgentStep:
     text = (raw or "").strip()
     fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.S)
     if fence:
@@ -65,7 +65,7 @@ def parse_step(raw: str) -> AgentStep:
     if not isinstance(data, dict):
         raise PlanRejected("schema", "корень ответа не объект")
     try:
-        return AgentStep.model_validate(data)
+        return (OccasionStep if occasions else AgentStep).model_validate(data)
     except ValidationError as exc:
         errors = exc.errors(include_url=False, include_input=False)
         detail = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {e['type']}" for e in errors[:6])
@@ -180,6 +180,7 @@ class ValidatedStep:
     usable: bool = True
     original: Optional[AgentStep] = None
     unresolved_people: list[str] = field(default_factory=list)
+    occasions: tuple = ()
 
     def to_trace(self) -> dict:
         return {
@@ -447,8 +448,19 @@ class _Check:
 
 
 def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
-                  selection_uids: Iterable[str] = (), history: Sequence[str] = ()) -> ValidatedStep:
+                  selection_uids: Iterable[str] = (), history: Sequence[str] = (),
+                  occasions: bool = False) -> ValidatedStep:
+    original = step
+    matches = ()
+    notes = []
+    if occasions:
+        from .occasion_plan import prepare_occasions
+
+        selection_uids = tuple(selection_uids)
+        prepared = prepare_occasions(step, query, has_previous_selection=bool(selection_uids))
+        step, matches, notes = prepared.step, prepared.matches, prepared.notes
     check = _Check(step, query, history, dictionary, selection_uids)
+    check.notes.extend(notes)
     calls, seen = [], set()
     for call in step.calls:
         result = check.run(call)
@@ -472,7 +484,7 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
         used.add(call.id)
     result_step = step.model_copy(update={"calls": calls})
     if step.action in ("new_search", "refine"):
-        usable = bool(calls)
+        usable = bool(calls or matches)
     elif step.action == "discuss":
         usable = any(c.tool == "discuss_selection" for c in calls)
     elif step.action == "clarify":
@@ -482,4 +494,4 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
     if not usable:
         check.notes.append(f"после проверки не осталось применимых вызовов для action={step.action}")
     return ValidatedStep(step=result_step, dropped=check.dropped, notes=check.notes, usable=usable,
-                         original=step, unresolved_people=check.unresolved)
+                         original=original, unresolved_people=check.unresolved, occasions=matches)

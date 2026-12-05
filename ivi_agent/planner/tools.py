@@ -77,7 +77,7 @@ class ToolResult:
             data["excluded"] = len(self.exclude)
         if self.error:
             data["error"] = self.error
-        for key in ("sublists", "note", "recovered_quote", "constraints"):
+        for key in ("sublists", "note", "recovered_quote", "constraints", "derived_from", "preferences"):
             if key in self.extra:
                 data[key] = self.extra[key]
         return data

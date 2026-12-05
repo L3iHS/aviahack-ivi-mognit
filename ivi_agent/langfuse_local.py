@@ -62,6 +62,7 @@ def _retrieval_attributes(retrieval: object) -> list[dict]:
         duration = stage.get("ms")
         if type(duration) in (float, int) and 0 <= duration <= _INT64_MAX:
             attributes.append({"key": prefix + "_duration_ms", "value": {"doubleValue": duration}})
+    attributes.extend(_occasion_attributes(retrieval.get("occasion")))
     return attributes
 
 
@@ -157,3 +158,19 @@ class LocalLangfuse:
     def close(self) -> None:
         self._closed.set()
         self._worker.join(timeout=2 * _TIMEOUT)
+
+
+def _occasion_attributes(record: object) -> list[dict]:
+    if not isinstance(record, dict):
+        return []
+    from .occasions import OCCASIONS, VERSION
+
+    marker = record.get("id")
+    if type(marker) is not str or (marker not in OCCASIONS and marker != "custom") or record.get("version") != VERSION:
+        return []
+    prefix = "langfuse.observation.metadata.occasion_"
+    return [
+        {"key": prefix + "id", "value": {"stringValue": marker}},
+        {"key": prefix + "custom", "value": {"boolValue": marker == "custom"}},
+        {"key": prefix + "version", "value": {"stringValue": VERSION}},
+    ]
