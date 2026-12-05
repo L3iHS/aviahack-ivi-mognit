@@ -1,0 +1,1097 @@
+{
+  "protocol": "mvp-free-text-v1",
+  "revision": null,
+  "transport": "SessionSearch in process",
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.6",
+  "k": 10,
+  "repeats": 1,
+  "warmup_queries_excluded": 1,
+  "warmup_query": "Помню сцену, где героя случайно заперли в гараже на набережной.",
+  "latency_definition": "Wall-clock warm request, nearest-rank p95. Excludes startup and judging.",
+  "cases_sha256": "614c77a23328c53decd6be8682fabdb668a52d0eb311664276fcabe57cb753aa",
+  "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+  "judge_data_sha256": {
+    "ivi.db": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "credits.ivi.jsonl": "f04d88eb49bd916c60f29b91ca8c2ca48d34f709b02f4c21c63d44840b9674b8",
+    "cast.wikidata.jsonl": "1ede34cfb2377cac14bd96517fc67680d3fd0ce481670f369a2740d9e8548ab0",
+    "story_facts.jsonl": "e30025df131668d0eba671789cec7267769647f25f952ff36e9990568eed3838"
+  },
+  "scene_corpus": {
+    "version": "scene-fts5-v1",
+    "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+    "saved_tracks": 712,
+    "indexed_tracks": 700,
+    "excluded_source_tracks": 12,
+    "missing_tracks": 0,
+    "invalid_cues": 517,
+    "valid_cues": 837980,
+    "windows": 837980
+  },
+  "vector_configuration": {
+    "scene_vectors": {
+      "file": "ivi-scenes-e5-v1.npz",
+      "sha256": "63dd14725fda5d75c1552e2cc5ba1e0ca94bdf3a1917de4ca7078cb113da7b7e"
+    },
+    "plot_vectors": {
+      "file": "ivi-plot-v1.npz",
+      "sha256": "c2b6d44c396a226abf4fd74eeb446fc0bce3f5f6da4862aa39d2cfb849e0e417"
+    }
+  },
+  "scene_model": "ivi-e5-local",
+  "metrics": {
+    "dev": {
+      "queries": 12,
+      "identification_hit_at_3": {
+        "count": 5,
+        "total": 6,
+        "rate": 0.8333
+      },
+      "identification_grounded_hit_at_3": {
+        "count": 5,
+        "total": 6,
+        "rate": 0.8333
+      },
+      "discovery_known_hit_at_3": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "discovery_known_grounded_hit_at_3": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "direct_control_hit_at_3": {
+        "count": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "shown_cards": 19,
+      "required_pass_all": {
+        "count": 11,
+        "total": 11,
+        "rate": 1.0
+      },
+      "condition_checks": {
+        "pass": 19,
+        "violated": 0,
+        "unverified": 0
+      },
+      "negative_false_show": {
+        "count": 0,
+        "total": 2,
+        "rate": 0.0
+      },
+      "negative_false_cards": 0,
+      "negative_empty": {
+        "count": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "unexpected_clarifications": 0,
+      "p95_ms": 1036.335,
+      "server_p95_ms": null
+    },
+    "heldout": {
+      "queries": 9,
+      "identification_hit_at_3": {
+        "count": 4,
+        "total": 6,
+        "rate": 0.6667
+      },
+      "identification_grounded_hit_at_3": {
+        "count": 3,
+        "total": 6,
+        "rate": 0.5
+      },
+      "discovery_known_hit_at_3": {
+        "count": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "discovery_known_grounded_hit_at_3": {
+        "count": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "direct_control_hit_at_3": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "shown_cards": 5,
+      "required_pass_all": {
+        "count": 5,
+        "total": 5,
+        "rate": 1.0
+      },
+      "condition_checks": {
+        "pass": 15,
+        "violated": 0,
+        "unverified": 0
+      },
+      "negative_false_show": {
+        "count": 0,
+        "total": 2,
+        "rate": 0.0
+      },
+      "negative_false_cards": 0,
+      "negative_empty": {
+        "count": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "unexpected_clarifications": 0,
+      "p95_ms": 1968.92,
+      "server_p95_ms": null
+    }
+  },
+  "cases": [
+    {
+      "id": "D01",
+      "split": "dev",
+      "kind": "discovery",
+      "status": "ok",
+      "total": 6,
+      "latency_ms": [
+        21.254
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "plot_intent"
+      },
+      "shown": [
+        {
+          "uid": "m:109726",
+          "rank": 1,
+          "title": "1+1",
+          "required": {},
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Прикованный к инвалидному креслу аристократ нанимает себе в помощники человека, который подходит для этой работы меньше всего – только что освободившегося из тюрьмы темнокожего парня.",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/109726"
+          }
+        },
+        {
+          "uid": "c:12363",
+          "rank": 2,
+          "title": "Какой она была",
+          "required": {},
+          "labelled": false,
+          "grounded": false
+        },
+        {
+          "uid": "m:250977",
+          "rank": 3,
+          "title": "Взаперти",
+          "required": {},
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Девушка Хлоя, прикованная к инвалидному креслу, живет в изоляции под присмотром матери, которую со временем начинает подозревать в страшных тайнах. Может ли заботливая мать быть источником угрозы?",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/250977"
+          }
+        },
+        {
+          "uid": "c:9197",
+          "rank": 4,
+          "title": "Анна Герман. Тайна белого ангела",
+          "required": {},
+          "labelled": false,
+          "grounded": false
+        },
+        {
+          "uid": "m:511525",
+          "rank": 5,
+          "title": "Догмен",
+          "required": {},
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Даг, лучше всех в мире понимающий собак, попадает за решётку. Криминальный психолог Эвелин постепенно узнаёт историю странного парня в инвалидном кресле и его псов, которые вместе противостоят врагам.",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/511525"
+          }
+        },
+        {
+          "uid": "m:191425",
+          "rank": 6,
+          "title": "Во имя любви",
+          "required": {},
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Коварная подруга увела у Насти мужчину её мечты, но потом бросила его в беде, когда он оказывался в инвалидном кресле. Добрая Настя приходит на помощь. Мелодрама со Станиславом Бондаренко.",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/191425"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "split": "dev",
+      "kind": "discovery",
+      "status": "ok",
+      "total": 2,
+      "latency_ms": [
+        16.505
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "plot_intent"
+      },
+      "shown": [
+        {
+          "uid": "m:109726",
+          "rank": 1,
+          "title": "1+1",
+          "required": {
+            "country": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Прикованный к инвалидному креслу аристократ нанимает себе в помощники человека, который подходит для этой работы меньше всего – только что освободившегося из тюрьмы темнокожего парня.",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/109726"
+          }
+        },
+        {
+          "uid": "m:511525",
+          "rank": 2,
+          "title": "Догмен",
+          "required": {
+            "country": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Даг, лучше всех в мире понимающий собак, попадает за решётку. Криминальный психолог Эвелин постепенно узнаёт историю странного парня в инвалидном кресле и его псов, которые вместе противостоят врагам.",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/511525"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "split": "dev",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        18.306
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "plot_intent"
+      },
+      "shown": [
+        {
+          "uid": "m:109726",
+          "rank": 1,
+          "title": "1+1",
+          "required": {},
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Прикованный к инвалидному креслу аристократ нанимает себе в помощники человека, который подходит для этой работы меньше всего – только что освободившегося из тюрьмы темнокожего парня.",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/109726"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "split": "dev",
+      "kind": "control",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        3.04
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "title"
+      },
+      "shown": [
+        {
+          "uid": "m:109726",
+          "rank": 1,
+          "title": "1+1",
+          "required": {
+            "title": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "title",
+            "text": "Совпадает название",
+            "source": "catalog:title",
+            "url": "https://www.ivi.ru/watch/109726"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "split": "dev",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        29.83
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "plot_intent"
+      },
+      "shown": [
+        {
+          "uid": "m:109726",
+          "rank": 1,
+          "title": "1+1",
+          "required": {
+            "kind": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Прикованный к инвалидному креслу аристократ нанимает себе в помощники человека, который подходит для этой работы меньше всего – только что освободившегося из тюрьмы темнокожего парня.",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/109726"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D06",
+      "split": "dev",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        21.402
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "plot_intent"
+      },
+      "shown": [
+        {
+          "uid": "m:109726",
+          "rank": 1,
+          "title": "1+1",
+          "required": {},
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "text",
+            "text": "в описании: «инвалидному», «креслу», «аристократ»",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/109726"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D07",
+      "split": "dev",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        22.053
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "exact_quote_only"
+      },
+      "shown": [
+        {
+          "uid": "m:19761",
+          "rank": 1,
+          "title": "Полосатый рейс",
+          "required": {
+            "kind": "pass",
+            "literal_quote": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "scene",
+            "text": "На судне пасутся тигры! Джунгли развели какие!",
+            "source": "subtitles:OpenSubtitles",
+            "url": null,
+            "start_ms": 1973147,
+            "end_ms": 1982962,
+            "time_label": "время в дорожке",
+            "release": "Rette.sich.wer.kann.1961.German.AC3D.DL.1080p.BluRay.x264-Jakopo",
+            "manifest_ref": "subtitles/manifest.csv#L29",
+            "match_kind": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D08",
+      "split": "dev",
+      "kind": "identification",
+      "status": "ok",
+      "total": 4,
+      "latency_ms": [
+        1036.335
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "used"
+      },
+      "shown": [
+        {
+          "uid": "m:199165",
+          "rank": 1,
+          "title": "Спасти Ленинград",
+          "required": {
+            "kind": "pass"
+          },
+          "labelled": false,
+          "grounded": false
+        },
+        {
+          "uid": "m:420468",
+          "rank": 2,
+          "title": "Томирис",
+          "required": {
+            "kind": "pass"
+          },
+          "labelled": false,
+          "grounded": false
+        },
+        {
+          "uid": "m:100074",
+          "rank": 3,
+          "title": "Навсикая из долины ветров",
+          "required": {
+            "kind": "pass"
+          },
+          "labelled": false,
+          "grounded": false
+        },
+        {
+          "uid": "m:110150",
+          "rank": 4,
+          "title": "Ветер крепчает",
+          "required": {
+            "kind": "pass"
+          },
+          "labelled": false,
+          "grounded": false
+        }
+      ]
+    },
+    {
+      "id": "D09",
+      "split": "dev",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        32.412
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "plot_intent"
+      },
+      "shown": [
+        {
+          "uid": "m:573916",
+          "rank": 1,
+          "title": "Рыцари неба",
+          "required": {
+            "kind": "pass",
+            "country": "pass",
+            "actor": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Лётчики преследуют пропавший Mirage 2000. Истребитель скрывается под пассажирским Airbus.",
+            "source": "pathe:plot",
+            "url": "https://www.pathehome.com/fr/fr/film/phf-4BBFLSBMGB/les-chevaliers-du-ciel"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D10",
+      "split": "dev",
+      "kind": "discovery",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        11.568
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "filter",
+        "scene_vector_search": "no_story"
+      },
+      "shown": [
+        {
+          "uid": "m:19761",
+          "rank": 1,
+          "title": "Полосатый рейс",
+          "required": {
+            "kind": "pass",
+            "country": "pass",
+            "year": "pass",
+            "genre": "pass",
+            "runtime_max": "pass",
+            "actor": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "actor",
+            "text": "В ролях — Евгений Леонов",
+            "source": "ivi:cast",
+            "url": "https://www.ivi.ru/watch/19761/person"
+          }
+        }
+      ]
+    },
+    {
+      "id": "D11",
+      "split": "dev",
+      "kind": "negative",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        30.312
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": null,
+      "grounded_hit_at_3": null,
+      "false_show": false,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "plot_intent",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "D12",
+      "split": "dev",
+      "kind": "negative",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        8.671
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": null,
+      "grounded_hit_at_3": null,
+      "false_show": false,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "why_empty": "no_catalogue_candidates"
+      },
+      "shown": []
+    },
+    {
+      "id": "H01",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        26.253
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "semantic",
+        "scene_vector_search": "exact_quote_only"
+      },
+      "shown": [
+        {
+          "uid": "m:255354",
+          "rank": 1,
+          "title": "Паразиты",
+          "required": {
+            "kind": "pass",
+            "literal_quote": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "scene",
+            "text": "Судя по тому, что мне рассказала Да-Я, у неё чудовищная аллергия на персики. Знаете эти ворсинки на персиковой кожуре?",
+            "source": "subtitles:OpenSubtitles",
+            "url": null,
+            "start_ms": 2423861,
+            "end_ms": 2442553,
+            "time_label": "время в дорожке",
+            "release": "Gisaengchung [Bong Joon-ho].WEB-DL.1080p",
+            "manifest_ref": "subtitles/manifest.csv#L858",
+            "match_kind": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        30.296
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "plot_intent",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H03",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        42.61
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": false,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "plot_intent",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H04",
+      "split": "heldout",
+      "kind": "discovery",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        11.85
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "filter",
+        "scene_vector_search": "no_story"
+      },
+      "shown": [
+        {
+          "uid": "m:575950",
+          "rank": 1,
+          "title": "Акира",
+          "required": {
+            "kind": "pass",
+            "country": "pass",
+            "year": "pass",
+            "rating_min": "pass",
+            "actor": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "actor",
+            "text": "В ролях — Мицуо Ивата",
+            "source": "ivi:cast",
+            "url": "https://www.ivi.ru/watch/akira/person"
+          }
+        }
+      ]
+    },
+    {
+      "id": "H05",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        1968.92
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": false,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "used"
+      },
+      "shown": [
+        {
+          "uid": "m:158920",
+          "rank": 1,
+          "title": "Балерина",
+          "required": {
+            "country": "pass",
+            "category": "pass",
+            "runtime_max": "pass",
+            "age_max": "pass"
+          },
+          "labelled": true,
+          "grounded": false
+        }
+      ]
+    },
+    {
+      "id": "H06",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        31.078
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "exact_quote_only"
+      },
+      "shown": [
+        {
+          "uid": "m:158920",
+          "rank": 1,
+          "title": "Балерина",
+          "required": {
+            "category": "pass",
+            "literal_quote": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "scene",
+            "text": "Я сбежала из сиротского приюта в Бретани. Я не хотела обижать Камиллу, я просто очень хотела танцевать и… Простите.",
+            "source": "subtitles:OpenSubtitles",
+            "url": null,
+            "start_ms": 3068416,
+            "end_ms": 3086048,
+            "time_label": "время в дорожке",
+            "release": "Balerina.2016.BDRip.720p.ExKinoRay",
+            "manifest_ref": "subtitles/manifest.csv#L624",
+            "match_kind": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "H07",
+      "split": "heldout",
+      "kind": "identification",
+      "status": "ok",
+      "total": 1,
+      "latency_ms": [
+        1611.647
+      ],
+      "server_ms": [],
+      "known_rank": 1,
+      "eligible_hit_at_3": true,
+      "grounded_hit_at_3": true,
+      "false_show": null,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "used"
+      },
+      "shown": [
+        {
+          "uid": "m:15111",
+          "rank": 1,
+          "title": "Афганский излом",
+          "required": {
+            "kind": "pass",
+            "country": "pass"
+          },
+          "labelled": true,
+          "grounded": true,
+          "matched_ground": {
+            "kind": "story",
+            "text": "Похожее описание в каталоге. Конец войны в Афганистане. Во взвод советских десантников попадает сын влиятельного чиновника. Майор Бандуро вынужден не только выполнять опасные боевые задания, но и опекать непутёвого новичка.",
+            "source": "catalog:synopsis",
+            "url": "https://www.ivi.ru/watch/15111"
+          }
+        }
+      ]
+    },
+    {
+      "id": "H08",
+      "split": "heldout",
+      "kind": "negative",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        44.968
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": null,
+      "grounded_hit_at_3": null,
+      "false_show": false,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "strategy": "hybrid",
+        "scene_vector_search": "plot_intent",
+        "why_empty": "no_supported_match"
+      },
+      "shown": []
+    },
+    {
+      "id": "H09",
+      "split": "heldout",
+      "kind": "negative",
+      "status": "no_results",
+      "total": 0,
+      "latency_ms": [
+        10.56
+      ],
+      "server_ms": [],
+      "known_rank": null,
+      "eligible_hit_at_3": null,
+      "grounded_hit_at_3": null,
+      "false_show": false,
+      "unexpected_clarification": false,
+      "trace": {
+        "indexes": {
+          "mood": "mood-text-v1",
+          "scenes": "scene-fts5-v1",
+          "scene_vectors": "scene-e5-v1",
+          "plot_vectors": "plot-e5-v1"
+        },
+        "why_empty": "no_catalogue_candidates"
+      },
+      "shown": []
+    }
+  ]
+}

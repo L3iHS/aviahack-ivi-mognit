@@ -158,6 +158,7 @@ function App() {
     {error && <section className="empty" role="alert"><h2>{error.expired ? 'Страница подборки устарела' : 'Не удалось выполнить поиск'}</h2><p>{error.request.query}</p><button className="btn" onClick={() => error.expired ? rerun(error.base) : run(error.request, error.base)}>{error.expired ? 'Рассчитать подборку заново' : 'Повторить'}</button></section>}
     {showSnapshot && <>
       {empty && <div className="empty"><h2>В текущей подборке ничего не нашли</h2>
+        {response.trace?.why_empty === 'no_supported_match' && <p>Попробуйте добавить деталь сцены, актёра или год.</p>}
         {response.suggestions?.map(option => <button key={option.query} className="btn" onClick={() => submit(option.query)}>{option.label}</button>)}
       </div>}
       {response.message && !empty && !response.clarification && <div className="caption" role="status"><span className="av" aria-hidden="true">▶</span><p>{response.message}</p></div>}

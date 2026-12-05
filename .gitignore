@@ -22,6 +22,7 @@ dist/
 /data/scenes.db
 /data/scenes.db.building
 /data/scene-vectors.npz
+/data/plot-vectors.npz
 
 # Editors and OS files
 .idea/

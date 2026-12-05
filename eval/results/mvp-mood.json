@@ -1,0 +1,1407 @@
+{
+  "label_author": "Coding agent, manual reading of local catalogue synopses and genres.",
+  "scope": "Purposive diagnostic sample. Ambiguous labels are excluded from the counts.",
+  "dataset": {
+    "items": 5000,
+    "catalog_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "mood_profiles_sha256": "52c1d30d1dad5c1fafdc0f813c693f7b17d3c1d45d56e5ff2d3d6e431a984621",
+    "mood_version": "mood-text-v1",
+    "scenes_version": "scene-fts5-v1",
+    "session_search_sha256": "3325258c068da3004b2f10c0d3b8b8425d07345243b22eb4b0f3565517ab4095"
+  },
+  "subtitle_coverage": {
+    "tracks": 700,
+    "tense_signal": 171,
+    "new_tense_matches": 55,
+    "removed_cozy_matches": 11
+  },
+  "expected_french_action_candidates": [
+    "m:114984",
+    "m:126968",
+    "m:145096",
+    "m:164367",
+    "m:209293",
+    "m:573916",
+    "m:98347",
+    "m:99464"
+  ],
+  "pair_counts": {
+    "catalog": {
+      "tense": {
+        "tp": 6,
+        "tn": 2,
+        "fp": 2,
+        "fn": 0
+      },
+      "cozy": {
+        "tp": 3,
+        "tn": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "funny": {
+        "tp": 3,
+        "tn": 2,
+        "fp": 0,
+        "fn": 0
+      }
+    },
+    "catalog_and_subtitles": {
+      "tense": {
+        "tp": 6,
+        "tn": 2,
+        "fp": 2,
+        "fn": 0
+      },
+      "cozy": {
+        "tp": 3,
+        "tn": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "funny": {
+        "tp": 3,
+        "tn": 2,
+        "fp": 0,
+        "fn": 0
+      }
+    }
+  },
+  "pairs": [
+    {
+      "uid": "m:126968",
+      "title": "Перевозчик: Наследие",
+      "title_url": "https://www.ivi.ru/watch/126968",
+      "tone": "tense",
+      "expected": true,
+      "basis": "Похищение отца используется для давления на героя.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:145096",
+      "title": "Овердрайв",
+      "title_url": "https://www.ivi.ru/watch/145096",
+      "tone": "tense",
+      "expected": true,
+      "basis": "Опасный босс угрожает братьям, угон нужен для спасения.",
+      "subtitle_source": {
+        "bins": [
+          2
+        ],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962709130"
+      },
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:573916",
+      "title": "Рыцари неба",
+      "title_url": "https://www.ivi.ru/watch/573916",
+      "tone": "tense",
+      "expected": true,
+      "basis": "Друзья предотвращают теракт в Париже после угона истребителя.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:98347",
+      "title": "Заложница 2",
+      "title_url": "https://www.ivi.ru/watch/98347",
+      "tone": "tense",
+      "expected": true,
+      "basis": "Персонажи захвачены из мести, их жизни зависят от спасения.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:114984",
+      "title": "Такси 2",
+      "title_url": "https://www.ivi.ru/watch/114984",
+      "tone": "tense",
+      "expected": false,
+      "basis": "Похищение запускает погоню в картине, представленной как продолжение комедии.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:209293",
+      "title": "Такси 5",
+      "title_url": "https://www.ivi.ru/watch/209293",
+      "tone": "tense",
+      "expected": false,
+      "basis": "Главный комический контраст в карточке — звёздный полицейский и горе-напарник.",
+      "subtitle_source": {
+        "bins": [
+          1,
+          3
+        ],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1956205922"
+      },
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:164367",
+      "title": "Без тормозов",
+      "title_url": "https://www.ivi.ru/watch/164367",
+      "tone": "tense",
+      "expected": null,
+      "basis": "Отказ тормозов ставит семью под угрозу, но подан как ситуационная комедия.",
+      "subtitle_source": {
+        "bins": [
+          3
+        ],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1956778197"
+      },
+      "catalog": null,
+      "catalog_and_subtitles": null
+    },
+    {
+      "uid": "m:99464",
+      "title": "Три дня на убийство",
+      "title_url": "https://www.ivi.ru/watch/99464",
+      "tone": "tense",
+      "expected": null,
+      "basis": "Смертельная болезнь и работа ЦРУ соседствуют с семейной линией.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:89599",
+      "title": "Остров проклятых",
+      "title_url": "https://www.ivi.ru/watch/89599",
+      "tone": "tense",
+      "expected": true,
+      "basis": "Мистический триллер о необъяснимом исчезновении в закрытой лечебнице.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:149877",
+      "title": "Приключения Паддингтона 2",
+      "title_url": "https://www.ivi.ru/watch/149877",
+      "tone": "tense",
+      "expected": false,
+      "basis": "Семейная комедия о медвежонке, подарке и пропавшей книге.",
+      "subtitle_source": {
+        "bins": [],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1956729563"
+      },
+      "catalog": null,
+      "catalog_and_subtitles": null
+    },
+    {
+      "uid": "m:478492",
+      "title": "Ёлки 8",
+      "title_url": "https://www.ivi.ru/watch/478492",
+      "tone": "tense",
+      "expected": false,
+      "basis": "Новогодние истории с теплотой, смехом и праздничными чудесами.",
+      "catalog": null,
+      "catalog_and_subtitles": null
+    },
+    {
+      "uid": "m:587012",
+      "title": "Убийство в Восточном экспрессе",
+      "title_url": "https://www.ivi.ru/watch/587012",
+      "tone": "tense",
+      "expected": true,
+      "basis": "Убийца остаётся среди пассажиров поезда, отрезанного снежной бурей.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:149877",
+      "title": "Приключения Паддингтона 2",
+      "title_url": "https://www.ivi.ru/watch/149877",
+      "tone": "cozy",
+      "expected": true,
+      "basis": "Семейная комедия о медвежонке, желающем порадовать тётушку.",
+      "subtitle_source": {
+        "bins": [],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1956729563"
+      },
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:478492",
+      "title": "Ёлки 8",
+      "title_url": "https://www.ivi.ru/watch/478492",
+      "tone": "cozy",
+      "expected": true,
+      "basis": "Новогодний альманах о теплоте, смехе и вере в чудо.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:549648",
+      "title": "Три кота. Зимние каникулы",
+      "title_url": "https://www.ivi.ru/watch/549648",
+      "tone": "cozy",
+      "expected": true,
+      "basis": "Поездка к бабушке, дружба и новогодние каникулы в семейном мультфильме.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:89599",
+      "title": "Остров проклятых",
+      "title_url": "https://www.ivi.ru/watch/89599",
+      "tone": "cozy",
+      "expected": false,
+      "basis": "Мистическое исчезновение в закрытой лечебнице для преступников.",
+      "catalog": null,
+      "catalog_and_subtitles": null
+    },
+    {
+      "uid": "m:547455",
+      "title": "Кошмарные каникулы",
+      "title_url": "https://www.ivi.ru/watch/547455",
+      "tone": "cozy",
+      "expected": false,
+      "basis": "История о пропадающих детях заявлена как ужасы.",
+      "subtitle_source": {
+        "bins": [
+          0,
+          1
+        ],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961412143"
+      },
+      "catalog": null,
+      "catalog_and_subtitles": null
+    },
+    {
+      "uid": "m:100104",
+      "title": "Такси",
+      "title_url": "https://www.ivi.ru/watch/100104",
+      "tone": "funny",
+      "expected": true,
+      "basis": "Рисковый таксист и неудачливый полицейский образуют комедийную пару.",
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:146600",
+      "title": "Кухня. Последняя битва",
+      "title_url": "https://www.ivi.ru/watch/146600",
+      "tone": "funny",
+      "expected": true,
+      "basis": "Карточка обещает кулинарную комедию на основе ситкома.",
+      "subtitle_source": {
+        "bins": [
+          0,
+          2
+        ],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1955987920"
+      },
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:143925",
+      "title": "Бриджит Джонс 3",
+      "title_url": "https://www.ivi.ru/watch/143925",
+      "tone": "funny",
+      "expected": true,
+      "basis": "Романтическая комедия с интригой вокруг отцовства.",
+      "subtitle_source": {
+        "bins": [
+          0
+        ],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1955609800"
+      },
+      "catalog": "mood:catalog",
+      "catalog_and_subtitles": "mood:catalog"
+    },
+    {
+      "uid": "m:89599",
+      "title": "Остров проклятых",
+      "title_url": "https://www.ivi.ru/watch/89599",
+      "tone": "funny",
+      "expected": false,
+      "basis": "Карточка описывает мистический детектив с угрозой и тревогой.",
+      "catalog": null,
+      "catalog_and_subtitles": null
+    },
+    {
+      "uid": "m:547455",
+      "title": "Кошмарные каникулы",
+      "title_url": "https://www.ivi.ru/watch/547455",
+      "tone": "funny",
+      "expected": false,
+      "basis": "Карточка описывает расследование исчезновений детей и пугающие события.",
+      "subtitle_source": {
+        "bins": [
+          0,
+          1
+        ],
+        "tones": [],
+        "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961412143"
+      },
+      "catalog": null,
+      "catalog_and_subtitles": null
+    }
+  ],
+  "changed_matches_review": {
+    "selection": "Five lowest SHA-256(uid) values per tone among changed matches, no population estimate.",
+    "pair_counts": {
+      "catalog": {
+        "tense": {
+          "tp": 0,
+          "tn": 2,
+          "fp": 0,
+          "fn": 1
+        },
+        "cozy": {
+          "tp": 2,
+          "tn": 0,
+          "fp": 2,
+          "fn": 0
+        }
+      },
+      "catalog_and_subtitles": {
+        "tense": {
+          "tp": 1,
+          "tn": 0,
+          "fp": 2,
+          "fn": 0
+        },
+        "cozy": {
+          "tp": 0,
+          "tn": 2,
+          "fp": 0,
+          "fn": 2
+        }
+      }
+    },
+    "pairs": [
+      {
+        "uid": "m:602510",
+        "title": "Человек-бензопила. Фильм: История Резе",
+        "title_url": "https://www.ivi.ru/watch/602510",
+        "tone": "tense",
+        "expected": null,
+        "basis": "Есть охота на демонов и жестокая тайна, но карточка не раскрывает развитие конфликта.",
+        "subtitle_source": {
+          "bins": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961987315"
+        },
+        "catalog": null,
+        "catalog_and_subtitles": "mood:subtitles"
+      },
+      {
+        "uid": "m:99943",
+        "title": "Брак по-итальянски",
+        "title_url": "https://www.ivi.ru/watch/99943",
+        "tone": "tense",
+        "expected": false,
+        "basis": "Многолетняя любовная история об отношениях и браке.",
+        "subtitle_source": {
+          "bins": [
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/234243"
+        },
+        "catalog": null,
+        "catalog_and_subtitles": "mood:subtitles"
+      },
+      {
+        "uid": "m:534316",
+        "title": "Майор Гром: Игра",
+        "title_url": "https://www.ivi.ru/watch/534316",
+        "tone": "tense",
+        "expected": true,
+        "basis": "Смертельная игра с подрывником задаёт основной конфликт.",
+        "subtitle_source": {
+          "bins": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1961346503"
+        },
+        "catalog": null,
+        "catalog_and_subtitles": "mood:subtitles"
+      },
+      {
+        "uid": "m:103379",
+        "title": "РЭД 2",
+        "title_url": "https://www.ivi.ru/watch/103379",
+        "tone": "tense",
+        "expected": null,
+        "basis": "Герои ищут опасное оружие, но действие подано как комедийный боевик.",
+        "subtitle_source": {
+          "bins": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1953807864"
+        },
+        "catalog": null,
+        "catalog_and_subtitles": "mood:subtitles"
+      },
+      {
+        "uid": "m:67958",
+        "title": "Сибирский цирюльник",
+        "title_url": "https://www.ivi.ru/watch/67958",
+        "tone": "tense",
+        "expected": false,
+        "basis": "В центре синопсиса любовная линия и сорвавшиеся планы изобретателя.",
+        "subtitle_source": {
+          "bins": [
+            0,
+            1,
+            2
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/59079"
+        },
+        "catalog": null,
+        "catalog_and_subtitles": "mood:subtitles"
+      },
+      {
+        "uid": "m:103379",
+        "title": "РЭД 2",
+        "title_url": "https://www.ivi.ru/watch/103379",
+        "tone": "cozy",
+        "expected": false,
+        "basis": "Поиск оружия массового поражения задаёт приключение, где герои идут в бой.",
+        "subtitle_source": {
+          "bins": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1953807864"
+        },
+        "catalog": "mood:catalog",
+        "catalog_and_subtitles": null
+      },
+      {
+        "uid": "m:131998",
+        "title": "Питер Пэн",
+        "title_url": "https://www.ivi.ru/watch/131998",
+        "tone": "cozy",
+        "expected": true,
+        "basis": "Семейная сказка про вечное детство и волшебные приключения.",
+        "subtitle_source": {
+          "bins": [
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1952286176"
+        },
+        "catalog": "mood:catalog",
+        "catalog_and_subtitles": null
+      },
+      {
+        "uid": "m:482279",
+        "title": "Лулу и Бриггс",
+        "title_url": "https://www.ivi.ru/watch/482279",
+        "tone": "cozy",
+        "expected": null,
+        "basis": "Тёплая история о собаке и дружбе соседствует с темой утраты.",
+        "subtitle_source": {
+          "bins": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1957607832"
+        },
+        "catalog": "mood:catalog",
+        "catalog_and_subtitles": null
+      },
+      {
+        "uid": "m:595351",
+        "title": "Мажор в Дубае",
+        "title_url": "https://www.ivi.ru/watch/595351",
+        "tone": "cozy",
+        "expected": false,
+        "basis": "Герой оставляет спокойную жизнь и пытается спасти друга из опасной аферы.",
+        "subtitle_source": {
+          "bins": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962020566"
+        },
+        "catalog": "mood:catalog",
+        "catalog_and_subtitles": null
+      },
+      {
+        "uid": "m:133979",
+        "title": "Эволюция",
+        "title_url": "https://www.ivi.ru/watch/133979",
+        "tone": "cozy",
+        "expected": true,
+        "basis": "Семейная комедия о находчивом примате, любви и изобретениях.",
+        "subtitle_source": {
+          "bins": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "tones": [
+            "tense"
+          ],
+          "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1960438980"
+        },
+        "catalog": "mood:catalog",
+        "catalog_and_subtitles": null
+      }
+    ]
+  },
+  "queries": {
+    "catalog": {
+      "mixed": {
+        "query": "После работы хочу напряжённый французский боевик, не выше 16+",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": "tense",
+        "parsed_tone": "tense",
+        "interpretation": {
+          "strict": [
+            "Страна · Франция",
+            "Жанр · Боевики",
+            "Возрастная метка до 16+"
+          ],
+          "preferences": [
+            "Настроение · напряжённое"
+          ]
+        },
+        "clarification": null,
+        "total": 10,
+        "top5": [
+          {
+            "uid": "m:114984",
+            "title": "Такси 2",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Комедии, Боевики, Криминал; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/114984"
+              }
+            ]
+          },
+          {
+            "uid": "m:98347",
+            "title": "Заложница 2",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Боевики, Триллеры, Криминал; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/98347"
+              }
+            ]
+          },
+          {
+            "uid": "m:99464",
+            "title": "Три дня на убийство",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Боевики, Криминал, Триллеры, Драмы, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/99464"
+              }
+            ]
+          },
+          {
+            "uid": "c:13147",
+            "title": "Зиг и Шарко",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Фэнтези, Комедии, Боевики, Про животных; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/13147"
+              }
+            ]
+          },
+          {
+            "uid": "m:145096",
+            "title": "Овердрайв",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Боевики, Триллеры, Криминал, Приключения; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/145096"
+              }
+            ]
+          }
+        ],
+        "required_constraint_violations": [],
+        "non_movie_hits": [
+          "c:13147",
+          "c:17566"
+        ],
+        "editorial_tense_top3": [
+          false,
+          true,
+          null
+        ]
+      },
+      "mixed_without_tone": {
+        "query": "После работы хочу французский боевик, не выше 16+",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": null,
+        "parsed_tone": null,
+        "interpretation": {
+          "strict": [
+            "Страна · Франция",
+            "Жанр · Боевики",
+            "Возрастная метка до 16+"
+          ],
+          "preferences": []
+        },
+        "clarification": null,
+        "total": 10,
+        "top5": [
+          {
+            "uid": "m:114984",
+            "title": "Такси 2",
+            "mood_reasons": []
+          },
+          {
+            "uid": "c:17566",
+            "title": "Леди Баг и Супер-Кот",
+            "mood_reasons": []
+          },
+          {
+            "uid": "m:98347",
+            "title": "Заложница 2",
+            "mood_reasons": []
+          },
+          {
+            "uid": "m:99464",
+            "title": "Три дня на убийство",
+            "mood_reasons": []
+          },
+          {
+            "uid": "m:164367",
+            "title": "Без тормозов",
+            "mood_reasons": []
+          }
+        ],
+        "required_constraint_violations": [],
+        "non_movie_hits": [
+          "c:17566",
+          "c:13147"
+        ],
+        "editorial_tense_top3": [
+          false,
+          null,
+          true
+        ]
+      },
+      "explicit_tense": {
+        "query": "Хочу что-нибудь напряжённое",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": "tense",
+        "parsed_tone": "tense",
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · напряжённое"
+          ]
+        },
+        "clarification": null,
+        "total": 1489,
+        "top5": [
+          {
+            "uid": "m:641674",
+            "title": "Адреналин",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Криминал, Боевики, Детективы, Триллеры; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/641674"
+              }
+            ]
+          },
+          {
+            "uid": "m:110171",
+            "title": "Адреналин: Высокое напряжение",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Криминал, Боевики, Комедии, Фэнтези; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/110171"
+              }
+            ]
+          },
+          {
+            "uid": "c:18045",
+            "title": "Под напряжением",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Детективы, Триллеры; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/18045"
+              }
+            ]
+          },
+          {
+            "uid": "m:647274",
+            "title": "Во власти страха",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Триллеры, Криминал, Боевики, Ужасы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/647274"
+              }
+            ]
+          },
+          {
+            "uid": "c:21887",
+            "title": "Пленники",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Криминал, Детективы, Драмы, Триллеры; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/21887"
+              }
+            ]
+          }
+        ]
+      },
+      "explicit_cozy": {
+        "query": "После работы хочу что-нибудь спокойное",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": "cozy",
+        "parsed_tone": "cozy",
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · уютное"
+          ]
+        },
+        "clarification": null,
+        "total": 1698,
+        "top5": [
+          {
+            "uid": "c:17693",
+            "title": "Шаранутая работа",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Фантастика, Приключения, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/17693"
+              }
+            ]
+          },
+          {
+            "uid": "c:21358",
+            "title": "Любимый сотрудник",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/21358"
+              }
+            ]
+          },
+          {
+            "uid": "c:18031",
+            "title": "Мой босс",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Драмы, Мелодрамы, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/18031"
+              }
+            ]
+          },
+          {
+            "uid": "c:14607",
+            "title": "Императорская кухня",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Драмы, Мелодрамы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/14607"
+              }
+            ]
+          },
+          {
+            "uid": "c:13700",
+            "title": "Ее личная жизнь",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/13700"
+              }
+            ]
+          }
+        ]
+      },
+      "ambiguous_state": {
+        "query": "Я устал после работы",
+        "expected_status": "needs_clarification",
+        "status": "needs_clarification",
+        "expected_tone": null,
+        "parsed_tone": null,
+        "interpretation": {
+          "strict": [],
+          "preferences": []
+        },
+        "clarification": {
+          "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
+          "options": [
+            "Спокойное",
+            "Смешное",
+            "Напряжённое"
+          ]
+        },
+        "total": 0,
+        "top5": []
+      },
+      "clarification_choice": {
+        "query": "Смешное",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": "funny",
+        "parsed_tone": "funny",
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · весёлое"
+          ]
+        },
+        "clarification": null,
+        "total": 1334,
+        "top5": [
+          {
+            "uid": "c:21369",
+            "title": "RUN BTS 2.0",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Развлекательные; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/21369"
+              }
+            ]
+          },
+          {
+            "uid": "m:617691",
+            "title": "Лунный Новый год со Stray Kids",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Музыкальные, Развлекательные; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/617691"
+              }
+            ]
+          },
+          {
+            "uid": "c:22872",
+            "title": "Адвокат для призраков",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Мистические, Фэнтези, Детективы, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/22872"
+              }
+            ]
+          },
+          {
+            "uid": "c:20802",
+            "title": "Двойная жизнь Ми",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Комедии, Музыкальные, Семейные, Драмы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/20802"
+              }
+            ]
+          },
+          {
+            "uid": "c:21094",
+            "title": "Военный повар становится легендой",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Комедии, Фэнтези, Фантастика; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/21094"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "catalog_and_subtitles": {
+      "mixed": {
+        "query": "После работы хочу напряжённый французский боевик, не выше 16+",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": "tense",
+        "parsed_tone": "tense",
+        "interpretation": {
+          "strict": [
+            "Страна · Франция",
+            "Жанр · Боевики",
+            "Возрастная метка до 16+"
+          ],
+          "preferences": [
+            "Настроение · напряжённое"
+          ]
+        },
+        "clarification": null,
+        "total": 10,
+        "top5": [
+          {
+            "uid": "m:114984",
+            "title": "Такси 2",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Комедии, Боевики, Криминал; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/114984"
+              }
+            ]
+          },
+          {
+            "uid": "m:98347",
+            "title": "Заложница 2",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Боевики, Триллеры, Криминал; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/98347"
+              }
+            ]
+          },
+          {
+            "uid": "m:99464",
+            "title": "Три дня на убийство",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Боевики, Криминал, Триллеры, Драмы, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/99464"
+              }
+            ]
+          },
+          {
+            "uid": "c:13147",
+            "title": "Зиг и Шарко",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Фэнтези, Комедии, Боевики, Про животных; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/13147"
+              }
+            ]
+          },
+          {
+            "uid": "m:145096",
+            "title": "Овердрайв",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Боевики, Триллеры, Криминал, Приключения; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/145096"
+              }
+            ]
+          }
+        ],
+        "required_constraint_violations": [],
+        "non_movie_hits": [
+          "c:13147",
+          "c:17566"
+        ],
+        "editorial_tense_top3": [
+          false,
+          true,
+          null
+        ]
+      },
+      "mixed_without_tone": {
+        "query": "После работы хочу французский боевик, не выше 16+",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": null,
+        "parsed_tone": null,
+        "interpretation": {
+          "strict": [
+            "Страна · Франция",
+            "Жанр · Боевики",
+            "Возрастная метка до 16+"
+          ],
+          "preferences": []
+        },
+        "clarification": null,
+        "total": 10,
+        "top5": [
+          {
+            "uid": "m:114984",
+            "title": "Такси 2",
+            "mood_reasons": []
+          },
+          {
+            "uid": "c:17566",
+            "title": "Леди Баг и Супер-Кот",
+            "mood_reasons": []
+          },
+          {
+            "uid": "m:98347",
+            "title": "Заложница 2",
+            "mood_reasons": []
+          },
+          {
+            "uid": "m:99464",
+            "title": "Три дня на убийство",
+            "mood_reasons": []
+          },
+          {
+            "uid": "m:164367",
+            "title": "Без тормозов",
+            "mood_reasons": []
+          }
+        ],
+        "required_constraint_violations": [],
+        "non_movie_hits": [
+          "c:17566",
+          "c:13147"
+        ],
+        "editorial_tense_top3": [
+          false,
+          null,
+          true
+        ]
+      },
+      "explicit_tense": {
+        "query": "Хочу что-нибудь напряжённое",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": "tense",
+        "parsed_tone": "tense",
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · напряжённое"
+          ]
+        },
+        "clarification": null,
+        "total": 1544,
+        "top5": [
+          {
+            "uid": "m:641674",
+            "title": "Адреналин",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Криминал, Боевики, Детективы, Триллеры; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/641674"
+              }
+            ]
+          },
+          {
+            "uid": "m:110171",
+            "title": "Адреналин: Высокое напряжение",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Криминал, Боевики, Комедии, Фэнтези; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/110171"
+              }
+            ]
+          },
+          {
+            "uid": "c:18045",
+            "title": "Под напряжением",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Детективы, Триллеры; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/18045"
+              }
+            ]
+          },
+          {
+            "uid": "m:647274",
+            "title": "Во власти страха",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Триллеры, Криминал, Боевики, Ужасы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/647274"
+              }
+            ]
+          },
+          {
+            "uid": "c:21887",
+            "title": "Пленники",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: напряжённое (жанры: Криминал, Детективы, Драмы, Триллеры; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/21887"
+              }
+            ]
+          }
+        ]
+      },
+      "explicit_cozy": {
+        "query": "После работы хочу что-нибудь спокойное",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": "cozy",
+        "parsed_tone": "cozy",
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · уютное"
+          ]
+        },
+        "clarification": null,
+        "total": 1687,
+        "top5": [
+          {
+            "uid": "c:17693",
+            "title": "Шаранутая работа",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Фантастика, Приключения, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/17693"
+              }
+            ]
+          },
+          {
+            "uid": "c:21358",
+            "title": "Любимый сотрудник",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/21358"
+              }
+            ]
+          },
+          {
+            "uid": "c:18031",
+            "title": "Мой босс",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Драмы, Мелодрамы, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/18031"
+              }
+            ]
+          },
+          {
+            "uid": "c:14607",
+            "title": "Императорская кухня",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Драмы, Мелодрамы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/14607"
+              }
+            ]
+          },
+          {
+            "uid": "c:13700",
+            "title": "Ее личная жизнь",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: уютное (жанры: Мелодрамы, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/13700"
+              }
+            ]
+          }
+        ]
+      },
+      "ambiguous_state": {
+        "query": "Я устал после работы",
+        "expected_status": "needs_clarification",
+        "status": "needs_clarification",
+        "expected_tone": null,
+        "parsed_tone": null,
+        "interpretation": {
+          "strict": [],
+          "preferences": []
+        },
+        "clarification": {
+          "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
+          "options": [
+            "Спокойное",
+            "Смешное",
+            "Напряжённое"
+          ]
+        },
+        "total": 0,
+        "top5": []
+      },
+      "clarification_choice": {
+        "query": "Смешное",
+        "expected_status": "ok",
+        "status": "ok",
+        "expected_tone": "funny",
+        "parsed_tone": "funny",
+        "interpretation": {
+          "strict": [],
+          "preferences": [
+            "Настроение · весёлое"
+          ]
+        },
+        "clarification": null,
+        "total": 1334,
+        "top5": [
+          {
+            "uid": "c:21369",
+            "title": "RUN BTS 2.0",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Развлекательные; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/21369"
+              }
+            ]
+          },
+          {
+            "uid": "m:617691",
+            "title": "Лунный Новый год со Stray Kids",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Музыкальные, Развлекательные; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/617691"
+              }
+            ]
+          },
+          {
+            "uid": "c:22872",
+            "title": "Адвокат для призраков",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Мистические, Фэнтези, Детективы, Комедии; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/22872"
+              }
+            ]
+          },
+          {
+            "uid": "c:20802",
+            "title": "Двойная жизнь Ми",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Комедии, Музыкальные, Семейные, Драмы; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/20802"
+              }
+            ]
+          },
+          {
+            "uid": "c:21094",
+            "title": "Военный повар становится легендой",
+            "mood_reasons": [
+              {
+                "kind": "mood",
+                "text": "Текстовые признаки: весёлое (жанры: Комедии, Фэнтези, Фантастика; есть признаки в описании). Интерпретация каталога.",
+                "source": "mood:catalog",
+                "url": "https://www.ivi.ru/watch/21094"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

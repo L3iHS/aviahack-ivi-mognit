@@ -143,7 +143,8 @@ class SearchSnapshot:
 
 class State:
     def __init__(self, force_stub: bool = False, scenes_path: Path = SCENES_PATH, *,
-                 scene_vectors: Path | None = None, scene_model: Path | None = None) -> None:
+                 scene_vectors: Path | None = None, scene_model: Path | None = None,
+                 plot_vectors: Path | None = None, trace_log: Path | None = None) -> None:
         self._agent: Any = None
         self._stub = False
         self._lock = threading.Lock()
@@ -151,6 +152,8 @@ class State:
         self._scenes_path = scenes_path
         self._scene_vectors = scene_vectors
         self._scene_model = scene_model
+        self._plot_vectors = plot_vectors
+        self._trace_log = trace_log
         self._pages: OrderedDict[str, SearchSnapshot] = OrderedDict()
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
@@ -187,8 +190,22 @@ class State:
         with self._lock:
             if self._dialog is None:
                 self._dialog = SessionSearch(base, self._scenes_path,
-                                             scene_vectors=self._scene_vectors, scene_model=self._scene_model)
+                                             scene_vectors=self._scene_vectors, scene_model=self._scene_model,
+                                             plot_vectors=self._plot_vectors)
             return self._dialog
+
+    def _record_trace(self, trace_id: str, result: ConversationResult, took_ms: float) -> None:
+        if self._trace_log is None:
+            return
+        plan = result.response.plan
+        data = {"trace_id": trace_id, "status": result.status, "strategy": plan.strategy,
+                "constraints": to_jsonable(plan.constraints), "took_ms": round(took_ms, 1),
+                "trace": to_jsonable(result.response.trace)}
+        try:
+            with self._lock, self._trace_log.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(data, ensure_ascii=False) + "\n")
+        except OSError:
+            LOG.warning("Could not append local search trace", exc_info=True)
 
     def _cursor(self, trace_id: str, offset: int) -> str:
         value = f"{trace_id}.{offset}"
@@ -217,6 +234,7 @@ class State:
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
             result = self._dialog_agent().search(query, context)
+            self._record_trace(trace_id, result, (time.perf_counter() - t0) * 1000)
             snapshot = SearchSnapshot(conversation_id, result)
             if len(result.response.hits) > k:
                 with self._lock:
@@ -381,9 +399,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def make_server(host: str = "127.0.0.1", port: int = 8000, force_stub: bool = False, *,
                 web: Path = WEB_DIR, scenes: Path = SCENES_PATH, scene_vectors: Path | None = None,
-                scene_model: Path | None = None) -> ThreadingHTTPServer:
+                scene_model: Path | None = None, plot_vectors: Path | None = None,
+                trace_log: Path | None = None) -> ThreadingHTTPServer:
     class H(Handler):
-        state = State(force_stub=force_stub, scenes_path=scenes, scene_vectors=scene_vectors, scene_model=scene_model)
+        state = State(force_stub=force_stub, scenes_path=scenes, scene_vectors=scene_vectors,
+                      scene_model=scene_model, plot_vectors=plot_vectors, trace_log=trace_log)
         web_dir = web
     srv = ThreadingHTTPServer((host, port), H)
     srv.daemon_threads = True
@@ -397,14 +417,17 @@ def main() -> None:
     ap.add_argument("--stub", action="store_true", help="принудительно использовать заглушку")
     ap.add_argument("--scene-index", type=Path, default=SCENES_PATH, help="путь к индексу субтитров")
     ap.add_argument("--scene-vectors", type=Path, help="путь к дополнительному индексу E5")
-    ap.add_argument("--scene-model", type=Path, help="каталог локальной модели для дополнительного индекса")
+    ap.add_argument("--plot-vectors", type=Path, help="путь к индексу E5 по синопсисам")
+    ap.add_argument("--scene-model", type=Path, help="каталог локальной модели для индексов E5")
+    ap.add_argument("--trace-log", type=Path, help="файл JSONL для локальной диагностики поиска")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
-    if bool(a.scene_vectors) != bool(a.scene_model):
-        ap.error("--scene-vectors и --scene-model указываются вместе")
+    if bool(a.scene_vectors or a.plot_vectors) != bool(a.scene_model):
+        ap.error("Укажите --scene-model вместе с --plot-vectors или --scene-vectors")
     web = SEANS_WEB_DIR if not a.stub and (SEANS_WEB_DIR / "index.html").is_file() else WEB_DIR
     with make_server(a.host, a.port, a.stub, web=web, scenes=a.scene_index,
-                     scene_vectors=a.scene_vectors, scene_model=a.scene_model) as srv:
+                     scene_vectors=a.scene_vectors, scene_model=a.scene_model, plot_vectors=a.plot_vectors,
+                     trace_log=a.trace_log) as srv:
         srv.verbose = a.verbose  # type: ignore[attr-defined]
         print(f"Иви-агент: http://{a.host}:{srv.server_address[1]}/  (Ctrl+C для остановки)")
         try:

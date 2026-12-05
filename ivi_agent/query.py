@@ -455,7 +455,7 @@ def _num(w: str) -> Optional[float]:
 
 
 def _year(w: str) -> Optional[int]:
-    if re.match(r"^(19\d\d|20[0-3]\d)$", w):
+    if re.match(r"^(?:19|20)\d\d$", w):
         return int(w)
     return None
 
@@ -855,7 +855,7 @@ def parse_query(raw: str) -> QueryPlan:
             i += 1
             continue
         t = toks[i].t
-        mr = re.match(r"^(19\d\d|20[0-3]\d)-(19\d\d|20[0-3]\d)$", t)
+        mr = re.match(r"^((?:19|20)\d\d)-((?:19|20)\d\d)$", t)
         if mr:
             a_, b_ = int(mr.group(1)), int(mr.group(2))
             abs_specs.append((min(a_, b_), max(a_, b_)))

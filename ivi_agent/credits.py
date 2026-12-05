@@ -117,7 +117,11 @@ class CreditIndex:
                 continue
             minutes = row.get('runtime_minutes')
             if isinstance(minutes, int) and not isinstance(minutes, bool) and minutes > 0:
-                self._runtime[row['uid']] = {'minutes': minutes, 'url': row['ivi_url']}
+                runtime = {'minutes': minutes, 'url': row['ivi_url']}
+                seconds = row.get('runtime_seconds')
+                if type(seconds) is int and seconds // 60 == minutes:
+                    runtime['seconds'] = seconds
+                self._runtime[row['uid']] = runtime
             for person in row['cast']:
                 name = person['name']
                 aliases = {_norm(name)}

@@ -7,11 +7,13 @@ import logging
 import re
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
+from time import perf_counter
 
 from .agent import Agent
 from .credits import ActorMatch, CreditIndex
 from .enrich import MOOD_RULES
 from .mood import VERSION as MOOD_VERSION, MoodIndex, detect_mood
+from .plot_search import PlotSearch
 from .query import parse_query
 from .scene_search import SceneIndex
 from .scene_vectors import SceneVectorIndex
@@ -24,11 +26,16 @@ EMPTY = "В текущей подборке ничего не нашли"
 MAX_TURNS = 8
 FOLLOW_UP = re.compile(
     r"^(?:(?:а\s+|давай\s+|и\s+|можно\s+)?(?:только|без|желательно|обязательно|"
-    r"не\s+(?:выше|ниже|дольше|старше)|до|после|короче|поспокойнее|поновее|"
+    r"не\s+(?:выше|ниже|дольше|старше)|до|меньше|максимум|после|короче|поспокойнее|поновее|"
     r"с\s+участием|где)|(?:а|и)\s+(?:там|если|с\s+тем\s+же))\b", re.I
 )
 RECALL = re.compile(r"\b(?:помню|как называл\w*|что за фильм|найди (?:момент|сцену))\b", re.I)
-SCENE_CUE = re.compile(r"\b(?:сцен[ауеы]|реплик[ауеы]|цитат[ауеы]|где|в котором)\b", re.I)
+SCENE_CUE = re.compile(r"\b(?:где|в котором)\b", re.I)
+EXPLICIT_SCENE = re.compile(
+    r"\b(?:(?:сцен|реплик|цитат)(?:а|у|е|ы|и|ой|ам|ами|ах)|момент(?:а|ом|е|ы)?)\b", re.I,
+)
+QUOTED_TEXT = re.compile(r'«([^»]+)»|„([^“]+)“|“([^”]+)”|"([^"]+)"')
+LITERAL_QUOTE_CUE = re.compile(r"\b(?:реплик\w*|цитат\w*|дословн\w*)\b", re.I)
 PERSON_CUE = re.compile(
     r"\b(?:акт[её]р\w*|актрис\w*|режисс[её]р\w*|продюсер\w*|студи\w*|с\s+участием)\b",
     re.I,
@@ -54,6 +61,7 @@ RELEASE_YEAR_MARKER = re.compile(
     r"\b(?:вышедш\w+|снят\w+|выпущенн\w+)\s+(?=(?:(?:в|до|после|с)\s+)?(?:19|20)\d{2}\b)", re.I,
 )
 PREFERENCE_MARKER = re.compile(r"\b(?:желательно|предпочтительно)\b", re.I)
+RATING_SOURCE = re.compile(r"\b(рейтинг\w*|оценк[аиуе])\s+иви\b", re.I)
 FILLER = {"выбрать", "давай", "настроение", "что-нибудь", "что-то"}
 TIME = re.compile(
     r"(?P<soft>желательно|лучше|предпочтительно)?\s*"
@@ -72,6 +80,7 @@ UNVERIFIABLE = re.compile(
 class Duration:
     maximum: int
     preferred: bool
+    inclusive: bool = True
 
 
 @dataclass
@@ -132,12 +141,17 @@ def parse_duration(query: str) -> tuple[str, Duration | None]:
         maximum = values[0] * 60 + (values[1] if len(values) > 1 else 0)
     else:
         maximum = values[0]
-    maximum -= match["bound"].lower() == "меньше"
-    return TIME.sub(" ", query).strip(), Duration(maximum, bool(match["soft"]))
+    inclusive = match["bound"].lower() != "меньше"
+    return TIME.sub(" ", query).strip(), Duration(maximum, bool(match["soft"]), inclusive)
 
 
 def split_story(text: str) -> tuple[str, str]:
     text = SCENE_SUFFIX.sub("", text)
+    quote = QUOTED_TEXT.search(text)
+    if quote:
+        frame = f"{text[:quote.start()]} {text[quote.end():]}"
+        if EXPLICIT_SCENE.search(frame) or RECALL.search(frame):
+            return frame, next(part.strip() for part in quote.groups() if part is not None)
     marker = SCENE_START.search(text)
     if marker is None:
         return text, ""
@@ -155,7 +169,7 @@ def refine_catalog(plan: QueryPlan, turns: list[str]) -> None:
     for turn in turns:
         cleaned, _ = parse_duration(detect_mood(turn).remaining_query)
         filters, _ = split_story(AGE_BOUND.sub(r"до \1+", cleaned))
-        parsed = parse_query(filters).constraints
+        parsed = parse_query(RATING_SOURCE.sub(r"\1", filters)).constraints
         if parsed.year_min is not None or parsed.year_max is not None:
             merged.update(year_min=parsed.year_min, year_max=parsed.year_max)
         for atom in fields(Constraints):
@@ -194,7 +208,8 @@ def _interpretation(plan, actors, duration, mood) -> dict[str, list[str]]:
         strict.append(f"Рейтинг Иви до {constraints.rating_max:g}")
     strict.extend(f"Актёр · {actor.name}" for actor in actors)
     if duration:
-        (preferences if duration.preferred else strict).append(f"До {duration.maximum} минут")
+        label = "До" if duration.inclusive else "Меньше"
+        (preferences if duration.preferred else strict).append(f"{label} {duration.maximum} минут")
     if mood:
         preferences.append(f"Настроение · {MOOD_RULES['mood.' + mood][0]}")
     return {"strict": strict, "preferences": preferences}
@@ -202,11 +217,18 @@ def _interpretation(plan, actors, duration, mood) -> dict[str, list[str]]:
 
 class SessionSearch:
     def __init__(self, base: Agent, scenes_path: Path = DATA_DIR / "scenes.db", *,
-                 scene_vectors: Path | None = None, scene_model: Path | None = None):
+                 scene_vectors: Path | None = None, scene_model: Path | None = None,
+                 plot_vectors: Path | None = None):
         self.base = base
         self.credit = CreditIndex(base.items)
         self.mood = MoodIndex(base.items, base.enrichment)
         self.scene = SceneIndex(scenes_path) if scenes_path.is_file() else None
+        try:
+            self.plot = PlotSearch(base.items, index_path=plot_vectors,
+                                   model_path=scene_model if plot_vectors is not None else None)
+        except (OSError, KeyError, ValueError):
+            LOG.warning("Could not load optional plot vectors", exc_info=True)
+            self.plot = PlotSearch(base.items)
         self.vectors = None
         if scene_vectors is not None and scene_model is not None:
             try:
@@ -295,11 +317,13 @@ class SessionSearch:
         if mood.tone:
             cleaned = PREFERENCE_MARKER.sub(" ", cleaned)
         recall = bool(RECALL.search(full_query))
-        scene_intent = recall or bool(SCENE_CUE.search(cleaned))
+        explicit_scene = recall or bool(EXPLICIT_SCENE.search(cleaned))
+        scene_intent = explicit_scene or bool(SCENE_CUE.search(cleaned))
         filters, supplied_story = split_story(cleaned)
         if scene_intent and not supplied_story and not PERSON_CUE.search(filters):
             filters = filters.lower()
-        filters = RELEASE_YEAR_MARKER.sub("", filters)
+        filters = RATING_SOURCE.sub(r"\1", RELEASE_YEAR_MARKER.sub("", filters))
+        strict_quote = bool(supplied_story and QUOTED_TEXT.search(cleaned) and LITERAL_QUOTE_CUE.search(filters))
         plan = parse_query(filters)
         refine_catalog(plan, search_turns)
         story = SCENE_PREFIX.sub("", supplied_story or plan.semantic_text).strip()
@@ -318,6 +342,8 @@ class SessionSearch:
         interpretation = _interpretation(plan, credit.matches, duration, mood.tone)
         if story:
             interpretation["preferences"].append(f"Сюжет · {story}")
+        if strict_quote:
+            interpretation["strict"].append("Дословная реплика")
         if direct:
             interpretation["strict"].insert(0, f"Название · {direct[0].title}")
         next_context = {"turns": turns}
@@ -333,7 +359,8 @@ class SessionSearch:
             if clarification:
                 next_context["awaiting"] = True
             versions = {"mood": MOOD_VERSION, "scenes": self.scene.metadata["version"] if self.scene else None,
-                        "scene_vectors": self.vectors.metadata["version"] if self.vectors else None}
+                        "scene_vectors": self.vectors.metadata["version"] if self.vectors else None,
+                        "plot_vectors": self.plot.vector_version}
             response = Response(query, plan, hits, not hits, message, warnings or [],
                                 {"indexes": versions, **(trace or {})})
             return ConversationResult(response, next_context, interpretation, clarification, suggestions)
@@ -361,7 +388,7 @@ class SessionSearch:
             if not with_runtime:
                 return reply(trace={"why_empty": "missing_duration"},
                              warnings=["У подходящих позиций пока нет подтверждённой длительности."])
-            eligible = {uid for uid, value in with_runtime.items() if value["minutes"] <= duration.maximum}
+            eligible = {uid for uid, value in with_runtime.items() if _within_duration(value, duration)}
         if not eligible:
             year = plan.constraints.year_min
             suggestions = ()
@@ -392,6 +419,7 @@ class SessionSearch:
             ]
             trace = {"strategy": "title", "n_after_filters": len(eligible)}
         else:
+            started = perf_counter()
             base = self.base.search(
                 cleaned, k=len(eligible), plan=plan, cfg=self.cfg, allowed_uids=eligible
             )
@@ -407,25 +435,10 @@ class SessionSearch:
                         hit.score = 1 / (10 + rank)
                     base.trace = {**base.trace, "tone_catalogue_prior": len(by_uid),
                                   "semantic_used": tone_prior.trace["semantic_used"]}
-            scenes = []
-            if self.scene is not None and story:
-                scenes = self.scene.search(story, eligible, limit=30)
-            requested = set(stems(story))
-            facts = [
-                (uid, reason) for uid, words, reason in self.story_facts
-                if uid in eligible and len(requested & words) >= max(2, (len(requested) + 1) // 2)
-            ]
-            vector_status = "disabled" if self.vectors is None else "not_needed"
-            if self.vectors is not None and len(requested) >= 3 and not scenes and not facts:
-                try:
-                    scenes = self.vectors.search(story, eligible, limit=8)
-                    vector_status = "used"
-                except (ImportError, OSError, RuntimeError, ValueError):
-                    LOG.warning("Optional scene vector search failed", exc_info=True)
-                    vector_status = "unavailable"
-            hits = self._combine(base.hits, scenes, facts, recall, scene_intent)
-            trace = {**base.trace, "scene_candidates": len(scenes), "external_story_facts": len(facts),
-                     "n_after_filters": len(eligible), "scene_vector_search": vector_status}
+            stages = {"catalogue": _stage([hit.item.uid for hit in base.hits], started, "used")}
+            hits, extra_trace = self._retrieve_story(base.hits, story, eligible, explicit_scene, recall, strict_quote)
+            stages.update(extra_trace.pop("retrieval"))
+            trace = {**base.trace, **extra_trace, "n_after_filters": len(eligible), "retrieval": stages}
 
         for hit in hits:
             specifics = []
@@ -438,9 +451,11 @@ class SessionSearch:
                         "actor", f"В ролях — {evidence['name']}", evidence["source"], evidence["url"]
                     ))
             if duration and (runtime := self.credit.runtime(hit.item.uid)):
-                if not duration.preferred or runtime["minutes"] <= duration.maximum:
+                if not duration.preferred or _within_duration(runtime, duration):
+                    minutes, seconds = divmod(runtime.get("seconds", runtime["minutes"] * 60), 60)
+                    length = f"{minutes} мин" + (f" {seconds} с" if seconds else "")
                     specifics.append(Reason(
-                        "filter", f"Длительность — {runtime['minutes']} мин", "ivi:duration", runtime["url"]
+                        "filter", f"Длительность — {length}", "ivi:duration", runtime["url"]
                     ))
                     if duration.preferred:
                         hit.score += 0.1
@@ -467,6 +482,7 @@ class SessionSearch:
             hit.score = round(hit.score, 4)
         if not hits:
             trace["why_empty"] = "no_supported_match"
+        trace["selected_uids"] = [hit.item.uid for hit in hits[:10]]
         return reply(hits, trace=trace, warnings=warnings if hits else None)
 
     def _eligible(self, plan, actors) -> set[str]:
@@ -479,32 +495,85 @@ class SessionSearch:
             eligible.difference_update(item.uid for item, skip in zip(self.base.items, excluded) if skip)
         return eligible
 
-    def _combine(self, catalogue_hits, scenes, facts, recall, scene_intent):
+    def _retrieve_story(self, catalogue_hits, story, eligible, explicit_scene, recall, strict_quote):
+        requested = set(stems(story))
+        started = perf_counter()
+        plots = self.plot.search(story, eligible, limit=16) if requested and not strict_quote else []
+        plot_status = "exact_quote_only" if strict_quote else ("used" if requested else "no_story")
+        stages = {"synopses": _stage([p.uid for p in plots], started, plot_status)}
+        started = perf_counter()
+        scenes = self.scene.search(story, eligible, limit=30) if self.scene is not None and requested else []
+        lexical_status = "no_story" if not requested else ("used" if self.scene is not None else "no_index")
+        stages["subtitles_fts"] = _stage([s.uid for s in scenes], started, lexical_status)
+        facts = [
+            (uid, reason) for uid, words, reason in self.story_facts
+            if uid in eligible and len(requested & words) >= max(2, (len(requested) + 1) // 2)
+        ]
+
+        started = perf_counter()
+        dense = []
+        if self.vectors is None:
+            vector_status = "disabled"
+        elif not requested:
+            vector_status = "no_story"
+        elif strict_quote:
+            vector_status = "exact_quote_only"
+        elif any(scene.match_kind == "exact" for scene in scenes):
+            vector_status = "exact_lexical_match"
+        elif not explicit_scene:
+            vector_status = "plot_intent"
+        elif len(requested) < 2:
+            vector_status = "short_query"
+        else:
+            try:
+                dense = self.vectors.search(story, eligible, limit=8)
+                vector_status = "used"
+            except (ImportError, OSError, RuntimeError, ValueError):
+                LOG.warning("Optional scene vector search failed", exc_info=True)
+                vector_status = "unavailable"
+        stages["subtitles_e5"] = _stage([s.uid for s in dense], started, vector_status)
+        if strict_quote:
+            scenes = [scene for scene in scenes if scene.match_kind == "exact"]
+            confirmed = {scene.uid for scene in scenes}
+            catalogue_hits = [hit for hit in catalogue_hits if hit.item.uid in confirmed]
+            facts = []
+        hits = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene)
+        return hits, {"scene_candidates": len(scenes) + len(dense), "external_story_facts": len(facts),
+                      "scene_vector_search": vector_status, "retrieval": stages}
+
+    def _combine(self, catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene):
         hits = {hit.item.uid: hit for hit in catalogue_hits}
-        if not scenes and not facts:
+        if catalogue_hits and not explicit_scene and not facts:
+            plots = ()
+        if not plots and not scenes and not dense and not facts:
             return catalogue_hits
-        attach_only = not scene_intent and bool(catalogue_hits) and not facts
-        scores = {hit.item.uid: 1 / (10 + hit.rank) for hit in catalogue_hits}
-        for rank, scene in enumerate(scenes, 1):
-            uid = scene.uid
-            hit = hits.get(uid)
-            if hit is None:
-                if attach_only:
+        scores = {hit.item.uid: 1.4 / (10 + hit.rank) for hit in catalogue_hits}
+        for rank, match in enumerate(plots, 1):
+            item = self.items[match.uid]
+            hit = hits.setdefault(match.uid, Hit(item, 0.0, 0))
+            hit.reasons.insert(0, Reason("story", f"Похожее описание в каталоге. {match.excerpt}",
+                                         "catalog:synopsis", item.url))
+            weight = (0.8 + match.score) if match.match_kind == "lexical" else (0.35 + match.score)
+            scores[match.uid] = scores.get(match.uid, 0.0) + weight / (10 + rank)
+
+        attach_only = not explicit_scene and bool(hits or facts)
+        for stream, weight in ((scenes, 2.5 if recall else 1.2), (dense, 0.8)):
+            seen = set()
+            for rank, scene in enumerate(stream, 1):
+                uid = scene.uid
+                if uid in seen or (attach_only and uid not in hits):
                     continue
-                hit = Hit(self.items[uid], 0.0, 0)
-                hits[uid] = hit
-            if any(reason.kind == "scene" for reason in hit.reasons):
-                continue
-            semantic = scene.match_kind == "semantic"
-            text = f"Похожий фрагмент реплик. {scene.text}" if semantic else scene.text
-            hit.reasons.insert(0, SceneReason(
-                "scene", text, f"subtitles:{scene.source}", scene.source_url,
-                scene.start_ms, scene.end_ms, scene.time_label, scene.release, scene.manifest_ref, scene.match_kind,
-            ))
-            weight = 0.8 if semantic else (2.5 if recall else 1.2)
-            scores[uid] = scores.get(uid, 0.0) + weight / (10 + rank)
-        if attach_only:
-            return catalogue_hits
+                seen.add(uid)
+                hit = hits.setdefault(uid, Hit(self.items[uid], 0.0, 0))
+                if not any(reason.kind == "scene" for reason in hit.reasons):
+                    text = f"Похожий фрагмент реплик. {scene.text}" if scene.match_kind == "semantic" else scene.text
+                    reason = SceneReason("scene", text, f"subtitles:{scene.source}", scene.source_url,
+                                         scene.start_ms, scene.end_ms, scene.time_label, scene.release,
+                                         scene.manifest_ref, scene.match_kind)
+                    hit.reasons.insert(0 if explicit_scene or not hit.reasons else 1, reason)
+                if not attach_only:
+                    vote = 3.2 if explicit_scene and scene.match_kind == "exact" else weight
+                    scores[uid] = scores.get(uid, 0.0) + vote / (10 + rank)
         for rank, (uid, reason) in enumerate(facts, 1):
             hit = hits.setdefault(uid, Hit(self.items[uid], 0.0, 0))
             hit.reasons.insert(0, reason)
@@ -512,3 +581,14 @@ class SessionSearch:
         for uid, hit in hits.items():
             hit.score = scores[uid]
         return sorted(hits.values(), key=lambda hit: (-hit.score, hit.item.uid))
+
+
+def _stage(uids: list[str], started: float, status: str) -> dict:
+    return {"status": status, "count": len(uids), "candidate_uids": list(dict.fromkeys(uids))[:12],
+            "ms": round((perf_counter() - started) * 1000, 2)}
+
+
+def _within_duration(runtime, duration: Duration) -> bool:
+    seconds = runtime.get("seconds", runtime["minutes"] * 60)
+    limit = duration.maximum * 60
+    return seconds <= limit if duration.inclusive else seconds < limit

@@ -15,14 +15,19 @@ from ivi_agent.session_search import SessionSearch
 
 
 @pytest.fixture(scope="module")
-def search(tmp_path_factory):
+def trace_file(tmp_path_factory):
+    return tmp_path_factory.mktemp("dialog-traces") / "traces.jsonl"
+
+
+@pytest.fixture(scope="module")
+def search(tmp_path_factory, trace_file):
     # One real track is enough to check scene retrieval through the HTTP endpoint.
     directory = tmp_path_factory.mktemp("dialog-scene")
     subtitles = Path(__file__).resolve().parents[1] / "subtitles"
     shutil.copyfile(subtitles / "39492.ru.srt", directory / "39492.ru.srt")
     index = directory / "scenes.db"
     build_scene_index(subtitles / "manifest.csv", directory, index)
-    server = make_server("127.0.0.1", 0, scenes=index)
+    server = make_server("127.0.0.1", 0, scenes=index, trace_log=trace_file)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}/api/search"
@@ -220,3 +225,50 @@ def test_invalid_context_and_engine_failure_are_distinct(search, monkeypatch):
     monkeypatch.setattr(SessionSearch, "search", fail)
     status, broken = search("комедии", "fail")
     assert status == 500 and broken == {"status": "error", "error": "Не удалось выполнить поиск."}
+
+
+def test_plot_paraphrase_and_trace(search, trace_file):
+    query = "Аристократ колясочник"
+    status, result = search(query, "paraphrase")
+    assert status == 200 and result["status"] == "ok"
+    film = next(hit for hit in result["hits"] if hit["item"]["uid"] == "m:109726")
+    assert any(reason["source"] == "catalog:synopsis" for reason in film["reasons"])
+    records = [json.loads(line) for line in trace_file.read_text().splitlines()]
+    row = next(record for record in records if record["trace_id"] == result["trace_id"])
+    assert "m:109726" in row["trace"]["retrieval"]["synopses"]["candidate_uids"]
+    assert "query" not in row
+
+    status, french = search("Инвалид колясочник из Франции", "paraphrase-france")
+    assert status == 200 and french["status"] == "ok"
+    assert any(hit["item"]["uid"] == "m:109726" for hit in french["hits"])
+    assert all("Франция" in hit["item"]["country"] for hit in french["hits"])
+
+
+@pytest.mark.parametrize("frame", ["В каком фильме звучит реплика «{}»?", "Ищу фильм с репликой «{}»"])
+def test_quote_inside_a_question_uses_the_track(search, frame):
+    query = frame.format("немцы сбросили на Брестскую крепость")
+    status, result = search(query, "quoted-scene")
+    assert status == 200 and result["hits"][0]["item"]["uid"] == "m:39492"
+    for hit in result["hits"]:
+        reason = next(reason for reason in hit["reasons"] if reason["kind"] == "scene")
+        assert reason["match_kind"] == "exact" and 0 < reason["start_ms"] < reason["end_ms"]
+
+
+def test_catalogue_year_and_rating_stay_structured(search):
+    status, future = search("Французские комедии после 2099 года", "future-release")
+    assert status == 200 and future["status"] == "no_results"
+    assert future["plan"]["constraints"]["year_min"] == 2100
+    status, rated = search("Французские комедии, рейтинг Иви от 7", "catalogue-rating")
+    assert status == 200 and rated["status"] == "ok"
+    assert rated["plan"]["semantic_text"] == ""
+    assert all(hit["item"]["rating"] >= 7 for hit in rated["hits"])
+
+
+def test_strict_duration_uses_verified_seconds(search):
+    status, short = search("Такси 2", "runtime-seconds")
+    assert status == 200 and short["hits"][0]["item"]["uid"] == "m:114984"
+    status, accepted = search("меньше 85 минут", "runtime-seconds", context=short["context"])
+    assert status == 200 and accepted["hits"][0]["item"]["uid"] == "m:114984"
+    assert any(reason["text"] == "Длительность — 84 мин 48 с" for reason in accepted["hits"][0]["reasons"])
+    status, excluded = search("до 84 минут", "runtime-seconds", context=short["context"])
+    assert status == 200 and excluded["status"] == "no_results"

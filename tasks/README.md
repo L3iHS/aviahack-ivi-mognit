@@ -4,6 +4,8 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0015 · Проверять смысловое совпадение сцены по самому фрагменту](T-0015-validate-scene-evidence.md) | 05.12.2026 09:37 | [#15](https://github.com/L3iHS/aviahack-ivi-mognit/issues/15) |
+| [T-0014 · Находить дословную цитату внутри вопроса о фильме](T-0014-quoted-scene-query.md) | 05.12.2026 09:30 | [#14](https://github.com/L3iHS/aviahack-ivi-mognit/issues/14) |
 | [T-0013 · Проверить и выпустить второй MVP «Сеанса»](T-0013-search-mvp-acceptance.md) | 05.12.2026 09:22 | [#13](https://github.com/L3iHS/aviahack-ivi-mognit/issues/13) |
 | [T-0012 · Проверить и закрыть пробелы в источниках по результатам прогона](T-0012-source-gaps.md) | 05.12.2026 09:22 | [#12](https://github.com/L3iHS/aviahack-ivi-mognit/issues/12) |
 | [T-0011 · Проверить и улучшить подбор по настроению](T-0011-mood-quality.md) | 05.12.2026 09:22 | [#11](https://github.com/L3iHS/aviahack-ivi-mognit/issues/11) |
