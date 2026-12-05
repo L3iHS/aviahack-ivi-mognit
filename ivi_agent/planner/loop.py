@@ -252,6 +252,15 @@ class AgentLoop:
 
     # ------------------------------------------------------------------ основной цикл
     def run(self, query: str, context: dict | None = None, selection: list[Hit] | None = None) -> LoopResult:
+        trace: dict[str, Any] = {}
+        try:
+            return self._run(query, context, selection, trace)
+        except (InvalidContext, PlannerFailure):
+            raise
+        except Exception as exc:  # noqa: BLE001 — сохраняем накопленную трассу при внутреннем сбое
+            raise PlannerFailure(f"internal_error:{type(exc).__name__}", trace) from exc
+
+    def _run(self, query: str, context: dict | None, selection: list[Hit] | None, trace: dict[str, Any]) -> LoopResult:
         started = perf_counter()
         debug = ACTIVE_TRACE.get()
         deadline = started + self.budget_s
@@ -260,8 +269,8 @@ class AgentLoop:
         api = self.api
         selection_view = [{"rank": rank, "uid": hit.item.uid, "title": hit.item.title, "year": hit.item.year_from}
                           for rank, hit in enumerate(selection[:10], 1)]
-        trace: dict[str, Any] = {"planner": "llm", "fallback_reason": None, "query": query, "history": previous,
-                                 "model": getattr(self.client, "model", None), "turns": [], **version_fields()}
+        trace.update(planner="llm", fallback_reason=None, query=query, history=previous,
+                     model=getattr(self.client, "model", None), turns=[], **version_fields())
         observations: list[dict] | None = None
         carried_hard: list = []
         first: tuple | None = None       # (calls, execution, outcome) первого исполненного хода

@@ -50,6 +50,27 @@ def test_tool_exception_falls_back(planner_session, monkeypatch):
     assert result.response.hits
 
 
+@pytest.mark.parametrize("stage", ["validate_step", "_fuse", "_answer"])
+def test_internal_failure_preserves_planner_call_metrics(planner_session, monkeypatch, stage):
+    from ivi_agent.langfuse_local import _planner_attributes
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("internal failure")
+
+    client = ScriptedClient([FILTER])
+    loop = AgentLoop(planner_session, client)
+    monkeypatch.setattr(loop.api if stage == "validate_step" else loop, stage, broken)
+    result = PlannerRouter(planner_session, client=client, loop=loop).search(QUERY)
+    trace = result.response.trace
+    expected = local(planner_session, QUERY)
+    assert expected and [hit.item.uid for hit in result.response.hits] == expected
+    assert trace["fallback_reason"] == "internal_error:RuntimeError"
+    metrics = {a["key"].rsplit(".", 1)[1]: next(iter(a["value"].values())) for a in _planner_attributes(trace)}
+    assert metrics["planner"] == "fallback" and metrics["planner_fallback_reason"] == "internal_error"
+    assert metrics["agent_plan_calls"] == str(len(client.calls)) == "1"
+    assert metrics["agent_plan_outcome"] == "success"
+
+
 def test_budget_exceeded_falls_back_and_bounds_call_timeout(planner_session):
     class SlowClient(ScriptedClient):
         def complete(self, messages, schema, **kwargs):
