@@ -5,20 +5,22 @@ from __future__ import annotations
 import json
 import logging
 import re
-from dataclasses import dataclass, fields, replace
+from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 from time import perf_counter
 
 from .agent import Agent
 from .credits import ActorMatch, CreditIndex
 from .enrich import MOOD_RULES
-from .mood import VERSION as MOOD_VERSION, MoodIndex, detect_mood
+from .film_tone import VERSION as FILM_TONE_VERSION, FilmToneIndex
+from .mood import VERSION as MOOD_VERSION, MoodIndex, MoodMatch, detect_mood
 from .plot_search import PlotSearch
 from .query import parse_query
 from .scene_search import SceneIndex
 from .scene_vectors import SceneVectorIndex
 from .text import normalize, stems, tokens
 from .types import Constraints, Hit, Item, QueryPlan, Reason, Response
+from .viewer_intent import TonePreference, detect_viewer_intent
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 LOG = logging.getLogger(__name__)
@@ -63,7 +65,8 @@ SCENE_START = re.compile(
     re.I,
 )
 SCENE_FILTER_TAIL = re.compile(
-    r"[.,;]\s*(?=(?:только|без|обязательно|желательно|предпочтительно|до\s+\d|не\s+(?:выше|дольше))\b)",
+    r"[.,;]\s*(?=(?:только|без|обязательно|желательно|предпочтительно|до\s+\d|"
+    r"не\s+(?:выше|дольше|про|о|об))\b)",
     re.I,
 )
 TITLE_PREFIX = re.compile(r"^(?:хочу посмотреть|посоветуй|покажи|найди|ищу)\s+(?:(?:фильм|сериал)\s+)?", re.I)
@@ -76,6 +79,8 @@ RELEASE_YEAR_MARKER = re.compile(
 PREFERENCE_MARKER = re.compile(r"\b(?:желательно|предпочтительно)\b", re.I)
 RATING_SOURCE = re.compile(r"\b(рейтинг\w*|оценк[аиуе])\s+иви\b", re.I)
 FILLER = {"выбрать", "давай", "настроение", "что-нибудь", "что-то"}
+PART_NAMES = {"whole": "Настроение", "beginning": "Начало", "middle": "Середина", "ending": "Финал"}
+OPEN_TONES = (("cozy", "Спокойное"), ("funny", "Смешное"), ("tense", "Напряжённое"))
 TIME = re.compile(
     r"(?P<soft>желательно|лучше|предпочтительно)?\s*"
     r"(?P<bound>до|максимум|меньше|не\s+(?:дольше|более|длиннее|больше))\s+"
@@ -87,6 +92,7 @@ UNVERIFIABLE = re.compile(
     r"\bбез\s+(?:насилия|жестокости|крови|мата)\b|\bв\s+оригинальной\s+озвучке\b|"
     r"\b(?:до|свыше|меньше|больше)\s+\d+\s+(?:серий|сезонов)\b", re.I,
 )
+ROMANTIC_BREAKUP = re.compile(r"\bна\s+(?:грани|пороге)\s+(?:развода|расставания)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -191,12 +197,12 @@ def split_literal_quote(text: str) -> tuple[str, str]:
     return text, ""
 
 
-def refine_catalog(plan: QueryPlan, turns: list[str], *, strict_quote: bool = False) -> None:
+def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood, *, strict_quote: bool = False) -> None:
     if len(turns) < 2:
         return
     merged: dict = {}
     for turn in turns:
-        cleaned, _ = parse_duration(detect_mood(turn).remaining_query)
+        cleaned, _ = parse_duration(parse_intent(turn).remaining_query)
         filters = AGE_BOUND.sub(r"до \1+", cleaned)
         if not strict_quote:
             filters, _ = split_story(filters)
@@ -210,7 +216,7 @@ def refine_catalog(plan: QueryPlan, turns: list[str], *, strict_quote: bool = Fa
     plan.constraints = replace(plan.constraints, **merged)
 
 
-def _interpretation(plan, actors, duration, mood) -> dict[str, list[str]]:
+def _interpretation(plan, actors, duration, tone_preferences) -> dict[str, list[str]]:
     constraints = plan.constraints
     strict = []
     preferences = []
@@ -241,18 +247,24 @@ def _interpretation(plan, actors, duration, mood) -> dict[str, list[str]]:
     if duration:
         label = "До" if duration.inclusive else "Меньше"
         (preferences if duration.preferred else strict).append(f"{label} {duration.maximum} минут")
-    if mood:
-        preferences.append(f"Настроение · {MOOD_RULES['mood.' + mood][0]}")
+    for wanted in tone_preferences:
+        label = MOOD_RULES.get(f"mood.{wanted.tone}", ("эмоционально тяжёлое",))[0]
+        prefix = PART_NAMES[wanted.part]
+        preferences.append(f"{prefix} · {'избегать: ' if wanted.excluded else ''}{label}")
     return {"strict": strict, "preferences": preferences}
 
 
 class SessionSearch:
     def __init__(self, base: Agent, scenes_path: Path = DATA_DIR / "scenes.db", *,
                  scene_vectors: Path | None = None, scene_model: Path | None = None,
-                 plot_vectors: Path | None = None):
+                 plot_vectors: Path | None = None, tone_mode: str = "profile"):
+        if tone_mode not in {"legacy", "structured_legacy", "profile"}:
+            raise ValueError(f"Unknown tone mode: {tone_mode}")
         self.base = base
         self.credit = CreditIndex(base.items)
+        self.tone_mode = tone_mode
         self.mood = MoodIndex(base.items, base.enrichment)
+        self.film_tone = FilmToneIndex(base.items) if tone_mode == "profile" else None
         self.scene = SceneIndex(scenes_path) if scenes_path.is_file() else None
         try:
             self.plot = PlotSearch(base.items, index_path=plot_vectors,
@@ -287,6 +299,29 @@ class SessionSearch:
             self.scene.close()
         if self.vectors is not None:
             self.vectors.close()
+
+    def _tone_evidence(self, uid: str, tone: str, part: str = "whole") -> MoodMatch | None:
+        if self.film_tone and self.film_tone.has_axis(uid, tone):
+            return self.film_tone.evidence(uid, tone, part)
+        return self.mood.evidence(uid, tone) if part == "whole" and tone != "heavy" else None
+
+    def _open_selection(self, hits: list[Hit]) -> tuple[list[Hit], tuple[dict, ...], list[str]]:
+        selected = []
+        used = set()
+        suggestions = []
+        offered = []
+        for tone, label in OPEN_TONES:
+            for hit in hits:
+                if hit.item.uid in used:
+                    continue
+                if match := self._tone_evidence(hit.item.uid, tone):
+                    hit.reasons.insert(0, Reason("mood", match.text, match.source, match.url))
+                    selected.append(hit)
+                    used.add(hit.item.uid)
+                    suggestions.append({"label": label, "query": label})
+                    offered.append(tone)
+                    break
+        return selected, tuple(suggestions), offered
 
     def _title(self, query: str) -> tuple[list[Item], str]:
         candidate = TITLE_PREFIX.sub("", query)
@@ -371,10 +406,20 @@ class SessionSearch:
         credit, search_turns, choice = self._resolve_actors(search_turns, bool(context and context.get("awaiting") is True))
         if choice and query == choice[0]:
             turns[-1] = choice[1]
-        mood = detect_mood(credit.remaining_query)
+        legacy = self.tone_mode == "legacy"
+        parse_intent = detect_mood if legacy else detect_viewer_intent
+        mood = parse_intent(credit.remaining_query)
+        if legacy:
+            tone_preferences = (TonePreference(mood.tone, "whole", False, ""),) if mood.tone else ()
+            viewer_trace = {}
+        else:
+            tone_preferences = mood.preferences
+            viewer_trace = {"viewer_intent": {**asdict(mood), "open_situation": mood.open_situation}}
+        positive = tuple(wanted for wanted in tone_preferences if not wanted.excluded)
+        negative = tuple(wanted for wanted in tone_preferences if wanted.excluded)
         cleaned, duration = parse_duration(mood.remaining_query)
         cleaned = AGE_BOUND.sub(r"до \1+", cleaned)
-        if mood.tone:
+        if tone_preferences:
             cleaned = PREFERENCE_MARKER.sub(" ", cleaned)
         strict_quote = bool(literal_quote)
         recall = bool(RECALL.search(full_query))
@@ -385,7 +430,7 @@ class SessionSearch:
             filters = filters.lower()
         filters = RATING_SOURCE.sub(r"\1", RELEASE_YEAR_MARKER.sub("", filters))
         plan = parse_query(filters)
-        refine_catalog(plan, search_turns, strict_quote=strict_quote)
+        refine_catalog(plan, search_turns, parse_intent, strict_quote=strict_quote)
         story = literal_quote or SCENE_PREFIX.sub("", supplied_story or plan.semantic_text).strip()
         if not strict_quote and not (set(tokens(story)) - FILLER):
             story = ""
@@ -400,7 +445,13 @@ class SessionSearch:
                     plan.not_terms = list(dict.fromkeys([*plan.not_terms, *story_plan.not_terms]))
                 scoped = replace(plan.constraints, kinds=set())
                 plan.strategy = "hybrid" if not scoped.is_empty() else "semantic"
-        interpretation = _interpretation(plan, credit.matches, duration, mood.tone)
+        open_selection = not legacy and mood.open_situation and not (story or direct or negative)
+        interpretation = _interpretation(plan, credit.matches, duration, tone_preferences)
+        if not legacy and mood.situation:
+            interpretation["situation"] = [mood.situation]
+        if not legacy and plan.not_terms:
+            plot_exclusions = [span.text for span in mood.spans if span.role == "plot_exclusion"]
+            interpretation["strict"].extend(f"Исключить из сюжета · {text}" for text in plot_exclusions)
         if strict_quote:
             interpretation["preferences"].append(f"Реплика · {story}")
         elif story:
@@ -416,16 +467,19 @@ class SessionSearch:
             message = clarification["question"] if clarification else (
                 f"В подборке: {len(hits)}" if hits else EMPTY
             )
-            if 0 < len(hits) < 5:
+            if open_selection and hits:
+                message = "Подборка с разным настроением" if len(hits) > 1 else "Вариант для просмотра"
+            elif 0 < len(hits) < 5:
                 count = "одно совпадение" if len(hits) == 1 else f"{len(hits)} совпадения"
                 message = f"В текущей подборке нашлось только {count}."
             if clarification:
                 next_context["awaiting"] = True
             versions = {"mood": MOOD_VERSION, "scenes": self.scene.metadata["version"] if self.scene else None,
                         "scene_vectors": self.vectors.metadata["version"] if self.vectors else None,
-                        "plot_vectors": self.plot.vector_version}
+                        "plot_vectors": self.plot.vector_version,
+                        "film_tone": FILM_TONE_VERSION if self.film_tone else None}
             response = Response(query, plan, hits, not hits, message, warnings or [],
-                                {"indexes": versions, **(trace or {})})
+                                {"indexes": versions, **viewer_trace, **(trace or {})})
             return ConversationResult(response, next_context, interpretation, clarification, suggestions)
 
         if credit.ambiguous:
@@ -438,10 +492,10 @@ class SessionSearch:
         ):
             return reply(trace={"why_empty": "unsupported_required_condition"})
         explicit = not plan.constraints.is_empty() or bool(credit.matches or duration or direct or plan.not_terms)
-        if not explicit and not mood.tone and not story and not plan.constraints.sort:
+        if not (explicit or tone_preferences or story or plan.constraints.sort or open_selection):
             return reply(clarification={
                 "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
-                "options": ["Спокойное", "Смешное", "Напряжённое"],
+                "options": [label for _, label in OPEN_TONES],
             })
         eligible = self._eligible(plan, credit.matches)
         if direct:
@@ -452,6 +506,11 @@ class SessionSearch:
                 return reply(trace={"why_empty": "missing_duration"},
                              warnings=["У подходящих позиций пока нет подтверждённой длительности."])
             eligible = {uid for uid, value in with_runtime.items() if _within_duration(value, duration)}
+        if (not legacy and mood.situation and not (story or direct or plan.constraints.kinds
+                                                   or plan.constraints.categories_any)):
+            movies = {uid for uid in eligible if self.items[uid].kind == "movie"
+                      and "Шоу" not in self.items[uid].categories}
+            eligible = movies or eligible
         if not eligible:
             year = plan.constraints.year_min
             suggestions = ()
@@ -463,12 +522,21 @@ class SessionSearch:
                 if options:
                     suggestions = ({"label": f"С {year} года", "query": f"Только с {year} года"},)
             return reply(trace={"why_empty": "no_catalogue_candidates"}, suggestions=suggestions)
+        if negative:
+            eligible = {uid for uid in eligible if not any(
+                self._tone_evidence(uid, wanted.tone, wanted.part) for wanted in negative
+            )}
+            if not eligible:
+                return reply(trace={"why_empty": "excluded_mood"})
         tone_matches = {}
-        if mood.tone:
-            tone_matches = {
-                uid: match for uid in eligible if (match := self.mood.evidence(uid, mood.tone)) is not None
-            }
-            if not explicit and not story:
+        if positive:
+            require_all = any(wanted.part != "whole" for wanted in positive) or not (explicit or story)
+            for uid in eligible:
+                matches = [match for wanted in positive
+                           if (match := self._tone_evidence(uid, wanted.tone, wanted.part)) is not None]
+                if matches and (not require_all or len(matches) == len(positive)):
+                    tone_matches[uid] = matches
+            if require_all:
                 eligible.intersection_update(tone_matches)
             if not eligible:
                 return reply(trace={"why_empty": "no_supported_mood_match"})
@@ -490,7 +558,7 @@ class SessionSearch:
                 cleaned, k=len(eligible), plan=plan, cfg=self.cfg, allowed_uids=eligible
             )
             warnings = base.warnings
-            if mood.tone and not story and not explicit:
+            if legacy and positive and not story and not explicit:
                 tone_plan = parse_query(credit.remaining_query)
                 tone_prior = self.base.search(credit.remaining_query, k=len(eligible), plan=tone_plan,
                                               allowed_uids=eligible)
@@ -506,11 +574,21 @@ class SessionSearch:
             stages.update(extra_trace.pop("retrieval"))
             trace = {**base.trace, **extra_trace, "n_after_filters": len(eligible), "retrieval": stages}
 
+        suggestions = ()
+        if open_selection:
+            hits, suggestions, offered = self._open_selection(hits)
+            trace["strategy"] = "open_tone_selection"
+            trace["offered_tones"] = offered
+            warnings = [warning for warning in warnings if not warning.startswith("Запрос без условий")]
+        if negative and hits:
+            warnings.append("Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. "
+                            "Для оставшихся фильмов данных может быть недостаточно.")
         for hit in hits:
             specifics = []
-            if tone := tone_matches.get(hit.item.uid):
+            matches = tone_matches.get(hit.item.uid, ())
+            for tone in matches:
                 specifics.append(Reason("mood", tone.text, tone.source, tone.url))
-                hit.score += tone.score
+                hit.score += tone.score / len(positive)
             for actor in credit.matches:
                 if evidence := self.credit.evidence(hit.item.uid, actor):
                     specifics.append(Reason(
@@ -532,14 +610,14 @@ class SessionSearch:
                 hit.reasons = [
                     replace(reason, url=None) if reason.url == original_url else reason for reason in hit.reasons
                 ]
-        if plan.constraints.sort:
+        if plan.constraints.sort and not open_selection:
             criterion = {
                 "rating": lambda item: -(item.rating or 0),
                 "year_desc": lambda item: -(item.year_from or 0),
                 "year_asc": lambda item: item.year_from or 9999,
             }[plan.constraints.sort]
             hits.sort(key=lambda hit: (criterion(hit.item), -hit.score))
-        elif mood.tone or (duration and duration.preferred):
+        elif not open_selection and (positive or (duration and duration.preferred)):
             hits.sort(key=lambda hit: -hit.score)
         if plan.top_n is not None:
             hits = hits[:plan.top_n]
@@ -549,7 +627,7 @@ class SessionSearch:
         if not hits:
             trace["why_empty"] = "no_supported_match"
         trace["selected_uids"] = [hit.item.uid for hit in hits[:10]]
-        return reply(hits, trace=trace, warnings=warnings if hits else None)
+        return reply(hits, trace=trace, warnings=warnings if hits else None, suggestions=suggestions)
 
     def _eligible(self, plan, actors) -> set[str]:
         mask = self.base.index.filter_mask(plan.constraints)
@@ -559,6 +637,9 @@ class SessionSearch:
         if plan.not_terms:
             excluded, _ = self.base.index.exclusion_mask(plan, self.cfg.semantic)
             eligible.difference_update(item.uid for item, skip in zip(self.base.items, excluded) if skip)
+            if self.tone_mode != "legacy" and "любв" in plan.not_terms:
+                # The love lexicon misses explicit relationship breakups without a love word.
+                eligible = {uid for uid in eligible if not ROMANTIC_BREAKUP.search(self.items[uid].synopsis)}
         return eligible
 
     def _retrieve_story(self, catalogue_hits, story, eligible, explicit_scene, recall, strict_quote):

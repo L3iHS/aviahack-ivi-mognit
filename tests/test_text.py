@@ -1,6 +1,41 @@
 from ivi_agent import text as T
 
 
+def test_concurrent_uncached_russian_words(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier, Lock
+    from time import sleep
+
+    words = ["сверхпроводниками", "фьюзеляжами", "полупроводниковых", "стратосферными"]
+    stem = T._STEMMER.stemWord
+    expected = [stem(word) for word in words]
+    guard = Lock()
+    start = Barrier(len(words))
+    active = peak = 0
+
+    def checked_stem(word):
+        nonlocal active, peak
+        with guard:
+            active += 1
+            peak = max(peak, active)
+        try:
+            sleep(0.005)
+            return stem(word)
+        finally:
+            with guard:
+                active -= 1
+
+    def request(word):
+        start.wait(timeout=5)
+        return T.stem_word(word)
+
+    monkeypatch.setattr(T._STEMMER, "stemWord", checked_stem)
+    T.stem_word.cache_clear()
+    with ThreadPoolExecutor(max_workers=len(words)) as pool:
+        assert list(pool.map(request, words)) == expected
+    assert peak == 1
+
+
 def test_normalize():
     assert T.normalize("  «Ёжик» — в  тумане!.. ") == "ежик в тумане"
     assert T.normalize("Что-то там, 90-е") == "что-то там 90-е"
