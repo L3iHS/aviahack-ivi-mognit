@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { safeUrl } from './search';
 
 export function answerText(response) {
-  return response?.clarification?.question || response?.message ||
+  return response?.message || response?.clarification?.question ||
     (response?.status === 'no_results' ? 'В текущей подборке ничего не нашли' : '');
 }
 

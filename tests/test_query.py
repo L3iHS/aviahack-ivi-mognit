@@ -95,7 +95,7 @@ CASES = [
     ("16+", _c(age_max=16), "filter"),
     ("12+ комедии", _c(genres_all=G("Комедии"), age_max=12), "filter"),
     # --- рейтинг / сортировка / количество
-    ("рейтинг выше 8", _c(rating_min=8.0, sort="rating"), "filter"),
+    ("рейтинг выше 8", _c(rating_min=8.0, rating_min_exclusive=True, sort="rating"), "filter"),
     ("рейтинг не ниже 7.5", _c(rating_min=7.5, sort="rating"), "filter"),
     ("лучшие комедии", _c(genres_all=G("Комедии"), sort="rating"), "filter"),
     ("топ 5 детективов", _c(genres_all=G("Детективы"), sort="rating"), "filter"),
@@ -118,7 +118,7 @@ CASES = [
     # --- смесь
     ("корейские дорамы про любовь", _c(tags_all=G("Дорамы"), countries_any=G("Южная Корея")), "hybrid"),
     ("фильмы про космос после 2015 года с рейтингом выше 8",
-     _c(kinds=G("movie"), year_min=2016, rating_min=8.0, sort="rating"), "hybrid"),
+     _c(kinds=G("movie"), year_min=2016, rating_min=8.0, rating_min_exclusive=True, sort="rating"), "hybrid"),
     ("документальные про природу", _c(genres_all=G("Документальные")), "hybrid"),
     ("научная фантастика про роботов", _c(genres_all=G("Фантастика")), "hybrid"),
     # --- чистая семантика
@@ -146,7 +146,7 @@ CASES = [
     ("сериалы 2015 и новее", _c(kinds=G("series"), year_min=2015), "filter"),
     ("1999 и старше", _c(year_max=1999), "filter"),
     ("высокооценённые фильмы", _c(kinds=G("movie"), rating_min=8.0, sort="rating"), "filter"),
-    ("рейтинг ниже 6", _c(rating_max=6.0), "filter"),
+    ("рейтинг ниже 6", _c(rating_max=6.0, rating_max_exclusive=True), "filter"),
     ("комедия с рейтингом до 6", _c(genres_all=G("Комедии"), rating_max=6.0), "filter"),
     ("оценка не выше 5", _c(rating_max=5.0), "filter"),
     ("рейтинг не больше 2,7", _c(rating_max=2.7), "filter"),
@@ -314,6 +314,35 @@ def test_fuzzy_does_not_break_short_or_real_words():
     assert parse_query("мистер").constraints.genres_all == set()
     assert parse_query("драка").constraints.genres_all == set()
     assert parse_query("коммерция").constraints.genres_all == set()
+
+
+def test_story_adverb_does_not_set_a_production_country():
+    plan = parse_query("Женщина тайком поселила супруга под домом")
+    assert not plan.constraints.countries_any
+    assert "тайком поселила супруга" in plan.semantic_text
+    assert parse_query("тайский фильм").constraints.countries_any == {"Таиланд"}
+
+
+@pytest.mark.parametrize("query,unit", [
+    ("тебе можно сегодня баллы", "баллы"),
+    ("команда набирает сто баллов в финале", "баллов"),
+])
+def test_story_points_do_not_request_a_rating(query, unit):
+    plan = parse_query(query)
+    assert plan.constraints.is_empty()
+    assert unit in plan.semantic_text.split()
+
+
+@pytest.mark.parametrize("query,lower,upper", [
+    ("рейтинг 8 баллов и выше", 8, None),
+    ("оценка от 4 до 7 баллов", 4, 7),
+    ("рейтинг до 6 баллов", None, 6),
+])
+def test_points_as_a_unit_of_an_explicit_rating(query, lower, upper):
+    plan = parse_query(query)
+    assert (plan.constraints.rating_min, plan.constraints.rating_max) == (lower, upper)
+    assert plan.constraints.sort == ("rating" if lower is not None else None)
+    assert not plan.semantic_text
 
 
 # ---------------------------------------------------------------- согласованность со справочниками

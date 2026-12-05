@@ -118,7 +118,7 @@ _CONSTRAINT_TEXT = {
     "kinds": "вид", "genres_all": "жанр", "genres_any": "жанр", "genres_not": "без жанра",
     "tags_all": "метка", "tags_not": "без метки", "countries_any": "страна", "countries_not": "не страна",
     "categories_any": "категория", "years": "годы", "age_max": "возраст", "rating_min": "рейтинг",
-    "rating_max": "рейтинг не выше", "year_ranges_not": "исключённые годы",
+    "rating_max": "верхняя граница рейтинга", "year_ranges_not": "исключённые годы",
 }
 # метки «шоу/реалити»: при сортировке по рейтингу уходят ниже, если их не запросили явно
 SHOW_LABELS = frozenset({"Реальное ТВ", "Ток-шоу", "Развлекательные", "Шоу", "Лайфстайл"})
@@ -150,12 +150,11 @@ def _filter_reasons(item: Item, c: Constraints) -> list[Reason]:
     if c.age_max is not None and item.age is not None:
         out.append(Reason("filter", f"возраст: {item.age}+", "catalog:age_restriction", item.url))
     if c.rating_min is not None and item.rating is not None:
-        out.append(Reason("filter", f"рейтинг Иви {item.rating:g} ≥ {c.rating_min:g}", "catalog:ivi_rating",
+        out.append(Reason("filter", f"рейтинг Иви {item.rating:g} {c.rating_min_sign} {c.rating_min:g}", "catalog:ivi_rating",
                           item.url))
     rmax = getattr(c, "rating_max", None)
     if rmax is not None and item.rating is not None:
-        # целую границу показываем числом; дробную — словами (иначе «6.5» читается как значение рейтинга)
-        bound = f"≤ {rmax:g}" if float(rmax).is_integer() else "— не выше запрошенного максимума"
+        bound = f"{c.rating_max_sign} {rmax:g}"
         out.append(Reason("filter", f"рейтинг Иви {item.rating:g} {bound}", "catalog:ivi_rating", item.url))
     return out
 
@@ -283,9 +282,9 @@ def _describe_constraints(c: Constraints) -> str:
     if c.age_max is not None:
         parts.append(f"возраст≤{c.age_max}")
     if c.rating_min is not None:
-        parts.append(f"рейтинг≥{c.rating_min:g}")
+        parts.append(f"рейтинг{c.rating_min_sign}{c.rating_min:g}")
     if getattr(c, "rating_max", None) is not None:
-        parts.append(f"рейтинг≤{c.rating_max:g}")
+        parts.append(f"рейтинг{c.rating_max_sign}{c.rating_max:g}")
     return "; ".join(parts) or "без условий"
 
 

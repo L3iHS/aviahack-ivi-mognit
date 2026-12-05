@@ -1,5 +1,6 @@
 import json
 import threading
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from queue import Queue
 from types import SimpleNamespace
@@ -82,6 +83,10 @@ def test_dialog_exports_only_allowlisted_retrieval_fields(local_env, catalogue, 
             response = state.agent()[0].search(query)
             response.trace = {
                 "error": marker,
+                "agent": {"mode": "llm", "operation": "search", "route": "quote", "searches": 1,
+                          "calls": [{"operation": "plan", "ms": 12.5,
+                                     "usage": {"prompt_tokens": 30, "cost": 0.0004}}],
+                          "model": marker, "provider": marker, "prompt": query},
                 "retrieval": {
                     "catalogue": {"status": "used", "count": 1, "ms": 0.25, "candidate_uids": ["m:987654321"]},
                     "synopses": {"status": "no_story", "count": marker, "ms": False},
@@ -93,7 +98,8 @@ def test_dialog_exports_only_allowlisted_retrieval_fields(local_env, catalogue, 
             }
             response.hits *= 2
             dialog = ConversationResult(response, {"turns": [query]}, {})
-            monkeypatch.setattr(state, "_dialog_agent", lambda: SimpleNamespace(search=lambda *args: dialog))
+            monkeypatch.setattr(state, "_dialog_agent", lambda: SimpleNamespace(
+                search=lambda *args: dialog, is_exact_title=lambda query: False))
             first = state.search_dialog(query, 1, "synthetic-session", None, None)
             state.search_dialog(query, 1, "synthetic-session", None, first["next_cursor"])
             body, page_body = (sent.get(timeout=2) for _ in range(2))
@@ -111,11 +117,105 @@ def test_dialog_exports_only_allowlisted_retrieval_fields(local_env, catalogue, 
         "retrieval_subtitles_e5_status": {"stringValue": "short_query"},
         "retrieval_bge_m3_status": {"stringValue": "disabled"},
         "retrieval_bge_m3_count": {"intValue": "0"},
+        "agent_mode": {"stringValue": "llm"},
+        "agent_operation": {"stringValue": "search"},
+        "agent_route": {"stringValue": "quote"},
+        "agent_searches": {"intValue": "1"},
+        "agent_plan_calls": {"intValue": "1"},
+        "agent_plan_outcome": {"stringValue": "success"},
+        "agent_plan_duration_ms": {"doubleValue": 12.5},
+        "agent_plan_prompt_tokens_reported": {"intValue": "30"},
+        "agent_plan_prompt_tokens_reported_calls": {"intValue": "1"},
+        "agent_plan_cost_reported": {"doubleValue": 0.0004},
+        "agent_plan_cost_reported_calls": {"intValue": "1"},
     }
     assert all(value.encode() not in body for value in (marker, query, "synthetic-session", "m:987654321"))
     page_span = json.loads(page_body)["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
     assert page_span["name"] == "search_page"
     assert len(page_span["attributes"]) == 2
+
+
+def test_agent_retry_usage_distinguishes_missing_cost_and_preserves_privacy():
+    marker = "secret-prompt-and-provider-error"
+    agent = {"mode": "fallback", "operation": "search", "route": "scene", "searches": 2,
+             "fallback": "timeout", "trace_id": marker, "answer": marker,
+             "calls": [
+                 {"operation": "plan", "ms": 20, "usage": {"prompt_tokens": 10, "completion_tokens": 5,
+                                                            "total_tokens": 15, "cost": 0}},
+                 {"operation": "review", "ms": 30, "usage": {"prompt_tokens": 20, "cost": 0.01},
+                  "facts": marker},
+                 {"operation": "review", "ms": 40, "failure": marker},
+             ]}
+    attributes = {a["key"].removeprefix("langfuse.observation.metadata.agent_"): a["value"]
+                  for a in langfuse_local._agent_attributes(agent)}
+    assert attributes["mode"] == {"stringValue": "fallback"}
+    assert attributes["fallback"] == {"stringValue": "timeout"}
+    assert attributes["searches"] == {"intValue": "2"}
+    assert attributes["plan_cost_reported"] == {"doubleValue": 0}
+    assert attributes["plan_total_tokens_reported"] == {"intValue": "15"}
+    assert attributes["review_calls"] == {"intValue": "2"}
+    assert attributes["review_outcome"] == {"stringValue": "mixed"}
+    assert attributes["review_duration_ms"] == {"doubleValue": 70}
+    assert attributes["review_cost_reported"] == {"doubleValue": 0.01}
+    assert attributes["review_cost_reported_calls"] == {"intValue": "1"}
+    assert attributes["review_prompt_tokens_reported"] == {"intValue": "20"}
+    assert "review_total_tokens_reported" not in attributes
+    assert marker not in json.dumps(attributes)
+
+
+def test_discussion_exports_current_call_instead_of_cached_selection(local_env, catalogue, monkeypatch):
+    sent = Queue()
+    query = "synthetic-query-marker"
+    with patch.object(langfuse_local.http.client, "HTTPConnection") as connection:
+        connection.return_value.request.side_effect = lambda *args, **kwargs: sent.put(kwargs["body"])
+        connection.return_value.getresponse.return_value.__enter__.return_value.status = 200
+        with server.make_server("127.0.0.1", 0, force_stub=True) as site:
+            state = site.RequestHandlerClass.state
+            response = state.agent()[0].search(query)
+            response.trace = {"agent": {"mode": "llm", "operation": "search", "calls": [
+                {"operation": "plan", "ms": 12, "usage": {"cost": 0.02}}]}}
+            selection = ConversationResult(response, {"turns": [query]}, {})
+            discussion_response = replace(response, query="explain the first", hits=[], trace={"agent": {
+                "mode": "llm", "operation": "details", "calls": [
+                    {"operation": "review", "ms": 25, "usage": {"cost": 0.03}}]}})
+            discussion = replace(selection, response=discussion_response, discussion_kind="details")
+            results = iter((selection, discussion))
+            monkeypatch.setattr(state, "_agent_loop", SimpleNamespace(run=lambda *args: next(results)))
+            monkeypatch.setattr(state, "_dialog_agent", lambda: None)
+            first = state.search_dialog(query, 1, "synthetic-session", None, None)
+            current = state.search_dialog("explain the first", 1, "synthetic-session", first["context"], None)
+            sent.get(timeout=2)
+            body = sent.get(timeout=2)
+    assert current["hits"] == first["hits"]
+    span = json.loads(body)["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+    attributes = {a["key"].removeprefix("langfuse.observation.metadata."): a["value"]
+                  for a in span["attributes"]}
+    assert attributes["agent_operation"] == {"stringValue": "details"}
+    assert attributes["agent_review_cost_reported"] == {"doubleValue": 0.03}
+    assert not any(key.startswith("agent_plan_") for key in attributes)
+
+
+@pytest.mark.parametrize("agent", [None, "private-text", [],
+    {"mode": [], "operation": {}, "route": True, "searches": True, "calls": "private-text"},
+    {"calls": [{"operation": "plan", "ms": float("nan"),
+                "usage": {"prompt_tokens": True, "completion_tokens": -1,
+                          "total_tokens": 3.5, "cost": float("inf")}},
+               {"operation": "review", "ms": float("inf"), "usage": []},
+               {"operation": "private-text", "ms": 10}]},
+])
+def test_agent_metrics_reject_untrusted_fields_and_invalid_numbers(agent):
+    attributes = langfuse_local._agent_attributes(agent)
+    serialized = json.dumps(attributes, allow_nan=False)
+    assert "private-text" not in serialized
+    assert not any("tokens" in a["key"] or "cost" in a["key"] or "duration" in a["key"]
+                   for a in attributes)
+
+
+@pytest.mark.parametrize(("reason", "expected"), [("http_429", "http_error"),
+    ("private upstream text", "unavailable"), ([], "unavailable"), ("timeout", "timeout")])
+def test_agent_fallback_reason_is_a_fixed_code(reason, expected):
+    assert langfuse_local._agent_attributes({"fallback": reason}) == [
+        {"key": "langfuse.observation.metadata.agent_fallback", "value": {"stringValue": expected}}]
 
 
 def test_unavailable_receiver_preserves_site_search(local_env, catalogue, caplog):

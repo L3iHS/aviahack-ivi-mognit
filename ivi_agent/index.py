@@ -481,10 +481,12 @@ class SearchIndex:
                 m["age_max"] = self.age <= float(c.age_max)     # NaN (неизвестно) -> исключено
         if c.rating_min is not None:
             with np.errstate(invalid="ignore"):
-                m["rating_min"] = self.rating >= float(c.rating_min) - 1e-9
+                compare = np.greater if c.rating_min_exclusive else np.greater_equal
+                m["rating_min"] = compare(self.rating, c.rating_min)
         if getattr(c, "rating_max", None) is not None:
             with np.errstate(invalid="ignore"):
-                m["rating_max"] = self.rating <= float(c.rating_max) + 1e-9     # NaN (нет рейтинга) -> исключено
+                compare = np.less if c.rating_max_exclusive else np.less_equal
+                m["rating_max"] = compare(self.rating, c.rating_max)
         return m
 
     def filter_mask(self, c: Constraints) -> np.ndarray:

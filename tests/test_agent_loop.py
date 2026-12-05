@@ -61,6 +61,39 @@ def engine(scenes):
     session.close()
 
 
+def test_exact_catalogue_title_does_not_depend_on_the_planner(scenes):
+    with _state(scenes) as state:
+        client = Planner()
+        state._agent_loop.client = client
+        response = state.search_dialog("брат", 3, "known-title", None, None)
+        assert response["status"] == "ok" and response["clarification"] is None
+        assert response["hits"][0]["item"]["uid"] == "m:33531"
+        assert response["trace"]["agent"]["route"] == "title" and not client.calls
+
+
+def test_agent_asks_for_a_fragment_then_finds_evidence_in_the_same_conversation(scenes):
+    with _state(scenes) as state:
+        client = Planner(plan(operation="out_of_scope"))
+        state._agent_loop.client = client
+        first = state.search_dialog("тебе можно сегодня баллы", 3, "incomplete-quote", None, None)
+        assert first["status"] == "needs_clarification" and not first["hits"]
+        assert "идут подряд" in first["clarification"]["question"]
+
+        context = {**first["context"], "refine": True}
+        answer = state.search_dialog("92 балла", 3, "incomplete-quote", context, None)
+        assert answer["status"] == "ok" and answer["clarification"] is None
+        assert [hit["item"]["uid"] for hit in answer["hits"]] == ["m:491781"]
+        quote = answer["hits"][0]["reasons"][0]
+        assert "Сегодня тебе можно. Девяносто два балла" in quote["text"]
+        assert quote["match_kind"] == "numeric" and quote["end_ms"] > quote["start_ms"]
+        assert answer["context"]["turns"] == ["тебе можно сегодня баллы", "92 балла"]
+
+        client.steps.append(plan(operation="clarification", question="Какие ещё слова вы помните?"))
+        missing = state.search_dialog("93 балла", 3, "incomplete-quote", context, None)
+        assert missing["selection_unchanged"] and not missing["hits"]
+        assert missing["message"] == "Какие ещё слова вы помните?"
+
+
 def test_loop_routes_quote_without_changing_number_and_checks_year(engine):
     focus = "можно 92 балла"
     query = "Подскажи кино по словам «можно 92 балла», только 2022 года"
@@ -148,6 +181,20 @@ def test_model_cannot_remove_strict_duration_or_substitute_another_film(engine):
     turn = AgentLoop(client).run(engine, q, None)
     assert turn.response.trace["agent"]["fallback"] == "condition_lost"
     assert turn.response.plan.not_terms
+
+
+def test_strict_rating_comparator_survives_dialog_context(engine):
+    first = engine.search("Рейтинг выше 9,4")
+    assert first.response.hits and all(hit.item.rating > 9.4 for hit in first.response.hits)
+    context = {**first.context, "refine": True}
+    refined = engine.search("Только фильмы", context)
+    assert refined.response.plan.constraints.rating_min_exclusive
+    assert "Рейтинг Иви выше 9.4" in refined.interpretation["strict"]
+    assert all(hit.item.rating > 9.4 for hit in refined.response.hits)
+
+    inclusive = engine.search("Рейтинг не ниже 9,4", context)
+    assert any(hit.item.rating == 9.4 for hit in inclusive.response.hits)
+    assert not inclusive.response.plan.constraints.rating_min_exclusive
 
 
 def test_model_interprets_desired_effect_and_open_situation(engine):
@@ -243,6 +290,7 @@ def test_retry_changes_only_lookup_and_needs_new_evidence(engine):
     second = replace(original, response=replace(original.response, hits=[fact]))
 
     class RetryProbe:
+        is_exact_title = engine.is_exact_title
         preserves_conditions = engine.preserves_conditions
 
         def search(self, query_arg, context, *, intent, previous_intents, retry_focus=""):

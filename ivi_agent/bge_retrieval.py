@@ -144,7 +144,7 @@ def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_
         trace["status"] = ("disabled" if index is None else "exact_quote_only" if strict_quote
                            else "short_query" if words else "no_story")
         return [], trace
-    layers_by_group = {**GROUPS, "episodes": ("episode",)} if episode_only else GROUPS
+    layers_by_group = {"episodes": ("episode",)} if episode_only else GROUPS
     query = story
     if synopsis_only:
         layers_by_group = {"synopses": GROUPS["synopses"]}

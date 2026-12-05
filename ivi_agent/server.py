@@ -49,16 +49,16 @@ LOG = logging.getLogger(__name__)
 
 BUILTIN_EXAMPLES = [
     {"query": "французские комедии", "type": "filter"},
-    {"query": "корейские дорамы", "type": "filter"},
+    {"query": "турецкие сериалы", "type": "filter"},
     {"query": "советские фильмы про войну", "type": "hybrid"},
     {"query": "сериалы 90-х", "type": "filter"},
-    {"query": "про зомби", "type": "semantic"},
+    {"query": "фильмы про вампиров", "type": "semantic"},
     {"query": "фильмы про бои на истребителях", "type": "semantic"},
     {"query": "корейские фильмы про зомби", "type": "hybrid"},
     {"query": "драмы про бокс", "type": "hybrid"},
-    {"query": "мелодрамы, но не турецкие", "type": "negation"},
-    {"query": "комедии без 18+", "type": "negation"},
-    {"query": "хочу поплакать", "type": "mood"},
+    {"query": "сериалы, только не российские", "type": "negation"},
+    {"query": "фильмы без ужасов", "type": "negation"},
+    {"query": "что-то уютное на вечер", "type": "mood"},
     {"query": "фильмы 2030 года", "type": "empty"},
 ]
 
@@ -411,7 +411,8 @@ class State:
         if self._langfuse is not None:
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
-            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval)
+            agent = trace.get("agent") if trace is not None else None
+            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval, agent)
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
@@ -566,7 +567,7 @@ def load_examples() -> list[dict]:
                     continue
                 d = json.loads(line)
                 q, t = d.get("query"), d.get("type", "")
-                if not q or q in seen or per_type.get(t, 0) >= 2:
+                if d.get("split") != "dev" or not q or q in seen or per_type.get(t, 0) >= 2:
                     continue
                 seen.add(q)
                 per_type[t] = per_type.get(t, 0) + 1

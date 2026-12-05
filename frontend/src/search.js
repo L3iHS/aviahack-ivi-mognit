@@ -55,7 +55,7 @@ export function conditions(response) {
   if (c.year_min != null) strict.push('С ' + c.year_min + ' года');
   if (c.year_max != null) strict.push('По ' + c.year_max + ' год');
   if (c.age_max != null) strict.push('До ' + c.age_max + '+');
-  if (c.rating_min != null) strict.push('Рейтинг от ' + c.rating_min);
-  if (c.rating_max != null) strict.push('Рейтинг до ' + c.rating_max);
+  if (c.rating_min != null) strict.push((c.rating_min_exclusive ? 'Рейтинг выше ' : 'Рейтинг от ') + c.rating_min);
+  if (c.rating_max != null) strict.push((c.rating_max_exclusive ? 'Рейтинг ниже ' : 'Рейтинг до ') + c.rating_max);
   return { strict, preferences: response?.plan?.semantic_text ? [response.plan.semantic_text] : [] };
 }

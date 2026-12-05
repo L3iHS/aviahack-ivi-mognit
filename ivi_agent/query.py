@@ -317,7 +317,9 @@ class _Matcher:
                 and not _real_word(w)):
             best: Optional[tuple[int, int, Ent]] = None
             for p, ms, ent in self.prefix:
-                if len(p) < 5 or "-" in p:
+                # The shared adjective suffix adds no evidence for a particular country.
+                root = p.removesuffix("ск") if ent[0] == "country" else p
+                if len(root) < 5 or "-" in p:
                     continue
                 thr = 1 if len(p) < 8 else 2
                 for L in (len(p) - 1, len(p), len(p) + 1):
@@ -739,12 +741,13 @@ def parse_query(raw: str) -> QueryPlan:
     # рейтинг
     _MIN_W = {"выше", "больше", "от", "более", "свыше", "минимум", "плюс", "лучше"}
     _MAX_W = {"ниже", "меньше", "менее", "до", "хуже", "максимум"}
+    point_units = {"балл", "балла", "баллов"}
     _FILL_W = {"не", "хотя", "бы", "как", "минимальный", "минимальная", "оценка", "рейтинг", "по", "шкале", "из",
                "быть", "был", "чем", "иви"}
     i = 0
     while i < n:
         t = toks[i].t
-        if toks[i].used or not re.match(r"^(рейтинг\w*|оценк\w*|оценок|баллов?|баллы)$", t):
+        if toks[i].used or not re.match(r"^(рейтинг\w*|оценк\w*|оценок)$", t):
             i += 1
             continue
         # «рейтинг 18+» / «без рейтинга 16+» -- возрастной рейтинг, не оценка: разберёт блок возраста
@@ -752,6 +755,7 @@ def parse_query(raw: str) -> QueryPlan:
             i += 1
             continue
         mode: Optional[str] = None
+        exclusive = False
         ok = False
         k = i + 1
         while k < n and k <= i + 5 and not toks[k].used:
@@ -759,10 +763,13 @@ def parse_query(raw: str) -> QueryPlan:
             neg_prev = k > i + 1 and toks[k - 1].t == "не"
             if w in _MAX_W:
                 mode = "min" if neg_prev else "max"
+                exclusive = not neg_prev and w in {"ниже", "меньше", "менее", "хуже"}
                 k += 1
                 continue
             if w in _MIN_W:
-                mode = "max" if (neg_prev and w in ("выше", "больше", "более")) else "min"
+                higher = w in {"выше", "больше", "более", "свыше", "лучше"}
+                mode = "max" if neg_prev and higher else "min"
+                exclusive = not neg_prev and higher
                 k += 1
                 continue
             v = _num(w)
@@ -771,28 +778,30 @@ def parse_query(raw: str) -> QueryPlan:
                 v, has_plus = _num(w[:-4]), True
             if v is not None and 0 <= v <= 10:
                 # «9 и выше / 6 и ниже»: хвост поглощается
-                end = k
-                tail = toks[k + 1].t if k + 1 < n and not toks[k + 1].used else ""
-                tail2 = toks[k + 2].t if k + 2 < n and not toks[k + 2].used else ""
+                end = k + 1 if free(k + 1) and toks[k + 1].t in point_units else k
+                tail = toks[end + 1].t if free(end + 1) else ""
+                tail2 = toks[end + 2].t if free(end + 2) else ""
                 if tail in ("и", "или", "а") and tail2 in (_MIN_W | _MAX_W | {"выше", "ниже"}):
                     mode = "max" if tail2 in _MAX_W else "min"
-                    end = k + 2
+                    exclusive = False
+                    end += 2
                 elif tail in _MIN_W | _MAX_W and not has_plus:
                     if tail in ("выше", "больше", "более", "плюс", "лучше"):
                         mode = "min"
-                        end = k + 1
+                        end += 1
                     elif tail in ("ниже", "меньше", "менее", "хуже"):
                         mode = "max"
-                        end = k + 1
+                        end += 1
                 if has_plus:
                     mode = "min"
+                    exclusive = False
                 if mode == "max":
-                    c.rating_max = v if c.rating_max is None else min(c.rating_max, v)
-                    st.note(f"Рейтинг ≤ {v:g} (поле rating, rating_max)")
+                    c.constrain_rating(maximum=v, exclusive=exclusive)
+                    st.note(f"Рейтинг {'<' if exclusive else '≤'} {v:g} (поле rating, rating_max)")
                 else:
-                    c.rating_min = v if c.rating_min is None else max(c.rating_min, v)
+                    c.constrain_rating(minimum=v, exclusive=exclusive)
                     st.sort_rating = True
-                    st.note(f"Рейтинг ≥ {v:g} (поле rating)")
+                    st.note(f"Рейтинг {'>' if exclusive else '≥'} {v:g} (поле rating)")
                 use(i, *range(i + 1, end + 1))
                 mode = None
                 ok = True
@@ -800,10 +809,13 @@ def parse_query(raw: str) -> QueryPlan:
                 # «от 7 до 9»: второе число задаёт верхнюю границу
                 if (free(k) and toks[k].t == "до" and free(k + 1)
                         and (v2 := _num(toks[k + 1].t)) is not None and 0 <= v2 <= 10):
-                    c.rating_max = v2 if c.rating_max is None else min(c.rating_max, v2)
+                    c.constrain_rating(maximum=v2)
                     st.note(f"Рейтинг ≤ {v2:g} (поле rating, rating_max)")
                     use(k, k + 1)
                     k += 2
+                    if free(k) and toks[k].t in point_units:
+                        use(k)
+                        k += 1
                 break
             if w in _FILL_W:
                 k += 1
@@ -829,7 +841,7 @@ def parse_query(raw: str) -> QueryPlan:
         use(i)
         st.sort_rating = True
         if val:
-            c.rating_min = max(c.rating_min or 0, val)
+            c.constrain_rating(minimum=val)
             st.note(f"Высокий рейтинг: rating ≥ {val:g} и сортировка по рейтингу (поле rating)")
         else:
             st.note("Упоминание рейтинга: сортировка по рейтингу (поле rating)")
@@ -1211,7 +1223,7 @@ def parse_query(raw: str) -> QueryPlan:
                 apply(sub, negated, i, how, word)
         elif kind == "rating_max":
             if not negated:
-                c.rating_max = ent[1] if c.rating_max is None else min(c.rating_max, ent[1])
+                c.constrain_rating(maximum=ent[1])
                 st.note(f"Низкая оценка → rating ≤ {ent[1]:g} (поле rating, rating_max)")
         elif kind == "age":
             if not negated:
@@ -1223,7 +1235,7 @@ def parse_query(raw: str) -> QueryPlan:
                 st.note(f"Сортировка по рейтингу («{word}», поле rating)")
         elif kind == "rating_min":
             if not negated:
-                c.rating_min = max(c.rating_min or 0, ent[1])
+                c.constrain_rating(minimum=ent[1])
                 st.sort_rating = True
                 st.note(f"Высокий рейтинг → rating ≥ {ent[1]:g}")
         elif kind == "recent":
@@ -1581,9 +1593,9 @@ def _strong_parts(c: Constraints, st: _State) -> list[str]:
     if c.age_max is not None:
         parts.append(f"возраст ≤{c.age_max}")
     if c.rating_min is not None:
-        parts.append(f"рейтинг ≥{c.rating_min:g}")
+        parts.append(f"рейтинг {c.rating_min_sign}{c.rating_min:g}")
     if c.rating_max is not None:
-        parts.append(f"рейтинг ≤{c.rating_max:g}")
+        parts.append(f"рейтинг {c.rating_max_sign}{c.rating_max:g}")
     if c.sort:
         parts.append(f"сортировка {c.sort}")
     if c.kinds:

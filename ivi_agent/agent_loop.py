@@ -8,7 +8,7 @@ from time import perf_counter
 from .discussion import OUT_OF_SCOPE, answer_discussion, discussion_sources, render_discussion
 from .mood import TONE_PATTERNS
 from .router_client import ModelUnavailable
-from .scene_search import number_phrase
+from .scene_search import number_phrase, supports_quantities
 from .session_search import QUOTED_TEXT, ConversationResult, _context_turns
 from .text import normalize, stems
 from .types import Constraints, Hit, QueryPlan, Response, SearchIntent
@@ -59,6 +59,9 @@ PLAN_PROMPT = """Ты выбираешь следующий шаг «Сеанс�
 operation=clarification. Не задавай вопрос, если можно дать полезный результат. Опечатки в запросе о кино не меняют его область.
 Если зритель только выражает непонимание предыдущего ответа, уточни, что пояснить. Не пересчитывай подборку.
 Выбирай out_of_scope только при явно выраженной цели вне поиска и обсуждения кино.
+Короткие обрывки разговорной речи могут быть словами персонажа даже без кавычек, вводной фразы и точного порядка слов.
+Если после вопроса о реплике зритель приводит новые слова, ищи по этому фрагменту и сохраняй прежние условия о фильме.
+Одно обычное слово как ответ без контекста может быть неоднозначным: спроси, что зритель хочет добавить.
 Для operation=search выбери route:
 catalogue для жанров, персон, года и числовых условий; title для названия; plot для сюжета и тем всего произведения;
 scene для описания фрагмента; quote для точных слов, по которым ищут реплику или источник диалога;
@@ -238,14 +241,24 @@ class AgentLoop:
     def run(self, search, query, context, previous=None, exchanges=()):
         turns = _context_turns(context)
         previous_intents = previous.search_intents if previous else ()
+        continuing = bool(context and (context.get("refine") or context.get("awaiting")))
+        if not continuing and search.is_exact_title(query):
+            result = search.search(query)
+            result.response.trace["agent"] = {"mode": "local", "operation": "search", "route": "title", "searches": 1}
+            return result
+        if continuing and previous and previous.response.trace.get("awaiting_detail") == "quote":
+            recovered = self._resume_quote(search, query, context, previous)
+            if recovered:
+                return recovered
         if self.client is None or self._confirmed_choice(query, context, previous):
             return self._local(search, query, context, previous, previous_intents)
         cards = previous.response.hits[:MAX_CARDS_FOR_MODEL] if previous else []
         payload = {
             "message": query,
-            "in_discussion": bool(context and (context.get("refine") or context.get("awaiting"))),
+            "in_discussion": continuing,
             "search_turns": turns[-MAX_TURNS_FOR_MODEL:],
             "awaiting_choice": bool(context and context.get("awaiting")),
+            "previous_question": previous.clarification["question"] if previous and previous.clarification else "",
             "dialogue": list(exchanges),
             "selection": [{"rank": h.rank, "title": h.item.title, "year": h.item.year_from} for h in cards],
         }
@@ -265,10 +278,49 @@ class AgentLoop:
             if plan.operation == "search":
                 trace["route"] = plan.intent.route
                 result = self._search(search, query, context, plan.intent, previous_intents, deadline, trace)
+            elif (not continuing and plan.operation in {"clarification", "out_of_scope"}
+                  and (fragment := search.dialogue_fragment(query))):
+                trace.update(operation="search", route="quote", searches=1, plan_operation=plan.operation)
+                result = search.search(query, intent=SearchIntent("quote", fragment))
             else:
                 result = self._discuss(query, context, plan, cards, deadline, trace)
         result.response.trace["agent"] = trace
-        return replace(result, assistant_mode=trace["mode"])
+        return self._ask_after_empty_quote(replace(result, assistant_mode=trace["mode"]))
+
+    @staticmethod
+    def _ask_after_empty_quote(result):
+        trace = result.response.trace
+        exact = trace.get("retrieval", {}).get("synopses", {}).get("status") == "exact_quote_only"
+        bare = normalize(result.response.plan.semantic_text) == normalize(result.response.query)
+        if bare and exact and trace.get("why_empty") == "no_supported_match":
+            question = "Какие слова в реплике идут подряд? Можно прислать короткий фрагмент."
+            trace["awaiting_detail"] = "quote"
+            return replace(result, response=replace(result.response, message=question),
+                           context={**result.context, "awaiting": True},
+                           clarification={"question": question, "options": []})
+        return result
+
+    @staticmethod
+    def _resume_quote(search, query, context, previous):
+        fragment = search.dialogue_fragment(query, prompted=True)
+        if not fragment:
+            return None
+        intent = SearchIntent("quote", fragment)
+        result = search.search(query, context, intent=intent, previous_intents=previous.search_intents)
+        if not result.response.hits:
+            return None
+        old_numbers = number_phrase(previous.response.plan.semantic_text)
+        if old_numbers:
+            hits = [hit for hit in result.response.hits if any(
+                reason.kind == "scene" and supports_quantities(reason.text, old_numbers) for reason in hit.reasons
+            )]
+            if not hits:
+                return None
+            result.response.hits = [replace(hit, rank=rank) for rank, hit in enumerate(hits, 1)]
+        result.response.message = "В субтитрах найдено совпадение по уточнённому фрагменту."
+        result.response.trace.update(selected_uids=[hit.item.uid for hit in result.response.hits[:10]],
+                                     agent={"mode": "local", "operation": "search", "route": "quote", "searches": 1})
+        return result
 
     @staticmethod
     def _confirmed_choice(query, context, previous):

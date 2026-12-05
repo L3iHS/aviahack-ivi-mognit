@@ -47,6 +47,7 @@ def _words(pattern: str) -> re.Pattern:
 
 _QUOTES = re.compile(r'«[^»]+»|„[^“]+“|“[^”]+”|"[^"]+"')
 _STATE_PREDICATES = r"грустно|тревожно|скучно"
+_STATE_MODIFIERS = r"(?:(?:сегодня|сейчас|уже|очень|совсем|так|не)\s+)*"
 _SITUATION = _words(
     r"пока\s+(?:складываю\s+бель[её]|глажу\s+бель[её]|готовлю(?:\s+(?:ужин|обед|еду))?|"
     r"мою\s+посуду|убираюсь|ем|завтракаю|ужинаю|работаю)|"
@@ -57,8 +58,8 @@ _SITUATION = _words(
     r"экзамены\s+вс[её]|(?:экзамены|сессия)\s+(?:позади|законч\w*)|"
     r"(?:наконец\s+)?(?:добрал(?:ся|ась)|вернул(?:ся|ась))\s+домой|"
     r"(?:(?:я|очень|совсем)\s+)*устал(?:а|и)?|"
-    rf"(?:мне\s+(?:не\s+)?)?(?:{_STATE_PREDICATES})|"
-    r"мне\s+(?:сегодня\s+)?(?:не\s+)?(?:очень\s+)?(?:весело|спокойно|не\s+по\s+себе)|"
+    rf"(?:мне\s+{_STATE_MODIFIERS})?(?:{_STATE_PREDICATES})|"
+    rf"мне\s+{_STATE_MODIFIERS}не\s+по\s+себе|"
     r"на\s+(?:свидани\w*|вечер)|вдво[её]м|в\s+компании\s+друзей|"
     r"с\s+(?:друзьями|мамой|папой|семь[её]й|детьми|реб[её]нком|малышами)"
 )
@@ -121,11 +122,15 @@ _TONE_WORDS["cozy"] = _TONE_WORDS["cozy"].removesuffix(r"|без\s+напряж�
 for _tone in TONE_PATTERNS.keys() & _EXTRA_TONES.keys():
     _TONE_WORDS[_tone] += "|" + _EXTRA_TONES[_tone]
 _TONE = _words("|".join(f"(?P<{tone}>{pattern})" for tone, pattern in _TONE_WORDS.items()))
+_VIEWER_PREDICATE = re.compile(
+    r"\b(?:(?P<goal>чтобы)\s+)?(?P<subject>мне|я)\s+"
+    rf"{_STATE_MODIFIERS}(?:(?:был[оа]?|стал[оа]?)\s+)?{_STATE_MODIFIERS}$", re.I
+)
 _NEGATION = re.compile(
     r"\b(?:без|не(?:\s+(?P<request>хочу|хочется|хотелось\s+бы|нужно|надо|был[оаи]?|долж\w*\s+быть)"
     r"(?:\s+(?:смотреть|посмотреть|включать|включить))?(?:\s+ничего)?)?"
     r"(?:\s+чтобы\s+(?:было|был[аи]?))?|"
-    r"никак(?:ого|ой|их))\s+(?:(?:ни|очень|слишком|прям)\s+)?$", re.I
+    r"(?P<negative_pronoun>ничего|никак(?:ого|ой|их)))\s+(?:(?:ни|очень|слишком|прям)\s+)?$", re.I
 )
 _NEGATION_AFTER = re.compile(r"\s+не\s+(?:нужно|надо|хочу|хочется|люблю)\b", re.I)
 _FILLER = _words(
@@ -264,6 +269,13 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
             spans.append(_span(query, "plot_property", character_before.start() if character_before else start,
                                end + character_after.end() if character_after else end))
             continue
+        subject = _VIEWER_PREDICATE.search(left)
+        if subject and (tone[0].lower().endswith("о") or subject["subject"].lower() == "я"):
+            start = subject.start()
+            if not subject["goal"]:
+                spans.append(_span(query, "situation", start, end))
+                removed.append((start, end))
+                continue
         if direct_part:
             start, end = min(start, direct_part.start()), max(end, direct_part.end())
         if part and tone.end() <= part.start():
@@ -275,7 +287,7 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
             negation = None
         between = affect[prior_end:start]
         continued = prior_negative and _NEGATIVE_COORDINATION.fullmatch(between)
-        request_scope = bool(negation and negation["request"]) or bool(
+        request_scope = bool(negation and (negation["request"] or negation["negative_pronoun"])) or bool(
             prior_negative_request and (continued or _COORDINATION.fullmatch(between))
         )
         after = _NEGATION_AFTER.match(affect[end:])

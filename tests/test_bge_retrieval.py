@@ -7,6 +7,7 @@ from ivi_agent.agent import Agent
 from ivi_agent.bge_retrieval import GROUPS
 from ivi_agent.scene_search import SceneIndex, build_scene_index
 from ivi_agent.session_search import DATA_DIR, SessionSearch
+from ivi_agent.types import SearchIntent
 
 
 class PassageIndex:
@@ -87,16 +88,20 @@ def test_weak_nearest_neighbour_cannot_enter_empty_search(session):
     assert not result.trace["retrieval"]["bge_m3"]["groups"]["synopses"]["accepted_uids"]
 
 
-def test_episode_question_uses_character_names_as_story_and_requires_episode(session):
+@pytest.mark.parametrize("planned", [False, True])
+def test_episode_question_uses_character_names_as_story_and_requires_episode(session, planned):
     index = session.bge_index
     uid = "c:11077"
     index.rows = {"episodes": [passage(uid, "episode", "В саду погибает студент.",
                                       "data/ivi_scrape/episodes/series/11077.md",
                                       url="https://www.ivi.ru/watch/11077", season="Сезон 1",
                                       episode="Серия 2", episode_id=197561)]}
-    result = session.search("В какой серии Фандорин узнаёт о самоубийстве наследника Кокорина?").response
+    focus = "Фандорин узнаёт о самоубийстве наследника Кокорина"
+    intent = SearchIntent("episode", focus) if planned else None
+    query = f"Ищу сериал, эпизод где {focus}" if planned else f"В какой серии {focus}?"
+    result = session.search(query, intent=intent).response
     query, groups, allowed = index.calls[-1]
-    assert query.startswith("Фандорин") and groups["episodes"] == ("episode",)
+    assert query.startswith("Фандорин") and groups == {"episodes": ("episode",)}
     assert all(value.startswith("c:") for value in allowed)
     assert [(h.item.uid, h.reasons[0].episode_id) for h in result.hits] == [(uid, 197561)]
 

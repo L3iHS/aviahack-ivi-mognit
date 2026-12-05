@@ -23,6 +23,29 @@ def session():
     s.close()
 
 
+@pytest.mark.parametrize(('query', 'expected'), [
+    ('брат', True),
+    ('  «БРАТ»! ', True),
+    ('Intouchables', True),
+    ('Брат, 1997', False),
+    ('Брат, не выше 12+', False),
+    ('не брат', False),
+    ('Бра', False),
+    ('реплика «Брат»', False),
+    ('«»', False),
+])
+def test_exact_title_requires_a_whole_catalogue_title_or_alias(session, query, expected):
+    assert session.is_exact_title(query) is expected
+
+
+def test_normalized_title_preserves_distinct_versions(session):
+    query = '«ГРАФ МОНТЕ-КРИСТО»'
+    assert session.is_exact_title(query)
+    result = session.search(query)
+    assert {hit.item.uid for hit in result.response.hits} == {'m:543790', 'c:19881'}
+    assert {item['label'] for item in result.suggestions} == {'Фильм 2024 года', 'Сериал 2024 года'}
+
+
 @pytest.mark.parametrize('query', [
     'фильм по названию Живая сталь', 'Название: Живая сталь',
     'Ищу фильм «Живая сталь»', '«Живая сталь»',
@@ -105,10 +128,12 @@ def test_original_titles_validate_identity_and_keep_collisions(session, tmp_path
             assert hit.reasons[0].url == 'https://www.ivi.ru/watch/109726'
         assert search.search('The Intouchables').response.hits[0].reasons[0].url == 'https://www.ivi.ru/watch/1-plus-1'
         result = search.search('Брат')
+        assert search.is_exact_title('Брат')
         reasons = {hit.item.uid: hit.reasons[0] for hit in result.response.hits}
         assert reasons['m:33531'].source == 'catalog:title'
         assert reasons['m:109726'].source == 'ivi:original_title'
         for query in ('Bad Title', 'Bad Source', 'Wrong Source', 'Unknown UID'):
+            assert not search.is_exact_title(query)
             assert search.search(f'название {query}').response.trace['why_empty'] == 'title_not_in_catalog'
     finally:
         search.close()

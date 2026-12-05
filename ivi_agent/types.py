@@ -63,6 +63,26 @@ class Constraints:
     rating_max: Optional[float] = None                      # "рейтинг ниже 6"
     sort: Optional[str] = None                              # None | "rating" | "year_desc" | "year_asc"
     year_ranges_not: set[tuple[int, int]] = field(default_factory=set)
+    rating_min_exclusive: bool = False
+    rating_max_exclusive: bool = False
+
+    def constrain_rating(self, *, minimum: float | None = None, maximum: float | None = None,
+                         exclusive: bool = False) -> None:
+        """Intersect rating bounds, preserving a strict comparison on equal thresholds."""
+        if minimum is not None and (self.rating_min is None or minimum >= self.rating_min):
+            self.rating_min_exclusive = exclusive or (minimum == self.rating_min and self.rating_min_exclusive)
+            self.rating_min = minimum
+        if maximum is not None and (self.rating_max is None or maximum <= self.rating_max):
+            self.rating_max_exclusive = exclusive or (maximum == self.rating_max and self.rating_max_exclusive)
+            self.rating_max = maximum
+
+    @property
+    def rating_min_sign(self) -> str:
+        return ">" if self.rating_min_exclusive else "≥"
+
+    @property
+    def rating_max_sign(self) -> str:
+        return "<" if self.rating_max_exclusive else "≤"
 
     def is_empty(self) -> bool:
         return not (self.kinds or self.genres_all or self.genres_any or self.genres_not or self.tags_all

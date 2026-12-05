@@ -140,6 +140,9 @@ def test_bge_cli_uses_environment_and_allows_overrides(tmp_path, monkeypatch):
 def test_examples(base_url):
     ex = json.loads(_get(base_url + "/api/examples")[2])["examples"]
     assert len(ex) >= 10 and all(e["query"] for e in ex)
+    cases = [json.loads(line) for line in server.QUERIES_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+    held_out = {case["query"].casefold() for case in cases if case["split"] == "test"}
+    assert held_out.isdisjoint(row["query"].casefold() for row in [*ex, *server.BUILTIN_EXAMPLES])
 
 
 def test_search_post_and_get(base_url):

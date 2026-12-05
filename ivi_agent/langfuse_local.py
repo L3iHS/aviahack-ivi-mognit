@@ -25,6 +25,15 @@ _STAGE_STATUSES = {
     "bge_m3": {"used", "disabled", "no_story", "exact_quote_only", "short_query", "unavailable"},
 }
 _INT64_MAX = (1 << 63) - 1
+_AGENT_VALUES = {
+    "mode": {"local", "llm", "fallback"},
+    "operation": {"search", "details", "comparison", "explanation", "clarification", "out_of_scope"},
+    "route": {"catalogue", "title", "plot", "scene", "quote", "episode", "mood"},
+    "retry_route": {"quote"},
+}
+_FAILURES = {"busy", "timeout", "network", "invalid_response", "unbound_span", "invalid_plan",
+             "missing_selection", "invalid_question", "missing_focus", "invalid_tone", "unbound_tone",
+             "partial_quote", "overlapping_quote", "condition_lost"}
 
 
 class Operation(str, Enum):
@@ -59,6 +68,63 @@ def _retrieval_attributes(retrieval: object) -> list[dict]:
         duration = stage.get("ms")
         if type(duration) in (float, int) and 0 <= duration <= _INT64_MAX:
             attributes.append({"key": prefix + "_duration_ms", "value": {"doubleValue": duration}})
+    return attributes
+
+
+def _agent_attributes(agent: object) -> list[dict]:
+    """Export bounded stage metrics, never model inputs, outputs or arbitrary strings."""
+    if not isinstance(agent, dict):
+        return []
+    attributes = []
+
+    def add(name, value, kind="stringValue"):
+        attributes.append({"key": "langfuse.observation.metadata.agent_" + name,
+                           "value": {kind: str(value) if kind == "intValue" else value}})
+
+    for field, values in _AGENT_VALUES.items():
+        value = agent.get(field)
+        if type(value) is str and value in values:
+            add(field, value)
+    searches = agent.get("searches")
+    if type(searches) is int and 0 <= searches <= 2:
+        add("searches", searches, "intValue")
+    if "fallback" in agent:
+        reason = agent["fallback"]
+        if type(reason) is str and reason in _FAILURES:
+            add("fallback", reason)
+        elif (type(reason) is str and len(reason) == 8 and reason.startswith("http_")
+              and reason[5:].isdigit() and 100 <= int(reason[5:]) <= 599):
+            add("fallback", "http_error")
+        else:
+            add("fallback", "unavailable")
+
+    calls = agent.get("calls")
+    if not isinstance(calls, list):
+        return attributes
+    # Current loop permits one plan and at most two reviews. Bound input even
+    # when telemetry receives a malformed trace instead of an AgentLoop result.
+    calls = calls[:3]
+    for stage in ("plan", "review"):
+        selected = [call for call in calls if isinstance(call, dict) and call.get("operation") == stage]
+        if not selected:
+            continue
+        add(stage + "_calls", len(selected), "intValue")
+        failed = sum("failure" in call for call in selected)
+        add(stage + "_outcome", "success" if not failed else "failed" if failed == len(selected) else "mixed")
+        durations = [call["ms"] for call in selected if type(call.get("ms")) in (int, float)
+                     and 0 <= call["ms"] < 10**9]
+        if durations:
+            add(stage + "_duration_ms", sum(durations), "doubleValue")
+        for field in ("prompt_tokens", "completion_tokens", "total_tokens", "cost"):
+            values = [call["usage"][field] for call in selected if isinstance(call.get("usage"), dict)
+                      and type(call["usage"].get(field)) in (int, float)
+                      and 0 <= call["usage"][field] < 10**9
+                      and (field == "cost" or type(call["usage"][field]) is int)]
+            if values:
+                # Missing usage is unknown, never a zero-cost call. The number
+                # of reporting calls makes partial provider accounting visible.
+                add(stage + "_" + field + "_reported", sum(values), "doubleValue" if field == "cost" else "intValue")
+                add(stage + "_" + field + "_reported_calls", len(values), "intValue")
     return attributes
 
 
@@ -98,11 +164,12 @@ class LocalLangfuse:
             return None
 
     def record(self, operation: Operation, channel: Channel, start_ns: int, elapsed_ns: int,
-               result_count: int, retrieval: object = None) -> None:
+               result_count: int, retrieval: object = None, agent: object = None) -> None:
         attributes = [
             {"key": "langfuse.observation.metadata.channel", "value": {"stringValue": channel.value}},
             {"key": "langfuse.observation.metadata.result_count", "value": {"intValue": str(result_count)}},
             *_retrieval_attributes(retrieval),
+            *_agent_attributes(agent),
         ]
         span = {"traceId": secrets.token_hex(16), "spanId": secrets.token_hex(8), "name": operation.value,
                 "startTimeUnixNano": str(start_ns), "endTimeUnixNano": str(start_ns + elapsed_ns),

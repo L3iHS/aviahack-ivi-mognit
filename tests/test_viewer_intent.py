@@ -142,6 +142,26 @@ def test_negative_list_ends_at_contrast():
     ]
 
 
+def test_negative_pronoun_governs_tones_until_the_next_clause():
+    intent = detect_viewer_intent("Ничего тяжёлого или напряжённого, хочу смешное про мрачного врача")
+    assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [
+        ("heavy", True), ("tense", True), ("funny", False),
+    ]
+    assert "мрачного врача" in intent.remaining_query
+    assert not detect_viewer_intent("Найди реплику «Ничего мрачного»").preferences
+    assert not detect_viewer_intent("Сюжет про врача, который испугался, но ничего мрачного не увидел").preferences
+    assert detect_viewer_intent("Ничего мрачного").preferences[0].excluded
+
+
+def test_viewer_emotion_and_requested_film_effect_have_distinct_roles():
+    intent = detect_viewer_intent("Мне сейчас жутко, хочу, чтобы мне было смешно")
+    assert intent.situation == "Мне сейчас жутко"
+    assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [("funny", False)]
+    assert intent.remaining_query == ""
+    assert detect_viewer_intent("Я сегодня очень напряжён").open_situation
+    assert detect_viewer_intent("Мне мрачный фильм").tone == "dark"
+
+
 @pytest.mark.parametrize("query", [
     "Не хочу смотреть мрачный фильм, хочу смешное",
     "Не хочется включать ничего мрачного, хочу смешной фильм",

@@ -7,6 +7,7 @@ import pytest
 
 from ivi_agent.data import load_catalog
 from ivi_agent.index import SearchIndex
+from ivi_agent.query import parse_query
 from ivi_agent.rank import RankConfig, _dedup, quality, rank
 from ivi_agent.types import Constraints, Item, QueryPlan
 
@@ -258,6 +259,34 @@ def test_rating_max_filter_and_reasons(index):
     assert all(h.item.rating <= 6.5 for h in r.hits)
     diag = index.filter_diagnostics(Constraints(genres_all={"Комедии"}, rating_max=0.5))
     assert diag["rating_max"] == index.filter(Constraints(genres_all={"Комедии"})).size
+
+
+@pytest.mark.parametrize("query,compare,value", [
+    ("рейтинг выше 9.4", np.greater, 9.4),
+    ("рейтинг не ниже 9.4", np.greater_equal, 9.4),
+    ("рейтинг от 9.4", np.greater_equal, 9.4),
+    ("рейтинг ниже 6,4", np.less, 6.4),
+    ("рейтинг не выше 6.4", np.less_equal, 6.4),
+    ("рейтинг до 6.4", np.less_equal, 6.4),
+    ("рейтинг ниже 0", np.less, 0),
+    ("рейтинг выше 10", np.greater, 10),
+])
+def test_rating_comparison_uses_the_requested_boundary(index, query, compare, value):
+    criteria = parse_query(query).constraints
+    expected = compare(index.rating, value)
+    if 0 < value < 10:
+        assert np.any(index.rating == value)
+    np.testing.assert_array_equal(index.filter_mask(criteria), expected)
+
+
+@pytest.mark.parametrize("query,exclusive", [
+    ("рейтинг выше 8 и рейтинг от 8", True),
+    ("рейтинг от 8 и рейтинг выше 8", True),
+    ("рейтинг выше 7 и рейтинг от 8", False),
+])
+def test_rating_combines_boundary_and_operator_together(query, exclusive):
+    criteria = parse_query(query).constraints
+    assert (criteria.rating_min, criteria.rating_min_exclusive) == (8, exclusive)
 
 
 def test_age_max_zero_is_real_value(index):

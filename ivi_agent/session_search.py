@@ -323,6 +323,10 @@ def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood, 
             if atom.name == "year_ranges_not":
                 merged.setdefault(atom.name, set()).update(value)
                 continue
+            if atom.name.endswith("_exclusive"):
+                if getattr(parsed, atom.name.removesuffix("_exclusive")) is not None:
+                    merged[atom.name] = value
+                continue
             if value is not None and value != set():
                 merged[atom.name] = value
     plan.constraints = replace(plan.constraints, **merged)
@@ -354,9 +358,11 @@ def _interpretation(plan, actors, strict_duration, preferred_duration, tone_pref
     for lo, hi in sorted(constraints.year_ranges_not):
         strict.append(f"Исключить год · {lo}" if lo == hi else f"Исключить годы · {lo}–{hi}")
     if constraints.rating_min is not None:
-        strict.append(f"Рейтинг Иви от {constraints.rating_min:g}")
+        op = "выше" if constraints.rating_min_exclusive else "от"
+        strict.append(f"Рейтинг Иви {op} {constraints.rating_min:g}")
     if constraints.rating_max is not None:
-        strict.append(f"Рейтинг Иви до {constraints.rating_max:g}")
+        op = "ниже" if constraints.rating_max_exclusive else "до"
+        strict.append(f"Рейтинг Иви {op} {constraints.rating_max:g}")
     strict.extend(f"Актёр · {actor.name}" for actor in actors)
     for duration, labels in ((strict_duration, strict), (preferred_duration, preferences)):
         if duration:
@@ -473,6 +479,11 @@ class SessionSearch:
                     break
         return selected, tuple(suggestions), offered
 
+    def is_exact_title(self, query: str) -> bool:
+        """Check the whole query against catalogue titles and verified aliases."""
+        key = normalize(query)
+        return bool(key) and key in self.by_title
+
     def _title(self, query: str) -> tuple[list[Item], str, bool, str]:
         key = normalize(query)
         if items := self.by_title.get(key):
@@ -509,11 +520,26 @@ class SessionSearch:
                         and self.scene.is_distinctive_exclamation(words))
         if any(cue.search(query) for cue in (VIEWING_REQUEST, FOLLOW_UP, RECALL, EXPLICIT_SCENE, PERSON_CUE)):
             return False
+        if self.tone_mode != "legacy":
+            intent = detect_viewer_intent(query)
+            if intent.situation or intent.preferences:
+                return False
         mood = detect_mood(query)
         if mood.tone or TIME.search(query) or not parse_query(query).constraints.is_empty() or UNVERIFIABLE.search(query):
             return False
         # A first-person sentence can also describe the viewer. Require a track match.
         return addressed or bool(self.scene and self.scene.search(query, limit=1, exact_only=True))
+
+    def dialogue_fragment(self, query: str, *, prompted: bool = False) -> str:
+        """Use a bare fragment that can be checked without consuming catalogue conditions."""
+        if self.scene is None or self.is_exact_title(query) or discussion_kind(query, has_selection=prompted):
+            return ""
+        if not prompted and not self._bare_quote(query):
+            return ""
+        if (2 <= len(tokens(query, drop_stop=False)) <= 16
+                and self.preserves_conditions(query, SearchIntent("quote", query))):
+            return query
+        return ""
 
     def preserves_conditions(self, query: str, intent: SearchIntent) -> bool:
         remaining = intent.conditions(query)
@@ -550,6 +576,9 @@ class SessionSearch:
             return False
         source_fields, target_fields = source_plan.constraints, target_plan.constraints
         for field in fields(Constraints):
+            if (field.name.endswith("_exclusive")
+                    and getattr(source_fields, field.name.removesuffix("_exclusive")) is None):
+                continue
             value = getattr(source_fields, field.name)
             if value is not None and value != set() and value != getattr(target_fields, field.name):
                 return False
@@ -631,7 +660,7 @@ class SessionSearch:
     def search(self, query: str, context: dict | None = None, *, intent: SearchIntent | None = None,
                previous_intents: tuple[SearchIntent | None, ...] = (), retry_focus: str = "") -> ConversationResult:
         kind = None if intent else discussion_kind(query, has_selection=bool(context and context.get("turns")))
-        if kind and normalize(query) not in self.by_title:
+        if kind and not self.is_exact_title(query):
             previous = {"turns": _context_turns(context)}
             if context and context.get("awaiting") is True:
                 previous["awaiting"] = True
