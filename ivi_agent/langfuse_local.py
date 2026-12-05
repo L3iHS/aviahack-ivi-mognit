@@ -62,6 +62,7 @@ def _retrieval_attributes(retrieval: object) -> list[dict]:
         duration = stage.get("ms")
         if type(duration) in (float, int) and 0 <= duration <= _INT64_MAX:
             attributes.append({"key": prefix + "_duration_ms", "value": {"doubleValue": duration}})
+    attributes.extend(_rerank_attributes(retrieval.get("rerank")))
     return attributes
 
 
@@ -157,3 +158,27 @@ class LocalLangfuse:
     def close(self) -> None:
         self._closed.set()
         self._worker.join(timeout=2 * _TIMEOUT)
+
+
+_RERANK_STATUSES = {"used", "timeout", "busy", "error", "skipped:no_text", "skipped:pure_filter",
+                    "skipped:explicit_sort", "skipped:exact_match", "skipped:small_pool",
+                    "unavailable:no_model", "unavailable:load_failed"}
+
+
+def _rerank_attributes(rerank: object) -> list[dict]:
+    if not isinstance(rerank, dict):
+        return []
+    prefix = "langfuse.observation.metadata.rerank_"
+    attributes = []
+    status = rerank.get("status")
+    if type(status) is str:
+        status = "error" if status.startswith("error:") else status
+        if status in _RERANK_STATUSES:
+            attributes.append({"key": prefix + "status", "value": {"stringValue": status}})
+    pool = rerank.get("pool")
+    if type(pool) is int and 0 <= pool <= 100:
+        attributes.append({"key": prefix + "pool", "value": {"intValue": str(pool)}})
+    elapsed = rerank.get("ms")
+    if type(elapsed) in (float, int) and 0 <= elapsed <= 120_000:
+        attributes.append({"key": prefix + "duration_ms", "value": {"doubleValue": elapsed}})
+    return attributes

@@ -26,6 +26,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from threading import Lock
 
 from . import lexicon
 from .text import bounded_osa_distance, normalize, stem_word, tokens
@@ -256,6 +257,7 @@ def build_scene_index(manifest_path: str | Path = "subtitles/manifest.csv",
 class SceneIndex:
     def __init__(self, path: str | Path):
         self.path = Path(path)
+        self._db_lock = Lock()
         self.db = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.create_function("supports_word_pair", 4, _supports_word_pair, deterministic=True)
@@ -264,17 +266,23 @@ class SceneIndex:
         self.metadata = json.loads(self.db.execute("SELECT value FROM metadata WHERE key='build'").fetchone()[0])
 
     def close(self) -> None:
-        self.db.close()
+        with self._db_lock:
+            self.db.close()
+
+    def _fetch_rows(self, sql: str, params: tuple | list) -> list[sqlite3.Row]:
+        # Serialize access to the shared connection while SQL calls back into Python.
+        with self._db_lock:
+            return self.db.execute(sql, params).fetchall()
 
     def is_distinctive_exclamation(self, words: list[str]) -> bool:
         """A bare pair can be a title. Require a single track and spoken punctuation."""
         phrase = " ".join(words)
         expression = " AND ".join(f'stems:"{stem_word(w)}"' for w in words)
-        rows = self.db.execute(
+        rows = self._fetch_rows(
             "SELECT uid,text FROM scenes JOIN scene_fts ON scenes.rowid=scene_fts.rowid "
             "WHERE scene_fts MATCH ? AND instr(' ' || normalized || ' ', ' ' || ? || ' ') > 0 LIMIT 129",
             (expression, phrase),
-        ).fetchall()
+        )
         if not rows or len(rows) > 128 or len({row["uid"] for row in rows}) != 1:
             return False
         # A standalone exclamation or a vocative after a clause boundary
@@ -294,17 +302,17 @@ class SceneIndex:
             if word not in content or len(word) < 6:
                 continue
             term = stem_word(word)
-            if self.db.execute("SELECT 1 FROM scene_fts WHERE scene_fts MATCH ? LIMIT 1",
-                               (f'stems:"{term}"',)).fetchone():
+            if self._fetch_rows("SELECT 1 FROM scene_fts WHERE scene_fts MATCH ? LIMIT 1",
+                                (f'stems:"{term}"',)):
                 continue
             anchors = content - {word}
             expression = " AND ".join(f'stems:"{stem_word(w)}"' for w in sorted(anchors))
             # The prefix narrows the lookup. Require all neighbouring words
             # verbatim and in order before accepting the spelling in a track.
             expression += f' AND stems:"{word[:3]}"*'
-            rows = self.db.execute("SELECT normalized FROM scenes JOIN scene_fts "
-                                   "ON scenes.rowid=scene_fts.rowid WHERE scene_fts MATCH ? LIMIT 129",
-                                   (expression,)).fetchall()
+            rows = self._fetch_rows("SELECT normalized FROM scenes JOIN scene_fts "
+                                    "ON scenes.rowid=scene_fts.rowid WHERE scene_fts MATCH ? LIMIT 129",
+                                    (expression,))
             if len(rows) > 128:
                 continue
             variants = set()
@@ -335,9 +343,9 @@ class SceneIndex:
         if allowed_uids is not None:
             where += " AND uid IN (" + ",".join("?" for _ in allowed_uids) + ")"
             params.extend(sorted(allowed_uids))
-        rows = self.db.execute("SELECT s.*, bm25(scene_fts) AS relevance FROM scene_fts JOIN scenes s "
-                               "ON s.rowid=scene_fts.rowid" + where +
-                               " ORDER BY relevance,uid,start_ms LIMIT ?", [*params, max(100, limit * 20)])
+        rows = self._fetch_rows("SELECT s.*, bm25(scene_fts) AS relevance FROM scene_fts JOIN scenes s "
+                                "ON s.rowid=scene_fts.rowid" + where +
+                                " ORDER BY relevance,uid,start_ms LIMIT ?", [*params, max(100, limit * 20)])
         hits = []
         for row in rows:
             if any(hit.uid == row["uid"] and hit.start_ms < row["end_ms"] and hit.end_ms > row["start_ms"]
@@ -398,14 +406,14 @@ class SceneIndex:
         if words:
             exact_filter = f" AND {exact_match}" if exact_only else ""
             exact_order = "" if exact_only else f"{exact_match} DESC, "
-            rows = self.db.execute("SELECT s.*, bm25(scene_fts) AS relevance FROM scene_fts JOIN scenes s "
-                                   "ON s.rowid=scene_fts.rowid WHERE scene_fts MATCH ?" + where + exact_filter +
-                                   " ORDER BY " + exact_order + "relevance,uid,start_ms LIMIT ?",
-                                   params[:-1] + [phrase, params[-1]]).fetchall()
+            rows = self._fetch_rows("SELECT s.*, bm25(scene_fts) AS relevance FROM scene_fts JOIN scenes s "
+                                    "ON s.rowid=scene_fts.rowid WHERE scene_fts MATCH ?" + where + exact_filter +
+                                    " ORDER BY " + exact_order + "relevance,uid,start_ms LIMIT ?",
+                                    params[:-1] + [phrase, params[-1]])
         else:
-            rows = self.db.execute("SELECT s.*, -1.0 AS relevance FROM scenes s "
-                                   "WHERE " + exact_match + where +
-                                   " ORDER BY uid,start_ms LIMIT ?", [phrase] + params[1:]).fetchall()
+            rows = self._fetch_rows("SELECT s.*, -1.0 AS relevance FROM scenes s "
+                                    "WHERE " + exact_match + where +
+                                    " ORDER BY uid,start_ms LIMIT ?", [phrase] + params[1:])
         rows = sorted(rows, key=lambda r: ((" " + phrase + " ") not in (" " + r["normalized"] + " "), r["relevance"], r["uid"], r["start_ms"]))
         hits: list[SceneHit] = []
         for row in rows:

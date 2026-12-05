@@ -44,6 +44,16 @@ python3 -m eval.bge_http --url http://127.0.0.1:8765
 
 Запись `COMPOSE_FILE=compose.yaml:compose.bge.yaml` в локальном `.env` выбирает этот профиль для следующих обычных `docker compose up`. Готовность подтверждает `modes.bge_m3=active` в `/api/health`. Команды подготовки и проверки корпуса приведены в описании пилота. [Полный индекс и измерения](tasks/T-0023-semantic-retrieval-comparison.md) · [Поиск в браузере](http://127.0.0.1:8765/)
 
+Для дополнительной переоценки верхних результатов установите локальные веса кросс-энкодера. Загрузчик проверяет SHA‑256 каждого файла закреплённой ревизии. Профиль монтирует готовую модель только для чтения и использует тот же Python-образ, что и BGE-M3. В профиле по умолчанию действует `IVI_RERANK=off`.
+
+```bash
+python3.12 scripts/download_reranker.py --output build/bge-reranker/model
+python3.12 scripts/download_reranker.py --output build/bge-reranker/model --verify-only
+IVI_RERANK=auto docker compose -f compose.yaml -f compose.rerank.yaml up -d --build --wait seans
+```
+
+Чтобы использовать оба слоя, добавьте `-f compose.bge.yaml` перед `-f compose.rerank.yaml`. `/api/health` показывает состояние `rerank` и модель. [Слияние с реранкером](docs/SEARCH.md#второй-этап-rrf-t-0044)
+
 Локальный запуск с Python 3.12+ и Node.js 22.
 
 ```bash
@@ -76,6 +86,8 @@ python -m ivi_agent.server --port 8765
 |---|---|
 | `IVI_PORT` | Порт на хосте для Compose, по умолчанию `8765` |
 | `IVI_BGE_INDEX`, `IVI_BGE_MODEL`, `IVI_BGE_DEVICE` | Значения по умолчанию для флагов BGE. Профиль `compose.bge.yaml` задаёт их сам, а `IVI_BGE_DIR` указывает каталог с индексом и моделью на хосте |
+| `IVI_RERANK`, `IVI_RERANK_MODEL`, `IVI_RERANK_DEVICE` | `auto` использует локальную модель, `off` выключает слой, `on` сообщает об отсутствующих весах. Для запуска сервера вне Compose укажите каталог модели в `IVI_RERANK_MODEL`. Устройство по умолчанию `cpu`. `IVI_RERANK_DIR` задаёт каталог хоста для профиля |
+| `IVI_RERANK_TOP`, `IVI_RERANK_DOC_TOKENS`, `IVI_RERANK_BATCH`, `IVI_RERANK_TIMEOUT_S` | Верхние 8 кандидатов, предел документа 128 токенов, пакет 4 пары, бюджет 0,9 с. Настройки фиксируются в манифесте сборки |
 | `IVI_LANGFUSE_ENABLED`, `IVI_LANGFUSE_HOST`, `IVI_LANGFUSE_PUBLIC_KEY`, `IVI_LANGFUSE_SECRET_KEY` | Необязательные метрики в локальном Langfuse. [Подробности](docs/LANGFUSE_LOCAL.md) |
 | `IVI_RATING_PRIOR` | `catalog` (по умолчанию) или `bayes`. Режим сглаженного рейтинга. [Подробности](docs/SEARCH.md) |
 | `IVI_PLANNER`, `IVI_PLANNER_*`, `DEEPSEEK_API_KEY`, `ROUTERAI_API_KEY` | Планировщик на LLM. [Подробности](docs/PLANNER.md) |

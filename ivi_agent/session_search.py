@@ -27,6 +27,7 @@ from .index import CONCEPT_GENRES
 from .mood import VERSION as MOOD_VERSION, MoodIndex, MoodMatch, detect_mood
 from .plot_search import PlotSearch
 from .planner.ranking import fuse_sources, plan_weights
+from .planner.rerank import Reranker, RerankSettings, catalogue_expressions, load_configured, plot_document, positive_text, scene_document
 from .query import parse_query
 from .rank import quality
 from .rotten_tomatoes import load_ratings, parse_dual_rating_request
@@ -378,13 +379,14 @@ class SessionSearch:
     def __init__(self, base: Agent, scenes_path: Path | None = DATA_DIR / "scenes.db", *,
                  scene_vectors: Path | None = None, scene_model: Path | None = None,
                  plot_vectors: Path | None = None, tone_mode: str = "profile",
-                 original_titles_path: Path | None = None, bge_index=None, planner=None):
+                 original_titles_path: Path | None = None, bge_index=None, planner=None, reranker: Reranker | None = None):
         """planner: None — по окружению (`IVI_PLANNER`, см. planner/router.py); False — только локальный разбор;
         объект с методом search(query, context, selection) — свой маршрутизатор (PlannerRouter)."""
         if tone_mode not in {"legacy", "structured_legacy", "profile"}:
             raise ValueError(f"Unknown tone mode: {tone_mode}")
         self.base = base
         self.bge_index = bge_index
+        self.reranker = reranker if reranker is not None else load_configured(RerankSettings.from_env())
         self.credit = CreditIndex(base.items)
         self.tone_mode = tone_mode
         self.mood = MoodIndex(base.items, base.enrichment)
@@ -467,6 +469,9 @@ class SessionSearch:
             self.scene.close()
         if self.vectors is not None:
             self.vectors.close()
+
+    def _rerank_plot_document(self, uid: str) -> str | None:
+        return plot_document(self.items[uid], (reason.text for source_uid, _, reason in self.story_facts if source_uid == uid))
 
     def _tone_evidence(self, uid: str, tone: str, part: str = "whole") -> MoodMatch | None:
         if self.film_tone and self.film_tone.has_axis(uid, tone):
@@ -1101,11 +1106,35 @@ class SessionSearch:
         ):
             if active:
                 plan_types.append(kind)
-        hits = self._fuse(hits, sources, preferences, plan_types, trace)
+        rt_order = (rt_request and not (direct or story or positive or preferred_duration or catalog_preferences)
+                    and (plan.constraints.sort is None or
+                         (plan.constraints.sort == "rating" and not RATING_SOURCE.search(cleaned))))
+        query_texts = None
+        rerank_skip = None
+        if self.reranker.active:
+            constraints = plan.constraints
+            if direct or strict_quote:
+                rerank_skip = "skipped:exact_match"
+            elif constraints.sort or rt_order:
+                rerank_skip = "skipped:explicit_sort"
+            elif plan.strategy == "filter" and not open_selection:
+                rerank_skip = "skipped:pure_filter"
+            else:
+                filters = (*constraints.genres_all, *constraints.genres_any, *constraints.genres_not,
+                           *constraints.categories_any, *constraints.tags_all, *constraints.tags_not,
+                           *constraints.countries_any, *constraints.countries_not)
+                expressions = catalogue_expressions(
+                    full_query, years=(constraints.year_min, constraints.year_max,
+                                       *(year for pair in constraints.year_ranges_not for year in pair)),
+                    rating=constraints.rating_min is not None or constraints.rating_max is not None,
+                    age=constraints.age_max is not None, duration=bool(strict_duration or preferred_duration),
+                    top=plan.top_n is not None)
+                value = positive_text(plan.semantic_text, exclusions=plan.not_terms, filters=filters,
+                                      formats=bool(constraints.kinds or constraints.categories_any), expressions=expressions)
+                query_texts = {"scene" if scene_intent else "plot": value}
+        hits = self._fuse(hits, sources, preferences, plan_types, trace, query_texts=query_texts, rerank_skip=rerank_skip)
         # After fusion only the explicit order the viewer asked for changes the list.
-        if (rt_request and not (direct or story or positive or preferred_duration or catalog_preferences)
-                and (plan.constraints.sort is None or
-                     (plan.constraints.sort == "rating" and not RATING_SOURCE.search(cleaned)))):
+        if rt_order:
             hits.sort(key=lambda hit: (-self.rt_ratings[hit.item.uid].critic,
                                       -self.rt_ratings[hit.item.uid].audience, hit.item.uid))
         elif plan.constraints.sort and not open_selection:
@@ -1300,7 +1329,7 @@ class SessionSearch:
                 hit.reasons.insert(0, reason)
         return list(hits.values()), sources
 
-    def _fuse(self, hits, sources, preferences, plan_types, trace):
+    def _fuse(self, hits, sources, preferences, plan_types, trace, *, query_texts=None, rerank_skip=None):
         """One weighted RRF over the retrievers and soft preferences (``planner.ranking``).
 
         Weights come from ``RankConfig.rrf_weights`` scaled by ``plan_weight_boosts`` for the plan
@@ -1308,13 +1337,29 @@ class SessionSearch:
         fusion = fuse_sources(sources, plan_weights(self.cfg, plan_types), k=self.cfg.rrf_k,
                               candidates=[hit.item.uid for hit in hits], preferences=preferences)
         by_uid = {hit.item.uid: hit for hit in hits}
+        second_stage = None
+        if query_texts is not None or rerank_skip is not None:
+            def document(uid, kind):
+                return (self._rerank_plot_document(uid) if kind == "plot"
+                        else scene_document(uid, by_uid[uid].reasons))
+
+            result = self.reranker.rank(fusion.order, query_texts=query_texts or {}, documents=document,
+                                        rank_cfg=self.cfg, deadline=float("inf"), skip=rerank_skip)
+            trace["rerank"] = result.trace
+            if result.status == "used":
+                fusion.order = result.order
+                second_stage = {"method": "weighted_rrf", "lists": result.trace["lists"],
+                                "weights": result.trace["weights"], "partial": result.trace["partial"]}
         fused = []
         for entry in fusion.order:
             hit = by_uid[entry.uid]
             hit.score = entry.score
-            hit.score_parts.update({f"fusion.{name}": round(part, 6) for name, part in entry.parts.items()})
+            hit.score_parts.update({name if name.startswith("rerank.") else f"fusion.{name}": round(part, 6)
+                                    for name, part in entry.parts.items()})
             fused.append(hit)
         trace["fusion"] = {**fusion.trace(), "plan_types": list(dict.fromkeys(plan_types))}
+        if second_stage is not None:
+            trace["fusion"]["second_stage"] = second_stage
         return fused
 
 
