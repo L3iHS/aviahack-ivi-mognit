@@ -1,12 +1,12 @@
 {
-  "created_utc": "2026-12-05T09:00:36.469005+00:00",
+  "created_utc": "2026-12-05T10:23:49.768329+00:00",
   "runtime": {
     "python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
     "transformers": "5.26.0",
     "tokenizers": "0.23.3",
     "PyYAML": "6.0.4"
   },
-  "git_head": "ea7a42d8e225c388059c5c95f596c559dc8575d8",
+  "git_head": "9ed14a7eb890dfa46ff48d2d510dbca06b14a7e9",
   "representation": "Local snapshot v2: awards including prize/year/category/win-nomination text, excluding person IDs; description season prose merged with episode season prose by exact text; short cards; additional long description after exact synopsis prefix removal; allowlisted metadata; bilingual people grouped by role; season/episode title, duration and text; verified runtimes; story facts; inferred mood/enrichment labelled; raw 60s/12s overlapping scene windows. No URLs, person IDs, poster/trailer payloads or timestamps.",
   "metadata_allowlist": [
     "orig_title",
@@ -41,15 +41,15 @@
     "meta/series": 3084,
     "cast/movie": 1916,
     "cast/series": 3058,
-    "episodes/series": 929,
+    "episodes/series": 931,
     "awards/movie": 411,
-    "awards/series": 1
+    "awards/series": 3
   },
   "episode_inventory": {
-    "season_sections": 1293,
-    "episode_sections": 14533,
-    "episode_with_prose": 9236,
-    "season_with_prose": 702
+    "season_sections": 1295,
+    "episode_sections": 14545,
+    "episode_with_prose": 9248,
+    "season_with_prose": 704
   },
   "models": {
     "Qwen3-Embedding-8B": {
@@ -73,8 +73,8 @@
           "layer": "inferred_enrichment",
           "vectors": 1916,
           "unique_titles": 1916,
-          "raw_tokens": 388899,
-          "model_input_tokens": 390815,
+          "raw_tokens": 388388,
+          "model_input_tokens": 390304,
           "max_raw_tokens": 462,
           "max_model_input_tokens": 463
         },
@@ -83,8 +83,8 @@
           "layer": "inferred_mood",
           "vectors": 1916,
           "unique_titles": 1916,
-          "raw_tokens": 100849,
-          "model_input_tokens": 102765,
+          "raw_tokens": 100767,
+          "model_input_tokens": 102683,
           "max_raw_tokens": 162,
           "max_model_input_tokens": 163
         },
@@ -161,20 +161,20 @@
         {
           "kind": "series",
           "layer": "awards",
-          "vectors": 1,
-          "unique_titles": 1,
-          "raw_tokens": 25,
-          "model_input_tokens": 26,
-          "max_raw_tokens": 25,
-          "max_model_input_tokens": 26
+          "vectors": 3,
+          "unique_titles": 3,
+          "raw_tokens": 174,
+          "model_input_tokens": 177,
+          "max_raw_tokens": 103,
+          "max_model_input_tokens": 104
         },
         {
           "kind": "series",
           "layer": "episode_text",
-          "vectors": 14533,
-          "unique_titles": 929,
-          "raw_tokens": 1700888,
-          "model_input_tokens": 1715421,
+          "vectors": 14545,
+          "unique_titles": 931,
+          "raw_tokens": 1702642,
+          "model_input_tokens": 1717187,
           "max_raw_tokens": 753,
           "max_model_input_tokens": 754
         },
@@ -183,8 +183,8 @@
           "layer": "inferred_enrichment",
           "vectors": 3084,
           "unique_titles": 3084,
-          "raw_tokens": 638413,
-          "model_input_tokens": 641497,
+          "raw_tokens": 637546,
+          "model_input_tokens": 640630,
           "max_raw_tokens": 492,
           "max_model_input_tokens": 493
         },
@@ -193,8 +193,8 @@
           "layer": "inferred_mood",
           "vectors": 3084,
           "unique_titles": 3084,
-          "raw_tokens": 130284,
-          "model_input_tokens": 133368,
+          "raw_tokens": 130113,
+          "model_input_tokens": 133197,
           "max_raw_tokens": 100,
           "max_model_input_tokens": 101
         },
@@ -249,12 +249,12 @@
           "max_model_input_tokens": 233
         }
       ],
-      "total_vectors": 119028,
-      "raw_tokens": 19768800,
-      "model_input_tokens": 19887828,
+      "total_vectors": 119042,
+      "raw_tokens": 19769072,
+      "model_input_tokens": 19888114,
       "scenario_cost_rub": [
-        21.5567,
-        86.227
+        21.5571,
+        86.2282
       ]
     },
     "pplx-embed-v2-context-0.6b": {
@@ -268,11 +268,11 @@
         "max_chunk_tokens": 18543,
         "max_group_tokens": 32142,
         "max_chunks_per_group": 150,
-        "whole_index_vectors": 106297,
-        "whole_index_framed_tokens": 14768074,
+        "whole_index_vectors": 106311,
+        "whole_index_framed_tokens": 14768114,
         "caveat": "Contextual document input and chunk-preserving output shape through RouterAI are untested; local official tokenizer framing estimate, not a quoted invoice. Sorting repairs ordering only for this alternative; main scenario uses existing _windows unchanged.",
         "whole_index_scenario_cost_rub": [
-          32.0147
+          32.0148
         ]
       },
       "revision": "91073e9a1fa6f797033647ee7acc6ff27aad77fb",
@@ -294,8 +294,8 @@
           "layer": "inferred_enrichment",
           "vectors": 1916,
           "unique_titles": 1916,
-          "raw_tokens": 345240,
-          "model_input_tokens": 348234,
+          "raw_tokens": 344791,
+          "model_input_tokens": 347785,
           "max_raw_tokens": 399,
           "max_model_input_tokens": 401
         },
@@ -304,8 +304,8 @@
           "layer": "inferred_mood",
           "vectors": 1916,
           "unique_titles": 1916,
-          "raw_tokens": 94219,
-          "model_input_tokens": 97213,
+          "raw_tokens": 94137,
+          "model_input_tokens": 97131,
           "max_raw_tokens": 156,
           "max_model_input_tokens": 157
         },
@@ -382,20 +382,20 @@
         {
           "kind": "series",
           "layer": "awards",
-          "vectors": 1,
-          "unique_titles": 1,
-          "raw_tokens": 21,
-          "model_input_tokens": 23,
-          "max_raw_tokens": 21,
-          "max_model_input_tokens": 23
+          "vectors": 3,
+          "unique_titles": 3,
+          "raw_tokens": 135,
+          "model_input_tokens": 139,
+          "max_raw_tokens": 75,
+          "max_model_input_tokens": 76
         },
         {
           "kind": "series",
           "layer": "episode_text",
-          "vectors": 14533,
-          "unique_titles": 929,
-          "raw_tokens": 1354907,
-          "model_input_tokens": 1377243,
+          "vectors": 14545,
+          "unique_titles": 931,
+          "raw_tokens": 1356259,
+          "model_input_tokens": 1378615,
           "max_raw_tokens": 585,
           "max_model_input_tokens": 587
         },
@@ -404,8 +404,8 @@
           "layer": "inferred_enrichment",
           "vectors": 3084,
           "unique_titles": 3084,
-          "raw_tokens": 573502,
-          "model_input_tokens": 578250,
+          "raw_tokens": 572756,
+          "model_input_tokens": 577504,
           "max_raw_tokens": 408,
           "max_model_input_tokens": 410
         },
@@ -414,8 +414,8 @@
           "layer": "inferred_mood",
           "vectors": 3084,
           "unique_titles": 3084,
-          "raw_tokens": 120122,
-          "model_input_tokens": 124870,
+          "raw_tokens": 119951,
+          "model_input_tokens": 124699,
           "max_raw_tokens": 86,
           "max_model_input_tokens": 87
         },
@@ -470,11 +470,11 @@
           "max_model_input_tokens": 194
         }
       ],
-      "total_vectors": 119028,
-      "raw_tokens": 16428238,
-      "model_input_tokens": 16620598,
+      "total_vectors": 119042,
+      "raw_tokens": 16428256,
+      "model_input_tokens": 16620638,
       "scenario_cost_rub": [
-        36.0307
+        36.0308
       ]
     }
   },
@@ -514,8 +514,8 @@
     "scene_database": "Build per README using local subtitles and manifest; source binding is the 700 OpenSubtitles uid rows in scenes table."
   },
   "snapshot": {
-    "files": 17023,
-    "manifest_sha256": "f558ca45bca7485351507352526b46af7b98bbac0f246de63926d864357050ee",
+    "files": 17027,
+    "manifest_sha256": "08f120d41a8039de08aa20710441da2ac9dbfcb6746b7ac2d0e0a31a90610dd0",
     "key_files": [
       {
         "path": "data/ivi.db",

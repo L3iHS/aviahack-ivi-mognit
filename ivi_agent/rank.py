@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Optional
@@ -59,6 +60,11 @@ class RankConfig:
     w_soft_genre: float = 0.08
     # --- сортировка «по рейтингу»: сначала карточки с описанием и жанром, шоу/реалити ниже
     rating_sort_quality_tier: bool = True
+    rating_prior: str = field(default_factory=lambda: os.environ.get("IVI_RATING_PRIOR", "catalog"))
+
+    def __post_init__(self):
+        if self.rating_prior not in {"catalog", "bayes"}:
+            raise ValueError(f"Unknown rating prior: {self.rating_prior}")
 
 
 @dataclass
@@ -76,10 +82,11 @@ class RankedResult:
 # ---------------------------------------------------------------- качество
 
 def quality(index: SearchIndex, cfg: RankConfig) -> np.ndarray:
-    """Априорное качество позиции в [0, 1]. Рейтинг Иви без числа голосов: байесовское сглаживание
-    вырождается (одинаковый prior для всех = монотонное преобразование), поэтому используем
-    ранговую нормировку рейтинга + немного свежести + штраф за пустые карточки."""
-    q = (cfg.q_rating * index.rating_pct + cfg.q_recency * index.recency_pct
+    """Наблюдения из карточек влияют только на слабый сигнал качества."""
+    rating = index.rating_pct
+    if cfg.rating_prior == "bayes":
+        rating = 0.8 * rating + 0.2 * index.bayesian_rating_pct
+    q = (cfg.q_rating * rating + cfg.q_recency * index.recency_pct
          - cfg.q_no_text_penalty * (~index.has_text) - cfg.q_no_poster_penalty * (~index.has_poster))
     return np.clip(q, 0.0, 1.0)
 
@@ -111,10 +118,12 @@ _CONSTRAINT_TEXT = {
     "kinds": "вид", "genres_all": "жанр", "genres_any": "жанр", "genres_not": "без жанра",
     "tags_all": "метка", "tags_not": "без метки", "countries_any": "страна", "countries_not": "не страна",
     "categories_any": "категория", "years": "годы", "age_max": "возраст", "rating_min": "рейтинг",
-    "rating_max": "рейтинг не выше",
+    "rating_max": "рейтинг не выше", "year_ranges_not": "исключённые годы",
 }
 # метки «шоу/реалити»: при сортировке по рейтингу уходят ниже, если их не запросили явно
 SHOW_LABELS = frozenset({"Реальное ТВ", "Ток-шоу", "Развлекательные", "Шоу", "Лайфстайл"})
+RATING_SORT_NOTICE = ("У каталожной оценки нет парного числа голосов. Сначала идут позиции с описанием и жанром, "
+                      "а шоу и реалити — ниже, если их не запрашивали.")
 _KIND_RU = {"movie": "фильм", "series": "сериал"}
 
 
@@ -135,7 +144,7 @@ def _filter_reasons(item: Item, c: Constraints) -> list[Reason]:
     cs = [x for x in item.categories if x in c.categories_any]
     if cs:
         out.append(Reason("filter", "категория: " + ", ".join(cs), "catalog:categories", item.url))
-    if c.year_min is not None or c.year_max is not None:
+    if c.year_min is not None or c.year_max is not None or c.year_ranges_not:
         y = (f"{item.year_from}" if item.year_from == item.year_to else f"{item.year_from}–{item.year_to}")
         out.append(Reason("filter", f"год: {y}", "catalog:year", item.url))
     if c.age_max is not None and item.age is not None:
@@ -269,6 +278,8 @@ def _describe_constraints(c: Constraints) -> str:
             parts.append(f"{_CONSTRAINT_TEXT[name]}={','.join(sorted(v))}")
     if c.year_min is not None or c.year_max is not None:
         parts.append(f"годы={'' if c.year_min is None else c.year_min}..{'' if c.year_max is None else c.year_max}")
+    for lo, hi in sorted(c.year_ranges_not):
+        parts.append(f"исключить {lo}" if lo == hi else f"исключить {lo}–{hi}")
     if c.age_max is not None:
         parts.append(f"возраст≤{c.age_max}")
     if c.rating_min is not None:
@@ -328,7 +339,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     strategy = plan.strategy if plan.strategy in ("filter", "semantic", "hybrid") else "filter"
     warnings: list[str] = []
     reasons: list[str] = []
-    trace: dict = {"strategy": strategy, "semantic_used": False, "k": k}
+    trace: dict = {"strategy": strategy, "semantic_used": False, "k": k, "rating_prior": cfg.rating_prior}
     # ---------- мусорный/пустой ввод: честно просим уточнить, а не выдаём «топ каталога»
     if _is_blank_query(plan) and allowed_uids is None:
         trace.update(strategy="none", n_after_filters=0, n_scored=0, blank_query=True)
@@ -384,8 +395,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
         primary = qual[cand] + cfg.w_soft_genre * soft_mask[cand]
         tier = _rating_sort_tier(index, cand, c, cfg)
         if tier is not None:
-            warnings.append("Сортировка по рейтингу Иви: числа голосов в каталоге нет, поэтому сначала идут "
-                            "позиции с описанием и жанром, а шоу и реалити — ниже (если их не запрашивали).")
+            warnings.append(RATING_SORT_NOTICE)
         order = _sort_order(index, cand, c.sort, primary, tier)
         order, n_dup = _dedup(index, order, cfg)
         hits = []
@@ -554,8 +564,7 @@ def rank(plan: QueryPlan, index: SearchIndex, k: int = 10, cfg: Optional[RankCon
     final_of = {int(d): float(f) for d, f in zip(docs, fused)}
     tier = _rating_sort_tier(index, docs, c, cfg)
     if tier is not None:
-        warnings.append("Сортировка по рейтингу Иви: числа голосов в каталоге нет, поэтому сначала идут "
-                        "позиции с описанием и жанром, а шоу и реалити — ниже (если их не запрашивали).")
+        warnings.append(RATING_SORT_NOTICE)
     order = _sort_order(index, docs, c.sort, key, tier)
     if c.sort:
         # явная сортировка не должна поднимать частичные совпадения над строгими

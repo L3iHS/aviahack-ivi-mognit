@@ -254,3 +254,12 @@ dialog::backdrop {background:rgba(6,4,12,.75)}
 }
 
 .build-info { position: relative; z-index: 1; padding: 4px 5%; color: #bdb8c5; font-size: 12px; }
+.history-list {display:flex;flex-direction:column}
+.history-row {display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.history-query {text-align:left;flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35;padding:6px;border-radius:6px}
+.history-query:hover {color:var(--accent-text)}
+.history-actions {display:flex;align-items:center;gap:8px;flex:none}
+.history-action,.history-delete {font-size:13px;padding:8px 4px;color:var(--muted);text-decoration:none}
+.history-action:hover,.history-delete:hover {color:var(--text);text-decoration:underline}
+.history-empty {color:var(--muted);margin:0}
+@media(max-width:420px) {.history-row {align-items:flex-start;flex-direction:column;gap:0}.history-actions {align-self:flex-end}}

@@ -28,7 +28,7 @@
 docker compose up --build
 ```
 
-Сборка готовит React и SQLite-индекс реплик. Compose резервирует для распаковки индекса временную файловую систему размером до 700 МиБ. Если порт занят, задайте `IVI_PORT=8029`. При первом поиске Python загружает каталог и строит индекс описаний в памяти. [«Сеанс» на порту 8765](http://127.0.0.1:8765/)
+Сборка готовит React и SQLite-индекс реплик. Compose резервирует для распаковки индекса временную файловую систему размером до 700 МиБ. При первом поиске Python загружает каталог и строит индекс описаний в памяти. [«Сеанс» на порту 8765](http://127.0.0.1:8765/)
 
 Локальный запуск с Python 3.12+ и Node.js 22.
 
@@ -39,10 +39,10 @@ python -m pip install -r requirements.txt
 npm ci --prefix frontend
 npm run build --prefix frontend
 python -m ivi_agent.scene_search build --output data/scenes.db
-python -m ivi_agent.server --port 8000
+python -m ivi_agent.server --port 8765
 ```
 
-Для разработки интерфейса запустите `npm run dev --prefix frontend`. По умолчанию Vite проксирует API на командный сервер `127.0.0.1:8765`. Для отдельно запущенного Python-сервера используйте `IVI_API_ORIGIN=http://127.0.0.1:8000 npm run dev --prefix frontend`. Флаги `--scene-vectors` и `--scene-model` подключают опциональный локальный E5-индекс. [Воспроизведение экспериментов](docs/EXPERIMENTS.md)
+После изменений React выполните `npm run build --prefix frontend`. Сервер отдаёт собранный интерфейс и API по одному адресу `http://127.0.0.1:8765/`. Флаги `--scene-vectors` и `--scene-model` подключают опциональный локальный E5-индекс. [Воспроизведение экспериментов](docs/EXPERIMENTS.md)
 
 ```bash
 python -m pytest -q

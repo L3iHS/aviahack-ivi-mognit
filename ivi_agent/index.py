@@ -19,6 +19,7 @@ import math
 import re
 import time
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any, Optional
 
 import numpy as np
@@ -27,6 +28,7 @@ from . import lexicon
 from .text import STOPWORDS, char_ngrams, normalize, stem_word
 from .text import tokens as _tokens
 from .data import normalize_country
+from .rating_prior import rating_percentiles
 from .types import Constraints, Item, QueryPlan
 
 # ---------------------------------------------------------------- настройки
@@ -488,6 +490,11 @@ class SearchIndex:
             hi = np.inf if c.year_max is None else float(c.year_max)
             with np.errstate(invalid="ignore"):
                 m["years"] = (self.year_from <= hi) & (self.year_to >= lo)
+        if c.year_ranges_not:
+            allowed = np.isfinite(self.year_from) & np.isfinite(self.year_to)
+            for lo, hi in c.year_ranges_not:
+                allowed &= (self.year_to < lo) | (self.year_from > hi)
+            m["year_ranges_not"] = allowed
         if c.age_max is not None:
             with np.errstate(invalid="ignore"):
                 m["age_max"] = self.age <= float(c.age_max)     # NaN (неизвестно) -> исключено
@@ -697,6 +704,10 @@ class SearchIndex:
         self.lsa_energy = float((s ** 2).sum() / max(float((w * w).sum()), 1e-12))
 
     # ------------------------------------------------------------ качество (для rank)
+    @cached_property
+    def bayesian_rating_pct(self) -> np.ndarray:
+        return rating_percentiles(self.items, self.rating_pct)
+
     def _build_quality(self) -> None:
         N = self.N
 

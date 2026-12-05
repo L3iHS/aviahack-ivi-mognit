@@ -1,0 +1,126 @@
+{
+  "scope": "Offline SeansAgent catalogue benchmark, top 10. Comparison changes only the quality prior.",
+  "rank_config": {
+    "control": "catalog",
+    "variant": "bayes",
+    "weight_within_rating_percentile": 0.2,
+    "source": "ivi_rating_10 with ivi_rating_10_count in the same kind/id metadata snapshot",
+    "cohorts": {
+      "c": {
+        "titles": 3083,
+        "mean": 8.116960752513785,
+        "prior_votes": 2760.2
+      },
+      "m": {
+        "titles": 1916,
+        "mean": 7.832306889352819,
+        "prior_votes": 3124.5
+      }
+    }
+  },
+  "snapshot": {
+    "data/ivi.db": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "data/ivi_rating_votes.csv": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+    "eval/queries.jsonl": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "eval/qrels.jsonl": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12"
+  },
+  "retrieval": {
+    "fts": "scene-fts5-v1",
+    "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+    "scene_e5": false,
+    "plot_e5": false
+  },
+  "coverage": {
+    "catalog": 5000,
+    "positive_votes_in_raw": 5000,
+    "usable_pairs": 4999,
+    "excluded_title_mismatch": "c:15414"
+  },
+  "evaluation": {
+    "dev": {
+      "queries": 82,
+      "changed_rankings": 39,
+      "catalog": {
+        "ndcg@10": 0.8342531839706149,
+        "p@3": 0.925925925925926,
+        "cvr@10": 0.014814814814814815
+      },
+      "bayes": {
+        "ndcg@10": 0.8330770080557147,
+        "p@3": 0.9166666666666666,
+        "cvr@10": 0.014814814814814815
+      }
+    },
+    "test": {
+      "queries": 53,
+      "changed_rankings": 21,
+      "catalog": {
+        "ndcg@10": 0.7393328720451499,
+        "p@3": 0.8652482269503547,
+        "cvr@10": 0.03404255319148936
+      },
+      "bayes": {
+        "ndcg@10": 0.7391893646267893,
+        "p@3": 0.8652482269503547,
+        "cvr@10": 0.03404255319148936
+      }
+    }
+  },
+  "fixed_movie_pool": {
+    "query": "Фильмы",
+    "dedup_titles": false,
+    "titles": 1916,
+    "sorted_uids_sha256": "e44a4a15131d603cfa048d1d55f0c70602597ccb7a9c8076933de57ad0a80c32",
+    "examples": [
+      {
+        "uid": "m:678193",
+        "title": "Фильм JUNG KOOK: I AM STILL",
+        "catalog_rating": 9.4,
+        "snapshot_rating": 9.35,
+        "votes": 1842,
+        "smoothed": 8.395196,
+        "ranks": {
+          "catalog": 10,
+          "bayes": 37
+        }
+      },
+      {
+        "uid": "m:151445",
+        "title": "Воспоминания о Марни",
+        "catalog_rating": 9.3,
+        "snapshot_rating": 9.29,
+        "votes": 1499,
+        "smoothed": 8.30491,
+        "ranks": {
+          "catalog": 84,
+          "bayes": 135
+        }
+      },
+      {
+        "uid": "m:33531",
+        "title": "Брат",
+        "catalog_rating": 8.8,
+        "snapshot_rating": 8.84,
+        "votes": 190697,
+        "smoothed": 8.823755,
+        "ranks": {
+          "catalog": 250,
+          "bayes": 240
+        }
+      },
+      {
+        "uid": "m:109726",
+        "title": "1+1",
+        "catalog_rating": 9.0,
+        "snapshot_rating": 9.04,
+        "votes": 265899,
+        "smoothed": 9.025974,
+        "ranks": {
+          "catalog": 132,
+          "bayes": 121
+        }
+      }
+    ]
+  },
+  "decision": "Keep catalog default. This offline benchmark shows no relevance improvement. It does not measure viewer satisfaction."
+}

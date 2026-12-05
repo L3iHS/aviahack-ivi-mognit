@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
-import hashlib
 import hmac
 import json
 import logging
@@ -21,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
+from .deployment import DATA_FILES, deployment_inputs, digest, startup_stamps
 from .types import Constraints, Hit, QueryPlan, Response
 
 if TYPE_CHECKING:
@@ -132,6 +132,10 @@ def Reason_(kind: str, text: str, source: str, url: str | None):
 
 
 # ---------------------------------------------------------------- состояние
+class SearchUnavailable(RuntimeError):
+    pass
+
+
 class CursorUnavailable(ValueError):
     pass
 
@@ -145,7 +149,8 @@ class SearchSnapshot:
 class State:
     def __init__(self, force_stub: bool = False, scenes_path: Path = SCENES_PATH, *,
                  scene_vectors: Path | None = None, scene_model: Path | None = None,
-                 plot_vectors: Path | None = None, trace_log: Path | None = None) -> None:
+                 plot_vectors: Path | None = None, trace_log: Path | None = None,
+                 web: Path = WEB_DIR, require_scenes: bool = False) -> None:
         self._agent: Any = None
         self._stub = False
         self._lock = threading.Lock()
@@ -158,6 +163,68 @@ class State:
         self._pages: OrderedDict[str, SearchSnapshot] = OrderedDict()
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
+        self.require_scenes = require_scenes
+        self._input_paths = (ROOT, scenes_path, scene_vectors, plot_vectors, scene_model)
+        self._initial_stamps = startup_stamps(*self._input_paths)
+        self.deployment = deployment_inputs(ROOT, web, scenes_path, scene_vectors, plot_vectors, scene_model)
+        self._scene_status = self.deployment["artifacts"]["scene_fts"]["status"]
+        self._startup_error = None
+        self._prepare_lock = threading.Lock()
+
+    def prepare(self) -> None:
+        with self._prepare_lock:
+            if "snapshot_id" not in self.deployment:
+                self._prepare()
+
+    def _prepare(self) -> None:
+        try:
+            if self.deployment["artifacts"]["catalog"]["status"] != "present":
+                raise ValueError("Missing or unreadable catalogue")
+            _, stub = self.agent()
+            if not stub:
+                dialog = self._dialog_agent()
+                if dialog.vectors is not None:
+                    try:
+                        dialog.vectors.search("проверка индекса", limit=1)
+                    except (ImportError, OSError, RuntimeError, ValueError):
+                        LOG.warning("Scene encoder could not run", exc_info=True)
+                        dialog.vectors.close()
+                        dialog.vectors = None
+                if dialog.plot.vector_version is not None:
+                    dialog.plot.search("проверка индекса", limit=1)
+        except Exception:
+            self._startup_error = "catalog_unavailable" if self._agent is None else "dialog_unavailable"
+            LOG.exception("Search startup failed")
+        if startup_stamps(*self._input_paths) != self._initial_stamps:
+            self._startup_error = "inputs_changed_during_startup"
+        self.deployment["configuration"] = {"stub": self._stub or self.force_stub,
+                                            "require_scenes": self.require_scenes, "modes": self.modes()}
+        self.deployment["snapshot_id"] = digest(self.deployment)
+
+    def readiness(self) -> dict:
+        modes = self.modes()
+        issues = [self._startup_error] if self._startup_error else []
+        if not self.force_stub:
+            if self._stub:
+                issues.append("unexpected_stub")
+            for name in DATA_FILES:
+                issue = name + "_unavailable"
+                if self.deployment["artifacts"][name]["status"] != "present" and issue not in issues:
+                    issues.append(issue)
+            if self._scene_status in {"invalid", "stale"} or (self.require_scenes and self._scene_status != "active"):
+                issues.append("scene_fts_" + self._scene_status)
+            for name, path in (("scene_e5", self._scene_vectors), ("plot_e5", self._plot_vectors)):
+                if path is not None and modes[name] != "active":
+                    issues.append(name + "_unavailable")
+        return {"ready": self._agent is not None and not issues, "catalog_loaded": self._agent is not None,
+                "issues": issues}
+
+    def health(self, ui: str) -> dict:
+        return {"status": "ok", "agent_loaded": self._agent is not None, "service": "ivi-foundation",
+                "build": self.deployment["code_sha256"][:12], "snapshot_id": self.deployment["snapshot_id"],
+                "deployment": self.deployment, "readiness": self.readiness(), "ui": ui, "modes": self.modes(),
+                "stub": self._stub if self._agent is not None else None, "dialog_loaded": self._dialog is not None,
+                "scene_index": self.modes()["scene_fts"] == "active"}
 
     def modes(self) -> dict[str, str]:
         dialog = self._dialog
@@ -167,8 +234,11 @@ class State:
                 return "pending"
             return "active" if loaded else "off"
 
+        scene_mode = self._scene_status
+        if scene_mode == "active" and dialog is None:
+            scene_mode = "off" if self.force_stub or self._stub or self._startup_error else "pending"
         return {
-            "scene_fts": "active" if self._scenes_path.is_file() else "off",
+            "scene_fts": scene_mode,
             "scene_e5": vector_mode(self._scene_vectors, bool(dialog and dialog.vectors)),
             "plot_e5": vector_mode(self._plot_vectors, bool(dialog and dialog.plot.vector_version)),
         }
@@ -191,10 +261,14 @@ class State:
         return DummyAgent(), True
 
     def search(self, query: str, k: int) -> dict:
+        self.prepare()
+        if self._startup_error in {"catalog_unavailable", "inputs_changed_during_startup"}:
+            raise SearchUnavailable
         agent, stub = self.agent()
         t0 = time.perf_counter()
         resp = agent.search(query, k=k)
-        return serialize_response(resp, stub=stub, took_ms=(time.perf_counter() - t0) * 1000)
+        return {**serialize_response(resp, stub=stub, took_ms=(time.perf_counter() - t0) * 1000),
+                "snapshot_id": self.deployment["snapshot_id"]}
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
@@ -204,7 +278,8 @@ class State:
             raise RuntimeError("The dialog requires the catalogue search agent")
         with self._lock:
             if self._dialog is None:
-                self._dialog = SessionSearch(base, self._scenes_path,
+                scenes = self._scenes_path if self._scene_status == "active" else None
+                self._dialog = SessionSearch(base, scenes,
                                              scene_vectors=self._scene_vectors, scene_model=self._scene_model,
                                              plot_vectors=self._plot_vectors)
             return self._dialog
@@ -213,7 +288,8 @@ class State:
         if self._trace_log is None:
             return
         plan = result.response.plan
-        data = {"trace_id": trace_id, "status": result.status, "strategy": plan.strategy,
+        data = {"trace_id": trace_id, "snapshot_id": self.deployment["snapshot_id"],
+                "status": result.status, "strategy": plan.strategy,
                 "constraints": to_jsonable(plan.constraints), "took_ms": round(took_ms, 1),
                 "trace": to_jsonable(result.response.trace)}
         try:
@@ -244,6 +320,9 @@ class State:
 
     def search_dialog(self, query: str, k: int, conversation_id: str | None,
                       context: dict | None, cursor: str | None) -> dict:
+        self.prepare()
+        if self._startup_error:
+            raise SearchUnavailable
         t0 = time.perf_counter()
         conversation_id = conversation_id or secrets.token_hex(16)
         if cursor is None:
@@ -264,7 +343,9 @@ class State:
         hits = result.response.hits
         page = dataclasses.replace(result.response, hits=hits[offset:end])
         data = serialize_response(page, took_ms=(time.perf_counter() - t0) * 1000)
-        data.update(status=result.status, conversation_id=conversation_id, context=result.context,
+        snapshot_id = self.deployment["snapshot_id"]
+        data.update(status=result.status, snapshot_id=snapshot_id, conversation_id=conversation_id,
+                    context=result.context,
                     interpretation=result.interpretation, clarification=result.clarification,
                     suggestions=list(result.suggestions), total=len(hits),
                     trace_id=trace_id, next_cursor=self._cursor(trace_id, end) if end < len(hits) else None)
@@ -294,7 +375,7 @@ def load_examples() -> list[dict]:
 
 # ---------------------------------------------------------------- HTTP
 class Handler(BaseHTTPRequestHandler):
-    state: State = State()
+    state: State
     web_dir = WEB_DIR
     build: str
     server_version = "IviFoundation/1.0"
@@ -344,6 +425,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._do_dialog(query.strip(), k, dialog)
         try:
             self._json(200, self.state.search(query.strip(), k))
+        except SearchUnavailable:
+            return self._json(503, {"status": "error", "code": "search_unavailable", "error": "Поиск временно недоступен."})
         except Exception as e:  # noqa: BLE001 — демо не должно падать молча
             self._json(500, {"error": f"Ошибка агента: {type(e).__name__}: {e}"})
 
@@ -362,6 +445,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"status": "error", "error": "Некорректный курсор поиска."})
         try:
             data = self.state.search_dialog(query, k, conversation_id, context, cursor)
+        except SearchUnavailable:
+            return self._json(503, {"status": "error", "code": "search_unavailable", "error": "Поиск временно недоступен."})
         except CursorUnavailable:
             return self._json(409, {"status": "error", "code": "cursor_unavailable",
                                     "error": "Страница устарела. Повторите поиск."})
@@ -376,13 +461,13 @@ class Handler(BaseHTTPRequestHandler):
     # -- verbs
     def do_GET(self) -> None:
         u = urlparse(self.path)
+        if u.path == "/api/live":
+            return self._json(200, {"status": "ok"})
+        if u.path == "/api/ready":
+            readiness = self.state.readiness()
+            return self._json(200 if readiness["ready"] else 503, readiness)
         if u.path == "/api/health":
-            stub = self.state._stub if self.state._agent is not None else None
-            return self._json(200, {"status": "ok", "agent_loaded": self.state._agent is not None,
-                                    "service": "ivi-foundation", "build": self.build,
-                                    "ui": "seans" if self.web_dir == SEANS_WEB_DIR else "legacy",
-                                    "modes": self.state.modes(), "stub": stub, "dialog_loaded": self.state._dialog is not None,
-                                    "scene_index": self.state._scenes_path.is_file()})
+            return self._json(200, self.state.health("seans" if self.web_dir == SEANS_WEB_DIR else "legacy"))
         if u.path == "/api/examples":
             return self._json(200, {"examples": load_examples()})
         if u.path == "/api/search":
@@ -411,6 +496,14 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except ValueError:
             return self._json(400, {"error": "Некорректный JSON"})
+        identities = [obj["snapshot_id"] for obj in (body, body.get("context"))
+                      if isinstance(obj, dict) and "snapshot_id" in obj]
+        if any(not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value) for value in identities):
+            return self._json(400, {"status": "error", "error": "Некорректный идентификатор снимка."})
+        current_id = self.state.deployment["snapshot_id"]
+        if any(value != current_id for value in identities):
+            return self._json(409, {"status": "error", "code": "snapshot_mismatch", "snapshot_id": current_id,
+                                    "error": "Версия поиска изменилась. Начните новый поиск."})
         dialog = body if {"conversation_id", "context", "cursor"} & body.keys() else None
         self._do_search(body.get("query"), body.get("k"), dialog)
 
@@ -418,18 +511,15 @@ class Handler(BaseHTTPRequestHandler):
 def make_server(host: str = "127.0.0.1", port: int = 8000, force_stub: bool = False, *,
                 web: Path = WEB_DIR, scenes: Path = SCENES_PATH, scene_vectors: Path | None = None,
                 scene_model: Path | None = None, plot_vectors: Path | None = None,
-                trace_log: Path | None = None) -> ThreadingHTTPServer:
-    fingerprint = hashlib.sha256()
-    for folder, paths in [(ROOT / "ivi_agent", (ROOT / "ivi_agent").glob("*.py")),
-                          (web, web.rglob("*"))]:
-        for path in sorted(p for p in paths if p.is_file()):
-            fingerprint.update(str(path.relative_to(folder)).encode() + b"\0")
-            fingerprint.update(hashlib.sha256(path.read_bytes()).digest())
+                trace_log: Path | None = None, require_scenes: bool = False) -> ThreadingHTTPServer:
+    runtime = State(force_stub=force_stub, scenes_path=scenes, scene_vectors=scene_vectors,
+                    scene_model=scene_model, plot_vectors=plot_vectors, trace_log=trace_log,
+                    web=web, require_scenes=require_scenes)
+    runtime.prepare()
 
     class H(Handler):
-        build = fingerprint.hexdigest()[:12]
-        state = State(force_stub=force_stub, scenes_path=scenes, scene_vectors=scene_vectors,
-                      scene_model=scene_model, plot_vectors=plot_vectors, trace_log=trace_log)
+        build = runtime.deployment["code_sha256"][:12]
+        state = runtime
         web_dir = web
     srv = ThreadingHTTPServer((host, port), H)
     srv.daemon_threads = True
@@ -441,6 +531,7 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--stub", action="store_true", help="принудительно использовать заглушку")
+    ap.add_argument("--require-scenes", action="store_true", help="готовность требует рабочего FTS")
     ap.add_argument("--scene-index", type=Path, default=SCENES_PATH, help="путь к индексу субтитров")
     ap.add_argument("--scene-vectors", type=Path, help="путь к дополнительному индексу E5")
     ap.add_argument("--plot-vectors", type=Path, help="путь к индексу E5 по синопсисам")
@@ -455,7 +546,7 @@ def main() -> None:
         ap.error("Витрина не собрана. Запустите docker compose up --build")
     with make_server(a.host, a.port, a.stub, web=web, scenes=a.scene_index,
                      scene_vectors=a.scene_vectors, scene_model=a.scene_model, plot_vectors=a.plot_vectors,
-                     trace_log=a.trace_log) as srv:
+                     trace_log=a.trace_log, require_scenes=a.require_scenes) as srv:
         srv.verbose = a.verbose  # type: ignore[attr-defined]
         print(f"Иви-агент: http://{a.host}:{srv.server_address[1]}/  (Ctrl+C для остановки)")
         try:
