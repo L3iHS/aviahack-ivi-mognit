@@ -95,3 +95,33 @@ def test_manifest_binding_rejected(tmp_path):
     manifest.write_text(manifest.read_text().replace("1.ru.srt", "../other.ru.srt"))
     with pytest.raises(ValueError):
         build_profiles([item()], manifest, tmp_path)
+
+
+def test_ivi_tags_and_shields_extend_profile():
+    from ivi_agent.ivi_scrape import IviMeta
+    film = item(genres=("Драмы",), synopsis="Люди живут в городе.", age=12)
+    meta = {film.uid: IviMeta(description="Семейная история.", shields=("простой сюжет",),
+                              tones=("комедии", "семейные"))}
+    index = MoodIndex([film], profiles_path=None, meta=meta)
+    profile = index.profiles[film.uid]
+    assert {"funny", "cozy"} <= set(profile["tones"])
+    assert "плашка Иви: простой сюжет" in profile["ivi"]["sources"]["funny"]
+    assert "теги и плашки Иви" in index.evidence(film.uid, "funny").text
+
+
+def test_passing_dark_mention_in_full_text_is_ignored_without_dark_genre():
+    from ivi_agent.ivi_scrape import IviMeta
+    film = item(genres=("Комедии",), synopsis="Весёлая семья.", age=12)
+    meta = {film.uid: IviMeta(description="Весёлая семья. Соседи боятся маньяка из новостей.")}
+    assert "cozy" in MoodIndex([film], profiles_path=None, meta=meta).profiles[film.uid]["tones"]
+
+
+def test_profile_hash_tracks_ivi_data(tmp_path):
+    from ivi_agent.ivi_scrape import IviMeta
+    film = item()
+    out = tmp_path / "profiles.jsonl"
+    meta = {film.uid: IviMeta(tones=("комедии",))}
+    profiles = build_profiles([film], write_track(tmp_path), tmp_path, meta=meta)
+    out.write_text(json.dumps(profiles[0], ensure_ascii=False) + "\n")
+    assert MoodIndex([film], profiles_path=out, meta=meta).profiles[film.uid]["subtitle"] is not None
+    assert MoodIndex([film], profiles_path=out, meta={}).profiles[film.uid]["subtitle"] is None

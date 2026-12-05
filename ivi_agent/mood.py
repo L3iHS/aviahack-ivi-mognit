@@ -14,11 +14,12 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .enrich import concepts_with_evidence, moods
+from .enrich import DARK_CONCEPTS, DARK_GENRES, MOOD_RULES, concepts_with_evidence, moods
+from .ivi_scrape import IviMeta, load_meta
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES_PATH = ROOT / "data/mood_profiles.jsonl"
-VERSION = "mood-text-v1"
+VERSION = "mood-text-v2"
 
 
 @dataclass(frozen=True)
@@ -67,12 +68,68 @@ def detect_mood(query: str) -> MoodIntent:
     return MoodIntent(remaining, tone, state and tone is None)
 
 
-def _catalog_profile(item, enrichment=None):
+# Теги-рубрики Иви (beerkas_tones) как подтверждение тона. Жанровые теги не создают тон сами,
+# если он противоречит жанрам и понятиям описания (см. _apply_ivi_signals).
+TAG_TONES = {
+    "romantic": {"романтика", "мелодрамы", "мелодрама"},
+    "funny": {"комедии", "комедия", "комедийные", "юмористические"},
+    "tense": {"триллеры", "детективы", "детектив", "криминал", "ужасы", "катастрофы", "тру-крайм", "мистические"},
+    "dynamic": {"боевики", "боевик", "приключения", "вестерн"},
+    "dark": {"ужасы", "военные", "военный", "тру-крайм", "фильм-нуар"},
+    "thoughtful": {"документальные", "биография", "исторические", "история", "научпоп", "познавательные",
+                   "хочу всё знать", "артхаус", "духовное", "живая природа"},
+    "cozy": {"семейные", "для детей", "для всей семьи", "сказки", "детское", "про животных"},
+}
+LIGHT_SHIELDS = {"простой сюжет", "посмотреть за раз"}   # лёгкий просмотр, усиливает уже найденный лёгкий тон
+LIGHT_TONES = {"cozy", "romantic", "funny"}
+# Одиночное упоминание в длинном описании («бабушка боится маньяков») не делает тайтл мрачным:
+# такие понятия из полного текста берутся только при тёмном или напряжённом жанре.
+HEAVY_CONCEPTS = DARK_CONCEPTS | {"thriller_mood", "race_against_time", "kidnap", "terror", "maniac",
+                                  "horror_mood", "survival"}
+TONE_ORDER = [rule.removeprefix("mood.") for rule in MOOD_RULES]
+
+
+def _apply_ivi_signals(item, tones, sources, concepts, meta):
+    """Дополнить тона сигналами карточки Иви; вернуть тона в стабильном порядке."""
+    tags = set(meta.tones)
+    age = item.age if item.age is not None else 99
+    for tone, names in TAG_TONES.items():
+        hit = sorted(tags & names)
+        if not hit:
+            continue
+        if tone == "cozy" and (age > 16 or {"tense", "dark"} & tones or set(concepts) & DARK_CONCEPTS):
+            continue
+        tones.add(tone)
+        sources.setdefault(tone, []).extend("тег Иви: " + name for name in hit)
+    if "на реальных событиях" in meta.shields:
+        tones.add("thoughtful")
+        sources.setdefault("thoughtful", []).append("плашка Иви: на реальных событиях")
+    light = sorted(LIGHT_SHIELDS & set(meta.shields))
+    for tone in sorted(LIGHT_TONES & tones):
+        if light and not ({"tense", "dark"} & tones):
+            sources.setdefault(tone, []).extend("плашка Иви: " + name for name in light)
+    return [t for t in TONE_ORDER if t in tones]
+
+
+def _catalog_profile(item, enrichment=None, meta=None):
+    meta = meta or IviMeta()
     concepts = dict(getattr(enrichment, "concepts", {}) or concepts_with_evidence(item.synopsis))
+    if meta.text:
+        # Полное описание длиннее каталожного синопсиса и находит больше понятий.
+        heavy_ok = bool(set(item.genres) & DARK_GENRES)
+        concepts.update({k: v for k, v in concepts_with_evidence(meta.text).items()
+                         if k not in concepts and (heavy_ok or k not in HEAVY_CONCEPTS)})
     _, rules = moods(item, concepts)
-    return {"uid": item.uid, "version": VERSION, "catalog_sha256": _catalog_hash(item),
-            "tones": [r.removeprefix("mood.") for r in rules],
-            "genres": list(item.genres), "concepts": sorted(concepts), "subtitle": None}
+    tones = {r.removeprefix("mood.") for r in rules}
+    sources = {tone: ["жанры и описание"] for tone in tones}
+    ordered = _apply_ivi_signals(item, tones, sources, concepts, meta)
+    profile = {"uid": item.uid, "version": VERSION, "catalog_sha256": _profile_hash(item, meta),
+               "tones": ordered, "genres": list(item.genres), "concepts": sorted(concepts),
+               "subtitle": None}
+    if meta.text or meta.tones or meta.shields:
+        profile["ivi"] = {"text_chars": len(meta.text), "tags": list(meta.tones), "shields": list(meta.shields),
+                          "sources": {t: sources[t] for t in ordered}}
+    return profile
 
 
 def _catalog_hash(item):
@@ -80,17 +137,27 @@ def _catalog_hash(item):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def _profile_hash(item, meta=None):
+    """Хэш входов профиля: без данных Иви совпадает с _catalog_hash."""
+    if not meta or not (meta.text or meta.tones or meta.shields):
+        return _catalog_hash(item)
+    raw = json.dumps([item.synopsis, item.genres, item.age, meta.description, meta.synopsis,
+                      meta.shields, meta.tones], ensure_ascii=False)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
 class MoodIndex:
-    def __init__(self, items, enrichment=None, profiles_path=PROFILES_PATH):
+    def __init__(self, items, enrichment=None, profiles_path=PROFILES_PATH, meta=None):
         self.items = {item.uid: item for item in items}
-        self.profiles = {uid: _catalog_profile(item, (enrichment or {}).get(uid))
+        self.meta = load_meta(self.items) if meta is None else meta
+        self.profiles = {uid: _catalog_profile(item, (enrichment or {}).get(uid), self.meta.get(uid))
                          for uid, item in self.items.items()}
         if profiles_path and Path(profiles_path).is_file():
             for line in Path(profiles_path).read_text().splitlines():
                 profile = json.loads(line)
                 uid = profile["uid"]
                 if (uid in self.items and profile.get("version") == VERSION
-                        and profile.get("catalog_sha256") == _catalog_hash(self.items[uid])):
+                        and profile.get("catalog_sha256") == _profile_hash(self.items[uid], self.meta.get(uid))):
                     self.profiles[uid] = profile
 
     def evidence(self, uid: str, tone: str) -> MoodMatch | None:
@@ -108,8 +175,10 @@ class MoodIndex:
             label = MOOD_RULES["mood." + tone][0]
             genres = ", ".join(profile["genres"])
             concepts = "есть признаки в описании" if profile["concepts"] else ""
-            basis = "; ".join(x for x in ("жанры: " + genres if genres else "",
-                                           concepts) if x)
+            ivi = [x.split(": ", 1)[1] for x in profile.get("ivi", {}).get("sources", {}).get(tone, [])
+                   if not x.startswith("жанры")]
+            basis = "; ".join(x for x in ("жанры: " + genres if genres else "", concepts,
+                                           "теги и плашки Иви: " + ", ".join(dict.fromkeys(ivi)) if ivi else "") if x)
             return MoodMatch(0.65, f"Текстовые признаки: {label} ({basis}). Интерпретация каталога.",
                              "mood:catalog", item.url)
         if subtitle and tone in subtitle.get("tones", []):
@@ -120,10 +189,12 @@ class MoodIndex:
         return None
 
 
-def build_profiles(items, manifest_path=ROOT / "subtitles/manifest.csv", srt_dir=ROOT / "subtitles"):
+def build_profiles(items, manifest_path=ROOT / "subtitles/manifest.csv", srt_dir=ROOT / "subtitles", meta=None):
     """Return reproducible compact profiles bound to catalogue and track hashes."""
     from .scene_search import parse_srt
-    profiles = {item.uid: _catalog_profile(item) for item in items}
+    items = list(items)
+    meta = load_meta(item.uid for item in items) if meta is None else meta
+    profiles = {item.uid: _catalog_profile(item, None, meta.get(item.uid)) for item in items}
     seen = set()
     with Path(manifest_path).open(encoding="utf-8-sig", newline="") as handle:
         for line, row in enumerate(csv.DictReader(handle), 2):
