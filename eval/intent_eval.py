@@ -341,7 +341,11 @@ def cmd_run(args, *, inner=None) -> int:
         router = PlannerRouter(pe.SerialSession(session), client=client, mode="on", intent_client=intent_client)
         args.split = args.suite
         args.suites = (args.suite,)
-        meta = pe.meta_block(args, session, [dict(case, suite=case.get("suite", args.suite)) for case in cases], client)
+        gold = args.gold or DEFAULT_GOLD
+        hashes = {**pe.eval_files_sha256("dev" if args.suite != "legacy-test" else "test", ("bench", "mvp", "human", "tone")),
+                  gold.name: pe.sha256(gold)}
+        meta = pe.meta_block(args, session, [dict(case, suite=case.get("suite", args.suite)) for case in cases], client,
+                             eval_hashes=hashes)
         meta.update(protocol="t0043-intent-v1", variant=args.variant, suite=args.suite,
                     neutral=args.neutral, cache_only=args.cache_only, cases=len(cases),
                     context_dialogs=sum(len(case["turns"]) > 1 for case in cases),
