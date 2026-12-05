@@ -20,6 +20,9 @@ const wallHtml = WALL.concat(WALL.slice(0, 7))
   .map((f) => `<img src="img/wall/${f}.jpg" alt="" loading="lazy" />`)
   .join('')
 
+const real = (src, alt, ar) =>
+  `<figure class="shot real" style="--ar:${ar}"><img src="img/shots/${src}" alt="${alt}" /></figure>`
+
 const shot = (label, ar, extra = '') =>
   `<figure class="shot" style="--ar:${ar}"><div class="shot-body"><span class="shot-tag">Ожидается скриншот</span><span class="shot-name">${label}</span>${extra}</div></figure>`
 
@@ -41,7 +44,7 @@ const SLIDES = [
           <h1>Сеанс — найти кино по тому, что запомнилось</h1>
           <p class="lead">Сюжет, реплика или настроение</p>
         </div>
-        ${shot('Главная «Сеанса»: строка поиска', '16/10')}
+        ${real('home.png', 'Главная «Сеанса»: строка поиска и примеры запросов', '16/10')}
       </div>`,
   },
   {
@@ -66,7 +69,7 @@ const SLIDES = [
         <div class="col">
           <p class="eyebrow">Что получает зритель</p>
           <div class="result-card">
-            <div class="poster-ph" role="img" aria-label="Место для постера из каталога">постер</div>
+            <img class="poster-ph" src="img/wall/krylo.jpg" alt="" />
             <div class="result-text">
               <strong>Карточка из каталога</strong>
               <span class="reason">Почему подходит: причина</span>
@@ -88,7 +91,7 @@ const SLIDES = [
       <h2>«Сеанс» подбирает настроение и сохраняет условия</h2>
       <div class="two">
         <div class="stack">
-          ${shot('«Хочу уютный и смешной фильм»', '16/10')}
+          ${real('cozy.png', 'Подборка по запросу «Хочу уютный и смешной фильм»', '2.3/1')}
           <ol class="plain">
             <li>Приключения Паддингтона 2</li>
             <li>Приключения Паддингтона</li>
@@ -96,7 +99,7 @@ const SLIDES = [
           </ol>
         </div>
         <div class="stack">
-          ${shot('«Французские комедии без ужасов» → «Без комедий»', '16/10')}
+          ${real('fr3.png', 'Подборка «Французские комедии без ужасов» после уточнения «Без комедий» в чате', '2.3/1')}
           <div class="cond">
             <span class="ok">Франция — остаётся</span>
             <span class="no">комедии — исключены</span>
@@ -112,28 +115,27 @@ const SLIDES = [
     time: '1:20',
     nav: 'Реплика',
     notes:
-      'Вводим «тебе можно сегодня баллы» — агент просит прислать слова подряд. Отвечаем «92 балла» — появляется «Молодой человек»; в «Почему подходит» виден исходный фрагмент, OpenSubtitles и время в дорожке 3:02–3:07. Справа маленький кадр: отдельный запрос «Дословная реплика „можно 93 балла“» честно возвращает пустую выдачу. Переход: как агент выбирает такой маршрут.',
+      'Вводим «тебе можно сегодня баллы» — агент просит прислать слова подряд. Отвечаем «92 балла» — появляется «Молодой человек»; в «Почему подходит» виден исходный фрагмент, OpenSubtitles и время в дорожке 3:02–3:07. Внизу: реплика, которой нет в дорожках, честно возвращает пустую выдачу. Переход: как агент выбирает такой маршрут.',
     html: `
       <h2>Реплика находит фильм и приводит к источнику</h2>
-      <div class="quote-grid">
-        <div class="stack small">
+      <div class="quote-flow">
+        <div class="qstep">
           <p class="eyebrow">1 · Запрос</p>
-          ${shot('«тебе можно сегодня баллы» — агент просит слова подряд', '4/3')}
+          <div class="bubble user">тебе можно сегодня баллы</div>
+          <div class="bubble bot">Пришлите слова из реплики подряд — так я проверю их по субтитрам.</div>
         </div>
-        <div class="stack main-shot">
-          <p class="eyebrow">2 · «92 балла»</p>
-          ${shot('Карточка «Молодой человек» с блоком «Почему подходит»', '16/10')}
-          <ul class="facts">
-            <li>исходный фрагмент</li>
-            <li>OpenSubtitles</li>
-            <li><b>3:02–3:07</b> по времени дорожки</li>
-          </ul>
+        <i class="arr" aria-hidden="true"></i>
+        <div class="qstep">
+          <p class="eyebrow">2 · Уточнение</p>
+          <div class="bubble user">«92 балла»</div>
+          <div class="qcard">
+            <div class="qtop"><span class="pill">Лучшее совпадение</span><strong>Молодой человек</strong></div>
+            <p class="why"><span>Почему подходит</span>В субтитрах есть фрагмент «…можно 92 балла»</p>
+            <p class="src">OpenSubtitles · время в дорожке <b>3:02–3:07</b></p>
+          </div>
         </div>
-        <div class="stack small">
-          <p class="eyebrow">Честный пустой ответ</p>
-          ${shot('«Дословная реплика „можно 93 балла“» — пусто', '4/3')}
-        </div>
-      </div>`,
+      </div>
+      <p class="caption">Дословная реплика, которой нет в дорожках, — например «можно 93 балла» — даёт честный пустой ответ.</p>`,
   },
   {
     id: 'route',
