@@ -1,0 +1,4775 @@
+{
+ "meta": {
+  "protocol": "t0040-rrf-v1",
+  "split": "dev",
+  "n": 82,
+  "k": 10,
+  "agent": "SessionSearch(Agent(), scenes) — как eval.seans:SeansAgent",
+  "corpus": {
+   "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+   "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+   "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+   "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+   "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+   "scenes": {
+    "version": "scene-fts5-v1",
+    "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+    "windows": 837980
+   }
+  },
+  "rrf_k": 60,
+  "fusion": "linear",
+  "plan_weight_boosts": null,
+  "timestamp": "2026-12-05T15:45:38",
+  "rrf_weights": {
+   "bm25": 1.0,
+   "concept": 1.0,
+   "lsa": 0.5,
+   "title": 0.5,
+   "quality": 0.3
+  }
+ },
+ "brief": {
+  "overall": {
+   "p@3": 0.8842592592592592,
+   "ndcg@10": 0.7987472033138214,
+   "cvr@10": 0.015238095238095238,
+   "top3_clean": 0.8055555555555556,
+   "recall@10": 0.844890873015873,
+   "n": 82,
+   "violations_by_field": {
+    "age_max": 0.0,
+    "categories_any": 0.0,
+    "countries_any": 0.0,
+    "countries_not": 0.0,
+    "genres_all": 0.02510460251046025,
+    "genres_not": 0.0,
+    "kinds": 0.01384083044982699,
+    "rating_min": 0.0,
+    "tags_all": 0.0,
+    "tags_not": 0.0,
+    "year_max": 0.0,
+    "year_min": 0.0
+   }
+  },
+  "filter": {
+   "p@3": 0.9743589743589743,
+   "ndcg@10": 0.9212581238789763,
+   "cvr@10": 0.05128205128205128,
+   "top3_clean": 0.9230769230769231,
+   "recall@10": 0.8980769230769231,
+   "n": 13,
+   "n_relevance": 13
+  },
+  "numeric": {
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "n": 10,
+   "n_relevance": 10
+  },
+  "negation": {
+   "p@3": 0.9047619047619048,
+   "ndcg@10": 0.9195556774279723,
+   "cvr@10": 0.0,
+   "top3_clean": 0.8571428571428571,
+   "recall@10": 0.9285714285714286,
+   "n": 7,
+   "n_relevance": 7
+  },
+  "semantic": {
+   "p@3": 0.8809523809523808,
+   "ndcg@10": 0.7996741297692628,
+   "cvr@10": 0.0,
+   "top3_clean": 0.7857142857142857,
+   "recall@10": 0.8647959183673469,
+   "n": 14,
+   "n_relevance": 14
+  },
+  "hybrid": {
+   "p@3": 0.8717948717948717,
+   "ndcg@10": 0.611791967553802,
+   "cvr@10": 0.0,
+   "top3_clean": 0.7692307692307693,
+   "recall@10": 0.7653846153846153,
+   "n": 13,
+   "n_relevance": 13
+  },
+  "mood": {
+   "p@3": 0.7142857142857143,
+   "ndcg@10": 0.6984962969787419,
+   "cvr@10": 0.0,
+   "top3_clean": 0.42857142857142855,
+   "recall@10": 0.7285714285714286,
+   "n": 7,
+   "n_relevance": 7
+  },
+  "trap": {
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "top3_clean": 1.0,
+   "recall@10": 1.0,
+   "n": 11,
+   "n_relevance": 1
+  },
+  "typo": {
+   "p@3": 0.7142857142857143,
+   "ndcg@10": 0.5797636874789068,
+   "cvr@10": 0.08,
+   "top3_clean": 0.7142857142857143,
+   "recall@10": 0.6428571428571429,
+   "n": 7,
+   "n_relevance": 7
+  }
+ },
+ "summary": {
+  "overall": {
+   "n": 82,
+   "ndcg@10": 0.7987472033138214,
+   "ndcg@3": 0.7842681828290713,
+   "p@3": 0.8842592592592592,
+   "p@10": 0.8432925485008818,
+   "top3_clean": 0.8055555555555556,
+   "recall@10": 0.844890873015873,
+   "mrr": 0.9004629629629629,
+   "map@10": 0.8044689704585538,
+   "cvr@10": 0.015238095238095238,
+   "cvr@3": 0.0047619047619047615,
+   "unverifiable@10": 0.0,
+   "parse_f1": 0.9734417344173442,
+   "parse_p": 0.9837398373983739,
+   "parse_r": 0.9691056910569106,
+   "sort_ok": null,
+   "sort_compliance": null,
+   "ils@10": 0.43739023293629914,
+   "uniq_country@10": 0.362908163265306,
+   "dup_rate@10": 0.05061224489795919,
+   "grounding_rate": 0.9901977810245819,
+   "claim_accuracy": 0.9869565707538184,
+   "explained_hit_share": 1.0,
+   "enriched_hit_share": 0.2205952380952381,
+   "fidelity": 1.0,
+   "condition_coverage": 0.9785353535353536,
+   "n_relevance": 72,
+   "coverage": 0.8536585365853658,
+   "coverage_answerable": 0.9583333333333334,
+   "abstention_score": 0.9,
+   "abstain_f1": 0.8181818181818182,
+   "honest_empty_rate": 0.9,
+   "false_refusal_rate": 0.041666666666666664,
+   "abstain_precision": 0.75,
+   "n_unanswerable": 10,
+   "warn_recall": 1.0,
+   "warn_noise_rate": 0.10714285714285714,
+   "routing_acc": 0.8414634146341463,
+   "routing_macro_f1": 0.8304062067368799,
+   "routing_confusion": {
+    "labels": [
+     "filter",
+     "semantic",
+     "hybrid",
+     "other"
+    ],
+    "matrix": [
+     [
+      34,
+      0,
+      5,
+      0
+     ],
+     [
+      3,
+      21,
+      0,
+      0
+     ],
+     [
+      3,
+      2,
+      14,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "accuracy": 0.8414634146341463,
+    "macro_f1": 0.8304062067368799
+   },
+   "semantic_actual_rate": 0.5121951219512195,
+   "semantic_ideal_rate": 0.524390243902439,
+   "semantic_unnecessary_rate": 0.1282051282051282,
+   "semantic_missed_rate": 0.13953488372093023,
+   "semantic_cost_ratio": 0.9767441860465116,
+   "parse_micro_f1": 0.9772727272727273,
+   "parse_by_field": {
+    "age_max": 1.0,
+    "country+": 0.979,
+    "country-": 0.857,
+    "kind": 0.987,
+    "label+": 0.961,
+    "label-": 1.0,
+    "rating_min": 1.0,
+    "year_max": 1.0,
+    "year_min": 1.0
+   },
+   "violations_by_field": {
+    "age_max": 0.0,
+    "categories_any": 0.0,
+    "countries_any": 0.0,
+    "countries_not": 0.0,
+    "genres_all": 0.02510460251046025,
+    "genres_not": 0.0,
+    "kinds": 0.01384083044982699,
+    "rating_min": 0.0,
+    "tags_all": 0.0,
+    "tags_not": 0.0,
+    "year_max": 0.0,
+    "year_min": 0.0
+   },
+   "not_in_catalog": 0,
+   "error_rate": 0.0,
+   "latency_p50_ms": 37.39350700016075,
+   "latency_p95_ms": 207.961627650252,
+   "baseline_score": {
+    "score": 91.331925447965,
+    "components": {
+     "C1_relevance": 0.8257624905457995,
+     "C2_constraints_honesty": 0.9623809523809523,
+     "C3_strategy": 0.8884568843899531,
+     "C4_enrichment": 0.7353174603174604,
+     "C5_explanations": 0.9874932538239742,
+     "C6_prototype": 0.9875
+    },
+    "jury_equiv_30": 26.934555207290696
+   }
+  },
+  "by_type": {
+   "filter": {
+    "n": 13,
+    "ndcg@10": 0.9212581238789763,
+    "ndcg@3": 0.9819508182298939,
+    "p@3": 0.9743589743589743,
+    "p@10": 0.9487179487179487,
+    "top3_clean": 0.9230769230769231,
+    "recall@10": 0.8980769230769231,
+    "mrr": 1.0,
+    "map@10": 0.8942307692307693,
+    "cvr@10": 0.05128205128205128,
+    "cvr@3": 0.02564102564102564,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.9760683760683762,
+    "parse_p": 1.0,
+    "parse_r": 0.958974358974359,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.5380811330170304,
+    "uniq_country@10": 0.188034188034188,
+    "dup_rate@10": 0.015384615384615385,
+    "grounding_rate": 0.9975186104218363,
+    "claim_accuracy": 0.9915293040293041,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.16153846153846152,
+    "fidelity": 1.0,
+    "condition_coverage": 0.9658119658119658,
+    "n_relevance": 13,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 0.8461538461538461,
+    "routing_macro_f1": 0.9166666666666666,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       11,
+       0,
+       2,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.8461538461538461,
+     "macro_f1": 0.9166666666666666
+    },
+    "semantic_actual_rate": 0.15384615384615385,
+    "semantic_ideal_rate": 0.0,
+    "semantic_unnecessary_rate": 0.15384615384615385,
+    "semantic_missed_rate": null,
+    "semantic_cost_ratio": null,
+    "parse_micro_f1": 0.9655172413793104,
+    "parse_by_field": {
+     "country+": 1.0,
+     "kind": 1.0,
+     "label+": 0.889,
+     "year_max": 1.0,
+     "year_min": 1.0
+    },
+    "violations_by_field": {
+     "countries_any": 0.0,
+     "genres_all": 0.08333333333333333,
+     "kinds": 0.0,
+     "tags_all": 0.0,
+     "year_max": 0.0,
+     "year_min": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 4.73295199981294,
+    "latency_p95_ms": 349.7899754002893
+   },
+   "numeric": {
+    "n": 10,
+    "ndcg@10": 1.0,
+    "ndcg@3": 1.0,
+    "p@3": 1.0,
+    "p@10": 1.0,
+    "top3_clean": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "map@10": 1.0,
+    "cvr@10": 0.0,
+    "cvr@3": 0.0,
+    "unverifiable@10": 0.0,
+    "parse_f1": 1.0,
+    "parse_p": 1.0,
+    "parse_r": 1.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.43559483109483105,
+    "uniq_country@10": 0.4066666666666666,
+    "dup_rate@10": 0.09,
+    "grounding_rate": 1.0,
+    "claim_accuracy": 0.9923076923076923,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.14666666666666667,
+    "fidelity": 1.0,
+    "condition_coverage": 1.0,
+    "n_relevance": 10,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.1111111111111111,
+    "routing_acc": 1.0,
+    "routing_macro_f1": 1.0,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       10,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 1.0,
+     "macro_f1": 1.0
+    },
+    "semantic_actual_rate": 0.0,
+    "semantic_ideal_rate": 0.0,
+    "semantic_unnecessary_rate": 0.0,
+    "semantic_missed_rate": null,
+    "semantic_cost_ratio": null,
+    "parse_micro_f1": 1.0,
+    "parse_by_field": {
+     "age_max": 1.0,
+     "country+": 1.0,
+     "kind": 1.0,
+     "label+": 1.0,
+     "rating_min": 1.0,
+     "year_max": 1.0,
+     "year_min": 1.0
+    },
+    "violations_by_field": {
+     "age_max": 0.0,
+     "categories_any": 0.0,
+     "countries_any": 0.0,
+     "genres_all": 0.0,
+     "kinds": 0.0,
+     "rating_min": 0.0,
+     "year_max": 0.0,
+     "year_min": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 8.586517999901844,
+    "latency_p95_ms": 16.318964049992246
+   },
+   "negation": {
+    "n": 7,
+    "ndcg@10": 0.9195556774279723,
+    "ndcg@3": 0.8994402729951236,
+    "p@3": 0.9047619047619048,
+    "p@10": 0.9285714285714286,
+    "top3_clean": 0.8571428571428571,
+    "recall@10": 0.9285714285714286,
+    "mrr": 0.9285714285714286,
+    "map@10": 0.8811621315192744,
+    "cvr@10": 0.0,
+    "cvr@3": 0.0,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.9714285714285714,
+    "parse_p": 0.9523809523809524,
+    "parse_r": 1.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.3537179134798182,
+    "uniq_country@10": 0.37142857142857144,
+    "dup_rate@10": 0.05714285714285715,
+    "grounding_rate": 0.9869883437245867,
+    "claim_accuracy": 0.9760239760239761,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.07142857142857142,
+    "fidelity": 1.0,
+    "condition_coverage": 1.0,
+    "n_relevance": 7,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.2857142857142857,
+    "routing_acc": 0.7142857142857143,
+    "routing_macro_f1": 0.41666666666666663,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       5,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.7142857142857143,
+     "macro_f1": 0.41666666666666663
+    },
+    "semantic_actual_rate": 0.0,
+    "semantic_ideal_rate": 0.2857142857142857,
+    "semantic_unnecessary_rate": 0.0,
+    "semantic_missed_rate": 1.0,
+    "semantic_cost_ratio": 0.0,
+    "parse_micro_f1": 0.967741935483871,
+    "parse_by_field": {
+     "country+": 1.0,
+     "country-": 0.857,
+     "kind": 1.0,
+     "label+": 1.0,
+     "label-": 1.0
+    },
+    "violations_by_field": {
+     "countries_any": 0.0,
+     "countries_not": 0.0,
+     "genres_all": 0.0,
+     "genres_not": 0.0,
+     "kinds": 0.0,
+     "tags_not": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 32.72829199977423,
+    "latency_p95_ms": 53.06976350020703
+   },
+   "semantic": {
+    "n": 14,
+    "ndcg@10": 0.7996741297692628,
+    "ndcg@3": 0.8237432143126295,
+    "p@3": 0.8809523809523808,
+    "p@10": 0.7382936507936507,
+    "top3_clean": 0.7857142857142857,
+    "recall@10": 0.8647959183673469,
+    "mrr": 0.9404761904761905,
+    "map@10": 0.8061649659863945,
+    "cvr@10": 0.0,
+    "cvr@3": 0.0,
+    "unverifiable@10": 0.0,
+    "parse_f1": 1.0,
+    "parse_p": 1.0,
+    "parse_r": 1.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.2882094006711354,
+    "uniq_country@10": 0.43313492063492065,
+    "dup_rate@10": 0.05714285714285714,
+    "grounding_rate": 0.9694223173140223,
+    "claim_accuracy": 0.9750033185731126,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.2636904761904762,
+    "fidelity": 1.0,
+    "condition_coverage": null,
+    "n_relevance": 14,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": 1.0,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 1.0,
+    "routing_macro_f1": 1.0,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       14,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 1.0,
+     "macro_f1": 1.0
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 1.0,
+    "semantic_unnecessary_rate": null,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 1.0,
+    "parse_micro_f1": 1.0,
+    "parse_by_field": {
+     "kind": 1.0
+    },
+    "violations_by_field": {
+     "kinds": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 177.2067085000799,
+    "latency_p95_ms": 217.7669584001933
+   },
+   "hybrid": {
+    "n": 13,
+    "ndcg@10": 0.611791967553802,
+    "ndcg@3": 0.5255769166711921,
+    "p@3": 0.8717948717948717,
+    "p@10": 0.8113553113553114,
+    "top3_clean": 0.7692307692307693,
+    "recall@10": 0.7653846153846153,
+    "mrr": 0.8846153846153846,
+    "map@10": 0.7264758852258854,
+    "cvr@10": 0.0,
+    "cvr@3": 0.0,
+    "unverifiable@10": 0.0,
+    "parse_f1": 1.0,
+    "parse_p": 1.0,
+    "parse_r": 1.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.5504025743509872,
+    "uniq_country@10": 0.3343253968253968,
+    "dup_rate@10": 0.05357142857142857,
+    "grounding_rate": 0.9905457069594261,
+    "claim_accuracy": 0.9885074399066935,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.4152777777777778,
+    "fidelity": 1.0,
+    "condition_coverage": 1.0,
+    "n_relevance": 13,
+    "coverage": 0.9230769230769231,
+    "coverage_answerable": 0.9230769230769231,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.07692307692307693,
+    "abstain_precision": 0.0,
+    "n_unanswerable": 0,
+    "warn_recall": 1.0,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 0.9230769230769231,
+    "routing_macro_f1": 0.9600000000000001,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       12,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.9230769230769231,
+     "macro_f1": 0.9600000000000001
+    },
+    "semantic_actual_rate": 1.0,
+    "semantic_ideal_rate": 1.0,
+    "semantic_unnecessary_rate": null,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 1.0,
+    "parse_micro_f1": 1.0,
+    "parse_by_field": {
+     "country+": 1.0,
+     "kind": 1.0,
+     "label+": 1.0
+    },
+    "violations_by_field": {
+     "categories_any": 0.0,
+     "countries_any": 0.0,
+     "genres_all": 0.0,
+     "kinds": 0.0,
+     "tags_all": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 96.78100300016013,
+    "latency_p95_ms": 180.37424019976243
+   },
+   "mood": {
+    "n": 7,
+    "ndcg@10": 0.6984962969787419,
+    "ndcg@3": 0.6472458962824633,
+    "p@3": 0.7142857142857143,
+    "p@10": 0.7857142857142858,
+    "top3_clean": 0.42857142857142855,
+    "recall@10": 0.7285714285714286,
+    "mrr": 0.6666666666666666,
+    "map@10": 0.5721882086167801,
+    "cvr@10": 0.0,
+    "cvr@3": 0.0,
+    "unverifiable@10": 0.0,
+    "parse_f1": 1.0,
+    "parse_p": 1.0,
+    "parse_r": 1.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.4587857292619198,
+    "uniq_country@10": 0.3952380952380952,
+    "dup_rate@10": 0.028571428571428574,
+    "grounding_rate": 1.0,
+    "claim_accuracy": 1.0,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.19999999999999998,
+    "fidelity": 1.0,
+    "condition_coverage": 0.75,
+    "n_relevance": 7,
+    "coverage": 1.0,
+    "coverage_answerable": 1.0,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": null,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.0,
+    "routing_acc": 0.42857142857142855,
+    "routing_macro_f1": 0.38888888888888884,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       0,
+       0,
+       1,
+       0
+      ],
+      [
+       2,
+       2,
+       0,
+       0
+      ],
+      [
+       1,
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.42857142857142855,
+     "macro_f1": 0.38888888888888884
+    },
+    "semantic_actual_rate": 0.5714285714285714,
+    "semantic_ideal_rate": 0.8571428571428571,
+    "semantic_unnecessary_rate": 1.0,
+    "semantic_missed_rate": 0.5,
+    "semantic_cost_ratio": 0.6666666666666666,
+    "parse_micro_f1": 1.0,
+    "parse_by_field": {
+     "country+": 1.0,
+     "kind": 1.0,
+     "label+": 1.0
+    },
+    "violations_by_field": {
+     "categories_any": 0.0,
+     "countries_any": 0.0,
+     "genres_all": 0.0,
+     "kinds": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 70.65205299977606,
+    "latency_p95_ms": 218.80615249997382
+   },
+   "trap": {
+    "n": 11,
+    "ndcg@10": 1.0,
+    "ndcg@3": 1.0,
+    "p@3": 1.0,
+    "p@10": 1.0,
+    "top3_clean": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "map@10": 1.0,
+    "cvr@10": 0.0,
+    "cvr@3": 0.0,
+    "unverifiable@10": 0.0,
+    "parse_f1": 1.0,
+    "parse_p": 1.0,
+    "parse_r": 1.0,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.35622895622895623,
+    "uniq_country@10": 0.625,
+    "dup_rate@10": 0.0,
+    "grounding_rate": 1.0,
+    "claim_accuracy": 1.0,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.0,
+    "fidelity": 1.0,
+    "condition_coverage": 1.0,
+    "n_relevance": 1,
+    "coverage": 0.18181818181818182,
+    "coverage_answerable": 1.0,
+    "abstention_score": 0.9,
+    "abstain_f1": 0.9473684210526316,
+    "honest_empty_rate": 0.9,
+    "false_refusal_rate": 0.0,
+    "abstain_precision": 1.0,
+    "n_unanswerable": 10,
+    "warn_recall": 1.0,
+    "warn_noise_rate": null,
+    "routing_acc": 0.9090909090909091,
+    "routing_macro_f1": 0.9267399267399267,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       6,
+       0,
+       0,
+       0
+      ],
+      [
+       1,
+       3,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.9090909090909091,
+     "macro_f1": 0.9267399267399267
+    },
+    "semantic_actual_rate": 0.36363636363636365,
+    "semantic_ideal_rate": 0.45454545454545453,
+    "semantic_unnecessary_rate": 0.0,
+    "semantic_missed_rate": 0.2,
+    "semantic_cost_ratio": 0.8,
+    "parse_micro_f1": 1.0,
+    "parse_by_field": {
+     "country+": 1.0,
+     "kind": 1.0,
+     "label+": 1.0,
+     "rating_min": 1.0,
+     "year_max": 1.0,
+     "year_min": 1.0
+    },
+    "violations_by_field": {
+     "countries_any": 0.0,
+     "genres_all": 0.0,
+     "kinds": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 3.05657999979303,
+    "latency_p95_ms": 40.464705499744014
+   },
+   "typo": {
+    "n": 7,
+    "ndcg@10": 0.5797636874789068,
+    "ndcg@3": 0.5014629178084402,
+    "p@3": 0.7142857142857143,
+    "p@10": 0.6428571428571429,
+    "top3_clean": 0.7142857142857143,
+    "recall@10": 0.6428571428571429,
+    "mrr": 0.7142857142857143,
+    "map@10": 0.627545351473923,
+    "cvr@10": 0.08,
+    "cvr@3": 0.0,
+    "unverifiable@10": 0.0,
+    "parse_f1": 0.7619047619047619,
+    "parse_p": 0.8571428571428571,
+    "parse_r": 0.7142857142857143,
+    "sort_ok": null,
+    "sort_compliance": null,
+    "ils@10": 0.4290812150812151,
+    "uniq_country@10": 0.44000000000000006,
+    "dup_rate@10": 0.08,
+    "grounding_rate": 0.9957446808510639,
+    "claim_accuracy": 0.9885483870967743,
+    "explained_hit_share": 1.0,
+    "enriched_hit_share": 0.26,
+    "fidelity": 1.0,
+    "condition_coverage": 1.0,
+    "n_relevance": 7,
+    "coverage": 0.7142857142857143,
+    "coverage_answerable": 0.7142857142857143,
+    "abstention_score": null,
+    "abstain_f1": null,
+    "honest_empty_rate": null,
+    "false_refusal_rate": 0.2857142857142857,
+    "abstain_precision": 0.0,
+    "n_unanswerable": 0,
+    "warn_recall": null,
+    "warn_noise_rate": 0.42857142857142855,
+    "routing_acc": 0.5714285714285714,
+    "routing_macro_f1": 0.48888888888888893,
+    "routing_confusion": {
+     "labels": [
+      "filter",
+      "semantic",
+      "hybrid",
+      "other"
+     ],
+     "matrix": [
+      [
+       2,
+       0,
+       2,
+       0
+      ],
+      [
+       0,
+       2,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "accuracy": 0.5714285714285714,
+     "macro_f1": 0.48888888888888893
+    },
+    "semantic_actual_rate": 0.7142857142857143,
+    "semantic_ideal_rate": 0.42857142857142855,
+    "semantic_unnecessary_rate": 0.5,
+    "semantic_missed_rate": 0.0,
+    "semantic_cost_ratio": 1.6666666666666667,
+    "parse_micro_f1": 0.8421052631578948,
+    "parse_by_field": {
+     "country+": 0.667,
+     "kind": 0.667,
+     "label+": 0.889,
+     "year_max": 1.0,
+     "year_min": 1.0
+    },
+    "violations_by_field": {
+     "countries_any": 0.0,
+     "genres_all": 0.0,
+     "kinds": 0.2,
+     "year_max": 0.0,
+     "year_min": 0.0
+    },
+    "not_in_catalog": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 19.284373999653326,
+    "latency_p95_ms": 273.09038799999126
+   }
+  },
+  "by_gold_source": {
+   "exact": {
+    "n": 38,
+    "ndcg@10": 0.9030495721981533,
+    "p@3": 0.9313725490196078,
+    "top3_clean": 0.9117647058823529,
+    "recall@10": 0.8904411764705882,
+    "cvr@10": 0.020833333333333332,
+    "n_relevance": 34
+   },
+   "silver": {
+    "n": 40,
+    "ndcg@10": 0.7054240311541563,
+    "p@3": 0.8421052631578947,
+    "top3_clean": 0.7105263157894737,
+    "recall@10": 0.8041353383458646,
+    "cvr@10": 0.010810810810810811,
+    "n_relevance": 38
+   },
+   "explicit": {
+    "n": 4,
+    "ndcg@10": null,
+    "p@3": null,
+    "top3_clean": null,
+    "recall@10": null,
+    "cvr@10": 0.0,
+    "n_relevance": 0
+   }
+  }
+ },
+ "per_query": [
+  {
+   "id": "F01",
+   "type": "filter",
+   "query": "французские комедии",
+   "shown": [
+    "m:630133",
+    "m:569014",
+    "m:621911",
+    "m:412499",
+    "m:109726",
+    "m:161901",
+    "m:100105",
+    "m:586466",
+    "m:151635",
+    "c:15919"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F03",
+   "type": "filter",
+   "query": "турецкие сериалы",
+   "shown": [
+    "c:17324",
+    "c:16648",
+    "c:19185",
+    "c:15658",
+    "c:17085",
+    "c:18530",
+    "c:16283",
+    "c:17784",
+    "c:16861",
+    "c:21331"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F05",
+   "type": "filter",
+   "query": "американские боевики",
+   "shown": [
+    "m:241398",
+    "m:60552",
+    "c:15271",
+    "m:174722",
+    "m:174080",
+    "m:415690",
+    "c:13731",
+    "m:568776",
+    "c:16155",
+    "m:99947"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F06",
+   "type": "filter",
+   "query": "японское аниме",
+   "shown": [
+    "c:20052",
+    "c:20777",
+    "c:22600",
+    "c:20104",
+    "m:602510",
+    "c:20102",
+    "c:20795",
+    "c:20885",
+    "c:21564",
+    "c:21700"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F08",
+   "type": "filter",
+   "query": "британские детективы",
+   "shown": [
+    "c:13315",
+    "c:21728",
+    "c:16778",
+    "c:13825",
+    "c:13306",
+    "c:15568",
+    "c:20710",
+    "m:608057",
+    "c:9497",
+    "m:158940"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F10",
+   "type": "filter",
+   "query": "китайские исторические сериалы",
+   "shown": [
+    "c:21465",
+    "c:21775",
+    "c:21572",
+    "c:20352",
+    "c:20351",
+    "c:19000",
+    "c:19420",
+    "c:21758",
+    "c:22139",
+    "c:19448"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F11",
+   "type": "filter",
+   "query": "советские фильмы про войну",
+   "shown": [
+    "m:26574",
+    "m:31833",
+    "m:51621",
+    "m:15016",
+    "m:19904",
+    "m:15111",
+    "m:168196",
+    "m:132275",
+    "m:34348"
+   ],
+   "p@3": 0.6666666666666666,
+   "ndcg@10": 0.43735247915031,
+   "cvr@10": 0.6666666666666666,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": true,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "genres_all": true,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F13",
+   "type": "filter",
+   "query": "испанские фильмы",
+   "shown": [
+    "m:214307",
+    "m:634079",
+    "m:97810",
+    "m:152702",
+    "m:146199",
+    "m:92795",
+    "m:88474",
+    "m:661072",
+    "m:105773",
+    "m:525691"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F15",
+   "type": "filter",
+   "query": "мюзиклы",
+   "shown": [
+    "m:561425",
+    "c:19983",
+    "c:7713",
+    "m:335890",
+    "c:18631",
+    "m:158920",
+    "c:9651",
+    "m:81804",
+    "m:119779",
+    "m:539435"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "F16",
+   "type": "filter",
+   "query": "казахстанские фильмы",
+   "shown": [
+    "m:692859",
+    "m:647734",
+    "m:688238",
+    "m:692861",
+    "m:685067",
+    "m:689191",
+    "m:682591",
+    "m:572393",
+    "m:586066",
+    "m:619550"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F18",
+   "type": "filter",
+   "query": "корейские дорамы про любовь 2022 года",
+   "shown": [
+    "c:17131",
+    "c:19592",
+    "c:18410"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.5390031312763821,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "tags_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "F20",
+   "type": "filter",
+   "query": "немецкие фильмы",
+   "shown": [
+    "m:641665",
+    "m:630131",
+    "m:548808",
+    "m:175047",
+    "m:115540",
+    "m:572425",
+    "m:603669",
+    "m:138454",
+    "m:642194",
+    "m:100035"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "F21",
+   "type": "filter",
+   "query": "медицинские сериалы",
+   "shown": [
+    "c:16797",
+    "c:15405",
+    "c:22777",
+    "c:18273",
+    "c:19583",
+    "c:13707",
+    "c:12041",
+    "c:21106",
+    "c:16530",
+    "c:18384"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "N01",
+   "type": "numeric",
+   "query": "фильмы до 2000 года",
+   "shown": [
+    "m:100074",
+    "m:100073",
+    "m:100071",
+    "m:100075",
+    "m:99936",
+    "m:415114",
+    "m:99943",
+    "m:100034",
+    "m:67958",
+    "m:60552"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "N03",
+   "type": "numeric",
+   "query": "комедии с рейтингом выше 8.5",
+   "shown": [
+    "c:17621",
+    "c:19411",
+    "c:21572",
+    "c:16438",
+    "c:15832",
+    "c:22872",
+    "c:18036",
+    "c:19584",
+    "c:17830",
+    "c:16388"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    },
+    {
+     "genres_all": false,
+     "rating_min": false
+    }
+   ]
+  },
+  {
+   "id": "N05",
+   "type": "numeric",
+   "query": "сериалы 90-х",
+   "shown": [
+    "c:20296",
+    "c:17833",
+    "c:9807",
+    "c:7965",
+    "c:7512",
+    "c:13318",
+    "c:9748",
+    "c:13272",
+    "c:9235",
+    "c:17780"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "N06",
+   "type": "numeric",
+   "query": "боевики 2010-х годов",
+   "shown": [
+    "c:19441",
+    "c:15658",
+    "c:18415",
+    "c:18687",
+    "m:216926",
+    "c:11522",
+    "c:11487",
+    "c:22730",
+    "c:16506",
+    "c:17690"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "N08",
+   "type": "numeric",
+   "query": "ужасы, вышедшие после 2015 года",
+   "shown": [
+    "c:18656",
+    "c:18077",
+    "c:17516",
+    "c:17133",
+    "c:17509",
+    "c:17513",
+    "c:18075",
+    "c:13894",
+    "c:18411",
+    "c:18831"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false
+    }
+   ]
+  },
+  {
+   "id": "N10",
+   "type": "numeric",
+   "query": "фильмы 80-х",
+   "shown": [
+    "m:100074",
+    "m:100071",
+    "m:100075",
+    "m:99936",
+    "m:131520",
+    "m:51629",
+    "m:51623",
+    "m:131487",
+    "m:100112",
+    "m:125982"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "year_min": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "N11",
+   "type": "numeric",
+   "query": "фантастические фильмы 2024-2025",
+   "shown": [
+    "m:603390",
+    "m:573817",
+    "m:562793",
+    "m:584667",
+    "m:543792",
+    "m:585092",
+    "m:594299",
+    "m:573074",
+    "m:584637",
+    "m:573075"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "N13",
+   "type": "numeric",
+   "query": "мультсериалы для малышей 0+",
+   "shown": [
+    "c:18092",
+    "c:18091",
+    "c:9218",
+    "c:16981",
+    "c:9219",
+    "c:11973",
+    "c:12191",
+    "c:19083",
+    "c:8706",
+    "c:18087"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    },
+    {
+     "kinds": false,
+     "categories_any": false,
+     "age_max": false
+    }
+   ]
+  },
+  {
+   "id": "N15",
+   "type": "numeric",
+   "query": "советские комедии 70-х",
+   "shown": [
+    "m:218167",
+    "c:7713",
+    "c:7848",
+    "c:7264",
+    "c:7798",
+    "m:19895"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false,
+     "year_min": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "N16",
+   "type": "numeric",
+   "query": "детективы 2026 года",
+   "shown": [
+    "c:22872",
+    "c:20211",
+    "c:21776",
+    "c:20284",
+    "c:21332",
+    "c:22452",
+    "c:20208",
+    "c:22823",
+    "c:19274",
+    "c:17762"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "G01",
+   "type": "negation",
+   "query": "фильмы без ужасов",
+   "shown": [
+    "m:617691",
+    "m:628764",
+    "m:691949",
+    "m:631088",
+    "m:692859",
+    "m:584066",
+    "m:592052",
+    "m:602510",
+    "m:603390",
+    "m:678193"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    },
+    {
+     "kinds": false,
+     "genres_not": false
+    }
+   ]
+  },
+  {
+   "id": "G03",
+   "type": "negation",
+   "query": "сериалы, только не российские",
+   "shown": [
+    "c:20426",
+    "c:21472",
+    "c:20589",
+    "c:21369",
+    "c:21803",
+    "c:20896",
+    "c:21365",
+    "c:21366",
+    "c:22872",
+    "c:20052"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    },
+    {
+     "kinds": false,
+     "countries_not": false
+    }
+   ]
+  },
+  {
+   "id": "G05",
+   "type": "negation",
+   "query": "фантастика без космоса",
+   "shown": [
+    "c:21094",
+    "c:19275",
+    "m:603390",
+    "c:20608",
+    "c:18696",
+    "c:19274",
+    "c:14885",
+    "c:17908",
+    "c:19425",
+    "m:573817"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.914856882358379,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "G06",
+   "type": "negation",
+   "query": "детективы, кроме американских и британских",
+   "shown": [
+    "c:22872",
+    "c:20211",
+    "c:21776",
+    "c:19275",
+    "c:19587",
+    "m:603390",
+    "c:20284",
+    "c:21332",
+    "c:18972",
+    "c:19585"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    },
+    {
+     "genres_all": false,
+     "countries_not": false
+    }
+   ]
+  },
+  {
+   "id": "G08",
+   "type": "negation",
+   "query": "военные фильмы не про Великую Отечественную",
+   "shown": [
+    "m:516989",
+    "m:415114",
+    "m:555637",
+    "m:218167",
+    "m:131522",
+    "m:100125",
+    "m:573305",
+    "m:531523",
+    "m:152702",
+    "m:26574"
+   ],
+   "p@3": 0.3333333333333333,
+   "ndcg@10": 0.5220328596374271,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "G10",
+   "type": "negation",
+   "query": "драмы, но не мелодрамы",
+   "shown": [
+    "c:20211",
+    "c:20802",
+    "m:628764",
+    "c:19411",
+    "m:692859",
+    "c:21108",
+    "m:592052",
+    "m:603390",
+    "m:678193",
+    "c:17830"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    },
+    {
+     "genres_all": false,
+     "genres_not": false
+    }
+   ]
+  },
+  {
+   "id": "G11",
+   "type": "negation",
+   "query": "корейские сериалы, но не дорамы",
+   "shown": [
+    "c:20426",
+    "c:20589",
+    "c:21369",
+    "c:21803",
+    "c:20896",
+    "c:21365",
+    "c:21366",
+    "c:21105",
+    "c:20608",
+    "c:20010"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "tags_not": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "S01",
+   "type": "semantic",
+   "query": "фильмы про бои на истребителях",
+   "shown": [
+    "m:471210",
+    "m:602349",
+    "m:573916",
+    "m:502077",
+    "m:534485",
+    "m:453310",
+    "m:180036",
+    "m:126896",
+    "m:207554",
+    "m:632797"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.8318724637288825,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "S03",
+   "type": "semantic",
+   "query": "фильмы про вампиров",
+   "shown": [
+    "m:539439",
+    "m:123539",
+    "m:667714",
+    "m:7995",
+    "m:100903",
+    "m:586465",
+    "m:513119",
+    "m:601614"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.7650794132590304,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "S05",
+   "type": "semantic",
+   "query": "фильмы про путешествия во времени",
+   "shown": [
+    "m:593347",
+    "m:95438",
+    "m:138279",
+    "m:524917",
+    "m:550599",
+    "m:559318"
+   ],
+   "p@3": 0.6666666666666666,
+   "ndcg@10": 0.36279792468536937,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "S06",
+   "type": "semantic",
+   "query": "фильм про шахматы",
+   "shown": [
+    "m:673463",
+    "m:393520",
+    "m:103390"
+   ],
+   "p@3": 0.6666666666666666,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "S08",
+   "type": "semantic",
+   "query": "фильмы про хоккей",
+   "shown": [
+    "m:621317",
+    "m:523260",
+    "m:528256",
+    "m:315639",
+    "m:164258",
+    "m:33560",
+    "m:97806",
+    "m:465547"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.8659083012116382,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "S10",
+   "type": "semantic",
+   "query": "про блокаду Ленинграда",
+   "shown": [
+    "c:6800",
+    "m:176653",
+    "c:6765",
+    "m:563287",
+    "m:160504",
+    "c:19215",
+    "m:199165",
+    "m:621429",
+    "m:632388"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.7967610662472991,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "S11",
+   "type": "semantic",
+   "query": "про Чернобыль",
+   "shown": [
+    "c:13680",
+    "m:411317",
+    "m:644762",
+    "c:19829"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "S13",
+   "type": "semantic",
+   "query": "про пиратов",
+   "shown": [
+    "c:19938",
+    "m:166961",
+    "m:447188",
+    "m:502084",
+    "c:22749",
+    "c:6955",
+    "m:115694",
+    "m:563285",
+    "c:20201",
+    "m:551676"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.8630152897016882,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "S15",
+   "type": "semantic",
+   "query": "про искусственный интеллект",
+   "shown": [
+    "m:666141",
+    "c:13050",
+    "c:18169",
+    "c:18471",
+    "c:13758",
+    "c:18047",
+    "c:16200",
+    "c:22628",
+    "c:15556",
+    "c:18416"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.8521380941100801,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "S16",
+   "type": "semantic",
+   "query": "про поваров и ресторанную кухню",
+   "shown": [
+    "c:9108",
+    "c:18156",
+    "c:19202",
+    "m:146600",
+    "c:21094",
+    "c:21442",
+    "c:20469",
+    "m:115618",
+    "m:585351",
+    "c:20991"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.836179114306529,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "S18",
+   "type": "semantic",
+   "query": "про шпионов",
+   "shown": [
+    "c:16918",
+    "c:18382",
+    "c:21089",
+    "m:216944",
+    "m:584063",
+    "c:8463",
+    "c:9359",
+    "m:60745",
+    "m:107385",
+    "c:9531"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.679997865330383,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "S20",
+   "type": "semantic",
+   "query": "про викингов",
+   "shown": [
+    "m:539432",
+    "m:133581",
+    "m:45237",
+    "m:481315",
+    "m:689611",
+    "c:20899",
+    "m:59553",
+    "c:16630",
+    "m:473134",
+    "m:125009"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "S21",
+   "type": "semantic",
+   "query": "про оборотней",
+   "shown": [
+    "c:11000",
+    "c:16856",
+    "c:9237",
+    "c:9123",
+    "c:15227",
+    "c:8019",
+    "m:89794",
+    "m:100903",
+    "c:12096",
+    "m:496585"
+   ],
+   "p@3": 0.0,
+   "ndcg@10": 0.5409945177788987,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "S23",
+   "type": "semantic",
+   "query": "про футбол",
+   "shown": [
+    "m:590018",
+    "m:235587",
+    "c:18898",
+    "m:171073",
+    "m:214252",
+    "m:155855",
+    "c:21422",
+    "m:185741",
+    "m:214025",
+    "m:565924"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.8006937664098819,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "H01",
+   "type": "hybrid",
+   "query": "комедия про айтишников",
+   "shown": [
+    "c:13686",
+    "m:597421",
+    "m:33563",
+    "c:18756",
+    "m:617163",
+    "m:590017"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.6691920676572932,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "H03",
+   "type": "hybrid",
+   "query": "корейские фильмы про зомби",
+   "shown": [
+    "m:647756",
+    "m:421027"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.49674701470413135,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "H05",
+   "type": "hybrid",
+   "query": "американские фильмы про ограбления",
+   "shown": [
+    "m:81798",
+    "m:668680",
+    "m:172178",
+    "m:97812",
+    "m:649497",
+    "m:301991",
+    "m:244262",
+    "m:415690",
+    "m:562777",
+    "m:613249"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.641737248139576,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "H06",
+   "type": "hybrid",
+   "query": "мультфильмы про динозавров",
+   "shown": [
+    "m:584637",
+    "m:527148",
+    "c:18143",
+    "c:17038",
+    "c:15701",
+    "c:13292",
+    "c:16826",
+    "m:514459",
+    "m:494810",
+    "m:526502"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.7310706343415322,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    }
+   ]
+  },
+  {
+   "id": "H08",
+   "type": "hybrid",
+   "query": "военные фильмы про лётчиков",
+   "shown": [
+    "m:471210",
+    "m:602349",
+    "m:453310",
+    "m:534485",
+    "m:180036"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.8453596772450142,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "H10",
+   "type": "hybrid",
+   "query": "турецкие сериалы про месть",
+   "shown": [
+    "c:16640",
+    "c:19413",
+    "c:20879",
+    "c:20054",
+    "c:16683",
+    "c:15292",
+    "c:16647",
+    "c:20270",
+    "c:19185",
+    "c:18103"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.4842608059788694,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    },
+    {
+     "kinds": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "H11",
+   "type": "hybrid",
+   "query": "китайские дорамы про перерождение",
+   "shown": [
+    "c:19422",
+    "c:18829",
+    "c:18368",
+    "c:21377"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.8687949224876582,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "H13",
+   "type": "hybrid",
+   "query": "драмы про бокс",
+   "shown": [
+    "m:482728",
+    "c:18381",
+    "m:634073",
+    "m:572393",
+    "m:2645",
+    "m:60792",
+    "m:154232",
+    "m:70073",
+    "m:133697",
+    "m:133519"
+   ],
+   "p@3": 0.6666666666666666,
+   "ndcg@10": 0.7173298338232952,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    },
+    {
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "H15",
+   "type": "hybrid",
+   "query": "фильмы ужасов про призраков",
+   "shown": [
+    "m:193390",
+    "m:587016",
+    "m:188897",
+    "m:572424",
+    "m:548485",
+    "m:515304",
+    "m:49776",
+    "m:603675",
+    "m:166843",
+    "m:138426"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.5089461816284823,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "H16",
+   "type": "hybrid",
+   "query": "семейные фильмы про собак",
+   "shown": [
+    "m:631088",
+    "m:652844",
+    "m:546943",
+    "m:40555",
+    "m:482279",
+    "m:563287",
+    "m:414651",
+    "m:511416",
+    "m:87484",
+    "m:115694"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.6612285528685632,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    },
+    {
+     "kinds": false,
+     "genres_all": false
+    }
+   ]
+  },
+  {
+   "id": "H18",
+   "type": "hybrid",
+   "query": "корейские дорамы про школьников",
+   "shown": [
+    "c:20524",
+    "c:17133",
+    "c:18076",
+    "c:15825",
+    "c:12599",
+    "c:18402",
+    "c:12070",
+    "c:14904",
+    "c:16398",
+    "c:17411"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.5469775418991345,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    },
+    {
+     "tags_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "H20",
+   "type": "hybrid",
+   "query": "британские сериалы про Шерлока Холмса",
+   "shown": [],
+   "p@3": 0.0,
+   "ndcg@10": 0.0,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "H21",
+   "type": "hybrid",
+   "query": "сериалы про хоккей",
+   "shown": [
+    "c:18028",
+    "c:20524",
+    "c:17830",
+    "c:9570",
+    "c:15850",
+    "c:22750",
+    "c:19760"
+   ],
+   "p@3": 0.6666666666666666,
+   "ndcg@10": 0.781651097425878,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "M01",
+   "type": "mood",
+   "query": "что-то уютное на вечер",
+   "shown": [
+    "m:628764",
+    "m:691949",
+    "m:631088",
+    "m:584066",
+    "m:592052",
+    "m:570276",
+    "m:622541",
+    "m:630133",
+    "m:645292",
+    "m:647781"
+   ],
+   "p@3": 0.3333333333333333,
+   "ndcg@10": 0.4775044032080689,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "M03",
+   "type": "mood",
+   "query": "что-то лёгкое и смешное посмотреть с друзьями",
+   "shown": [
+    "m:149877",
+    "m:122620",
+    "m:632797",
+    "m:647269",
+    "m:564040",
+    "m:529005",
+    "m:552641",
+    "m:563716",
+    "m:433499",
+    "m:151635"
+   ],
+   "p@3": 0.3333333333333333,
+   "ndcg@10": 0.5111707781750244,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "M05",
+   "type": "mood",
+   "query": "что-нибудь страшное на ночь",
+   "shown": [
+    "m:554939",
+    "m:208428",
+    "m:572424",
+    "m:193390",
+    "m:652846",
+    "m:548485",
+    "m:497345",
+    "m:609545",
+    "m:138426",
+    "m:539078"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.7778721720600672,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "M06",
+   "type": "mood",
+   "query": "провести романтический вечер под французские мелодрамы",
+   "shown": [
+    "m:539078",
+    "m:573733",
+    "m:95086",
+    "m:107330",
+    "m:632450",
+    "m:412631"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.7273298443105218,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "M08",
+   "type": "mood",
+   "query": "мультик, чтобы посмотреть всей семьёй",
+   "shown": [
+    "m:622531",
+    "c:20988",
+    "m:535057",
+    "m:631085",
+    "c:19368",
+    "m:170519",
+    "m:150007",
+    "m:530429",
+    "m:186993",
+    "c:11957"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.8357804136936718,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    },
+    {
+     "categories_any": false
+    }
+   ]
+  },
+  {
+   "id": "M10",
+   "type": "mood",
+   "query": "добрый фильм про дружбу",
+   "shown": [
+    "m:678390",
+    "m:648820",
+    "m:151445",
+    "m:172164",
+    "m:109282",
+    "m:448544",
+    "m:547769",
+    "m:642194",
+    "m:181635",
+    "m:283627"
+   ],
+   "p@3": 0.6666666666666666,
+   "ndcg@10": 0.7799082337019199,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "M11",
+   "type": "mood",
+   "query": "весёлый сериал, чтобы отвлечься",
+   "shown": [
+    "c:21369",
+    "c:22872",
+    "c:20802",
+    "c:21094",
+    "c:22152",
+    "c:19411",
+    "c:18036",
+    "c:19584",
+    "c:20856",
+    "c:21358"
+   ],
+   "p@3": 0.6666666666666666,
+   "ndcg@10": 0.7799082337019198,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "T01",
+   "type": "trap",
+   "query": "фильмы с Томом Хэнксом",
+   "shown": [
+    "m:99941"
+   ],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "T03",
+   "type": "trap",
+   "query": "французские дорамы",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T05",
+   "type": "trap",
+   "query": "сериалы с рейтингом выше 9.8",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T06",
+   "type": "trap",
+   "query": "фильмы 2030 года",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T08",
+   "type": "trap",
+   "query": "все части Гарри Поттера",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T10",
+   "type": "trap",
+   "query": "фильмы длительностью меньше часа",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T11",
+   "type": "trap",
+   "query": "фильмы Кристофера Нолана",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T13",
+   "type": "trap",
+   "query": "сериалы про шахматы",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T15",
+   "type": "trap",
+   "query": "вестерны 2025 года",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T16",
+   "type": "trap",
+   "query": "аниме про подводные лодки",
+   "shown": [],
+   "p@3": null,
+   "ndcg@10": null,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "T18",
+   "type": "trap",
+   "query": "индийские комедии",
+   "shown": [
+    "c:17136",
+    "m:81804",
+    "m:171730",
+    "m:547769"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "Y01",
+   "type": "typo",
+   "query": "камедии францускии",
+   "shown": [],
+   "p@3": 0.0,
+   "ndcg@10": 0.0,
+   "cvr@10": null,
+   "violations": []
+  },
+  {
+   "id": "Y03",
+   "type": "typo",
+   "query": "боевеки 90х",
+   "shown": [
+    "m:60552",
+    "m:100105",
+    "m:33531",
+    "m:621993",
+    "m:100104",
+    "m:99942",
+    "m:114921",
+    "c:9235",
+    "m:211379",
+    "m:106136"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    },
+    {
+     "genres_all": false,
+     "year_min": false,
+     "year_max": false
+    }
+   ]
+  },
+  {
+   "id": "Y05",
+   "type": "typo",
+   "query": "че посмотреть про зомбаков",
+   "shown": [
+    "c:16395",
+    "m:137293",
+    "c:10656",
+    "c:17509",
+    "c:18831",
+    "c:17513",
+    "c:18001",
+    "m:647756",
+    "m:554939",
+    "c:18411"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.7825899669329446,
+   "cvr@10": 0.0,
+   "violations": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "id": "Y06",
+   "type": "typo",
+   "query": "сериальчик про ментов",
+   "shown": [
+    "c:15227",
+    "c:12643",
+    "c:18826",
+    "c:17420",
+    "c:16631",
+    "c:11409",
+    "c:7676",
+    "c:17961",
+    "c:13923",
+    "c:19439"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.6092557433394116,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    }
+   ]
+  },
+  {
+   "id": "Y08",
+   "type": "typo",
+   "query": "кинцо про тачки и гонки",
+   "shown": [
+    "m:131539",
+    "m:630123",
+    "m:529139",
+    "c:20425",
+    "m:493943",
+    "c:20786",
+    "m:546931",
+    "m:573301",
+    "c:12191",
+    "c:10106"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 0.6665001020799927,
+   "cvr@10": 0.4,
+   "violations": [
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": false
+    },
+    {
+     "kinds": true
+    },
+    {
+     "kinds": true
+    }
+   ]
+  },
+  {
+   "id": "Y10",
+   "type": "typo",
+   "query": "детективчик британский",
+   "shown": [
+    "c:13315",
+    "c:21728",
+    "c:16778",
+    "c:13825",
+    "c:13306",
+    "c:15568",
+    "c:20710",
+    "m:608057",
+    "c:9497",
+    "m:158940"
+   ],
+   "p@3": 1.0,
+   "ndcg@10": 1.0,
+   "cvr@10": 0.0,
+   "violations": [
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    },
+    {
+     "genres_all": false,
+     "countries_any": false
+    }
+   ]
+  },
+  {
+   "id": "Y11",
+   "type": "typo",
+   "query": "рамантичиская камедия",
+   "shown": [],
+   "p@3": 0.0,
+   "ndcg@10": 0.0,
+   "cvr@10": null,
+   "violations": []
+  }
+ ]
+}

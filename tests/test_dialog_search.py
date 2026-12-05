@@ -550,9 +550,11 @@ def test_year_and_duration_in_quoted_speech_do_not_filter_titles(search, frame):
 def test_merged_streams_cannot_reintroduce_an_ineligible_hit(search, monkeypatch):
     combine = SessionSearch._combine
 
-    def inject_out_of_scope_hit(self, *args):
-        hits = combine(self, *args)
-        return [Hit(self.items["c:19881"], 1000, 1), *hits]
+    def inject_out_of_scope_hit(self, *args, **kwargs):
+        hits, sources = combine(self, *args, **kwargs)
+        # An ineligible title at the head of a retriever list must not survive fusion.
+        sources = {name: ["c:19881", *uids] for name, uids in sources.items()}
+        return [Hit(self.items["c:19881"], 1000, 1), *hits], sources
 
     monkeypatch.setattr(SessionSearch, "_combine", inject_out_of_scope_hit)
     _, result = search("Фильмы не 2024 года", "gate")

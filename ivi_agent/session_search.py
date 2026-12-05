@@ -26,7 +26,9 @@ from .film_tone import VERSION as FILM_TONE_VERSION, FilmToneIndex
 from .index import CONCEPT_GENRES
 from .mood import VERSION as MOOD_VERSION, MoodIndex, MoodMatch, detect_mood
 from .plot_search import PlotSearch
+from .planner.ranking import fuse_sources, plan_weights
 from .query import parse_query
+from .rank import quality
 from .rotten_tomatoes import load_ratings, parse_dual_rating_request
 from .scene_search import SceneIndex, number_phrase, supports_quantities
 from .scene_vectors import SceneVectorIndex
@@ -401,6 +403,8 @@ class SessionSearch:
             except (BadZipFile, EOFError, OSError, KeyError, TypeError, ValueError):
                 LOG.warning("Could not load optional scene vectors", exc_info=True)
         self.cfg = replace(base.cfg, relax=False, allow_partial=False)
+        # Weak quality prior for fusion: Иви rating (smoothed per cfg.rating_prior) and recency.
+        self.quality = quality(base.index, self.cfg)
         self.items = {item.uid: item for item in base.items}
         self.rt_ratings = load_ratings(self.items)
         self.by_title: dict[str, list[Item]] = {}
@@ -937,8 +941,8 @@ class SessionSearch:
 
         warnings = []
         if strict_quote:
-            hits, trace = self._retrieve_story([], story, eligible, explicit_scene, recall, strict_quote,
-                                               recovered_quote=recovered_quote)
+            hits, trace, sources = self._retrieve_story([], story, eligible, explicit_scene, recall, strict_quote,
+                                                        recovered_quote=recovered_quote)
             trace["n_after_filters"] = len(eligible)
         elif direct and not story:
             matching_titles = sorted((self.items[uid] for uid in eligible),
@@ -948,6 +952,7 @@ class SessionSearch:
                 Hit(item, 1.0 if title_reasons[item.uid].kind == "title" else 0.5, index, [title_reasons[item.uid]])
                 for index, item in enumerate(matching_titles, 1)
             ]
+            sources = {"title_lookup": [hit.item.uid for hit in hits]}
             trace = {"strategy": "title", "n_after_filters": len(eligible)}
         else:
             started = perf_counter()
@@ -966,15 +971,16 @@ class SessionSearch:
                 tone_prior = self.base.search(credit.remaining_query, k=len(eligible), plan=tone_plan,
                                               allowed_uids=eligible)
                 if tone_prior.hits:
+                    # The legacy tone prior orders the catalogue source itself; fusion follows below.
                     by_uid = {hit.item.uid: hit for hit in tone_prior.hits}
                     base.hits = [*by_uid.values(), *(hit for hit in base.hits if hit.item.uid not in by_uid)]
-                    for rank, hit in enumerate(base.hits, 1):
-                        hit.score = 1 / (10 + rank)
                     base.trace = {**base.trace, "tone_catalogue_prior": len(by_uid),
                                   "semantic_used": tone_prior.trace["semantic_used"]}
             stages = {"catalogue": _stage([hit.item.uid for hit in base.hits], started, "used")}
-            hits, extra_trace = self._retrieve_story(
-                base.hits, story, eligible, explicit_scene, recall, strict_quote, episode_question, topic=topic)
+            catalogue_source = "catalog_text" if base.trace.get("semantic_used") else "catalog_filter"
+            hits, extra_trace, sources = self._retrieve_story(
+                base.hits, story, eligible, explicit_scene, recall, strict_quote, episode_question, topic=topic,
+                catalogue_source=catalogue_source)
             stages.update(extra_trace.pop("retrieval"))
             trace = {**base.trace, **extra_trace, "n_after_filters": len(eligible), "retrieval": stages}
 
@@ -1003,42 +1009,52 @@ class SessionSearch:
                 warnings.append("Дословный поиск по субтитрам сейчас недоступен.")
             else:
                 warnings.append(SCENES_UNAVAILABLE)
+        # Hard conditions narrow the candidates before fusion: a title whose
+        # topic is incidental or whose evidence lacks the requested numbers
+        # never enters the ranked lists.
+        topic_levels = {}
+        if topic:
+            for hit in hits:
+                if level := self._topic_support(hit.item, topic):
+                    topic_levels[hit.item.uid] = level
+                    hit.score_parts["topic_support"] = level
+            hits = [hit for hit in hits if hit.item.uid in topic_levels]
         preference_masks = [self.base.index.filter_mask(criteria) for _, criteria in catalog_preferences]
-        suggestions = ()
-        if open_selection:
-            hits, suggestions, offered = self._open_selection(hits)
-            trace["strategy"] = "open_tone_selection"
-            trace["offered_tones"] = offered
-            warnings = [warning for warning in warnings if not warning.startswith("Запрос без условий")]
-        if negative and hits:
-            warnings.append("Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. "
-                            "Для оставшихся фильмов данных может быть недостаточно.")
+        light_tone = light_comedy and not (direct or story)
+        # Soft preferences become ranked lists over the found candidates (smaller key is better).
+        genre_led = bool(strict_duration and plan.constraints.genres_all and not (
+            direct or story or plan.constraints.categories_any or plan.constraints.tags_all))
+        preferences = {name: {} for name in ("tone", "runtime_pref", "catalog_pref", "credits", "ivi_top_250",
+                                             "external_rating", "primary_genre", "ivi_rating")}
+        specifics_of = {}
         for hit in hits:
+            uid = hit.item.uid
             specifics = []
             if rt_request:
-                specifics.append(self.rt_ratings[hit.item.uid].reason())
-            matches = tone_matches.get(hit.item.uid, ())
-            if light_comedy and not (direct or story):
-                # For a tone-led selection leave rating and recency as a
-                # tie-breaker after the direct editorial and duration signals.
-                hit.score *= 0.1
-                meta = self.mood.meta.get(hit.item.uid)
+                specifics.append(self.rt_ratings[uid].reason())
+                preferences["external_rating"][uid] = (-self.rt_ratings[uid].critic, -self.rt_ratings[uid].audience)
+            matches = tone_matches.get(uid, ())
+            if light_tone:
+                meta = self.mood.meta.get(uid)
                 if (meta and "топ-250" in meta.shields
                         and any(match.source == "mood:ivi-description" for match in matches)):
-                    hit.score += 0.1
-                    hit.score_parts["ivi_top_250"] = 0.1
-
+                    preferences["ivi_top_250"][uid] = 0.0
             for tone in matches:
                 reason = Reason("mood", tone.text, tone.source, tone.url)
                 if reason not in specifics:
                     specifics.append(reason)
-                hit.score += tone.score / len(positive)
+            if matches:
+                preferences["tone"][uid] = -sum(tone.score for tone in matches) / len(positive)
+            cast_roles = 0
             for actor in credit.matches:
-                if evidence := self.credit.evidence(hit.item.uid, actor):
+                if evidence := self.credit.evidence(uid, actor):
                     specifics.append(Reason(
                         "actor", f"В ролях — {evidence['name']}", evidence["source"], evidence["url"]
                     ))
-            if (strict_duration or preferred_duration) and (runtime := self.credit.runtime(hit.item.uid)):
+                    cast_roles += evidence["source"] == "ivi:cast"
+            if cast_roles:
+                preferences["credits"][uid] = -cast_roles
+            if (strict_duration or preferred_duration) and (runtime := self.credit.runtime(uid)):
                 actual_seconds = runtime.get("seconds", runtime["minutes"] * 60)
                 approximate = preferred_duration and preferred_duration.approximate
                 preferred_match = preferred_duration and (approximate or _within_duration(runtime, preferred_duration))
@@ -1051,23 +1067,42 @@ class SessionSearch:
                     if approximate:
                         distance = abs(actual_seconds - preferred_duration.maximum * 60)
                         hit.score_parts["runtime_distance_seconds"] = distance
-                        hit.score += 0.1 / (1 + distance / 600)
+                        preferences["runtime_pref"][uid] = distance
                     elif preferred_match:
-                        hit.score += 0.1
-            for mask in preference_masks:
-                if mask[self.base.index.uid_pos[hit.item.uid]]:
-                    hit.score += 0.1
-            if hit.score_parts.get("ivi_top_250"):
+                        preferences["runtime_pref"][uid] = 0.0
+            if wanted := sum(bool(mask[self.base.index.uid_pos[uid]]) for mask in preference_masks):
+                preferences["catalog_pref"][uid] = -wanted
+            if uid in preferences["ivi_top_250"]:
                 specifics.append(Reason("rating", "На карточке Иви есть отметка «Топ-250».",
-                                        "ivi:shield", self.mood.meta[hit.item.uid].source_url))
-            hit.reasons = specifics + hit.reasons
-            if hit.item.kind == "series" and hit.item.id in self.movie_ids:
-                original_url = hit.item.url
-                bound_url = bge_retrieval.canonical_series_url(self.bge_index, hit.item.uid)
-                hit.item = replace(hit.item, url=bound_url or "")
-                hit.reasons = [
-                    replace(reason, url=bound_url) if reason.url == original_url else reason for reason in hit.reasons
-                ]
+                                        "ivi:shield", self.mood.meta[uid].source_url))
+            # On a genre-led search with a running-time limit, prefer ordinary
+            # features whose primary catalogue genre matches, then the Иви rating.
+            if genre_led:
+                preferences["ivi_rating"][uid] = -(hit.item.rating or 0.0)
+                if ("Фильмы" in hit.item.categories and hit.item.genres
+                        and hit.item.genres[0] in plan.constraints.genres_all):
+                    preferences["primary_genre"][uid] = 0.0
+            specifics_of[uid] = specifics
+        if quantities:
+            hits = [hit for hit in hits if any(supports_quantities(reason.text, quantities)
+                                               for reason in (*specifics_of[hit.item.uid], *hit.reasons))]
+        preferences["topic_support"] = {uid: -level for uid, level in topic_levels.items()}
+        preferences["rating_prior"] = {hit.item.uid: -float(self.quality[self.base.index.uid_pos[hit.item.uid]])
+                                       for hit in hits}
+        plan_types = [plan.strategy]
+        for kind, active in (
+            ("title", bool(direct)), ("scene_exact", explicit_scene), ("recall", recall),
+            ("person", bool(credit.matches)), ("tone", bool(positive)), ("light_comedy", light_tone),
+            ("runtime", bool(preferred_duration)),
+            ("runtime_only", bool(preferred_duration and preferred_duration.approximate
+                                  and not (open_selection or positive or story or catalog_preferences))),
+            ("catalog_pref", bool(catalog_preferences)), ("external_rating", bool(rt_request)),
+            ("topic", bool(topic)), ("genre_runtime", genre_led),
+        ):
+            if active:
+                plan_types.append(kind)
+        hits = self._fuse(hits, sources, preferences, plan_types, trace)
+        # After fusion only the explicit order the viewer asked for changes the list.
         if (rt_request and not (direct or story or positive or preferred_duration or catalog_preferences)
                 and (plan.constraints.sort is None or
                      (plan.constraints.sort == "rating" and not RATING_SOURCE.search(cleaned)))):
@@ -1080,41 +1115,29 @@ class SessionSearch:
                 "year_asc": lambda item: item.year_from or 9999,
             }[plan.constraints.sort]
             hits.sort(key=lambda hit: (criterion(hit.item), -hit.score))
-        elif (preferred_duration and preferred_duration.approximate
-              and not (open_selection or positive or story or catalog_preferences)):
-            hits.sort(key=lambda hit: (hit.score_parts.get("runtime_distance_seconds", float("inf")), -hit.score))
-        elif not open_selection and (positive or preferred_duration or catalog_preferences):
-            hits.sort(key=lambda hit: -hit.score)
-        elif (strict_duration and plan.constraints.genres_all and not (direct or story
-                or plan.constraints.categories_any or plan.constraints.tags_all)):
-            # On a genre-led search, prefer ordinary features whose primary
-            # catalogue genre matches. Keep other genres and animation available.
-            hits.sort(key=lambda hit: (
-                not ("Фильмы" in hit.item.categories and hit.item.genres
-                     and hit.item.genres[0] in plan.constraints.genres_all),
-                -(hit.item.rating or 0), -hit.score,
-            ))
-        if credit.matches and not (direct or story or plan.constraints.sort):
-            hits.sort(key=lambda hit: -sum(
-                self.credit.evidence(hit.item.uid, actor)["source"] == "ivi:cast" for actor in credit.matches
-            ))
-        if quantities:
-            hits = [hit for hit in hits if any(supports_quantities(reason.text, quantities) for reason in hit.reasons)]
-        if topic:
-            supported = []
-            for hit in hits:
-                level = self._topic_support(hit.item, topic)
-                if level:
-                    hit.score_parts["topic_support"] = level
-                    supported.append(hit)
-            hits = supported
-            if not plan.constraints.sort:
-                hits.sort(key=lambda hit: -hit.score_parts["topic_support"])
+        suggestions = ()
+        if open_selection:
+            hits, suggestions, offered = self._open_selection(hits)
+            trace["strategy"] = "open_tone_selection"
+            trace["offered_tones"] = offered
+            warnings = [warning for warning in warnings if not warning.startswith("Запрос без условий")]
+        if negative and hits:
+            warnings.append("Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. "
+                            "Для оставшихся фильмов данных может быть недостаточно.")
+        for hit in hits:
+            hit.reasons = specifics_of[hit.item.uid] + hit.reasons
+            if hit.item.kind == "series" and hit.item.id in self.movie_ids:
+                original_url = hit.item.url
+                bound_url = bge_retrieval.canonical_series_url(self.bge_index, hit.item.uid)
+                hit.item = replace(hit.item, url=bound_url or "")
+                hit.reasons = [
+                    replace(reason, url=bound_url) if reason.url == original_url else reason for reason in hit.reasons
+                ]
         if plan.top_n is not None:
             hits = hits[:plan.top_n]
         for position, hit in enumerate(hits, 1):
             hit.rank = position
-            hit.score = round(hit.score, 4)
+            hit.score = round(hit.score, 6)
         if not hits:
             trace["why_empty"] = "subtitles_unavailable" if SCENES_UNAVAILABLE in warnings else "no_supported_match"
         # Catalogue spelling hypotheses can be unrelated to the final result,
@@ -1173,7 +1196,7 @@ class SessionSearch:
         return eligible
 
     def _retrieve_story(self, catalogue_hits, story, eligible, explicit_scene, recall, strict_quote,
-                        episode_question=False, *, recovered_quote="", topic=None):
+                        episode_question=False, *, recovered_quote="", topic=None, catalogue_source="catalog_text"):
         requested = set(stems(story))
         started = perf_counter()
         plots = self.plot.search(story, eligible, limit=16) if requested and not strict_quote else []
@@ -1217,29 +1240,35 @@ class SessionSearch:
         semantic, stages["bge_m3"] = bge_retrieval.retrieve(
             self.bge_index, story, eligible, self.items, self.movie_ids, strict_quote=strict_quote,
             episode_only=episode_question, topic=topic)
-        hits = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic)
+        hits, sources = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic,
+                                      catalogue_source=catalogue_source)
         return hits, {"scene_candidates": len(scenes) + len(dense), "external_story_facts": len(facts),
-                      "scene_vector_search": vector_status, "retrieval": stages}
+                      "scene_vector_search": vector_status, "retrieval": stages}, sources
 
-    def _combine(self, catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic=()):
+    def _combine(self, catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic=(), *,
+                 catalogue_source="catalog_text"):
+        """Attach the evidence of every retriever and return its ranked candidate list.
+
+        Returns the hits (catalogue order, then new candidates) and ``{source: [uid, …]}``; each
+        source keeps its own order. Scores are assigned later by one weighted RRF (``_fuse``)."""
         hits = {hit.item.uid: hit for hit in catalogue_hits}
+        sources = {catalogue_source: list(hits)} if hits else {}
         if self.bge_index is None and catalogue_hits and not explicit_scene and not facts:
             plots = ()
         if not plots and not scenes and not dense and not facts and not semantic:
-            return catalogue_hits
-        scores = {hit.item.uid: 1.4 / (10 + hit.rank) for hit in catalogue_hits}
-        for rank, match in enumerate(plots, 1):
+            return list(catalogue_hits), sources
+        for match in plots:
             item = self.items[match.uid]
             hit = hits.setdefault(match.uid, Hit(item, 0.0, 0))
             hit.reasons.insert(0, Reason("story", f"Похожее описание в каталоге. {match.excerpt}",
                                          "catalog:synopsis", item.url))
-            weight = (0.8 + match.score) if match.match_kind == "lexical" else (0.35 + match.score)
-            scores[match.uid] = scores.get(match.uid, 0.0) + weight / (10 + rank)
+            sources.setdefault("plot_lexical" if match.match_kind == "lexical" else "plot_dense", []).append(match.uid)
 
+        # Without an explicit scene request, subtitles only explain titles found elsewhere.
         attach_only = not explicit_scene and bool(hits or facts)
-        for stream, weight in ((scenes, 2.5 if recall else 1.2), (dense, 0.8)):
+        for stream, dense_stream in ((scenes, False), (dense, True)):
             seen = set()
-            for rank, scene in enumerate(stream, 1):
+            for scene in stream:
                 uid = scene.uid
                 if uid in seen or (attach_only and uid not in hits):
                     continue
@@ -1252,28 +1281,41 @@ class SessionSearch:
                                          scene.manifest_ref, scene.match_kind, scene.uid, scene.srt_file, scene.sha256)
                     hit.reasons.insert(0 if explicit_scene or not hit.reasons else 1, reason)
                 if not attach_only:
-                    vote = 3.2 if explicit_scene and scene.match_kind == "exact" else weight
-                    scores[uid] = scores.get(uid, 0.0) + vote / (10 + rank)
-        for rank, (uid, reason) in enumerate(facts, 1):
+                    name = ("scene_dense" if dense_stream else
+                            "scene_exact" if scene.match_kind == "exact" else "scene_lexical")
+                    sources.setdefault(name, []).append(uid)
+        for uid, reason in facts:
             hit = hits.setdefault(uid, Hit(self.items[uid], 0.0, 0))
             hit.reasons.insert(0, reason)
-            scores[uid] = scores.get(uid, 0.0) + (2.5 if recall else 1.2) / (10 + rank)
+            sources.setdefault("story_facts", []).append(uid)
         # A long series or a densely overlapping subtitle track still gets
         # just one BGE rank vote. Keep each independently sourced explanation.
-        voted = set()
         for _, reason in semantic:
             uid = reason.uid
             hit = hits.setdefault(uid, Hit(self.items[uid], 0.0, 0))
-            if uid not in voted:
-                voted.add(uid)
-                scores[uid] = scores.get(uid, 0.0) + 1.4 / (10 + len(voted))
+            sources.setdefault("bge_m3", []).append(uid)
             if hit.reasons and hit.reasons[0].kind in {"scene", "story", "episode"}:
                 hit.reasons.append(reason)
             else:
                 hit.reasons.insert(0, reason)
-        for uid, hit in hits.items():
-            hit.score = scores[uid]
-        return sorted(hits.values(), key=lambda hit: (-hit.score, hit.item.uid))
+        return list(hits.values()), sources
+
+    def _fuse(self, hits, sources, preferences, plan_types, trace):
+        """One weighted RRF over the retrievers and soft preferences (``planner.ranking``).
+
+        Weights come from ``RankConfig.rrf_weights`` scaled by ``plan_weight_boosts`` for the plan
+        types. Each source's contribution is kept in ``score_parts`` and ``trace["fusion"]``."""
+        fusion = fuse_sources(sources, plan_weights(self.cfg, plan_types), k=self.cfg.rrf_k,
+                              candidates=[hit.item.uid for hit in hits], preferences=preferences)
+        by_uid = {hit.item.uid: hit for hit in hits}
+        fused = []
+        for entry in fusion.order:
+            hit = by_uid[entry.uid]
+            hit.score = entry.score
+            hit.score_parts.update({f"fusion.{name}": round(part, 6) for name, part in entry.parts.items()})
+            fused.append(hit)
+        trace["fusion"] = {**fusion.trace(), "plan_types": list(dict.fromkeys(plan_types))}
+        return fused
 
 
 def _stage(uids: list[str], started: float, status: str) -> dict:
