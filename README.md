@@ -77,6 +77,7 @@ python -m ivi_agent.server --port 8765
 | `IVI_PORT` | Порт на хосте для Compose, по умолчанию `8765` |
 | `IVI_BGE_INDEX`, `IVI_BGE_MODEL`, `IVI_BGE_DEVICE` | Значения по умолчанию для флагов BGE. Профиль `compose.bge.yaml` задаёт их сам, а `IVI_BGE_DIR` указывает каталог с индексом и моделью на хосте |
 | `IVI_LANGFUSE_ENABLED`, `IVI_LANGFUSE_HOST`, `IVI_LANGFUSE_PUBLIC_KEY`, `IVI_LANGFUSE_SECRET_KEY` | Необязательные метрики в локальном Langfuse. [Подробности](docs/LANGFUSE_LOCAL.md) |
+| `IVI_LANGFUSE_CONTENT=1` | Содержательная трасса планировщика на локальном стенде. По умолчанию выключена. [Режим разработки](docs/LANGFUSE_LOCAL.md#содержательные-трассы-планировщика) |
 | `IVI_RATING_PRIOR` | `catalog` (по умолчанию) или `bayes`. Режим сглаженного рейтинга. [Подробности](docs/SEARCH.md) |
 | `IVI_PLANNER`, `IVI_PLANNER_*`, `DEEPSEEK_API_KEY`, `ROUTERAI_API_KEY` | Планировщик на LLM. [Подробности](docs/PLANNER.md) |
 | `IVI_EVAL_SCENES` | Путь к индексу FTS5 для прогона `eval.seans:SeansAgent`, по умолчанию `data/scenes.db` |

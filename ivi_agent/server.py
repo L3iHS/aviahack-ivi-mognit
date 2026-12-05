@@ -17,7 +17,7 @@ import secrets
 import threading
 import time
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
 from .langfuse_local import Channel, LocalLangfuse, Operation
+from .langfuse_trace import DialogTrace
 from .types import Constraints, Hit, QueryPlan, Response
 
 if TYPE_CHECKING:
@@ -406,12 +407,12 @@ class State:
         return {**data, "snapshot_id": self.deployment["snapshot_id"]}
 
     def _record_local_metrics(self, operation: Operation, channel: Channel, elapsed: float, count: int,
-                              trace: dict | None = None) -> None:
+                              trace: dict | None = None, debug: DialogTrace | None = None) -> None:
         if self._langfuse is not None:
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
             self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval,
-                                  planner=trace)
+                                  planner=trace, debug=debug)
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
@@ -515,7 +516,9 @@ class State:
         selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
-            with self._search_scope():
+            debug = (self._langfuse.debug_dialog(query, conversation_id, self.deployment["snapshot_id"])
+                     if self._langfuse is not None else None)
+            with self._search_scope(), (debug.activate() if debug is not None else nullcontext()):
                 dialog = self._dialog_agent()
                 if getattr(dialog, "planner", None) is not None:
                     # Планировщику нужна открытая подборка: обсуждение и контекст для модели.
@@ -559,8 +562,10 @@ class State:
             data.update(discussion_kind=result.discussion_kind, selection_query=selection_query,
                         selection_unchanged=bool(result.context["turns"]))
         if cursor is None:
+            if debug is not None:
+                debug.finish(result.response.trace, result.status)
             self._record_local_metrics(Operation.DIALOG, Channel.SESSION, elapsed, len(page.hits),
-                                       result.response.trace)
+                                       result.response.trace, debug)
         else:
             self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits))
         return data

@@ -13,10 +13,12 @@
 from __future__ import annotations
 
 import logging
-from time import perf_counter
+from time import perf_counter, time_ns
 from typing import Any
 
+from ..langfuse_trace import ACTIVE_TRACE
 from ..session_search import ConversationResult, InvalidContext, _context_turns
+from .contract import version_fields
 from .loop import AgentLoop, PlannerFailure
 
 LOG = logging.getLogger(__name__)
@@ -53,12 +55,12 @@ def router_from_env(session) -> "PlannerRouter | None":
 def planner_status(router: "PlannerRouter | None") -> dict:
     """Для /api/health: planner = llm | fallback | off и модель (без ключа)."""
     if router is not None:
-        return {"planner": router.status, "planner_model": router.model}
+        return {"planner": router.status, "planner_model": router.model, **version_fields()}
     mode, client, _ = planner_settings()
     if mode == "off":
-        return {"planner": "off", "planner_model": None}
+        return {"planner": "off", "planner_model": None, **version_fields()}
     return {"planner": "llm" if client is not None else "fallback",
-            "planner_model": getattr(client, "model", None)}
+            "planner_model": getattr(client, "model", None), **version_fields()}
 
 
 class PlannerRouter:
@@ -104,9 +106,14 @@ class PlannerRouter:
             except Exception as exc:  # noqa: BLE001 — сбой планировщика не должен ронять поиск
                 LOG.exception("Planner failed; using the local parser")
                 reason = f"internal_error:{type(exc).__name__}"
+        debug = ACTIVE_TRACE.get()
+        local_started_ns = time_ns() if debug is not None else 0
         result = self.session.search(query, context, use_planner=False)
+        if debug is not None:
+            debug.add("local_search", "span", local_started_ns, turn=0, metadata={"reason": reason},
+                      output={"status": result.status, "results": len(result.response.hits)})
         planner_trace = {"planner": "fallback", "fallback_reason": reason, "planner_model": self.model,
-                         "router_ms": round((perf_counter() - started) * 1000, 1)}
+                         "router_ms": round((perf_counter() - started) * 1000, 1), **version_fields()}
         if partial.get("turns"):
             planner_trace["planner_turns"] = partial["turns"]
         result.response.trace = {**result.response.trace, **planner_trace}

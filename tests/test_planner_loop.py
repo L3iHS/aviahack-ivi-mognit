@@ -233,7 +233,7 @@ def test_tools_run_in_parallel(planner_session):
             time.sleep(0.4)
             result = super().run(call, ctx)
             with lock:
-                spans.append((started, time.perf_counter()))
+                spans.append((call.tool, started, time.perf_counter()))
             return result
 
     query = "фильм про врача и про космос"
@@ -244,8 +244,21 @@ def test_tools_run_in_parallel(planner_session):
     loop = AgentLoop(planner_session, client, tools=SlowTools(planner_session))
     router = PlannerRouter(planner_session, client=client, mode="on", loop=loop)
     result = router.search(query)
-    assert result.response.trace["planner"] == "llm" and len(spans) == 3
-    assert max(start for start, _ in spans) < min(end for _, end in spans)   # все три шли одновременно
+    assert result.response.trace["planner"] == "llm"
+    (first, _, filtered), *searches = spans
+    assert first == "catalog_filter" and len(searches) == 3
+    assert filtered <= min(start for _, start, _ in searches)
+    assert max(start for _, start, _ in searches) < min(end for _, _, end in searches)
+
+
+def test_empty_search_plan_uses_local_parser_without_model_retry(planner_session):
+    query = "французские комедии до 2010 года"
+    result, client = run(planner_session, [step("new_search", done=False)], query)
+    trace = result.response.trace
+    assert trace["planner"] == "fallback" and trace["fallback_reason"] == "empty_plan"
+    assert len(client.calls) == 1
+    assert result.response.hits and all(hit.item.country == "Франция" and "Комедии" in hit.item.genres
+                                        and hit.item.year_from < 2010 for hit in result.response.hits)
 
 
 def _tones(source, *tones, situation="выходной"):

@@ -21,27 +21,85 @@ from typing import Any, Iterable, Optional, Sequence
 
 from pydantic import ValidationError
 
-from .schema import (AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
-                     SceneDense, SceneExact, TitleLookup, ToneProfile)
-
-MAX_CALLS = 6
-MAX_TEXT = 300
-MAX_EXCLUDE_TERMS = 8
-YEAR_FLOOR = 1880
-YEAR_CEIL = 2100
-MINUTES_MAX = 600
-TOP_N_MAX = 50
-STANDARD_AGES = (0, 6, 12, 16, 18)
+from ..query import parse_query
+from ..session_search import (LONG_EVENING, QUOTED_TEXT, SCENE_SUFFIX, TIME, TIME_POSTFIX, parse_duration,
+                              split_literal_quote, split_story)
+from .schema import (MAX_CALLS, MAX_EXCLUDE_TERMS, MAX_TEXT, MINUTES_MAX, STANDARD_AGES, TOP_N_MAX, YEAR_CEIL,
+                     YEAR_FLOOR, AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch,
+                     PlotDense, SceneDense, SceneExact, TitleLookup, ToneProfile)
 
 # Признаки того, что в реплике речь о человеке; без них неопознанное «имя» (город, студия) отбрасывается.
 _PERSON_CUE = re.compile(
     r"(?<!\w)(?:с|со|от|актер\w*|актрис\w*|режисс\w*|снят\w*|снял\w*|сыграл\w*|игра\w*|участи\w*|роль|роли|"
     r"главн\w*|звезд\w*|фильмограф\w*)(?!\w)")
+_MOVIE = re.compile(r"\b(?:фильм(?:а|у|ом|е|ы|ов|ам|ами|ах)?|кино(?=\s+(?:про|о|об|где)\b))\b")
+_SERIES = re.compile(r"\bсериал(?:а|у|ом|е|ы|ов|ам|ами|ах)?\b")
+_KIDS = re.compile(r"\bдля\s+(?:детей|ребенка)\b")
+_NEGATION = re.compile(r"\b(?:не(?:\s+(?:хочу|ищу|предлагай|показывай)(?:\s+смотреть)?)?|без|кроме)\s+$")
+_PREFERENCE = re.compile(r"\b(?:желательно|предпочтительно|лучше|скорее)\s+(?:\w+\s+){0,3}$")
+_YEAR_BOUND = re.compile(r"\b(?:после|позже|до|раньше)\s+(?:18|19|20|21)\d{2}\b")
 
 
 def norm(text: str) -> str:
     """Регистр, ё→е, знаки препинания и пробелы — для сравнения дословности."""
     return " ".join(re.sub(r"[^\w]+", " ", str(text).lower().replace("ё", "е")).split())
+
+
+def _catalog_frame(text: str, literals: Iterable[str] = ()) -> str:
+    text, _ = split_literal_quote(text)
+    text = QUOTED_TEXT.sub(" ", text)
+    for literal in literals:
+        words = [re.escape(word).replace("е", "[её]") for word in norm(literal).split()]
+        if words:
+            text = re.sub(r"\b" + r"[^\w]+".join(words) + r"\b", " ", text, flags=re.I)
+    ending = SCENE_SUFFIX.search(text)
+    frame, _ = split_story(text)
+    return f"{frame}. {ending[0]}" if ending else frame
+
+
+def _requests(text: str, pattern: re.Pattern) -> bool:
+    for clause in re.split(r"[,.;:!?]", text):
+        clause = norm(clause)
+        for match in pattern.finditer(clause):
+            prefix = clause[:match.start()]
+            if not (_NEGATION.search(prefix) or _PREFERENCE.search(prefix)):
+                return True
+    return False
+
+
+def _requested_kind(text: str) -> str | None:
+    movie, series = _requests(text, _MOVIE), _requests(text, _SERIES)
+    if movie == series:
+        return None
+    return "movie" if movie else "series"
+
+
+def _year_bound_phrases(text: str) -> set[str]:
+    phrases = set()
+    for clause in re.split(r"[,.;:!?]", text):
+        clause = norm(clause)
+        if clause.startswith(("не хочу ", "не ищу ", "в каком фильме ", "в каком сериале ")):
+            continue
+        for match in _YEAR_BOUND.finditer(clause):
+            prefix = clause[:match.start()]
+            if not (_NEGATION.search(prefix) or _PREFERENCE.search(prefix)):
+                phrases.add(match[0])
+    return phrases
+
+
+def _duration_bounds(text: str) -> dict[bool, tuple[int, str]]:
+    limits: dict[bool, tuple[int, str]] = {}
+    for pattern in (TIME, TIME_POSTFIX, LONG_EVENING):
+        for match in pattern.finditer(text):
+            source = match[0].strip()
+            _, hard, soft = parse_duration(source)
+            for duration in (hard, soft):
+                if duration:
+                    limit = duration.maximum if duration.inclusive else duration.maximum - 1
+                    current = limits.get(duration.preferred)
+                    if 1 <= limit <= MINUTES_MAX and (current is None or limit < current[0]):
+                        limits[duration.preferred] = limit, source
+    return limits
 
 
 class PlanRejected(ValueError):
@@ -220,6 +278,7 @@ class _Check:
         self.step, self.dictionary = step, dictionary
         self.query_n = norm(query)
         self.query = query
+        self.frames = [_catalog_frame(text) for text in (query, *history)]
         self.haystack = " ".join(filter(None, [self.query_n, *(norm(h) for h in history)]))
         self.selection = set(selection_uids)
         self.dropped: list[Dropped] = []
@@ -320,6 +379,8 @@ class _Check:
         if not constrained:
             self.drop(call, "*", call.model_dump(mode="json", exclude={"id", "source", "tool"}), "empty_after_validation")
             return None
+        if call.required and call.year_min is None and call.year_max is None:
+            result = self.restore_year_bound(result)
         if call.required and result != call and any(x.call_id == call.id and x.field != "source" for x in self.dropped):
             self.notes.append(f"{call.id}: жёсткое условие ослаблено после отбрасывания полей, см. dropped")
         return result
@@ -331,14 +392,77 @@ class _Check:
         и «не фильм» формат не задают."""
         if not call.required or call.kinds or call.categories_any:
             return
-        source = norm(call.source)
-        movie = re.search(r"(?<!не )(?<![а-я])фильм", source)
-        series = re.search(r"(?<!не )(?<![а-я])сериал", source)
-        if bool(movie) == bool(series):
-            return
-        kind = "movie" if movie else "series"
-        update["kinds"] = [kind]
-        self.notes.append(f"{call.id}.kinds: «{kind}» выведено из основания «{call.source}»")
+        kind = _requested_kind(_catalog_frame(call.source))
+        if kind and any(kind == _requested_kind(frame) for frame in self.frames):
+            update["kinds"] = [kind]
+            self.notes.append(f"{call.id}.kinds: «{kind}» выведено из основания «{call.source}»")
+
+    def restore_year_bound(self, call: CatalogFilter) -> CatalogFilter:
+        """Восстанавливает границу выпуска при явном основании в текущей реплике и вызове."""
+        if bound := self.grounded_year_bound(call.source):
+            field, value = bound
+            self.notes.append(f"{call.id}.{field}: восстановлена явная граница {value}")
+            return call.model_copy(update={field: value})
+        return call
+
+    def grounded_year_bound(self, source: str) -> tuple[str, int] | None:
+        uttered = _year_bound_phrases(self.frames[0])
+        if len(uttered) != 1 or not uttered <= _year_bound_phrases(_catalog_frame(source)):
+            return None
+        phrase, = uttered
+        constraints = parse_query(phrase).constraints
+        for field in ("year_min", "year_max"):
+            value = getattr(constraints, field)
+            if value is not None and YEAR_FLOOR <= value <= YEAR_CEIL:
+                return field, value
+        return None
+
+    def year_bound_from_dropped_call(self) -> dict:
+        rejected = {(drop.call_id, drop.value) for drop in self.dropped
+                    if drop.field == "source" and drop.reason == "source_not_in_utterance"}
+        if not rejected:
+            return {}
+        for call in self.step.calls:
+            if not isinstance(call, CatalogFilter) or not call.required or (call.id, call.source) not in rejected:
+                continue
+            if bound := self.grounded_year_bound(call.source):
+                field, value = bound
+                if getattr(call, field) == value:
+                    return {field: value}
+        return {}
+
+    def restore_catalog_fields(self, calls: list) -> list[CatalogFilter]:
+        """Восстанавливает явные условия из реплики при пропуске поля в пригодном плане."""
+        if not calls or self.step.action not in ("new_search", "refine"):
+            return []
+        literals = [call.title for call in calls if isinstance(call, TitleLookup)]
+        literals.extend(call.quote for call in calls if isinstance(call, SceneExact))
+        text = _catalog_frame(self.query, literals)
+        filters = [c for c in calls if isinstance(c, CatalogFilter)]
+        hard = [c for c in filters if c.required]
+        soft = [c for c in filters if not c.required]
+        args = {}
+        if not any(c.kinds or c.categories_any for c in hard) and (kind := _requested_kind(text)):
+            args["kinds"] = [kind]
+        if all(c.year_min is None and c.year_max is None for c in hard):
+            args.update(self.year_bound_from_dropped_call())
+        if _requests(text, _KIDS) and all(c.age_max is None for c in hard):
+            age = parse_query(text).constraints.age_max
+            if age is not None:
+                args["age_max"] = age
+        limits = _duration_bounds(text)
+        if False in limits and all(c.max_minutes is None for c in hard):
+            limit, _ = limits[False]
+            if all(c.min_minutes is None or c.min_minutes <= limit for c in hard):
+                args["max_minutes"] = limit
+        recovered = [CatalogFilter(id="", source=self.query, **args)] if args else []
+        if True in limits and all(c.max_minutes is None for c in soft):
+            limit, source = limits[True]
+            recovered.append(CatalogFilter(id="", source=source, required=False, max_minutes=limit))
+        if recovered:
+            self.notes.extend("catalog_filter: восстановлены " + ", ".join(sorted(call.model_fields_set - {"id", "source", "required"}))
+                              for call in recovered)
+        return recovered
 
     def title_lookup(self, call: TitleLookup) -> Optional[TitleLookup]:
         title = call.title.strip()
@@ -463,6 +587,7 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
     for extra in calls[MAX_CALLS:]:
         check.drop(extra, "*", extra.tool, "over_limit")
     calls = calls[:MAX_CALLS]
+    calls.extend(check.restore_catalog_fields(calls))
     used: set[str] = set()
     for index, call in enumerate(calls):
         if call.id in used or not call.id:

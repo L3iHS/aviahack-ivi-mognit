@@ -27,13 +27,14 @@ import threading
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field, replace
-from time import perf_counter
+from time import perf_counter, time_ns
 from typing import Any, Callable
 
 from .. import bge_retrieval
 from ..discussion import OUT_OF_SCOPE, discussion_kind
 from ..film_tone import VERSION as FILM_TONE_VERSION
 from ..index import title_key
+from ..langfuse_trace import ACTIVE_TRACE
 from ..mood import VERSION as MOOD_VERSION
 from ..rank import _filter_reasons, _rating_reason
 from ..session_search import (EMPTY, MAX_TURNS, OPEN_TONES, ConversationResult, Duration, InvalidContext,
@@ -41,15 +42,15 @@ from ..session_search import (EMPTY, MAX_TURNS, OPEN_TONES, ConversationResult, 
 from ..text import normalize as norm, stems
 from ..types import Constraints, Hit, QueryPlan, Reason, Response
 from ..viewer_intent import TonePreference
+from .contract import version_fields
 from .fusion import RRF_K, Fused, rrf_fuse
 from .llm import LLMError
-from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
+from .schema import (LOOP_TURNS, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
                      SceneDense, SceneExact, TitleLookup, ToneProfile, json_schema)
 from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContext, ToolResult, Tools, constraints_of
 
 DEFAULT_BUDGET_S = 20.0
 DEFAULT_TIMEOUT_S = 8.0
-LOOP_TURNS = 3
 PLAN_CACHE = 256
 # Базовые веса источников в RRF. `RankConfig.rrf_weights` переопределяет их по имени инструмента.
 DEFAULT_WEIGHTS = {
@@ -252,6 +253,7 @@ class AgentLoop:
     # ------------------------------------------------------------------ основной цикл
     def run(self, query: str, context: dict | None = None, selection: list[Hit] | None = None) -> LoopResult:
         started = perf_counter()
+        debug = ACTIVE_TRACE.get()
         deadline = started + self.budget_s
         previous = _context_turns(context)
         selection = list(selection or [])
@@ -259,7 +261,7 @@ class AgentLoop:
         selection_view = [{"rank": rank, "uid": hit.item.uid, "title": hit.item.title, "year": hit.item.year_from}
                           for rank, hit in enumerate(selection[:10], 1)]
         trace: dict[str, Any] = {"planner": "llm", "fallback_reason": None, "query": query, "history": previous,
-                                 "model": getattr(self.client, "model", None), "turns": []}
+                                 "model": getattr(self.client, "model", None), "turns": [], **version_fields()}
         observations: list[dict] | None = None
         carried_hard: list = []
         first: tuple | None = None       # (calls, execution, outcome) первого исполненного хода
@@ -275,9 +277,12 @@ class AgentLoop:
                 raise PlannerFailure("budget_exceeded", trace)
             record: dict[str, Any] = {"turn": turn}
             trace["turns"].append(record)
+            if debug is not None:
+                debug.turn = turn
             turn_started = perf_counter()
             messages = api.build_messages(query, previous, selection_view, observations, api.hint)
             call_started = perf_counter()
+            call_started_ns = time_ns() if debug is not None else 0
             try:
                 llm = self.client.complete(messages, self.schema, name="agent_step",
                                            timeout=min(self.timeout_s, remaining))
@@ -290,19 +295,26 @@ class AgentLoop:
                     trace["stopped"] = record["error"]
                     break
                 raise PlannerFailure(record["error"], trace) from exc
+            else:
+                record["llm_outcome"] = "success"
+                record["llm"] = {"seconds": llm.seconds, "usage": llm.usage, "cost_rub": llm.cost_rub, "model": llm.model,
+                                 "provider": llm.provider, "generation_id": llm.generation_id}
+                record["raw_plan"] = llm.content
             finally:
                 record["llm_call_ms"] = round((perf_counter() - call_started) * 1000, 3)
-            record["llm_outcome"] = "success"
-            record["llm"] = {"seconds": llm.seconds, "usage": llm.usage, "cost_rub": llm.cost_rub, "model": llm.model,
-                             "provider": llm.provider, "generation_id": llm.generation_id}
-            record["raw_plan"] = llm.content
+                if debug is not None:
+                    debug.generation(self.client, messages, self.schema, call_started_ns, time_ns(), record)
             validation_started = perf_counter()
+            validation_started_ns = time_ns() if debug is not None else 0
             try:
                 step = api.parse_step(llm.content)
             except Exception as exc:  # noqa: BLE001 — PlanRejected и любой мусор в ответе
                 record["error"] = "plan_rejected:" + str(getattr(exc, "reason", type(exc).__name__))
                 record["validation_outcome"] = "rejected"
                 record["validation_ms"] = round((perf_counter() - validation_started) * 1000, 3)
+                if debug is not None:
+                    debug.add("validate_plan", "guardrail", validation_started_ns,
+                              metadata={"duration_ms": record["validation_ms"]}, error=record["error"])
                 if best:
                     trace["stopped"] = record["error"]
                     break
@@ -312,6 +324,10 @@ class AgentLoop:
             record["validation"] = validated.to_trace()
             record["validation_outcome"] = "accepted" if validated.usable else "rejected"
             record["validation_ms"] = round((perf_counter() - validation_started) * 1000, 3)
+            if debug is not None:
+                debug.add("validate_plan", "guardrail", validation_started_ns, output=record["validation"],
+                          metadata={"duration_ms": record["validation_ms"]},
+                          error=None if validated.usable else "empty_plan")
             record["llm_ms"] = round((perf_counter() - turn_started) * 1000, 1)
             step = validated.step
             if perf_counter() > deadline:
@@ -354,7 +370,10 @@ class AgentLoop:
                 execution = self._execute(calls, query, selection, deadline)
             except PlannerFailure as exc:
                 raise PlannerFailure(exc.reason, trace) from exc
+            fusion_started_ns = time_ns() if debug is not None else 0
             outcome = self._fuse(execution, calls)
+            if debug is not None:
+                debug.add("fuse_sources", "span", fusion_started_ns, output=outcome.fusion)
             record.update(calls=[result.to_trace() for _, result in execution.pairs],
                           tools_ms=round((perf_counter() - tools_started) * 1000, 1),
                           after_hard_filters=len(execution.allowed), pool=outcome.pool, results=len(outcome.hits))
@@ -396,7 +415,10 @@ class AgentLoop:
             return self._discussion(query, context, previous, OUT_OF_SCOPE, "out_of_scope")
         if step.action == "discuss":
             call = next(c for c in step.calls if c.tool == "discuss_selection")
-            result = self.tools.run(call, ToolContext(query, None, selection))
+            ctx = ToolContext(query, None, selection)
+            debug = ACTIVE_TRACE.get()
+            result = (debug.run_tool(self.tools.run, call, ctx, debug.turn) if debug is not None
+                      else self.tools.run(call, ctx))
             trace["turns"][-1]["calls"] = [result.to_trace()]
             return self._discussion(query, context, previous, result.extra["answer"], result.extra.get("kind"))
         turns = [*previous, query] if previous and len(previous) < MAX_TURNS else [query]
@@ -431,7 +453,11 @@ class AgentLoop:
             return []
         pool = ThreadPoolExecutor(max_workers=min(8, len(calls)), thread_name_prefix="planner-tool")
         try:
-            futures = [pool.submit(self.tools.run, call, ctx) for call in calls]
+            debug = ACTIVE_TRACE.get()
+            if debug is None:
+                futures = [pool.submit(self.tools.run, call, ctx) for call in calls]
+            else:
+                futures = [pool.submit(debug.run_tool, self.tools.run, call, ctx, debug.turn) for call in calls]
             _, pending = wait(futures, timeout=max(0.0, deadline - perf_counter()))
         finally:
             pool.shutdown(wait=False, cancel_futures=True)

@@ -20,6 +20,8 @@
 Все запросы — одиночные реплики; диалогов с контекстом в наборах нет (``context`` в кейсе поддерживается).
 
     python -m eval.planner_eval run --split dev --out eval/results/t0040-planner-dev.json
+    python -m eval.planner_eval run --split dev --replay-report eval/results/t0040-planner-dev.json --out /tmp/replay.json
+    python -m eval.planner_eval langfuse --report /tmp/replay.json --dataset planner-dev --run-name r5-replay
     python -m eval.planner_eval timeout --out eval/results/t0040-planner-timeout.json
     python -m eval.planner_eval summary --dev … --test … --timeout … --out eval/results/t0040-planner-vs-local.json
 
@@ -39,7 +41,9 @@ import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 from eval import metrics as M
 from eval.catalog import load_catalog
@@ -146,10 +150,11 @@ class CachingClient:
     def key(self, messages, schema, name) -> str:
         blob = json.dumps({"model": self.model, "effort": getattr(self.inner, "effort", None),
                            "max_tokens": getattr(self.inner, "max_tokens", None), "name": name,
+                           "provider": getattr(self.inner, "provider_name", None), "route": getattr(self.inner, "route", None),
                            "messages": messages, "schema": schema}, ensure_ascii=False, sort_keys=True)
         return hashlib.sha256(blob.encode()).hexdigest()
 
-    def reset(self) -> None:
+    def reset(self, *, case_id: str | None = None) -> None:
         self._local.ledger = []
 
     def ledger(self) -> list[dict]:
@@ -187,6 +192,41 @@ class CachingClient:
             tmp.write_text(json.dumps(dataclasses.asdict(result), ensure_ascii=False), encoding="utf-8")
             os.replace(tmp, path)
         return result
+
+
+class ReplayClient(CachingClient):
+    """Подаёт сохранённые ответы модели по ID запроса в прежнем порядке."""
+
+    def __init__(self, report: dict, cases: list[dict]):
+        meta = report["meta"]
+        super().__init__(SimpleNamespace(model=meta.get("model"), provider_name=meta.get("provider"),
+                                        effort=meta.get("effort"), timeout=meta.get("timeout_s"),
+                                        route=meta.get("route")), None)
+        rows = report["per_query"]["planner"]
+        by_id = {row["id"]: row for row in rows}
+        if len(by_id) != len(rows) or any(by_id.get(case["id"], {}).get("query") != case["query"] for case in cases):
+            raise ValueError("Запросы прогона и сохранённого отчёта различаются")
+        self._turns = {row["id"]: row["digest"]["turns"] for row in rows}
+
+    def reset(self, *, case_id: str | None = None) -> None:
+        super().reset(case_id=case_id)
+        self._local.turns = iter(self._turns[case_id])
+
+    def complete(self, messages, schema, *, name="agent_step", timeout=None):
+        from ivi_agent.planner.llm import ERROR_KINDS, LLMError, LLMResult
+
+        turn = next(self._local.turns, None)
+        raw = turn.get("raw") if turn is not None else None
+        stats = {"cached": turn is not None, "measured": 0.0, "original": 0.0, "usage": {}, "cost_rub": None}
+        if not isinstance(raw, str):
+            error = turn.get("error") if turn is not None else None
+            kind = (error or "").removeprefix("llm_")
+            self._note(**stats, error=error or "replay_exhausted")
+            raise LLMError(kind if kind in ERROR_KINDS else "provider")
+        with self._lock:
+            self.hits += 1
+        self._note(**stats)
+        return LLMResult(raw, model=self.model or "", provider=self.inner.provider_name)
 
 
 class SerialSession:
@@ -299,7 +339,7 @@ def run_planner(router, client: CachingClient, cases: list[dict], k: int, catalo
         loop._fuse = spying_fuse
 
     def one(case: dict) -> dict:
-        client.reset()
+        client.reset(case_id=case["id"])
         captured.turns = []
         started = time.perf_counter()
         response, error = None, None
@@ -446,14 +486,18 @@ def make_router(session, client, mode: str = "on"):
     return PlannerRouter(SerialSession(session), client=client, mode=mode)
 
 
-def live_client(timeout: float | None = None):
-    from ivi_agent.planner.llm import client_from_env
+def live_client(timeout: float | None = None, routerai_route: str | None = None):
+    from ivi_agent.planner.llm import RouterAIClient, client_from_env
     if timeout is not None:
         os.environ["IVI_PLANNER_TIMEOUT_S"] = str(timeout)
     client = client_from_env()
     if client is None:
         raise SystemExit("Клиент LLM не создан: задайте IVI_PLANNER=on IVI_PLANNER_PROVIDER=deepseek "
                          "IVI_PLANNER_KEY_PROXY=1")
+    if routerai_route:
+        if not isinstance(client, RouterAIClient):
+            raise SystemExit("--routerai-route применим только с IVI_PLANNER_PROVIDER=routerai")
+        client.route = routerai_route
     return client
 
 
@@ -463,18 +507,22 @@ def rank_config(session) -> dict:
 
 
 def meta_block(args, session, cases: list[dict], client) -> dict:
+    from ivi_agent.planner.contract import version_fields
+
+    inner = getattr(client, "inner", client)
     return {"protocol": PROTOCOL, "split": args.split, "suites": list(args.suites), "n": len(cases),
             "n_by_suite": dict(Counter(c["suite"] for c in cases)), "k": args.k,
-            "model": getattr(client, "model", None), "effort": getattr(getattr(client, "inner", client), "effort", None),
-            "provider": getattr(getattr(client, "inner", client), "provider_name", None),
+            "model": getattr(client, "model", None), "effort": getattr(inner, "effort", None),
+            "provider": getattr(inner, "provider_name", None), "route": getattr(inner, "route", None),
             "timeout_s": getattr(client, "timeout", None), "workers": args.workers,
             "rank_config": rank_config(session), "corpus": corpus_version(args.scenes),
             "eval_files_sha256": {name: sha256(ROOT / "eval" / name) for name in
                                   ("queries.jsonl", "mvp_cases.jsonl", "viewer_tone_cases.jsonl", "qrels.jsonl")},
             "prompts_sha256": sha256(ROOT / "ivi_agent/planner/prompts.py"),
             "validate_sha256": sha256(ROOT / "ivi_agent/planner/validate.py"),
+            **version_fields(),
             "revision": _revision(), "date": time.strftime("%Y-%m-%d"),
-            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"), "context_dialogs": 0}
+            "timestamp": datetime.now(timezone.utc).isoformat(), "context_dialogs": 0}
 
 
 def _revision() -> str | None:
@@ -508,20 +556,37 @@ def cmd_run(args) -> int:
         cases = [c for c in cases if c["id"] in args.ids]
     if args.limit:
         cases = cases[:args.limit]
+    if not cases:
+        raise SystemExit("По заданным параметрам нет запросов для оценки")
+    source = json.loads(args.replay_report.read_text(encoding="utf-8")) if args.replay_report else None
+    if source and (source["meta"]["corpus"] != corpus_version(args.scenes) or source["meta"]["k"] != args.k):
+        raise SystemExit("Для повтора нужны исходный корпус и тот же размер выдачи")
+    if source:
+        client = ReplayClient(source, cases)
+    else:
+        client = CachingClient(live_client(args.timeout, args.routerai_route), None if args.no_cache else args.cache_dir)
     session = make_session(args.scenes)
-    inner = live_client(args.timeout)
-    client = CachingClient(inner, None if args.no_cache else args.cache_dir)
-    router = make_router(session, client)
-    meta = meta_block(args, session, cases, client)
-    print(f"{len(cases)} запросов, модель {client.model}", flush=True)
-    t0 = time.perf_counter()
-    local_rows = run_local(session, cases, args.k, catalog)
-    print(f"local: {time.perf_counter() - t0:.1f} с", flush=True)
-    t0 = time.perf_counter()
-    planner_rows = run_planner(router, client, cases, args.k, catalog, args.workers)
+    try:
+        router = make_router(session, client)
+        meta = meta_block(args, session, cases, client)
+        if source:
+            source_meta = source["meta"]
+            meta["replay"] = {"source_report_sha256": sha256(args.replay_report),
+                              "prompt_version": source_meta.get("planner_prompt_version") or source_meta.get("prompts_sha256"),
+                              "contract_version": source_meta.get("planner_contract_version")}
+        print(f"{len(cases)} запросов, модель {client.model}", flush=True)
+        t0 = time.perf_counter()
+        local_rows = run_local(session, cases, args.k, catalog)
+        print(f"local: {time.perf_counter() - t0:.1f} с", flush=True)
+        t0 = time.perf_counter()
+        planner_rows = run_planner(router, client, cases, args.k, catalog, args.workers)
+    finally:
+        session.close()
     print(f"planner: {time.perf_counter() - t0:.1f} с; кэш {client.hits}, живых вызовов {client.misses}", flush=True)
     loc, pln = summarize_rows(local_rows), summarize_rows(planner_rows)
     meta["cache"] = {"hits": client.hits, "live_calls": client.misses}
+    if source:
+        meta["replay"]["exhausted_calls"] = sum(row["llm_errors"].count("replay_exhausted") for row in planner_rows)
     result = {"meta": meta, "local": {"summary": loc}, "planner": {"summary": pln, "ops": ops(planner_rows)},
               "comparison": comparison(local_rows, planner_rows),
               "per_query": {"local": slim(local_rows), "planner": slim(planner_rows)}}
@@ -530,12 +595,15 @@ def cmd_run(args) -> int:
                      ensure_ascii=False, indent=1))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    session.close()
+    if args.langfuse_dataset:
+        _publish(args.langfuse_dataset, args.langfuse_run_name, cases, catalog, result)
     return 0
 
 
 def cmd_timeout(args) -> int:
     """Искусственный таймаут провайдера: доля резервного пути должна быть 100%, выдача — как у local."""
+    from ivi_agent.planner.contract import version_fields
+
     catalog = load_catalog()
     cases = [c for c in load_cases("dev", ("bench",))][:: max(1, 82 // args.n)][:args.n]
     session = make_session(args.scenes)
@@ -548,7 +616,8 @@ def cmd_timeout(args) -> int:
     identical = sum(1 for r in rows if r["shown"] == by_id[r["id"]]["shown"])
     loc, pln = summarize_rows(local_rows), summarize_rows(rows)
     result = {"meta": {"protocol": PROTOCOL + "-timeout", "n": len(cases), "timeout_s": args.timeout_s,
-                       "model": client.model, "date": time.strftime("%Y-%m-%d"), "revision": _revision()},
+                       "model": client.model, "date": time.strftime("%Y-%m-%d"), "revision": _revision(),
+                       **version_fields()},
               "ops": ops(rows), "identical_top10_with_local": identical,
               "local": loc["overall"], "planner": pln["overall"],
               "not_worse": all((pln["overall"][k] or 0) >= (loc["overall"][k] or 0) - 1e-9 for k in ("p@3", "ndcg@10")),
@@ -575,10 +644,33 @@ def cmd_summary(args) -> int:
                        "ivi_db_sha256": meta["corpus"]["ivi_db_sha256"], "rank_config": meta["rank_config"],
                        "n_dev": dev["meta"]["n"], "n_test": test["meta"]["n"],
                        "revision_dev": dev["meta"]["revision"], "revision_test": test["meta"]["revision"],
+                       "planner_versions": {name: {key: report["meta"].get(key) for key in
+                                                    ("planner_contract_version", "planner_prompt_version")}
+                                            for name, report in (("dev", dev), ("test", test))},
                        "date_dev": dev["meta"]["date"], "date_test": test["meta"]["date"]},
               "results": table, "timeout": timeout}
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(f"записано {args.out}")
+    return 0
+
+
+def _publish(dataset_name: str, run_name: str, cases: list[dict], catalog: dict, report: dict) -> None:
+    from eval.planner_langfuse import publish_run
+
+    try:
+        result = publish_run(dataset_name, run_name, cases, catalog, report)
+    except (RuntimeError, ValueError) as exc:
+        raise SystemExit(f"Langfuse: {exc}. Локальный отчёт доступен.") from None
+    print(json.dumps(result, ensure_ascii=False))
+
+
+def cmd_langfuse(args) -> int:
+    report = json.loads(args.report.read_text(encoding="utf-8"))
+    meta = report["meta"]
+    cases = load_cases(meta["split"], tuple(meta["suites"]))
+    if sha256(ROOT / "data/ivi.db") != meta["corpus"]["ivi_db_sha256"]:
+        raise SystemExit("Для публикации нужен каталог из исходного прогона")
+    _publish(args.dataset, args.run_name, cases, load_catalog(), report)
     return 0
 
 
@@ -598,6 +690,10 @@ def main(argv=None) -> int:
     run.add_argument("--cache-dir", type=Path, default=Path(os.environ.get("IVI_PLANNER_EVAL_CACHE", DEFAULT_CACHE)))
     run.add_argument("--no-cache", action="store_true")
     run.add_argument("--timeout", type=float, help="таймаут вызова модели, с (по умолчанию из окружения)")
+    run.add_argument("--routerai-route", help="закрепить маршрут RouterAI без переключения провайдера")
+    run.add_argument("--replay-report", type=Path, help="повторить сохранённые планы без вызовов модели")
+    run.add_argument("--langfuse-dataset", help="после записи JSON добавить прогон на локальный Langfuse")
+    run.add_argument("--langfuse-run-name", help="имя эксперимента в Langfuse")
     run.add_argument("--out", type=Path, required=True)
     to = sub.add_parser("timeout", parents=[common])
     to.add_argument("--n", type=int, default=20)
@@ -608,8 +704,14 @@ def main(argv=None) -> int:
     sm.add_argument("--test", type=Path, required=True)
     sm.add_argument("--timeout", type=Path)
     sm.add_argument("--out", type=Path, required=True)
+    lf = sub.add_parser("langfuse", help="опубликовать готовый отчёт на локальном Langfuse")
+    lf.add_argument("--report", type=Path, required=True)
+    lf.add_argument("--dataset", required=True)
+    lf.add_argument("--run-name", required=True)
     args = ap.parse_args(argv)
-    return {"run": cmd_run, "timeout": cmd_timeout, "summary": cmd_summary}[args.cmd](args)
+    if args.cmd == "run" and bool(args.langfuse_dataset) != bool(args.langfuse_run_name):
+        run.error("укажите оба параметра --langfuse-dataset и --langfuse-run-name")
+    return {"run": cmd_run, "timeout": cmd_timeout, "summary": cmd_summary, "langfuse": cmd_langfuse}[args.cmd](args)
 
 
 if __name__ == "__main__":
