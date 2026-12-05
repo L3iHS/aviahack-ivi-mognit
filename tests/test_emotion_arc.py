@@ -189,3 +189,23 @@ def test_invalid_artifact_degrades_without_evidence(tmp_path, what, diagnostic):
     assert index.health()["issues"] == {diagnostic: 1}
     assert index.public(item.uid) is None
     assert index.match(item.uid, arc_ending="not_heavy") is None
+
+
+@pytest.mark.parametrize("query", ["„всё закончилось хорошо“ — откуда эта реплика?", "чтобы не закончилось хорошо",
+                                    "не хочу светлый финал", "не хочу, чтобы закончилось хорошо"])
+def test_ending_preference_requires_unquoted_positive_evidence(query, monkeypatch):
+    from collections import Counter
+
+    from ivi_agent.arc_search import extract_arc
+    from ivi_agent.planner.schema import AgentStep, ToneProfile
+    from ivi_agent.planner.validate import CatalogDictionary, validate_step
+
+    monkeypatch.setenv("IVI_EMOTION_ARCS", "on")
+    source = next(phrase for phrase in ("всё закончилось хорошо", "закончилось хорошо", "светлый финал") if phrase in query)
+    call = ToneProfile(id="c1", source=source, arc_ending="bright")
+    dictionary = CatalogDictionary(genres=Counter(), tags=Counter(), countries=Counter(), categories=Counter(),
+                                   ages=set(), year_range=(1880, 2100), rating_range=(0, 10), uids=frozenset(),
+                                   titles=frozenset())
+    assert extract_arc(query)[1] == {}
+    result = validate_step(AgentStep(action="new_search", calls=[call]), query, dictionary)
+    assert not result.usable and not result.step.calls

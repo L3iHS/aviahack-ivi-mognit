@@ -101,13 +101,15 @@ def test_invalid_context_is_a_client_error(planner_session):
 
 
 def test_environment_selects_the_route(planner_session, monkeypatch):
+    from ivi_agent.planner.contract import version_fields
+
     for name in ("DEEPSEEK_API_KEY", "ROUTERAI_API_KEY", "IVI_PLANNER_KEY_PROXY", "IVI_PLANNER_PROVIDER"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("IVI_PLANNER", "auto")
     assert router_from_env(planner_session) is None                     # без ключа — прежний разбор 1:1
-    assert planner_status(None) == {"planner": "fallback", "planner_model": None}
+    assert planner_status(None) == {"planner": "fallback", "planner_model": None, "intent": "off", **version_fields()}
     monkeypatch.setenv("IVI_PLANNER", "off")
-    assert planner_status(None) == {"planner": "off", "planner_model": None}
+    assert planner_status(None) == {"planner": "off", "planner_model": None, "intent": "off", **version_fields()}
     monkeypatch.setenv("IVI_PLANNER", "on")
     router = router_from_env(planner_session)
     assert router is not None and router.status == "fallback"

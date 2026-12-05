@@ -4,13 +4,15 @@ from __future__ import annotations
 import os
 import re
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from .types import Reason
 
 ARC_WEIGHT = 1.0
 ARC_OPPOSITE_WEIGHT = -0.5
-ARC_FIELDS = ("arc_ending", "arc_opening", "arc_shape")
+ARC_SCOPES = {"arc_ending": "ending", "arc_opening": "beginning", "arc_shape": "whole"}
+ARC_FIELDS = tuple(ARC_SCOPES)
 ARC_WARNING = "Форма сюжета пока известна только для части фильмов. Это пожелание не повлияло на порядок."
 
 _PATTERNS = (
@@ -20,25 +22,32 @@ _PATTERNS = (
     ("arc_shape", "man_in_hole", r"\b(?:чтобы\s+)?сначала\s+(?:вс[её]\s+)?плохо[,]?\s+(?:а\s+)?потом\s+(?:вс[её]\s+)?(?:(?:бы)\s+)?налад(?:илось|ится)\b"),
 )
 _RULES = tuple((field, value, re.compile(pattern, re.I)) for field, value, pattern in _PATTERNS)
-_QUOTED = re.compile(r'«[^»]+»|“[^”]+”|"[^"]+"')
+_QUOTED = re.compile(r'«[^»]+»|„[^“]+“|“[^”]+”|"[^"]+"')
+_NEGATED = re.compile(r"\b(?:не(?:\s+(?:хочу|нуж(?:ен|на|но|ны)|надо))?|без)[,\s]*$", re.I)
 
 
 def arcs_enabled() -> bool:
     return os.getenv("IVI_EMOTION_ARCS", "auto").strip().lower() in {"auto", "on"}
 
 
-def extract_arc(text: str) -> tuple[str, dict[str, str]]:
-    """Recognize the explicit demo requests and keep the rest of the original text."""
-    result = text
+def arc_matches(text: str) -> Iterator[tuple[str, str, re.Match[str]]]:
     quoted = [match.span() for match in _QUOTED.finditer(text)]
-    requests = {}
     for field, value, pattern in _RULES:
         for match in pattern.finditer(text):
             start, end = match.span()
-            if any(start < b and end > a for a, b in quoted):
+            if any(start < b and end > a for a, b in quoted) or _NEGATED.search(text[:start]):
                 continue
-            requests[field] = value
-            result = result[:start] + " " * (end - start) + result[end:]
+            yield field, value, match
+
+
+def extract_arc(text: str) -> tuple[str, dict[str, str]]:
+    """Recognize the explicit demo requests and keep the rest of the original text."""
+    result = text
+    requests = {}
+    for field, value, match in arc_matches(text):
+        start, end = match.span()
+        requests[field] = value
+        result = result[:start] + " " * (end - start) + result[end:]
     if not requests:
         return text, requests
     return re.sub(r"\s+", " ", result).strip(" ,.!?—-"), requests

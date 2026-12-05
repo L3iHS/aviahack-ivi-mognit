@@ -38,6 +38,10 @@ URL изображения, датой получения, разрешение�
 русское текстовое описание ([captions.jsonl](../data/visual_demo/captions.jsonl), версия `viewer-description-ru-v1`).
 Эмбеддинги не созданы, в текущем поиске эта выборка не участвует (в `collection.json` `search_index_status: not_indexed`).
 
+## Веса реранкера
+
+Используется `BAAI/bge-reranker-v2-m3` с лицензией Apache‑2.0. В закреплённой ревизии `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e` файл `model.safetensors` содержит 567 755 777 параметров и занимает 2 271 071 852 байта. Набор из шести файлов модели и токенизатора занимает 2 293 242 108 байт по размерам Hugging Face. Скрипт `scripts/download_reranker.py` проверяет SHA‑256 каждого файла. [Ревизия и лицензия](https://huggingface.co/BAAI/bge-reranker-v2-m3/tree/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e)
+
 ## 1. Профилирование
 
 ### Структура и пропуски

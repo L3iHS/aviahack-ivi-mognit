@@ -1,0 +1,364 @@
+{
+  "date": "2026-12-05",
+  "corpus": {
+    "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+    "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+    "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+    "scenes": {
+      "version": "scene-fts5-v1",
+      "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+      "windows": 837980
+    }
+  },
+  "eval_files_sha256": {
+    "queries.jsonl": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "mvp_cases.jsonl": "5c093fd5c2908d7b9b646dbc8189f352f11602c42727d19177bd93b6bcace8e3",
+    "viewer_tone_cases.jsonl": "0ad6eeb6d4ae2739fa10ea4c970a1b87428b297010eb411a1bd6bd9af3f300bb",
+    "qrels.jsonl": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12"
+  },
+  "configuration": {
+    "k": 10,
+    "suites": [
+      "bench",
+      "mvp",
+      "human",
+      "tone"
+    ],
+    "scene_windows": 837980,
+    "live_workers": 8,
+    "live_timeout_s": 8,
+    "live_model": "deepseek/deepseek-v4-flash",
+    "live_route": "routerai/baidu",
+    "live_rank_config_sha256": "7710e44ed866ca99030ce2ce7992c4801ac05117b884ca78d85584f7d3752927",
+    "baseline_version_kind": "SHA-256 файлов исходного промпта и схемы T-0040",
+    "candidate_version_kind": "Версии контракта и промпта T-0042 из planner.contract"
+  },
+  "historical_r5": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "revision": "5f3463b042f6b8c9e9833e0d4341d799cf99f7fd",
+    "reports": {
+      "dev": "eval/results/t0040-planner-dev.json",
+      "test": "eval/results/t0040-planner-test.json"
+    },
+    "versions": {
+      "prompts_sha256": "32cc97382403e16efa90e46d34b89b15452b0a300d3f957b336b16ec60086f2b",
+      "validate_sha256": "699ad903ba9bbac487238328031503277c622f15e16eba3826a9b9e54df03bc7"
+    },
+    "results": {
+      "dev": {
+        "metrics": {
+          "n": 119,
+          "n_relevance": 91,
+          "p@3": 0.8827838827838828,
+          "ndcg@10": 0.8339242657037282,
+          "viol_hits": 9,
+          "viol_queries": 2
+        },
+        "ops": {
+          "fallback_n": 1,
+          "fallback_reasons": {
+            "empty_plan": 1
+          },
+          "llm_calls": 131,
+          "cost_rub": "неизвестно"
+        },
+        "hard_cases": {
+          "F11": 6,
+          "Y08": 3
+        }
+      },
+      "test": {
+        "metrics": {
+          "n": 62,
+          "n_relevance": 54,
+          "p@3": 0.8827160493827161,
+          "ndcg@10": 0.8258410086911867,
+          "viol_hits": 13,
+          "viol_queries": 5
+        },
+        "ops": {
+          "fallback_n": 0,
+          "fallback_reasons": {},
+          "llm_calls": 68,
+          "cost_rub": "неизвестно"
+        },
+        "hard_cases": {
+          "F09": 2,
+          "Y02": 1,
+          "Y04": 2,
+          "Y09": 6,
+          "mvp:H02": 2
+        }
+      }
+    }
+  },
+  "offline_replay_r5": {
+    "model_calls": 0,
+    "source": "Сохранённые ответы r5, обработанные текущим валидатором.",
+    "replay_exhausted_calls": 0,
+    "versions": {
+      "planner_contract_version": "b5e5eb9b0e18dc3c1d246a28fff4c0c64603e591c0cd1b447439d75375eb3633",
+      "planner_prompt_version": "aa00fa5a865a8e7061897adcfbfa376202396ac675d55dbaecd4c8c01c9d1f78",
+      "validate_sha256": "8778da376e35c5d194e48de15a9d574eada6db87fef099f99acbafd24f4fde46"
+    },
+    "results": {
+      "dev": {
+        "metrics": {
+          "n": 119,
+          "n_relevance": 91,
+          "p@3": 0.879120879120879,
+          "ndcg@10": 0.8331241360348858,
+          "viol_hits": 9,
+          "viol_queries": 2
+        },
+        "ops": {
+          "fallback_n": 1,
+          "fallback_reasons": {
+            "empty_plan": 1
+          },
+          "llm_calls": 131,
+          "cost_rub": "неизвестно"
+        },
+        "hard_cases": {
+          "F11": 6,
+          "Y08": 3
+        }
+      },
+      "test": {
+        "metrics": {
+          "n": 62,
+          "n_relevance": 54,
+          "p@3": 0.9012345679012347,
+          "ndcg@10": 0.8362850412860192,
+          "viol_hits": 3,
+          "viol_queries": 2
+        },
+        "ops": {
+          "fallback_n": 0,
+          "fallback_reasons": {},
+          "llm_calls": 68,
+          "cost_rub": "неизвестно"
+        },
+        "hard_cases": {
+          "Y02": 1,
+          "Y04": 2
+        }
+      }
+    }
+  },
+  "routerai_paired_comparison": {
+    "old": {
+      "all": {
+        "metrics": {
+          "n": 181,
+          "n_relevance": 145,
+          "p@3": 0.8482758620689655,
+          "ndcg@10": 0.7821277764082205,
+          "viol_hits": 57,
+          "viol_queries": 12
+        },
+        "ops": {
+          "fallback_n": 0,
+          "fallback_reasons": {},
+          "llm_calls": 202,
+          "cost_rub": 3.1202,
+          "tokens": {
+            "prompt_tokens": 1829552,
+            "completion_tokens": 27523,
+            "total_tokens": 1857075,
+            "reasoning_tokens": 0
+          }
+        },
+        "versions": {
+          "planner_contract_version": "7d0a9d6765e91022939c64b4b042f524494dfe78ad38061deab8b615634e388f",
+          "planner_prompt_version": "32cc97382403e16efa90e46d34b89b15452b0a300d3f957b336b16ec60086f2b",
+          "prompts_sha256": "32cc97382403e16efa90e46d34b89b15452b0a300d3f957b336b16ec60086f2b",
+          "validate_sha256": "699ad903ba9bbac487238328031503277c622f15e16eba3826a9b9e54df03bc7"
+        }
+      },
+      "dev": {
+        "metrics": {
+          "n": 119,
+          "n_relevance": 91,
+          "p@3": 0.8315018315018314,
+          "ndcg@10": 0.7691200268412074,
+          "viol_hits": 27,
+          "viol_queries": 5
+        },
+        "ops": {
+          "fallback_n": 0,
+          "fallback_reasons": {},
+          "llm_calls": 131,
+          "cost_rub": 1.9898
+        },
+        "hard_cases": {
+          "F11": 6,
+          "G03": 1,
+          "M10": 10,
+          "Y08": 3,
+          "human:H09": 7
+        }
+      },
+      "test": {
+        "metrics": {
+          "n": 62,
+          "n_relevance": 54,
+          "p@3": 0.8765432098765432,
+          "ndcg@10": 0.80404824327115,
+          "viol_hits": 30,
+          "viol_queries": 7
+        },
+        "ops": {
+          "fallback_n": 0,
+          "fallback_reasons": {},
+          "llm_calls": 71,
+          "cost_rub": 1.1303
+        },
+        "hard_cases": {
+          "F09": 2,
+          "S12": 5,
+          "M04": 10,
+          "M09": 5,
+          "T19": 1,
+          "Y02": 1,
+          "Y09": 6
+        }
+      }
+    },
+    "new": {
+      "all": {
+        "metrics": {
+          "n": 181,
+          "n_relevance": 145,
+          "p@3": 0.8528735632183908,
+          "ndcg@10": 0.7699354500758626,
+          "viol_hits": 15,
+          "viol_queries": 6
+        },
+        "ops": {
+          "fallback_n": 4,
+          "fallback_reasons": {
+            "plan_rejected": 4
+          },
+          "llm_calls": 203,
+          "cost_rub": 3.5259,
+          "tokens": {
+            "prompt_tokens": 2024252,
+            "completion_tokens": 31542,
+            "total_tokens": 2055794,
+            "reasoning_tokens": 0
+          }
+        },
+        "versions": {
+          "planner_contract_version": "b5e5eb9b0e18dc3c1d246a28fff4c0c64603e591c0cd1b447439d75375eb3633",
+          "planner_prompt_version": "aa00fa5a865a8e7061897adcfbfa376202396ac675d55dbaecd4c8c01c9d1f78",
+          "prompts_sha256": "9bafe3ec875ac4381d97e90569dd9d9af5fb11c5219ba92e4afbd6dcbaf7452b",
+          "validate_sha256": "8778da376e35c5d194e48de15a9d574eada6db87fef099f99acbafd24f4fde46"
+        }
+      },
+      "dev": {
+        "metrics": {
+          "n": 119,
+          "n_relevance": 91,
+          "p@3": 0.857142857142857,
+          "ndcg@10": 0.7781353509575721,
+          "viol_hits": 7,
+          "viol_queries": 2
+        },
+        "ops": {
+          "fallback_n": 3,
+          "fallback_reasons": {
+            "plan_rejected": 3
+          },
+          "llm_calls": 132,
+          "cost_rub": 2.2852
+        },
+        "hard_cases": {
+          "F11": 6,
+          "G03": 1
+        }
+      },
+      "test": {
+        "metrics": {
+          "n": 62,
+          "n_relevance": 54,
+          "p@3": 0.845679012345679,
+          "ndcg@10": 0.7561170985900186,
+          "viol_hits": 8,
+          "viol_queries": 4
+        },
+        "ops": {
+          "fallback_n": 1,
+          "fallback_reasons": {
+            "plan_rejected": 1
+          },
+          "llm_calls": 71,
+          "cost_rub": 1.2407
+        },
+        "hard_cases": {
+          "F17": 1,
+          "H17": 3,
+          "M09": 3,
+          "Y02": 1
+        }
+      }
+    }
+  },
+  "year_constraint_regression": {
+    "id": "H17",
+    "query": "криминальные сериалы про полицейских после 2020 года",
+    "before_recovery": 9,
+    "after_recovery": 3
+  },
+  "billing": {
+    "authorized_limit_rub": 15,
+    "admission_limit_rub": 14.5,
+    "reported_rub": "6.70989560613961574",
+    "budget_debit_rub": "6.70989560613961574",
+    "runs": {
+      "pilot": {
+        "requests": 1,
+        "reported_rub": "0.06382962134217032",
+        "unpriced_requests": 0
+      },
+      "old": {
+        "requests": 202,
+        "reported_rub": "3.12016531307470956",
+        "unpriced_requests": 0
+      },
+      "new": {
+        "requests": 203,
+        "reported_rub": "3.52590067172273586",
+        "unpriced_requests": 0
+      }
+    }
+  },
+  "langfuse": {
+    "version": "4.94.0",
+    "dataset": "cmxaulpnw000cpc07t65s24mu",
+    "name": "t0042-dev-test-181",
+    "experiments": {
+      "t0040-routerai-baidu": {
+        "id": "a2243770603922811fd852d2eba168b5",
+        "items": 181,
+        "scores": {
+          "ndcg@10": 0.7821277764082205,
+          "p@3": 0.8482758620689655,
+          "viol_hits": 57
+        }
+      },
+      "t0042-routerai-baidu-final": {
+        "id": "7083837f7f99d6feb45e9940bc36f5cc",
+        "items": 181,
+        "scores": {
+          "ndcg@10": 0.7699354500758626,
+          "p@3": 0.8528735632183908,
+          "viol_hits": 15
+        }
+      }
+    }
+  }
+}

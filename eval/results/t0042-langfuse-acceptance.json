@@ -1,0 +1,469 @@
+{
+  "langfuse": "4.94.0",
+  "snapshot": "2784d71759684b55ff5951eb18aca87572c2a7e7df9b6c243c4b2b262e8e8ce9",
+  "contract_version": "b5e5eb9b0e18dc3c1d246a28fff4c0c64603e591c0cd1b447439d75375eb3633",
+  "prompt_version": "aa00fa5a865a8e7061897adcfbfa376202396ac675d55dbaecd4c8c01c9d1f78",
+  "audits": {
+    "search": {
+      "trace_id": "614c575bbb135da72179bbdf5a2ffa39",
+      "observations": 6,
+      "generations": 1,
+      "planner": "llm",
+      "duration_ms": 67.0,
+      "score": "ok"
+    },
+    "refine": {
+      "trace_id": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "observations": 12,
+      "generations": 2,
+      "planner": "llm",
+      "duration_ms": 54.0,
+      "score": "ok"
+    },
+    "discussion": {
+      "trace_id": "c8974855dbb8599847d21eac9a3417b0",
+      "observations": 5,
+      "generations": 1,
+      "planner": "llm",
+      "duration_ms": 21.0,
+      "score": "ok"
+    },
+    "timeout": {
+      "trace_id": "eaa6eefd149f371c3ea78d43875a231a",
+      "observations": 4,
+      "generations": 1,
+      "planner": "fallback",
+      "duration_ms": 196.0,
+      "score": "fallback"
+    },
+    "invalid": {
+      "trace_id": "ff92ec50d526dad897eab5d69853e87d",
+      "observations": 5,
+      "generations": 1,
+      "planner": "fallback",
+      "duration_ms": 185.0,
+      "score": "fallback"
+    }
+  },
+  "page_metrics_only": true,
+  "same_response_on_receiver_failure": true,
+  "observations": [
+    {
+      "id": "7b0d977308bcae1c",
+      "traceId": "ff92ec50d526dad897eab5d69853e87d",
+      "parentObservationId": "d2099352354ceba7",
+      "name": "local_search",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:57.225Z",
+      "endTime": "2026-12-05T20:15:57.388Z"
+    },
+    {
+      "id": "97afc87bf0bda8d7",
+      "traceId": "ff92ec50d526dad897eab5d69853e87d",
+      "parentObservationId": "6b1a45d621c2f79b",
+      "name": "validate_plan",
+      "type": "GUARDRAIL",
+      "level": "ERROR",
+      "startTime": "2026-12-05T20:15:57.224Z",
+      "endTime": "2026-12-05T20:15:57.225Z"
+    },
+    {
+      "id": "d4f601226c97a1ef",
+      "traceId": "ff92ec50d526dad897eab5d69853e87d",
+      "parentObservationId": "6b1a45d621c2f79b",
+      "name": "agent_step",
+      "type": "GENERATION",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:57.203Z",
+      "endTime": "2026-12-05T20:15:57.224Z"
+    },
+    {
+      "id": "d2099352354ceba7",
+      "traceId": "ff92ec50d526dad897eab5d69853e87d",
+      "parentObservationId": null,
+      "name": "search_dialog",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:57.203Z",
+      "endTime": "2026-12-05T20:15:57.388Z"
+    },
+    {
+      "id": "6b1a45d621c2f79b",
+      "traceId": "ff92ec50d526dad897eab5d69853e87d",
+      "parentObservationId": "d2099352354ceba7",
+      "name": "planner_turn",
+      "type": "AGENT",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:57.203Z",
+      "endTime": "2026-12-05T20:15:57.225Z"
+    },
+    {
+      "id": "a6c7bfb279639cd1",
+      "traceId": "eaa6eefd149f371c3ea78d43875a231a",
+      "parentObservationId": "1c9f155a6b3b46fd",
+      "name": "local_search",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.835Z",
+      "endTime": "2026-12-05T20:15:56.848Z"
+    },
+    {
+      "id": "95d9242945a67f0c",
+      "traceId": "eaa6eefd149f371c3ea78d43875a231a",
+      "parentObservationId": "1c9f155a6b3b46fd",
+      "name": "planner_turn",
+      "type": "AGENT",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.653Z",
+      "endTime": "2026-12-05T20:15:56.835Z"
+    },
+    {
+      "id": "1cb3c72c7ce33874",
+      "traceId": "eaa6eefd149f371c3ea78d43875a231a",
+      "parentObservationId": "95d9242945a67f0c",
+      "name": "agent_step",
+      "type": "GENERATION",
+      "level": "ERROR",
+      "startTime": "2026-12-05T20:15:56.653Z",
+      "endTime": "2026-12-05T20:15:56.835Z"
+    },
+    {
+      "id": "1c9f155a6b3b46fd",
+      "traceId": "eaa6eefd149f371c3ea78d43875a231a",
+      "parentObservationId": null,
+      "name": "search_dialog",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.653Z",
+      "endTime": "2026-12-05T20:15:56.849Z"
+    },
+    {
+      "id": "bff1aa3b3b4d1e2c",
+      "traceId": "c8974855dbb8599847d21eac9a3417b0",
+      "parentObservationId": "6aa40ab5bda16b06",
+      "name": "validate_plan",
+      "type": "GUARDRAIL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.652Z",
+      "endTime": "2026-12-05T20:15:56.652Z"
+    },
+    {
+      "id": "8b7fa2ab063c21b5",
+      "traceId": "c8974855dbb8599847d21eac9a3417b0",
+      "parentObservationId": "6aa40ab5bda16b06",
+      "name": "discuss_selection",
+      "type": "TOOL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.652Z",
+      "endTime": "2026-12-05T20:15:56.652Z"
+    },
+    {
+      "id": "f52bf06f2965d0fd",
+      "traceId": "c8974855dbb8599847d21eac9a3417b0",
+      "parentObservationId": "6aa40ab5bda16b06",
+      "name": "agent_step",
+      "type": "GENERATION",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.631Z",
+      "endTime": "2026-12-05T20:15:56.652Z"
+    },
+    {
+      "id": "d87744da0f0d7451",
+      "traceId": "c8974855dbb8599847d21eac9a3417b0",
+      "parentObservationId": null,
+      "name": "search_dialog",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.631Z",
+      "endTime": "2026-12-05T20:15:56.652Z"
+    },
+    {
+      "id": "6aa40ab5bda16b06",
+      "traceId": "c8974855dbb8599847d21eac9a3417b0",
+      "parentObservationId": "d87744da0f0d7451",
+      "name": "planner_turn",
+      "type": "AGENT",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.631Z",
+      "endTime": "2026-12-05T20:15:56.652Z"
+    },
+    {
+      "id": "3fe36a4d9984cd88",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e3047a2fe8aa564f",
+      "name": "fuse_sources",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.629Z",
+      "endTime": "2026-12-05T20:15:56.629Z"
+    },
+    {
+      "id": "0efd1f9bb03163c5",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e3047a2fe8aa564f",
+      "name": "catalog_filter",
+      "type": "TOOL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.628Z",
+      "endTime": "2026-12-05T20:15:56.629Z"
+    },
+    {
+      "id": "b9391443b6e9bf21",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e3047a2fe8aa564f",
+      "name": "catalog_filter",
+      "type": "TOOL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.626Z",
+      "endTime": "2026-12-05T20:15:56.628Z"
+    },
+    {
+      "id": "5479cf5baf7d444d",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e3047a2fe8aa564f",
+      "name": "validate_plan",
+      "type": "GUARDRAIL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.626Z",
+      "endTime": "2026-12-05T20:15:56.626Z"
+    },
+    {
+      "id": "e3047a2fe8aa564f",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "a51e1f227bcec685",
+      "name": "planner_turn",
+      "type": "AGENT",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.601Z",
+      "endTime": "2026-12-05T20:15:56.629Z"
+    },
+    {
+      "id": "64b2159dafea1b54",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e3047a2fe8aa564f",
+      "name": "agent_step",
+      "type": "GENERATION",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.601Z",
+      "endTime": "2026-12-05T20:15:56.626Z"
+    },
+    {
+      "id": "de6017f5075f6d6f",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e490dac5b4a50ea7",
+      "name": "fuse_sources",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.600Z",
+      "endTime": "2026-12-05T20:15:56.601Z"
+    },
+    {
+      "id": "1dc927d08e00db76",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e490dac5b4a50ea7",
+      "name": "catalog_filter",
+      "type": "TOOL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.600Z",
+      "endTime": "2026-12-05T20:15:56.600Z"
+    },
+    {
+      "id": "4b09e15cf4982261",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e490dac5b4a50ea7",
+      "name": "validate_plan",
+      "type": "GUARDRAIL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.599Z",
+      "endTime": "2026-12-05T20:15:56.599Z"
+    },
+    {
+      "id": "e490dac5b4a50ea7",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "a51e1f227bcec685",
+      "name": "planner_turn",
+      "type": "AGENT",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.576Z",
+      "endTime": "2026-12-05T20:15:56.601Z"
+    },
+    {
+      "id": "a51e1f227bcec685",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": null,
+      "name": "search_dialog",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.576Z",
+      "endTime": "2026-12-05T20:15:56.630Z"
+    },
+    {
+      "id": "58c2e65a199ee0ee",
+      "traceId": "a68a8cb5cbb591b3e5e114d9ed61ffc0",
+      "parentObservationId": "e490dac5b4a50ea7",
+      "name": "agent_step",
+      "type": "GENERATION",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.576Z",
+      "endTime": "2026-12-05T20:15:56.599Z"
+    },
+    {
+      "id": "df65be3b165ad46f",
+      "traceId": "a34d0239c6659909e33a6a4df06712e1",
+      "parentObservationId": null,
+      "name": "search_page",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.575Z",
+      "endTime": "2026-12-05T20:15:56.575Z"
+    },
+    {
+      "id": "72f0e0b80bfb8d53",
+      "traceId": "614c575bbb135da72179bbdf5a2ffa39",
+      "parentObservationId": "b007a88d0753677f",
+      "name": "fuse_sources",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.571Z",
+      "endTime": "2026-12-05T20:15:56.571Z"
+    },
+    {
+      "id": "f91140b2dc86f6ce",
+      "traceId": "614c575bbb135da72179bbdf5a2ffa39",
+      "parentObservationId": "b007a88d0753677f",
+      "name": "catalog_filter",
+      "type": "TOOL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.554Z",
+      "endTime": "2026-12-05T20:15:56.570Z"
+    },
+    {
+      "id": "574b9c37f72cb08c",
+      "traceId": "614c575bbb135da72179bbdf5a2ffa39",
+      "parentObservationId": "b007a88d0753677f",
+      "name": "validate_plan",
+      "type": "GUARDRAIL",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.553Z",
+      "endTime": "2026-12-05T20:15:56.553Z"
+    },
+    {
+      "id": "b007a88d0753677f",
+      "traceId": "614c575bbb135da72179bbdf5a2ffa39",
+      "parentObservationId": "acd5eb295abb9284",
+      "name": "planner_turn",
+      "type": "AGENT",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.520Z",
+      "endTime": "2026-12-05T20:15:56.571Z"
+    },
+    {
+      "id": "61fc0ce8779a8da5",
+      "traceId": "614c575bbb135da72179bbdf5a2ffa39",
+      "parentObservationId": "b007a88d0753677f",
+      "name": "agent_step",
+      "type": "GENERATION",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.520Z",
+      "endTime": "2026-12-05T20:15:56.553Z"
+    },
+    {
+      "id": "acd5eb295abb9284",
+      "traceId": "614c575bbb135da72179bbdf5a2ffa39",
+      "parentObservationId": null,
+      "name": "search_dialog",
+      "type": "SPAN",
+      "level": "DEFAULT",
+      "startTime": "2026-12-05T20:15:56.504Z",
+      "endTime": "2026-12-05T20:15:56.571Z"
+    }
+  ],
+  "client": "@langfuse/cli 1.4.0",
+  "provider": "loopback OpenAI-compatible test server through RouterAIClient",
+  "receiver_failure_benchmark": {
+    "query": "французские комедии до 2010 года",
+    "planner_client": "scripted fixed plan",
+    "http_endpoint": "POST /api/search",
+    "method": "40 interleaved requests per mode, 5 warm-up requests each; p95 nearest-rank",
+    "slow_response_s": 1.0,
+    "content_enabled_in_failure_modes": true,
+    "catalog_snapshot_id": "0d1d310d9bb5c05dcf6359e52cdd2e13a8263914ae189c364a57ee4155c7b61f",
+    "uids": [
+      "m:100105",
+      "m:132447",
+      "m:114984",
+      "m:100104",
+      "m:132441"
+    ],
+    "results_total": 11,
+    "api_message": "В подборке: 11",
+    "modes": {
+      "off": {
+        "n": 40,
+        "roundtrip": {
+          "p50_ms": 1.294,
+          "p95_ms": 1.456
+        },
+        "search_took": {
+          "p50_ms": 0.5,
+          "p95_ms": 0.8
+        },
+        "all_results_identical": true,
+        "queue_peak": 0
+      },
+      "refused": {
+        "n": 40,
+        "roundtrip": {
+          "p50_ms": 1.031,
+          "p95_ms": 1.446
+        },
+        "search_took": {
+          "p50_ms": 0.5,
+          "p95_ms": 0.7
+        },
+        "all_results_identical": true,
+        "queue_peak": 32
+      },
+      "slow": {
+        "n": 40,
+        "roundtrip": {
+          "p50_ms": 1.009,
+          "p95_ms": 1.223
+        },
+        "search_took": {
+          "p50_ms": 0.5,
+          "p95_ms": 0.6
+        },
+        "all_results_identical": true,
+        "queue_peak": 32,
+        "receiver_posts": 7,
+        "observed_child_spans": 5
+      },
+      "http_500": {
+        "n": 40,
+        "roundtrip": {
+          "p50_ms": 2.765,
+          "p95_ms": 3.182
+        },
+        "search_took": {
+          "p50_ms": 0.5,
+          "p95_ms": 0.6
+        },
+        "all_results_identical": true,
+        "queue_peak": 0,
+        "receiver_posts": 45,
+        "observed_child_spans": 5
+      }
+    },
+    "queue_stress": {
+      "n": 72,
+      "concurrency": 8,
+      "results_identical": true,
+      "queue_capacity": 32,
+      "pending_after_batch": 32,
+      "receiver_posts": 1,
+      "min_dropped_spans": 38
+    }
+  }
+}

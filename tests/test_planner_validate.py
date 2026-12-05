@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from ivi_agent.planner.prompts import EXAMPLES, build_messages
-from ivi_agent.planner.schema import AgentStep, json_schema
+from ivi_agent.planner.schema import AgentStep, CatalogFilter, json_schema
 from ivi_agent.planner.validate import CatalogDictionary, PlanRejected, parse_step, validate_step
 from ivi_agent.types import Item
 
@@ -174,7 +174,8 @@ def test_known_person_resolved_unknown_person_marked(dictionary):
     v = run(dictionary, "фильмы с Бондарчуком и с Ивановым",
             call("person_search", "с Бондарчуком", name="Бондарчуком"),
             call("person_search", "с Ивановым", name="Иванов", id="c2"))
-    assert len(v.step.calls) == 2 and v.unresolved_people == ["Иванов"]
+    assert [c.name for c in v.step.calls if c.tool == "person_search"] == ["Бондарчуком", "Иванов"]
+    assert v.unresolved_people == ["Иванов"]
     assert any("Фёдор Бондарчук" in n for n in v.notes)
 
 
@@ -271,11 +272,105 @@ def test_kinds_are_not_inferred_for_soft_or_explicit_filters(dictionary):
     assert list(explicit.step.calls[0].kinds) == ["series"]
 
 
-def test_schema_marks_required_and_kinds_as_explicit_but_parsing_stays_lenient():
+def test_schema_marks_catalog_fields_as_explicit_but_parsing_stays_lenient():
     definition = json_schema()["$defs"]["CatalogFilter"]
-    assert {"required", "kinds"} <= set(definition["required"])
-    assert parse_step(json.dumps({"action": "new_search", "calls": [
-        {"tool": "catalog_filter", "id": "c1", "source": "x", "genres_all": ["Комедии"]}]})).calls[0].required is True
+    assert {"required", "kinds", "age_max", "max_minutes"} <= set(definition["required"])
+    item = parse_step(json.dumps({"action": "new_search", "calls": [
+        {"tool": "catalog_filter", "id": "c1", "source": "x", "genres_all": ["Комедии"]}]})).calls[0]
+    assert item.required is True and item.kinds == [] and item.age_max is item.max_minutes is None
+
+
+@pytest.mark.parametrize("query,topic,kind", [
+    ("кино про космос", "про космос", "movie"),
+    ("в каком фильме герой прыгает с моста", "прыгает с моста", "movie"),
+    ("там герой прыгает с моста. Как назывался фильм?", "прыгает с моста", "movie"),
+    ("сериал, где снимают фильм", "снимают фильм", "series"),
+])
+def test_restores_named_format_when_model_only_searches_plot(dictionary, query, topic, kind):
+    result = run(dictionary, query, call("plot_dense", topic, query=topic))
+    restored, = [c for c in result.step.calls if isinstance(c, CatalogFilter)]
+    assert result.usable and restored.required and restored.kinds == [kind]
+    assert any("восстановлены kinds" in note for note in result.notes)
+    assert [c.tool for c in result.original.calls] == ["plot_dense"]
+
+
+@pytest.mark.parametrize("query", [
+    "не хочу фильм про братьев",
+    "можно фильм или сериал про космос",
+    "про космос, желательно фильм",
+    "мультики, желательно для детей",
+    "где юный герой ищет фильм для детей и ждёт до 90 минут",
+    "комедия, примерно полтора часа",
+])
+def test_leaves_non_binding_or_story_words_out_of_catalog_recovery(dictionary, query):
+    result = run(dictionary, query, call("catalog_text", query, query=query))
+    assert [c.tool for c in result.step.calls] == ["catalog_text"]
+
+
+def test_restores_child_age_without_turning_duration_preference_into_constraint(dictionary):
+    query = "кино про космос для детей, только не на три часа"
+    result = run(dictionary, query, call("plot_dense", "про космос", query="космос"))
+    hard, soft = [c for c in result.step.calls if isinstance(c, CatalogFilter)]
+    assert hard.required and hard.age_max == 6 and hard.kinds == ["movie"] and hard.max_minutes is None
+    assert not soft.required and soft.max_minutes == 120 and soft.age_max is None
+    assert soft.source == "только не на три часа"
+
+
+@pytest.mark.parametrize("clause,required,minutes", [
+    ("до 95 минут", True, 95), ("меньше 95 минут", True, 94), ("желательно до 95 минут", False, 95),
+    ("до 1 ч. 30 минут", True, 90),
+])
+def test_restores_only_verified_runtime_bound(dictionary, clause, required, minutes):
+    query = f"про космос, {clause}"
+    result = run(dictionary, query, call("catalog_text", "про космос", query="космос"))
+    restored, = [c for c in result.step.calls if isinstance(c, CatalogFilter)]
+    assert restored.required is required and restored.max_minutes == minutes
+
+
+def test_catalog_words_in_quote_are_not_restored(dictionary):
+    query = "в каком фильме сказали «это фильм для детей, до 90 минут»"
+    result = run(dictionary, query,
+                 call("scene_exact", "это фильм для детей, до 90 минут", quote="это фильм для детей, до 90 минут"))
+    restored, = [c for c in result.step.calls if isinstance(c, CatalogFilter)]
+    assert restored.kinds == ["movie"] and restored.age_max is restored.max_minutes is None
+
+
+@pytest.mark.parametrize("ending,field,expected", [
+    ("после 2020 года", "year_min", 2021), ("до 2020 года", "year_max", 2019),
+])
+def test_restores_explicit_release_bound_on_existing_hard_catalogue_filter(dictionary, ending, field, expected):
+    query = f"криминальные сериалы про полицейских, выпущенные {ending}"
+    result = run(dictionary, query, call("catalog_filter", query, kinds=["series"]),
+                 call("catalog_text", "про полицейских", query="полицейские", id="c2"))
+    catalog, story = result.step.calls
+    assert catalog.kinds == ["series"] and getattr(catalog, field) == expected and story.tool == "catalog_text"
+    assert any(field in note for note in result.notes)
+    assert getattr(result.original.calls[0], field) is None
+
+
+@pytest.mark.parametrize("query,source,required", [
+    ("сериалы, где герой уехал в 2020 году", "где герой уехал в 2020 году", True),
+    ("сериалы, где герой вернулся после 2020 года", "после 2020 года", True),
+    ("сериалы желательно после 2020 года", "после 2020 года", False),
+    ("сериалы желательно после 2020 года", "после 2020 года", True),
+    ("сериалы после 2020 года", "сериалы", True),
+])
+def test_release_bound_recovery_requires_binding_catalogue_grounding(dictionary, query, source, required):
+    result = run(dictionary, query, call("catalog_filter", source, required=required, kinds=["series"]))
+    assert result.usable and all(catalog.year_min is catalog.year_max is None for catalog in result.step.calls)
+
+
+@pytest.mark.parametrize("specified,expected", [(2021, 2021), (2022, None)])
+def test_dropped_catalogue_source_cannot_add_unverified_arguments(dictionary, specified, expected):
+    query = "криминальные сериалы про полицейских после 2020 года"
+    result = run(dictionary, query,
+                 call("catalog_filter", "криминальные сериалы после 2020 года", kinds=["series"],
+                      year_min=specified, genres_all=["Боевики"]),
+                 call("catalog_text", "про полицейских", query="полицейские", id="c2"))
+    story, recovered = result.step.calls
+    assert story.tool == "catalog_text" and recovered.year_min == expected and recovered.genres_all == []
+    assert expected is None or recovered.kinds == ["series"]
+    assert any(d.reason == "source_not_in_utterance" and d.call_id == "c1" for d in result.dropped)
 
 
 def test_source_with_ellipsis_accepts_verbatim_pieces(dictionary):
@@ -285,3 +380,71 @@ def test_source_with_ellipsis_accepts_verbatim_pieces(dictionary):
     bad = dict(call, source="детектив ... до 1980 года")
     v = run(dictionary, "Хочу детектив про маяк, до 1990 года", bad)
     assert any(d.reason == "source_not_in_utterance" for d in v.dropped)
+
+
+@pytest.mark.parametrize("query", [
+    "сериалы про войну до 1945 года",
+    "фильмы о революции после 1917 года",
+    "фильмы об экспедиции раньше 1960 года",
+    "криминальные сериалы про полицейских после 2020 года",
+    "сериалы, не хочу ничего после 2020 года",
+    "сериалы без фильмов до 2020 года",
+])
+def test_omitted_release_year_is_not_invented_from_topic_or_negation(dictionary, query):
+    result = run(dictionary, query, call("catalog_filter", query, genres_all=["Комедии"]))
+    assert result.usable
+    assert all(c.year_min is c.year_max is None for c in result.step.calls if isinstance(c, CatalogFilter))
+
+
+@pytest.mark.parametrize("query,field,value", [
+    ("сериалы после 2020 года", "year_min", 2021),
+    ("фильмы до 1945 года про войну", "year_max", 1944),
+    ("фильмы про войну, до 1945 года", "year_max", 1944),
+    ("фильмы про войну выпущенные до 1945 года", "year_max", 1944),
+    ("фильмы о революции снятые после 2000 года", "year_min", 2001),
+])
+def test_omitted_release_year_requires_catalogue_scope(dictionary, query, field, value):
+    result = run(dictionary, query, call("catalog_filter", query, genres_all=["Комедии"]))
+    assert getattr(result.step.calls[0], field) == value
+
+
+@pytest.mark.parametrize("query", [
+    "комедии, не хочу ничего для детей",
+    "комедии без фильмов для детей",
+    "комедии, не предлагай фильмы для ребенка",
+    "комедии, кроме фильмов для детей",
+    "комедии, желательно что-нибудь для детей",
+])
+def test_child_audience_recovery_obeys_clause_negation_and_preference(dictionary, query):
+    result = run(dictionary, query, call("catalog_filter", "комедии", genres_all=["Комедии"]))
+    assert result.usable
+    assert all(c.age_max is None and not c.kinds for c in result.step.calls if isinstance(c, CatalogFilter))
+
+
+@pytest.mark.parametrize("query,kind", [
+    ("не хочу ужасы, фильмы для детей", "movie"),
+    ("без фильмов для взрослых, но сериалы для детей", "series"),
+    ("комедии без ужасов; для ребенка", None),
+])
+def test_positive_child_audience_starts_new_scope(dictionary, query, kind):
+    result = run(dictionary, query, call("catalog_text", query, query=query))
+    recovered, = [c for c in result.step.calls if isinstance(c, CatalogFilter)]
+    assert recovered.age_max == 6 and recovered.kinds == ([kind] if kind else [])
+
+
+@pytest.mark.parametrize("query", [
+    "комедии, не хочу ничего до 90 минут",
+    "комедии без фильмов до 90 минут",
+    "комедии, желательно фильмы до 90 минут",
+])
+def test_runtime_recovery_obeys_surrounding_scope(dictionary, query):
+    result = run(dictionary, query, call("catalog_filter", "комедии", genres_all=["Комедии"]))
+    assert all(c.max_minutes is None for c in result.step.calls if isinstance(c, CatalogFilter))
+
+
+@pytest.mark.parametrize("ending", ["не дольше 90 минут", "не больше 90 минут"])
+def test_negative_runtime_operator_is_a_positive_upper_bound(dictionary, ending):
+    query = f"комедии, {ending}"
+    result = run(dictionary, query, call("catalog_filter", "комедии", genres_all=["Комедии"]))
+    recovered, = [c for c in result.step.calls if isinstance(c, CatalogFilter) and c.max_minutes is not None]
+    assert recovered.required and recovered.max_minutes == 90
