@@ -1,5 +1,6 @@
 """Regressions for model decisions at the production search boundary."""
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -103,6 +104,22 @@ def test_unproductive_plot_plan_checks_quoted_words_once(engine):
     assert "Девяносто два балла" in turn.response.hits[0].reasons[0].text
     local = AgentLoop().run(engine, "Откуда этот диалог “Сегодня тебе можно. 92 балла”?", None)
     assert local.response.hits[0].item.uid == "m:491781"
+
+
+def test_parallel_quote_queries_keep_their_own_track_rows(engine):
+    phrases = ("можно 92 балла", "сегодня тебе можно", "можно 93 балла") * 12
+
+    def hits_for(phrase):
+        return engine.scene.search(phrase, limit=1, exact_only=True)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(hits_for, phrases))
+    for phrase, hits in zip(phrases, results):
+        if "93" in phrase:
+            assert not hits
+        else:
+            assert hits[0].uid == "m:491781"
+            assert hits[0].start_ms < hits[0].end_ms
 
 
 def test_gentle_content_is_not_treated_as_an_age_rating(engine):
