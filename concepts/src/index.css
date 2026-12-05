@@ -14,7 +14,6 @@
   --color-accent: #ff4757;
   --animate-rise: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-fade: fade 0.3s ease both;
-  --animate-pop: pop 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-sheet: sheet 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-peek: peek 0.18s ease-out both;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
@@ -25,14 +24,6 @@
   to { opacity: 1; transform: none; }
 }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pop {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* Скроллбар скрыт, прокрутка колесом, жестом и клавишами работает как обычно. */
-html, body, * { scrollbar-width: none; }
-*::-webkit-scrollbar { display: none; }
 @keyframes sheet {
   from { opacity: 0; transform: translateY(32px); }
   to { opacity: 1; transform: none; }

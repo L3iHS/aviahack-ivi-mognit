@@ -18,7 +18,7 @@ export async function search(query: string): Promise<SearchResult> {
   const isComedy = /комед/i.test(query)
   return isComedy
     ? { id: crypto.randomUUID(), title: query, conditions: ['Комедия', 'Франция', 'С 2020 года'], films: comedyFilms }
-    : { id: crypto.randomUUID(), title: query, conditions: ['Боевик', 'Франция'], story: 'про угнанный истребитель', films: actionFilms }
+    : { id: crypto.randomUUID(), title: query, conditions: ['Боевик', 'Франция', 'Сюжет: угон истребителя'], films: actionFilms }
 }
 
 /** Возвращает следующую порцию тех же результатов в прежнем порядке. */

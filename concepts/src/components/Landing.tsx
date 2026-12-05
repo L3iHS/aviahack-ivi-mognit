@@ -16,6 +16,7 @@ export function Landing({ session }: { session: Session }) {
           busy={loading}
           placeholder="Что хотите посмотреть?"
           button="Искать"
+          hint="Опишите настроение, сюжет или сцену, которую помните."
           onSubmit={session.search}
         />
       </div>
@@ -26,7 +27,7 @@ export function Landing({ session }: { session: Session }) {
             type="button"
             disabled={loading}
             onClick={() => session.search(e)}
-            className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-left text-base text-muted transition hover:border-white/25 hover:text-fg"
+            className="rounded-full border border-line px-4 py-2 text-left text-base text-muted transition hover:border-muted hover:text-fg"
           >
             {e}
           </button>

@@ -18,8 +18,6 @@ export type SearchResult = {
   id: string
   title: string
   conditions: string[]
-  /** Деталь запроса про историю фильма: показывается одной фразой, не плашкой. */
-  story?: string
   films: Film[]
 }
 

@@ -38,7 +38,7 @@ export function Composer({ onSubmit, placeholder, button, hint, busy = false, au
         send()
       }}
     >
-      <div className="flex items-end gap-2 rounded-[1.75rem] border border-white/10 bg-white/[0.07] p-1.5 backdrop-blur-xl transition hover:border-white/20 has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-accent/50">
+      <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 transition-colors focus-within:border-accent">
         <label className="sr-only" htmlFor={inputId}>
           {placeholder}
         </label>
@@ -65,7 +65,7 @@ export function Composer({ onSubmit, placeholder, button, hint, busy = false, au
         <button
           type="submit"
           disabled={busy || !text.trim()}
-          className="h-11 shrink-0 rounded-full bg-accent px-5 text-base font-semibold text-bg transition hover:brightness-110 disabled:opacity-40"
+          className="h-11 shrink-0 rounded-xl bg-accent px-5 text-base font-semibold text-bg transition hover:brightness-110 disabled:opacity-40"
         >
           {busy ? '…' : button}
         </button>

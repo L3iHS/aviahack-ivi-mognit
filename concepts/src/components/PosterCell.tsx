@@ -1,157 +1,87 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Film } from '../data/types'
 import { Poster } from './FilmCard'
-import { useReview } from './Review'
 
-type Geo = { left: number; top: number; w: number; h: number; pl: number; pt: number; side: 'right' | 'left'; pw: number; ph: number }
+const HOVER_DELAY_MS = 400
+const EDGE = 12
+const TOP_SAFE = 96
 
-const MARGIN = 16
-const PAD = 12
-const GAP = 16
-const TOP_SAFE = 150
-const HOVER_DELAY = 220
-const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+type Props = { film: Film; index: number; onOpen: (id: string) => void }
 
-function measure(el: HTMLElement, slide: boolean): Geo {
-  const p = el.getBoundingClientRect()
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  const inset = slide ? PAD : 0
-  const w = Math.min(Math.max(p.width * 2.4, 340), 460, vw - MARGIN * 2)
-  const h = Math.max(p.height + inset * 2, 320)
-  let side: 'right' | 'left' = 'right'
-  let left = p.left
-  if (left + w + MARGIN > vw) {
-    side = 'left'
-    left = Math.max(MARGIN, p.right - w)
-  }
-  let top = p.top
-  if (top + h + MARGIN > vh) top = vh - MARGIN - h
-  top = Math.max(top, p.top - (h - p.height))
-  top = Math.max(top, Math.min(TOP_SAFE, p.top))
-  const pl = slide ? (side === 'right' ? PAD : w - p.width - PAD) : p.left - left
-  const pt = slide ? PAD : p.top - top
-  return { left: left - p.left, top: top - p.top, w, h, pl, pt, side, pw: p.width, ph: p.height }
-}
-
-type Props = {
-  film: Film
-  index: number
-  onOpen: (id: string) => void
-  className?: string
-  active?: boolean
-}
-
-export function PosterCell({ film, index, onOpen, className = '', active }: Props) {
-  const { peek } = useReview()
-  const slide = peek === 'slide'
-  const box = useRef<HTMLDivElement>(null)
-  const card = useRef<HTMLDivElement>(null)
+/** Постер афиши: при задержке курсора раскрывается поверх сетки, соседи не двигаются. */
+export function PosterCell({ film, index, onOpen }: Props) {
+  const [peek, setPeek] = useState(false)
+  const [flip, setFlip] = useState(false)
+  const [dy, setDy] = useState(0)
   const timer = useRef<number | undefined>(undefined)
-  const [geo, setGeo] = useState<Geo | null>(null)
-  const [stage, setStage] = useState<1 | 2>(1)
+  const cell = useRef<HTMLElement>(null)
+  const card = useRef<HTMLDivElement>(null)
 
-  const close = () => {
-    window.clearTimeout(timer.current)
-    setGeo(null)
-    setStage(1)
-  }
-
-  const schedule = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse') return
+  const start = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || !cell.current) return
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
-      if (!box.current) return
-      setStage(1)
-      setGeo(measure(box.current, slide))
-    }, HOVER_DELAY)
+      const r = cell.current!.getBoundingClientRect()
+      setFlip(r.left + r.width * 2.2 > window.innerWidth - EDGE)
+      setDy(0)
+      setPeek(true)
+    }, HOVER_DELAY_MS)
+  }
+  const stop = () => {
+    window.clearTimeout(timer.current)
+    setPeek(false)
   }
 
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
   useLayoutEffect(() => {
-    if (geo && stage === 1) {
-      card.current?.getBoundingClientRect()
-      setStage(2)
-    }
-  }, [geo, stage])
-
-  const open = geo && stage === 2
-  const move = `${slide ? 380 : 340}ms ${EASE}`
-  const inset = slide ? PAD : 0
-  const textLeft = geo ? (geo.side === 'right' ? inset + geo.pw + GAP : GAP) : 0
-  const textWidth = geo ? geo.w - geo.pw - inset - GAP * 2 : 0
+    if (!peek || !card.current) return
+    const r = card.current.getBoundingClientRect()
+    let shift = 0
+    if (r.bottom > window.innerHeight - EDGE) shift = window.innerHeight - EDGE - r.bottom
+    if (r.top + shift < TOP_SAFE) shift = TOP_SAFE - r.top
+    if (shift !== 0) setDy(shift)
+  }, [peek, flip])
 
   return (
     <article
-      className={`relative flex animate-rise flex-col gap-3 ${geo ? 'z-30' : ''} ${className}`}
-      style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
-      onPointerLeave={close}
+      ref={cell}
+      onPointerLeave={stop}
+      className={`relative flex animate-rise flex-col gap-2 ${peek ? 'z-30' : ''}`}
+      style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
     >
-      <div ref={box} className="relative" onPointerEnter={schedule}>
-        <button
-          type="button"
-          onClick={() => onOpen(film.id)}
-          onBlur={close}
-          aria-label={`${film.title}: подробности`}
-          className={`block w-full rounded-xl text-left ${active ? 'ring-2 ring-accent ring-offset-4 ring-offset-bg' : ''}`}
-        >
-          <Poster film={film} />
-        </button>
-        {geo && (
-          <div
-            ref={card}
-            aria-hidden="true"
-            onClick={() => onOpen(film.id)}
-            className="absolute z-40 cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-[0_24px_60px_-12px_rgb(0_0_0/0.85)]"
-            style={{
-              left: open ? geo.left : 0,
-              top: open ? geo.top : 0,
-              width: open ? geo.w : geo.pw,
-              height: open ? geo.h : geo.ph,
-              transition: `left ${move}, top ${move}, width ${move}, height ${move}`,
-            }}
-          >
-            <div
-              className="absolute"
-              style={{
-                width: geo.pw,
-                height: geo.ph,
-                left: open ? geo.pl : 0,
-                top: open ? geo.pt : 0,
-                transition: `left ${move}, top ${move}`,
-              }}
-            >
-              <img src={film.poster} alt="" className={`h-full w-full object-cover ${slide ? 'rounded-xl' : ''}`} />
-            </div>
-            <div
-              className="absolute flex flex-col justify-center gap-2 py-4"
-              style={{
-                left: textLeft,
-                width: textWidth,
-                top: 0,
-                bottom: 0,
-                opacity: open ? 1 : 0,
-                transition: `opacity 220ms ease ${open ? '140ms' : '0ms'}`,
-              }}
-            >
-              <h3 className="font-display text-lg font-semibold leading-snug text-balance">{film.title}</h3>
-              <p className="text-sm text-muted">
-                {film.year} · {film.kind} · {film.durationMin} мин
-              </p>
-              <p className="text-base font-medium leading-snug text-pretty">{film.reason}</p>
-              <p className="text-sm leading-snug text-muted text-pretty">{film.evidence.fact}</p>
-            </div>
-          </div>
-        )}
-      </div>
+      <button
+        type="button"
+        onClick={() => onOpen(film.id)}
+        onPointerEnter={start}
+        aria-label={`${film.title}: подробности`}
+        className="rounded-xl text-left"
+      >
+        <Poster film={film} />
+      </button>
       <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold leading-snug text-balance">{film.title}</h3>
-        <p className="text-sm text-muted">
-          {film.year} · {film.durationMin} мин
-        </p>
-        <p className="text-sm leading-snug text-pretty [@media(hover:hover)]:hidden">{film.reason}</p>
+        <h3 className="text-lg font-semibold leading-snug text-balance">{film.title}</h3>
+        <p className="text-sm text-muted">{film.year} · {film.durationMin} мин</p>
+        <p className="text-base leading-snug text-pretty [@media(hover:hover)]:hidden">{film.reason}</p>
       </div>
+
+      {peek && (
+        <div
+          ref={card}
+          onClick={() => onOpen(film.id)}
+          aria-hidden="true"
+          style={{ top: dy }}
+          className={`absolute flex w-[220%] animate-peek cursor-pointer items-start overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_30px_70px_-20px_rgb(0_0_0/0.95)] ${flip ? 'right-0 flex-row-reverse' : 'left-0'}`}
+        >
+          <Poster film={film} className="w-[45.45%] shrink-0 rounded-none" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
+            <h3 className="font-display text-base font-medium leading-snug text-balance">{film.title}</h3>
+            <p className="text-sm text-muted">{film.year} · {film.kind} · {film.durationMin} мин</p>
+            <p className="mt-1 text-sm text-accent">Почему подходит</p>
+            <p className="text-base font-medium leading-snug text-pretty">{film.reason}</p>
+            <p className="text-sm leading-snug text-muted text-pretty">{film.evidence.fact}</p>
+            <p className="text-sm text-muted">Источник: {film.evidence.source}</p>
+          </div>
+        </div>
+      )}
     </article>
   )
 }
