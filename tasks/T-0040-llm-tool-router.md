@@ -4,7 +4,7 @@ title: "Выбирать инструменты поиска с помощью L
 status: backlog
 priority: high
 areas: [agent, retrieval, ranking]
-github_issue:
+github_issue: 42
 depends_on: [T-0025, T-0023, T-0031]
 created: "05.12.2026 17:41"
 ---

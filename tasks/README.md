@@ -4,7 +4,7 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
-| [T-0040 · Выбирать инструменты поиска с помощью LLM и ранжировать кандидатов единым слоем](T-0040-llm-tool-router.md) | 05.12.2026 17:41 | — |
+| [T-0040 · Выбирать инструменты поиска с помощью LLM и ранжировать кандидатов единым слоем](T-0040-llm-tool-router.md) | 05.12.2026 17:41 | [#42](https://github.com/L3iHS/aviahack-ivi-mognit/issues/42) |
 | [T-0039 · Выбрать хранилище для текстового и векторного поиска](T-0039-retrieval-storage.md) | 05.12.2026 13:12 | [#40](https://github.com/L3iHS/aviahack-ivi-mognit/issues/40) |
 | [T-0037 · Обновить иконку «Сеанса» и закрепить один адрес приложения](T-0037-seans-favicon-one-origin.md) | 05.12.2026 13:12 | [#38](https://github.com/L3iHS/aviahack-ivi-mognit/issues/38) |
 | [T-0036 · Проверить сглаженный рейтинг Иви и подготовить подключение Rotten Tomatoes](T-0036-rating-prior.md) | 05.12.2026 13:12 | [#37](https://github.com/L3iHS/aviahack-ivi-mognit/issues/37) |
