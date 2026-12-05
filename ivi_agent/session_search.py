@@ -40,6 +40,7 @@ from .viewer_intent import TonePreference, detect_viewer_intent
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 LOG = logging.getLogger(__name__)
 EMPTY = "В текущей подборке ничего не нашли"
+SHORT_QUERY_QUESTION = "Какую деталь вы помните — часть названия, актёра или сцену?"
 SCENES_UNAVAILABLE = "Поиск по субтитрам сейчас недоступен. Совпадения в репликах и сценах не проверены."
 MAX_TURNS = 8
 # РЕЗЕРВНЫЙ ПУТЬ (T-0040): используется, если планировщик LLM недоступен
@@ -1200,6 +1201,10 @@ class SessionSearch:
             bge_trace["selected_uids"] = [
                 hit.item.uid for hit in hits[:10] if any(getattr(r, "retrieval", "") == "bge-m3" for r in hit.reasons)
             ]
+        if ambiguous_short and phrase_size == 1 and len(turns) == 1 and not explicit and not suggestions:
+            next_context["turns"] = []
+            return reply(clarification={"question": SHORT_QUERY_QUESTION, "options": []},
+                         trace=trace, warnings=warnings)
         return reply(hits, trace=trace, warnings=warnings, suggestions=suggestions,
                      message_override=f"По запросу «{query}» ничего не нашли. Можно уточнить название или описать сюжет." if ambiguous_short else None)
 

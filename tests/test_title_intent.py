@@ -98,6 +98,18 @@ def test_ambiguous_short_query_uses_neutral_empty_message(session):
     assert not any(value.startswith('Сюжет · ') for value in result.interpretation['preferences'])
 
 
+def test_unknown_single_word_asks_for_detail_and_accepts_a_new_title(session):
+    result = session.search('какшки')
+
+    assert result.status == 'needs_clarification'
+    assert result.clarification['question']
+    assert result.context == {'turns': [], 'awaiting': True}
+
+    clarified = session.search('Такси 2', {**result.context, 'refine': True})
+    assert clarified.response.hits[0].item.uid == 'm:114984'
+    assert clarified.context['turns'] == ['Такси 2']
+
+
 def test_original_titles_validate_identity_and_keep_collisions(session, tmp_path):
     path = tmp_path / 'original.csv'
     rows = [

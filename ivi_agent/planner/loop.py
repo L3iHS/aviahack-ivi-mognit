@@ -7,7 +7,8 @@
    основание (`source`) — с репликой. Отброшенные поля попадают в трассу.
 3. Вызовы исполняются параллельно (`tools.py`) в две фазы: сначала жёсткие условия (маска допустимых UID),
    затем поисковые и мягкие инструменты внутри маски.
-4. Код формирует наблюдения: по каждому вызову число кандидатов, первые три названия, статус и сколько
+4. При пустой выдаче код один раз пробует подходящий альтернативный инструмент в рамках того же бюджета.
+   Затем формирует наблюдения: по каждому вызову число кандидатов, первые три названия, статус и сколько
    прошло маску. Если модель попросила ещё ход (`done=false`) или результатов 0 при мягких условиях, наблюдения
    возвращаются модели. Ходов не больше трёх, общий бюджет времени — `IVI_PLANNER_BUDGET_S` (20 с).
    Жёсткие условия прошлых ходов переносятся в следующий ход и никогда не ослабляются; мягкие ослабляет
@@ -35,15 +36,16 @@ from ..discussion import OUT_OF_SCOPE, discussion_kind
 from ..film_tone import VERSION as FILM_TONE_VERSION
 from ..index import title_key
 from ..mood import VERSION as MOOD_VERSION
+from ..query import parse_query
 from ..rank import _filter_reasons, _rating_reason
-from ..session_search import (EMPTY, MAX_TURNS, OPEN_TONES, ConversationResult, Duration, InvalidContext,
-                              _context_turns, _interpretation)
-from ..text import normalize as norm, stems
+from ..session_search import (EMPTY, MAX_TURNS, OPEN_TONES, SHORT_QUERY_QUESTION, ConversationResult, Duration,
+                              InvalidContext, _context_turns, _interpretation, split_literal_quote)
+from ..text import normalize as norm, stems, tokens
 from ..types import Constraints, Hit, QueryPlan, Reason, Response
 from ..viewer_intent import TonePreference
 from .fusion import RRF_K, Fused, rrf_fuse
 from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
-                     SceneDense, SceneExact, TitleLookup, ToneProfile, json_schema)
+                     SceneDense, SceneExact, TitleLookup, ToneProfile, ToolCall, json_schema)
 from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContext, ToolResult, Tools, constraints_of
 
 DEFAULT_BUDGET_S = 20.0
@@ -265,6 +267,7 @@ class AgentLoop:
         best: tuple | None = None
         turns_out = [query]
         asked_full_plan = False
+        followup_question = ""
         for turn in range(1, self.max_turns + 1):
             remaining = deadline - perf_counter()
             if remaining <= 0:
@@ -313,6 +316,9 @@ class AgentLoop:
                     raise PlannerFailure("empty_plan", trace)
                 result = self._special(step, query, context, previous, selection, trace)
                 return self._finish(trace, started, result)
+            if step.action == "clarify" and validated.usable and not best[2].hits:
+                followup_question = step.clarification.strip()
+                break
             if step.action not in ("new_search", "refine") or not validated.usable:
                 if best:
                     trace["stopped"] = "unusable_followup"
@@ -343,13 +349,35 @@ class AgentLoop:
                           tools_ms=round((perf_counter() - tools_started) * 1000, 1),
                           after_hard_filters=len(execution.allowed), pool=outcome.pool, results=len(outcome.hits))
             current = (calls, execution, outcome)
+            has_soft = any(not is_hard(c) for c in calls)
+            retried = False
+            if (not outcome.hits and "search_retry" not in trace and perf_counter() < deadline
+                    and not any("clarification" in result.extra for _, result in execution.pairs)):
+                retry = self._alternate_search(query, calls, execution)
+                if retry is not None:
+                    alternate_calls, alternate = retry
+                    details = {"tool": alternate.tool, "call_id": alternate.id, "results": 0}
+                    record["search_retry"] = trace["search_retry"] = details
+                    retried = True
+                    try:
+                        rerun = self._execute(alternate_calls, query, selection, deadline)
+                    except PlannerFailure as exc:
+                        details.update(status="error", error=exc.reason)
+                    else:
+                        # Every returned candidate must have evidence from the alternate tool.
+                        evidence = next(result for call, result in rerun.pairs if call.id == alternate.id)
+                        alternate_scope = replace(rerun, allowed=rerun.allowed.intersection(evidence.uids))
+                        calls, execution = alternate_calls, rerun
+                        outcome = self._fuse(alternate_scope, calls)
+                        details.update(status=evidence.status, results=len(outcome.hits),
+                                       calls=[result.to_trace() for _, result in rerun.pairs])
+                        current = (calls, execution, outcome)
             first = first or current
             if best is None or outcome.hits or not best[2].hits:
                 best = current
             carried_hard = [c for c in calls if is_hard(c)]
-            has_soft = any(not is_hard(c) for c in calls)
             clarification = next((r.extra["clarification"] for _, r in execution.pairs if "clarification" in r.extra), None)
-            if clarification or (step.done and (outcome.hits or not has_soft)):
+            if clarification or (retried and outcome.hits) or (step.done and (outcome.hits or not has_soft)):
                 break
             observations = [*(observations or []), self._observe(turn, execution, outcome)]
         if best is None:
@@ -362,7 +390,7 @@ class AgentLoop:
         trace["relaxed"] = relaxed
         trace["fusion"] = outcome.fusion
         self._remember(turns_out, calls)
-        result = self._answer(query, turns_out, calls, execution, outcome, relaxed, trace)
+        result = self._answer(query, turns_out, calls, execution, outcome, relaxed, trace, followup_question)
         return self._finish(trace, started, result)
 
     # ------------------------------------------------------------------ служебные ответы
@@ -445,6 +473,60 @@ class AgentLoop:
         for _, result in pairs[len(hard):]:
             excluded |= result.exclude
         return Execution(pairs, mask, excluded, allowed - excluded)
+
+    def _alternate_search(self, query: str, calls: list, execution: Execution) -> tuple[list, ToolCall] | None:
+        searches = [(call, result) for call, result in execution.pairs
+                    if call.tool in RETRIEVAL_TOOLS and not (call.tool == "title_lookup" and call.exclude)]
+        if not searches:
+            return None
+        used_ids = {call.id for call in calls}
+        retry_ids = (f"retry-{number}" for number in range(1, len(calls) + 3)
+                     if f"retry-{number}" not in used_ids)
+        used_tools = {call.tool for call in calls}
+        scope, quote = split_literal_quote(query)
+        if not quote and not self.session._title(query)[0] and self.session._bare_quote(query):
+            quote = query.strip()
+        scope_filters = []
+        if len(tokens(quote, drop_stop=False)) >= 2 and not self.session._title_intent(query):
+            quote_key = norm(quote)
+            titles = [call for call, _ in searches if call.tool == "title_lookup" and norm(call.title) == quote_key]
+            if scope:
+                stated = parse_query(scope).constraints
+                if (stated.kinds or stated.categories_any or stated.year_min is not None
+                        or stated.year_max is not None):
+                    scope_filters.append(CatalogFilter(id=next(retry_ids), source=query,
+                                                       kinds=sorted(stated.kinds), categories_any=sorted(stated.categories_any),
+                                                       year_min=stated.year_min, year_max=stated.year_max))
+            if titles or (execution.allowed and "scene_exact" not in used_tools):
+                # The same words can be the quote or a title. Keep all other title constraints and filters.
+                retained = [call for call in calls if call not in titles]
+                retained.extend(CatalogFilter(id=call.id, source=call.source,
+                                              year_min=call.year, year_max=call.year)
+                                for call in titles if call.year is not None)
+                alternate = next((call for call in retained if call.tool == "scene_exact"
+                                  and norm(call.quote) == quote_key), None)
+                if alternate is None:
+                    alternate = SceneExact(id=next(retry_ids), source=quote, quote=quote)
+                    retained.append(alternate)
+                return [*retained, *scope_filters], alternate
+        if not execution.allowed:
+            return None
+        for call, result in searches:
+            if result.status not in {"empty", "unavailable"}:
+                continue
+            alternate = None
+            if call.tool == "scene_exact" and "дословно" not in tokens(query, drop_stop=False):
+                alternate = SceneDense(id=call.id, source=call.source, description=call.quote)
+            elif call.tool == "scene_dense":
+                alternate = PlotDense(id=call.id, source=call.source, query=call.description)
+            elif call.tool == "catalog_text" and call.query.strip():
+                alternate = PlotDense(id=call.id, source=call.source, query=call.query, exclude_terms=call.exclude_terms)
+            elif call.tool == "plot_dense":
+                alternate = CatalogText(id=call.id, source=call.source, query=call.query, exclude_terms=call.exclude_terms)
+            if alternate is not None and alternate.tool not in used_tools:
+                retained = [alternate if old is call else old for old in calls]
+                return [*retained, *scope_filters], alternate
+        return None
 
     def _fuse(self, execution: Execution, calls: list) -> Outcome:
         allowed = execution.allowed
@@ -639,7 +721,8 @@ class AgentLoop:
         return observation
 
     # ------------------------------------------------------------------ ответ
-    def _answer(self, query, turns, calls, execution: Execution, outcome: Outcome, relaxed, trace) -> ConversationResult:
+    def _answer(self, query, turns, calls, execution: Execution, outcome: Outcome, relaxed, trace,
+                followup_question: str = "") -> ConversationResult:
         pairs = execution.pairs
         hits = outcome.hits
         interpretation = self._interpretation(query, pairs)
@@ -659,10 +742,29 @@ class AgentLoop:
             warnings.append("Исключили фильмы с подтверждёнными текстовыми признаками нежелательного тона. "
                             "Для оставшихся фильмов данных может быть недостаточно.")
         clarification = next((r.extra["clarification"] for _, r in pairs if "clarification" in r.extra), None)
+        retry = trace.get("search_retry")
+        unresolved_word = (not hits and clarification is None and not followup_question and len(turns) == 1
+                           and len(tokens(query, drop_stop=False)) == 1
+                           and any(c.tool in RETRIEVAL_TOOLS and not (c.tool == "title_lookup" and c.exclude)
+                                   for c, _ in pairs)
+                           and not any(is_hard(c) and (c.tool != "title_lookup" or c.exclude or c.year is not None)
+                                       for c, _ in pairs))
+        if not hits and clarification is None:
+            question = SHORT_QUERY_QUESTION if unresolved_word else followup_question
+            if not question and retry and execution.allowed:
+                if retry["tool"] in ("scene_exact", "scene_dense"):
+                    question = ("Помните кого-нибудь из актёров?" if retry["status"] in ("unavailable", "error")
+                                else "Помните ещё несколько слов реплики?")
+                else:
+                    question = "Какую ещё деталь сюжета вы помните?"
+            if question:
+                clarification = {"question": question, "options": []}
         message, why_empty = self._message(hits, pairs, execution, clarification)
+        if hits and retry and retry["tool"] == "scene_dense" and retry["results"]:
+            message = "Найдены похожие фрагменты в субтитрах."
         if outcome.open_selection and hits:
             message = "Подборка с разным настроением" if len(hits) > 1 else "Вариант для просмотра"
-        context = {"turns": turns}
+        context = {"turns": [] if unresolved_word else turns}
         if clarification:
             context["awaiting"] = True
             hits = []

@@ -12,7 +12,7 @@ import pytest
 from ivi_agent.planner.loop import AgentLoop
 from ivi_agent.planner.router import PlannerRouter
 from ivi_agent.planner.testing import ScriptedClient
-from ivi_agent.planner.tools import NO_SELECTION, ToolContext, Tools
+from ivi_agent.planner.tools import NO_SELECTION, ToolContext, ToolResult, Tools
 
 
 def step(action="new_search", *calls, done=True, clarification="", note=""):
@@ -94,6 +94,117 @@ def test_remembered_line_goes_to_exact_subtitles(planner_session):
     assert hits[0].reasons[0].kind == "scene" and hits[0].reasons[0].source.startswith("subtitles:")
     assert "Дословная реплика" in result.interpretation["strict"]
     assert result.response.message.startswith("Реплика найдена")
+    assert "search_retry" not in result.response.trace
+
+
+@pytest.mark.parametrize("include_scene", [False, True])
+def test_empty_title_lookup_retries_quote_without_title_mask(planner_session, include_scene):
+    quote = "немцы сбросили на Брестскую крепость"
+    query = f"В каком фильме 2010 года звучит реплика «{quote}»?"
+    calls = [
+        {"tool": "title_lookup", "source": quote, "title": quote},
+        {"tool": "catalog_filter", "source": "фильме 2010 года", "kinds": ["movie"],
+         "year_min": 2010, "year_max": 2010},
+    ]
+    if include_scene:
+        calls.append({"tool": "scene_exact", "source": quote, "quote": quote})
+
+    result, client = run(planner_session, [step("new_search", *calls)], query)
+
+    assert len(client.calls) == 1
+    assert uids(result) == ["m:39492"]
+    assert result.response.plan.constraints.year_min == result.response.plan.constraints.year_max == 2010
+    assert result.response.plan.constraints.kinds == {"movie"}
+    assert result.response.hits[0].reasons[0].match_kind == "exact"
+    retry = result.response.trace["search_retry"]
+    assert retry["tool"] == "scene_exact" and retry["results"] == 1
+    assert {call["tool"] for call in retry["calls"]} == {"catalog_filter", "scene_exact"}
+
+
+def test_quote_retry_keeps_year_from_misrouted_title_call(planner_session):
+    quote = "немцы сбросили на Брестскую крепость"
+    query = f"В каком фильме 2020 года звучит реплика «{quote}»?"
+    result, _ = run(planner_session, [step("new_search", {
+        "tool": "title_lookup", "source": quote, "title": quote, "year": 2020})], query)
+
+    assert not result.response.hits
+    assert result.response.plan.constraints.year_min == result.response.plan.constraints.year_max == 2020
+    assert result.clarification and result.context["awaiting"]
+    assert result.response.trace["search_retry"]["results"] == 0
+
+
+def test_quote_retry_applies_format_and_year_written_outside_the_quote(planner_session):
+    quote = "немцы сбросили на Брестскую крепость"
+    query = f"В каком сериале 2020 года звучит реплика «{quote}»?"
+    result, _ = run(planner_session, [step("new_search", {
+        "tool": "title_lookup", "source": quote, "title": quote})], query)
+
+    assert not result.response.hits
+    constraints = result.response.plan.constraints
+    assert constraints.kinds == {"series"} and constraints.year_min == constraints.year_max == 2020
+    assert result.response.trace["search_retry"]["tool"] == "scene_exact"
+
+
+def test_search_retry_can_switch_from_catalog_text_to_plot(planner_session, monkeypatch):
+    plot = "лётчики преследуют угнанный Mirage"
+    query = f"Помню сцену, где {plot}"
+    monkeypatch.setattr(Tools, "_catalog_text", lambda self, call, ctx: ToolResult(call.tool, call.id, status="empty"))
+
+    result, client = run(planner_session, [step("new_search", {
+        "tool": "catalog_text", "source": plot, "query": plot})], query)
+
+    assert len(client.calls) == 1
+    assert "m:573916" in uids(result)
+    assert result.response.trace["search_retry"]["tool"] == "plot_dense"
+    assert not result.response.trace["relaxed"]
+
+
+def test_search_retry_labels_similar_subtitle_matches(planner_session, monkeypatch):
+    quote = "немцы сбросили на Брестскую крепость"
+    query = f"В каком фильме звучит реплика «{quote}»?"
+    monkeypatch.setattr(Tools, "_scene_exact", lambda self, call, ctx: ToolResult(call.tool, call.id, status="empty"))
+
+    result, _ = run(planner_session, [step("new_search", {
+        "tool": "scene_exact", "source": quote, "quote": quote})], query)
+
+    assert "m:39492" in uids(result)
+    assert result.response.trace["search_retry"]["tool"] == "scene_dense"
+    assert result.response.message == "Найдены похожие фрагменты в субтитрах."
+
+
+def test_explicit_missing_title_can_be_clarified_after_failed_search(planner_session):
+    title = "Живая сталь"
+    query = f"Ищу фильм «{title}»"
+    lookup = {"tool": "title_lookup", "source": title, "title": title}
+    question = "Помните, кто играл главную роль?"
+    result, client = run(planner_session, [step("new_search", lookup, done=False),
+                                          step("clarify", clarification=question)], query)
+
+    assert len(client.calls) == 2
+    assert "search_retry" not in result.response.trace
+    assert result.status == "needs_clarification" and result.clarification["question"] == question
+    assert result.context == {"turns": [query], "awaiting": True}
+
+
+def test_alternate_search_runs_only_once(planner_session, monkeypatch):
+    query = "Помню сюжет про зублофакса и кварнотепа"
+    monkeypatch.setattr(Tools, "_plot_dense", lambda self, call, ctx: ToolResult(call.tool, call.id, status="empty"))
+    monkeypatch.setattr(Tools, "_catalog_text", lambda self, call, ctx: ToolResult(call.tool, call.id, status="empty"))
+    first = step("new_search", {"tool": "plot_dense", "source": query, "query": "зублофакс кварнотеп"}, done=False)
+    result, _ = run(planner_session, [first], query)
+
+    assert sum("search_retry" in turn for turn in result.response.trace["turns"]) == 1
+    assert result.status == "needs_clarification" and result.context["awaiting"]
+
+
+def test_unresolved_single_word_from_planner_prompts_for_a_fresh_detail(planner_session):
+    query = "какшки"
+    result, _ = run(planner_session, [step("new_search", {
+        "tool": "title_lookup", "source": query, "title": query})], query)
+
+    assert result.status == "needs_clarification"
+    assert result.clarification["question"]
+    assert result.context == {"turns": [], "awaiting": True}
 
 
 def test_topic_exclusion_removes_titles_about_brothers(planner_session):
