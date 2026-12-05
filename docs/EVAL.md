@@ -7,7 +7,7 @@
 
 ## Приёмка нового поиска
 
-Сквозной однопроходный поиск доступен в старом бенчмарке через `python -m eval.run_eval --split dev --agent eval.seans:SeansAgent`. Этот набор оценивает совпадения с каталожными полями и синопсисами. Субтитры, условия диалога и источники состава проверены отдельно. [Результаты](EXPERIMENTS.md)
+Сквозной однопроходный поиск доступен в старом бенчмарке через `python -m eval.run_eval --split dev --agent eval.seans:SeansAgent`. Для него нужен индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Этот набор оценивает совпадения с каталожными полями и синопсисами. Субтитры, условия диалога и источники состава проверены отдельными наборами (раздел «Наборы сквозных проверок»). [Результаты](EXPERIMENTS.md)
 
 Существующий набор используем для сравнения с baseline. Новый набор дополняем независимой разметкой по реальным фильмам и зафиксированному снимку данных. Родственные переформулировки и версии одного тайтла держим в одном сплите. В пул для разметки включаем кандидатов всех сравниваемых методов.
 
@@ -34,9 +34,28 @@ eval/
   checks.py         проверка объяснений и карточек по каталогу, атомы условий
   baselines.py      эталонные ориентиры: random / popularity / keyword / constraints-only / oracle-filter
   run_eval.py       CLI прогона и сравнения
+  seans.py          SeansAgent: тот же поиск, что в React-витрине (SessionSearch), для run_eval
   results/          JSON-результаты прогонов (baseline-*.json — калибровка шкалы)
-tests/test_metrics.py, tests/test_gold.py
+tests/test_metrics.py, tests/test_gold.py, tests/test_eval_integrity.py
 ```
+
+В `eval/` лежат и другие проверки, они описаны ниже в разделе «Наборы сквозных проверок».
+
+## Наборы сквозных проверок
+
+Кроме каталожного бенчмарка в `eval/` есть малые наборы, которые работают с живым сервером или `SessionSearch`. Все они диагностические: размеры наборов указаны в таблице, выводы о точности по ним не делаются.
+
+| Что | Запуск | Набор и результат |
+|---|---|---|
+| MVP-набор поиска сцен, названий и подтверждений | `python -m eval.mvp_search --url ... --split all --output ...` | [`mvp_cases.jsonl`](../eval/mvp_cases.jsonl), 21 запрос (12 dev, 9 отложенных). Результаты `eval/results/mvp-*.json` ([EXPERIMENTS](EXPERIMENTS.md)) |
+| Диагностика тона по дорожкам | `python -m eval.mvp_mood --scenes INDEX` | [`mvp-mood.json`](../eval/results/mvp-mood.json) |
+| Сравнение разбора ситуации зрителя и профиля тона | `python -m eval.viewer_tone run/summarize` | [`viewer_tone_cases.jsonl`](../eval/viewer_tone_cases.jsonl), 15 запросов, [сводка](../eval/results/viewer-tone-pilot.json). [VIEWER_TONE](VIEWER_TONE.md) |
+| HTTP-сценарии основы | `python -m eval.foundation_smoke --url ... --mode auto\|default\|e5\|bge` | 20 сценариев в `SCENARIOS`, сверка режима с `/api/health` |
+| Приёмка BGE-M3 по HTTP | `python -m eval.bge_http --url ...` | [`bge-api-acceptance.json`](../eval/results/bge-api-acceptance.json) |
+| 10 живых запросов с эталоном | вручную | [`eval/human_cases/`](../eval/human_cases/README.md) |
+| Пилоты моделей и бюджет индекса | `eval.router_pilot`, `eval.router_planner_pilot`, `eval.embedding_probe`, `eval.compare_local_embeddings`, `eval.compare_plot_texts`, `eval.scene_vectors`, `eval.index_budget` | [`router_pilot_cases.jsonl`](../eval/router_pilot_cases.jsonl), 17 запросов; результаты в `eval/results/` и в карточках [T-0023](../tasks/T-0023-semantic-retrieval-comparison.md), [T-0025](../tasks/T-0025-agent-plan-grounded-answer.md). Платные вызовы требуют `ROUTERAI_API_KEY` и флага `--live` |
+
+Вместе наборы дают 198 уникальных запросов-кейсов: 135 каталожных, 21 MVP, 17 пилота маршрутизации, 15 по тону и 10 живых. Для сравнения прогонов `run_eval` записывает в `meta` хеши запросов, разметки, каталога, данных, индекса и кода агента и отказывается сравнивать несовместимые прогоны. Изменение метода разрешают явно флагом `--allow-method-difference` вместе с `--comparison-note`. Проверки целостности лежат в [`tests/test_eval_integrity.py`](../tests/test_eval_integrity.py) ([T-0033](../tasks/T-0033-eval-evidence-integrity.md)).
 
 ## 1. Как запускать
 
@@ -103,7 +122,8 @@ python3 -m pytest -q tests/test_metrics.py tests/test_gold.py
 
 * `expected_constraints` — **жёсткие** условия, явно выраженные в запросе; поля совпадают с
   `ivi_agent.types.Constraints` (`kinds, genres_all, genres_any, genres_not, tags_all, tags_not,
-  countries_any, countries_not, categories_any, year_min, year_max, age_max, rating_min`).
+  countries_any, countries_not, categories_any, year_min, year_max, age_max, rating_min`). Поля
+  `rating_max` и `year_ranges_not` золото и разбор в eval не проверяют.
   Названия жанров/меток — **сырые**, как в каталоге; eval сам сводит синонимы в группы
   (`eval/catalog.py: LABEL_GROUPS`: «Комедии/Комедия/Комедийные/Юмористические», «Драмы/Драма»,
   «Мелодрамы/Мелодрама/Романтика», «Боевики/Боевик», «Мультфильмы/Российские мультфильмы/Западные

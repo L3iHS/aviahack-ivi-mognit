@@ -2,7 +2,7 @@
 
 «Сеанс» ищет фильмы и сериалы из выданного каталога Иви. Одна строка принимает название, актёров, сцену, настроение и каталожные условия. На карточке видно основание, по которому тайтл попал в подборку.
 
-Фильтры и поиск по синопсисам используют Python, SQLite, BM25F, LSA и словарь понятий из `baseline`. Диалог, React-витрина, актёрский индекс, поиск реплик и текстовые профили тона подключены на `develop`. [Архитектура](docs/ARCHITECTURE.md)
+Ветка `baseline` хранит контрольную версию: фильтры и поиск по синопсисам на Python, SQLite, BM25F, LSA и словаре понятий. `develop` добавляет диалог и React-витрину, актёрский индекс, поиск реплик по субтитрам, текстовые профили тона, строгие условия по длительности, рейтингу и году, поиск BGE-M3 и пакет `ivi_agent/planner` (LLM-планировщик). [Архитектура](docs/ARCHITECTURE.md)
 
 ## Документация
 
@@ -11,10 +11,15 @@
 | [Бриф Иви](ivi-hackathon-agent.pdf) | Условия кейса и критерии оценки жюри |
 | [Продукт](docs/PRODUCT.md) | Сценарии, условия и ответы зрителю |
 | [Архитектура](docs/ARCHITECTURE.md) | Поток запроса, данные и контракт поиска |
-| [Интерфейс](docs/DEMO.md) · [Дизайн](docs/DESIGN.md) | Витрина «Сеанс», сценарий защиты и исходная концепция |
+| [Техническая основа](docs/FOUNDATION.md) | Данные, индексы, эмбеддинги, приёмка и промпт аудита |
+| [Разбор запроса](docs/QUERY.md) · [Поиск и ранжирование](docs/SEARCH.md) · [Лексикон](docs/LEXICON.md) | Правила `query.py`, `index.py`, `rank.py` и словарь понятий |
+| [Планировщик](docs/PLANNER.md) | LLM-планировщик, проверка плана и взвешенное слияние (T-0040) |
+| [Тон и ситуация зрителя](docs/VIEWER_TONE.md) | Разбор ситуации, профили тона фильма, сценарные сравнения |
+| [Интерфейс](docs/DEMO.md) · [Дизайн](docs/DESIGN.md) | Витрина «Сеанс», сценарий защиты и концепция |
 | [Дорожная карта](docs/ROADMAP.md) | Этапы работ, зависимости и критерии готовности |
-| [Данные](docs/DATA.md) · [Актёрский состав](docs/CAST_ENRICHMENT.md) | Каталог, субтитры, привязка и проверенные результаты сбора |
-| [Оценка](docs/EVAL.md) · [Эксперименты](docs/EXPERIMENTS.md) | Контрольные наборы, метрики, результаты и ограничения |
+| [Данные](docs/DATA.md) · [Актёрский состав](docs/CAST_ENRICHMENT.md) · [Обогащение](docs/ENRICHMENT.md) | Каталог, субтитры, привязка, покрытие и источники |
+| [Оценка](docs/EVAL.md) · [Эксперименты](docs/EXPERIMENTS.md) · [Red-team baseline](docs/REDTEAM_v1.md) | Контрольные наборы, метрики, результаты и ограничения |
+| [Локальный Langfuse](docs/LANGFUSE_LOCAL.md) | Необязательные метрики поиска |
 | [Решения](docs/DECISIONS.md) · [Работа с репозиторием](AGENTS.md) | Согласованные решения, задачи, делегирование и проверка |
 | [Задачи](tasks/README.md) · [Доска GitHub](https://github.com/users/L3iHS/projects/5) | Подробные постановки, зависимости и обсуждение |
 
@@ -28,7 +33,7 @@
 docker compose up --build
 ```
 
-Сборка готовит React и SQLite-индекс реплик. Compose резервирует для распаковки индекса временную файловую систему размером до 700 МиБ. При первом поиске Python загружает каталог и строит индекс описаний в памяти. [«Сеанс» на порту 8765](http://127.0.0.1:8765/)
+Сборка готовит React и SQLite-индекс реплик. Compose резервирует для распаковки индекса временную файловую систему размером до 700 МиБ. При первом поиске Python загружает каталог и строит индекс описаний в памяти. Контейнер слушает порт 8000, на хосте он доступен как `127.0.0.1:${IVI_PORT:-8765}`. [«Сеанс» на порту 8765](http://127.0.0.1:8765/)
 
 Для поиска по смыслу с готовым индексом `build/bge-m3/full.sqlite` и весами `build/bge-m3/model` используйте тот же порт. Профиль монтирует локальные данные только для чтения и выполняет модель на CPU внутри Docker. Сборка для индексации на Apple Silicon использует Metal на хосте.
 
@@ -51,12 +56,43 @@ python -m ivi_agent.scene_search build --output data/scenes.db
 python -m ivi_agent.server --port 8765
 ```
 
-После изменений React выполните `npm run build --prefix frontend`. Сервер отдаёт собранный интерфейс и API по одному адресу `http://127.0.0.1:8765/`. Флаги `--scene-vectors` и `--scene-model` подключают опциональный локальный E5-индекс. [Воспроизведение экспериментов](docs/EXPERIMENTS.md)
+После изменений React выполните `npm run build --prefix frontend`. Сервер отдаёт собранный интерфейс из `frontend/dist` и API по одному адресу `http://127.0.0.1:8765/`. Для разработки интерфейса `npm run dev --prefix frontend` запускает Vite и проксирует `/api` на `IVI_API_ORIGIN` (по умолчанию `http://127.0.0.1:8765`). Флаг `--stub` включает контрольную витрину `web/` с заглушкой по подстроке. [Воспроизведение экспериментов](docs/EXPERIMENTS.md)
+
+Флаги сервера `ivi_agent.server`.
+
+| Флаг | Назначение |
+|---|---|
+| `--host`, `--port` | Адрес и порт, по умолчанию `127.0.0.1:8765` |
+| `--scene-index` | Путь к индексу субтитров FTS5, по умолчанию `data/scenes.db` |
+| `--require-scenes` | Готовность сервера требует рабочего FTS5 (в Docker включён) |
+| `--scene-vectors`, `--plot-vectors`, `--scene-model` | Необязательные индексы E5 и каталог локальной модели. Модель указывается вместе с одним из индексов |
+| `--bge-index`, `--bge-model`, `--bge-device` | Индекс и модель BGE-M3, устройство `cpu`, `mps` или `cuda` |
+| `--trace-log` | JSONL с локальной трассой каждого поиска |
+| `--stub`, `-v` | Заглушка `DummyAgent` и подробный журнал |
+
+Переменные окружения.
+
+| Переменная | Где используется |
+|---|---|
+| `IVI_PORT` | Порт на хосте для Compose, по умолчанию `8765` |
+| `IVI_BGE_INDEX`, `IVI_BGE_MODEL`, `IVI_BGE_DEVICE` | Значения по умолчанию для флагов BGE. Профиль `compose.bge.yaml` задаёт их сам, а `IVI_BGE_DIR` указывает каталог с индексом и моделью на хосте |
+| `IVI_LANGFUSE_ENABLED`, `IVI_LANGFUSE_HOST`, `IVI_LANGFUSE_PUBLIC_KEY`, `IVI_LANGFUSE_SECRET_KEY` | Необязательные метрики в локальном Langfuse. [Подробности](docs/LANGFUSE_LOCAL.md) |
+| `IVI_RATING_PRIOR` | `catalog` (по умолчанию) или `bayes`. Режим сглаженного рейтинга. [Подробности](docs/SEARCH.md) |
+| `IVI_PLANNER`, `IVI_PLANNER_*`, `DEEPSEEK_API_KEY`, `ROUTERAI_API_KEY` | Планировщик на LLM. [Подробности](docs/PLANNER.md) |
+| `IVI_EVAL_SCENES` | Путь к индексу FTS5 для прогона `eval.seans:SeansAgent`, по умолчанию `data/scenes.db` |
+| `IVI_ENRICH_EXTERNAL` | Разрешает сеть внешнему коннектору обогащения. По умолчанию выключен |
+| `ROUTERAI_API_KEY` | Только для профилей `research` в `compose.yaml` (`embedding-probe`, `router-pilot`). Шаблон — `.env.example` |
+
+Проверки.
 
 ```bash
 python -m pytest -q
+python -m ivi_agent.validate_data
 python -m eval.run_eval --split dev --out eval/results/my-exp.json
+python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/results/my-seans.json
 ```
+
+`pytest` собирает 881 тест. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
 
 ### Планировщик LLM
 
@@ -73,19 +109,36 @@ python -m eval.run_eval --split dev --out eval/results/my-exp.json
 `/api/health` показывает `planner` (`llm`, `fallback` или `off`) и `planner_model`. Каждый ответ содержит в `trace` метку `planner` и при отказе `fallback_reason`. Тесты по умолчанию выключают планировщик (`tests/conftest.py`) и проверяют цикл на скриптовой модели.
 
 ## Карта репозитория
+
 | Путь | Что |
 |---|---|
 | `ivi_agent/types.py` | контракт данных (Item, Constraints, QueryPlan, Hit, Response) |
-| `ivi_agent/data.py` | загрузка и нормализация каталога → `docs/DATA.md` |
-| `ivi_agent/text.py`, `lexicon.py` | стемминг, лексикон понятий → `docs/LEXICON.md` |
-| `ivi_agent/query.py` | разбор запроса + роутер стратегии → `docs/QUERY.md` |
+| `ivi_agent/data.py`, `title_parts.py` | загрузка и нормализация каталога, проверка нумерованных частей → `docs/DATA.md` |
+| `ivi_agent/text.py`, `lexicon.py` | стемминг, лексикон понятий (178) → `docs/LEXICON.md` |
+| `ivi_agent/query.py` | разбор запроса и роутер стратегии → `docs/QUERY.md` |
 | `ivi_agent/index.py`, `rank.py` | фильтры, BM25F+LSA, пороги отказа → `docs/SEARCH.md` |
-| `ivi_agent/enrich.py` | обогащение каталога → `docs/ENRICHMENT.md` |
+| `ivi_agent/agent.py` | контрольный агент: разбор → поиск → причины → `Response` |
+| `ivi_agent/enrich.py`, `enrich_external.py` | обогащение каталога, выключенный внешний коннектор → `docs/ENRICHMENT.md` |
 | `ivi_agent/session_search.py` | диалог, строгие условия, поиск по нескольким источникам |
-| `ivi_agent/credits.py`, `mood.py`, `scene_search.py`, `scene_vectors.py` | актёры, профиль тона, локальные индексы субтитров |
-| `ivi_agent/server.py`, `frontend/` | API и витрина «Сеанс» |
-| `ivi_agent/agent.py`, `web/` | контрольный агент и интерфейс baseline |
-| `eval/`, `docs/EVAL.md` | бенчмарк (135 запросов), метрики, ориентиры |
+| `ivi_agent/viewer_intent.py`, `discussion.py` | ситуация зрителя и пожелания к тону; реплики чата, не меняющие подборку → `docs/VIEWER_TONE.md` |
+| `ivi_agent/mood.py`, `film_tone.py`, `emotion_model.py` | профили тона `mood-text-v2` для 5 000 позиций, подробные профили 14 фильмов, необязательная модель RuBERT-tiny2 |
+| `ivi_agent/credits.py`, `cast_runtime.py` | индекс актёров и длительности, сборка `data/cast_runtime.ivi.jsonl.gz` → `docs/CAST_ENRICHMENT.md` |
+| `ivi_agent/scene_search.py`, `scene_vectors.py`, `plot_search.py` | FTS5 по репликам, необязательные индексы E5 для сцен и синопсисов |
+| `ivi_agent/bge_retrieval.py` | кандидаты BGE-M3 с источником и пометкой «по смыслу» (индекс — `eval/bge_index.py`) |
+| `ivi_agent/rating_prior.py`, `rotten_tomatoes.py` | сглаженный рейтинг Иви, оценки Rotten Tomatoes → `docs/SEARCH.md` |
+| `ivi_agent/ivi_scrape.py`, `validate_data.py`, `validate_records.py` | чтение снимка Иви, аудит локальных данных, схемы runtime-файлов |
+| `ivi_agent/planner/` | LLM-планировщик: схема плана, клиенты, проверка, слияние → `docs/PLANNER.md` |
+| `ivi_agent/server.py`, `deployment.py`, `langfuse_local.py` | HTTP API, отпечаток сборки и готовность, локальные метрики → `docs/LANGFUSE_LOCAL.md` |
+| `frontend/` | витрина «Сеанс» (React 19, Vite 7), браузерные проверки в `frontend/tests/` |
+| `web/` | контрольный интерфейс baseline для `--stub` |
+| `eval/`, `docs/EVAL.md` | бенчмарк (135 запросов), метрики, ориентиры, сквозные проверки поиска |
+| `eval/human_cases/` | 10 живых запросов с эталонными ответами |
+| `data/` | каталог `ivi.db`, обогащение, составы, профили тона, снимок Иви `ivi_scrape/`, Rotten Tomatoes, демовыборка кадров → `docs/DATA.md` |
+| `subtitles/` | манифест и 712 SRT |
+| `scripts/ivi_scrape/`, `scripts/rt_ratings/` | сборщики данных Иви и Rotten Tomatoes (с сетью) |
+| `tests/` | тесты Python (881) |
+| `tasks/` | реестр задач T-0001…T-0040 → `tasks/README.md` |
+| `Dockerfile`, `compose.yaml`, `compose.bge.yaml`, `compose.langfuse-local.yaml` | сборка и профили запуска |
 | `docs/DECISIONS.md` | **журнал выбранных решений и почему** |
 | `docs/EXPERIMENTS.md` | **реестр экспериментов и результатов** |
 
