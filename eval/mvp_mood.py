@@ -171,7 +171,7 @@ def main():
     args = parser.parse_args()
 
     agent = Agent()
-    worker = SessionSearch(agent, args.scenes)
+    worker = SessionSearch(agent, args.scenes, tone_mode="legacy")
     items = {item.uid: item for item in agent.items}
     catalog = MoodIndex(agent.items, agent.enrichment, profiles_path=None)
     combined = worker.mood

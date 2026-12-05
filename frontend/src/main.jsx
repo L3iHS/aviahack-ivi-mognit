@@ -78,7 +78,7 @@ function App() {
   const response = snapshot?.response;
   const showResults = Boolean(snapshot || pending || error);
   const groups = conditions(response);
-  const chips = [...(groups.strict || []), ...(groups.preferences || [])];
+  const chips = [...(groups.strict || []), ...(groups.preferences || []), ...(groups.situation || [])];
 
   useLayoutEffect(() => { document.body.classList.toggle('has-results', showResults); }, [showResults]);
   useEffect(() => { writeHistory(history); }, [history]);
@@ -217,7 +217,8 @@ function App() {
       {response.message && !empty && !response.clarification && <div className="caption" role="status"><span className="av" aria-hidden="true">▶</span><p>{response.message}</p></div>}
       {response.warnings?.map((warning, i) => <p key={i} className="warning">{warning}</p>)}
       {response.clarification && <section className="sec"><h2>{response.clarification.question}</h2><div className="chips">{response.clarification.options?.map(option => <button key={option} className="btn" onClick={() => submit(option)}>{option}</button>)}</div></section>}
-      <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
+      <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i} diverse={response.trace?.strategy === 'open_tone_selection'} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
+      {!empty && response.suggestions?.length > 0 && <section className="sec"><h2>Что хочется посмотреть?</h2><div className="chips">{response.suggestions.map(option => <button key={option.query} className="btn" onClick={() => submit(option.query)}>{option.label}</button>)}</div></section>}
       {response.hits.length > 3 && <section className="sec"><div className="sec-h"><h2>Ещё варианты</h2></div><div className="grid">{response.hits.slice(3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i + 3} open={e => openPanel(hit, e.currentTarget)}/>)}</div></section>}
       <div role="status" className={pageBusy ? 'loadline' : 'sr'}>{pageBusy ? 'Загружаем ещё варианты…' : `Показано вариантов: ${response.hits.length}`}</div>
       {error?.base ? <section className="empty" role="alert">
@@ -232,7 +233,7 @@ function App() {
     {history.map(entry => <div className="dgroup" key={entry.id}><button className="dstep" onClick={() => restore(entry)}>{entry.query}</button>
       <button className="history-action" onClick={() => rerun(entry)}>Повторить поиск</button></div>)}
     {history.length > 0 && <button className="btn" onClick={() => setHistory([])}>Очистить историю</button>}</Modal>}
-  {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>{[['Обязательно', groups.strict], ['Желательно', groups.preferences]].map(([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3><div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div></section>)}</Modal>}
+  {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>{[['Обязательно', groups.strict], ['Желательно', groups.preferences], ['Ситуация', groups.situation]].map(([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3><div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div></section>)}</Modal>}
   {panel?.item && <Details hit={panel} close={closePanel}/>}
   </>;
 }

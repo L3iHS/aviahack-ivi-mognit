@@ -1,12 +1,12 @@
 {
-  "created_utc": "2026-12-05T08:36:23.498101+00:00",
+  "created_utc": "2026-12-05T09:00:36.469005+00:00",
   "runtime": {
     "python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
     "transformers": "5.26.0",
     "tokenizers": "0.23.3",
     "PyYAML": "6.0.4"
   },
-  "git_head": "d627d7096022f85c86e27cc0eef3957b5e5a3e6f",
+  "git_head": "ea7a42d8e225c388059c5c95f596c559dc8575d8",
   "representation": "Local snapshot v2: awards including prize/year/category/win-nomination text, excluding person IDs; description season prose merged with episode season prose by exact text; short cards; additional long description after exact synopsis prefix removal; allowlisted metadata; bilingual people grouped by role; season/episode title, duration and text; verified runtimes; story facts; inferred mood/enrichment labelled; raw 60s/12s overlapping scene windows. No URLs, person IDs, poster/trailer payloads or timestamps.",
   "metadata_allowlist": [
     "orig_title",
@@ -42,7 +42,8 @@
     "cast/movie": 1916,
     "cast/series": 3058,
     "episodes/series": 929,
-    "awards/movie": 132
+    "awards/movie": 411,
+    "awards/series": 1
   },
   "episode_inventory": {
     "season_sections": 1293,
@@ -60,12 +61,12 @@
         {
           "kind": "movie",
           "layer": "awards",
-          "vectors": 132,
-          "unique_titles": 132,
-          "raw_tokens": 17215,
-          "model_input_tokens": 17347,
-          "max_raw_tokens": 543,
-          "max_model_input_tokens": 544
+          "vectors": 411,
+          "unique_titles": 411,
+          "raw_tokens": 50545,
+          "model_input_tokens": 50956,
+          "max_raw_tokens": 779,
+          "max_model_input_tokens": 780
         },
         {
           "kind": "movie",
@@ -159,6 +160,16 @@
         },
         {
           "kind": "series",
+          "layer": "awards",
+          "vectors": 1,
+          "unique_titles": 1,
+          "raw_tokens": 25,
+          "model_input_tokens": 26,
+          "max_raw_tokens": 25,
+          "max_model_input_tokens": 26
+        },
+        {
+          "kind": "series",
           "layer": "episode_text",
           "vectors": 14533,
           "unique_titles": 929,
@@ -238,12 +249,12 @@
           "max_model_input_tokens": 233
         }
       ],
-      "total_vectors": 118748,
-      "raw_tokens": 19735445,
-      "model_input_tokens": 19854193,
+      "total_vectors": 119028,
+      "raw_tokens": 19768800,
+      "model_input_tokens": 19887828,
       "scenario_cost_rub": [
-        21.5203,
-        86.0812
+        21.5567,
+        86.227
       ]
     },
     "pplx-embed-v2-context-0.6b": {
@@ -257,11 +268,11 @@
         "max_chunk_tokens": 18543,
         "max_group_tokens": 32142,
         "max_chunks_per_group": 150,
-        "whole_index_vectors": 106017,
-        "whole_index_framed_tokens": 14741306,
+        "whole_index_vectors": 106297,
+        "whole_index_framed_tokens": 14768074,
         "caveat": "Contextual document input and chunk-preserving output shape through RouterAI are untested; local official tokenizer framing estimate, not a quoted invoice. Sorting repairs ordering only for this alternative; main scenario uses existing _windows unchanged.",
         "whole_index_scenario_cost_rub": [
-          31.9567
+          32.0147
         ]
       },
       "revision": "91073e9a1fa6f797033647ee7acc6ff27aad77fb",
@@ -271,12 +282,12 @@
         {
           "kind": "movie",
           "layer": "awards",
-          "vectors": 132,
-          "unique_titles": 132,
-          "raw_tokens": 13492,
-          "model_input_tokens": 13693,
-          "max_raw_tokens": 427,
-          "max_model_input_tokens": 428
+          "vectors": 411,
+          "unique_titles": 411,
+          "raw_tokens": 39792,
+          "model_input_tokens": 40438,
+          "max_raw_tokens": 609,
+          "max_model_input_tokens": 611
         },
         {
           "kind": "movie",
@@ -370,6 +381,16 @@
         },
         {
           "kind": "series",
+          "layer": "awards",
+          "vectors": 1,
+          "unique_titles": 1,
+          "raw_tokens": 21,
+          "model_input_tokens": 23,
+          "max_raw_tokens": 21,
+          "max_model_input_tokens": 23
+        },
+        {
+          "kind": "series",
           "layer": "episode_text",
           "vectors": 14533,
           "unique_titles": 929,
@@ -449,11 +470,11 @@
           "max_model_input_tokens": 194
         }
       ],
-      "total_vectors": 118748,
-      "raw_tokens": 16401917,
-      "model_input_tokens": 16593830,
+      "total_vectors": 119028,
+      "raw_tokens": 16428238,
+      "model_input_tokens": 16620598,
       "scenario_cost_rub": [
-        35.9727
+        36.0307
       ]
     }
   },
@@ -493,8 +514,8 @@
     "scene_database": "Build per README using local subtitles and manifest; source binding is the 700 OpenSubtitles uid rows in scenes table."
   },
   "snapshot": {
-    "files": 16743,
-    "manifest_sha256": "b4a81cf3c6e0c758eec2b3a266f36c0f6db64b2d96a4636b8bceef2e5fd51f7e",
+    "files": 17023,
+    "manifest_sha256": "f558ca45bca7485351507352526b46af7b98bbac0f246de63926d864357050ee",
     "key_files": [
       {
         "path": "data/ivi.db",
