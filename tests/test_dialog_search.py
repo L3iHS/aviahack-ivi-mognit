@@ -106,6 +106,8 @@ def test_open_viewer_situation_has_diverse_cards_and_optional_refinement(search,
     assert result["plan"]["semantic_text"] == ""
     assert result["interpretation"]["situation"]
     assert len({hit["item"]["uid"] for hit in result["hits"]}) == 3
+    assert all(hit["item"]["kind"] == "movie" and "Шоу" not in hit["item"]["categories"]
+               for hit in result["hits"])
     reasons = [next(reason for reason in hit["reasons"] if reason["kind"] == "mood") for hit in result["hits"]]
     assert all(reason["url"] for reason in reasons)
     assert len(result["suggestions"]) == 3

@@ -445,8 +445,10 @@ class SessionSearch:
                 return reply(trace={"why_empty": "missing_duration"},
                              warnings=["У подходящих позиций пока нет подтверждённой длительности."])
             eligible = {uid for uid, value in with_runtime.items() if _within_duration(value, duration)}
-        if open_selection and not (plan.constraints.kinds or plan.constraints.categories_any):
-            movies = {uid for uid in eligible if self.items[uid].kind == "movie"}
+        if (not legacy and mood.situation and not (story or direct or plan.constraints.kinds
+                                                   or plan.constraints.categories_any)):
+            movies = {uid for uid in eligible if self.items[uid].kind == "movie"
+                      and "Шоу" not in self.items[uid].categories}
             eligible = movies or eligible
         if not eligible:
             year = plan.constraints.year_min

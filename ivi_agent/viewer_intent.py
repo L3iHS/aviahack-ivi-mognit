@@ -54,7 +54,7 @@ _SITUATION = _words(
     r"(?:сдал[аи]?|закрыл[аи]?)\s+(?:(?:последн\w*|все)\s+)?(?:экзамен\w*|сесси\w*)|"
     r"экзамены\s+вс[её]|(?:экзамены|сессия)\s+(?:позади|законч\w*)|"
     r"(?:наконец\s+)?(?:добрал(?:ся|ась)|вернул(?:ся|ась))\s+домой|"
-    r"(?:(?:я|очень|совсем)\s+)*устал(?:а|и)?|(?:мне\s+)?(?:грустно|тревожно|скучно)|"
+    r"(?:(?:я|очень|совсем)\s+)*устал(?:а|и)?|(?:мне\s+(?:не\s+)?)?(?:грустно|тревожно|скучно)|"
     r"мне\s+(?:сегодня\s+)?(?:очень\s+)?(?:весело|спокойно|не\s+по\s+себе)|"
     r"на\s+(?:свидани\w*|вечер)|вдво[её]м|в\s+компании\s+друзей|"
     r"с\s+(?:друзьями|мамой|папой|семь[её]й|детьми|реб[её]нком|малышами)"
@@ -74,7 +74,11 @@ _PLOT_EXCLUSION = _words(
     r"[^,;.!?]+?(?=\s+(?:но|зато)\b|[,;.!?]|$)"
 )
 _REPHRASE_EXCLUSION = _words(r"(?:ничего|ни\s+слова|не\s+хочу(?:\s+(?:фильм|сериал))?)\s+(?:о|об|про)")
-_CONTENT_EXCLUSION = _words(r"без\s+[^,;.!?]+?(?=\s+(?:но|зато)\b|[,;.!?]|$)")
+_WITHOUT = _words(
+    r"без\s+[^,;.!?]+?(?=\s+(?:(?:и\s+)?(?:а|но|зато|хочу|хочется|желательно|предпочтительно)|и\s+с)\b|[,;.!?]|$)"
+)
+_LIST_JOIN = _words(r"и|или|ни")
+_PLOT_THEME = _words(r"романтическ\w*\s+(?:лини\w*|сцен\w*|отношени\w*|сюжет\w*|истори\w*)")
 _CHARACTER = (
     r"геро(?:й|я|ю|ем|е|ин\w*|и|ев|ям|ями|ях)|персонаж\w*|протагонист\w*|"
     r"врач\w*|доктор\w*|сыщик\w*|полицейск\w*|девушк\w*|пар(?:ень|ня|нем|ню|не)"
@@ -95,29 +99,36 @@ _PART_LINK = re.compile(
     r"\s*(?:(?:очень|слишком|поскорее|пускай|должн\w*|будет|быть|было|пусть|не|без)\s+)*", re.I
 )
 _COORDINATION = re.compile(r"\s*(?:и|или|ни)\s*", re.I)
+_NEGATIVE_COORDINATION = re.compile(r"\s*(?:,?\s*ни|или|и)\s*", re.I)
 
 _EXTRA_TONES = {
     "cozy": r"выдохнуть|выключить\s+голову|разгрузить\s+голову|тих\w*|поспокойнее|поуютнее|уют",
-    "tense": r"напряжения|напряжени[еяю]|понапряж[её]ннее",
+    "tense": r"напряжени[еяю]|понапряж[её]ннее",
     "funny": r"поржать|рассмеяться|повеселее|посмешнее",
     "romantic": r"романтик[ауией]",
     "heavy": r"тяж[её]л\w*|эмоциональн\w*\s+тяж[её]л\w*",
 }
 _TONE_WORDS = {**TONE_PATTERNS, "heavy": _EXTRA_TONES["heavy"]}
+_TONE_WORDS["cozy"] = _TONE_WORDS["cozy"].removesuffix(r"|без\s+напряжения")
 for _tone in TONE_PATTERNS.keys() & _EXTRA_TONES.keys():
     _TONE_WORDS[_tone] += "|" + _EXTRA_TONES[_tone]
 _TONE = _words("|".join(f"(?P<{tone}>{pattern})" for tone, pattern in _TONE_WORDS.items()))
 _NEGATION = re.compile(
-    r"\b(?:без|не(?:\s+(?:хочу|хочется|хотелось\s+бы|нужно|надо|долж\w*\s+быть))?"
+    r"\b(?:без|не(?:\s+(?:хочу|хочется|хотелось\s+бы|нужно|надо|был[оаи]?|долж\w*\s+быть))?"
     r"(?:\s+чтобы\s+(?:было|был[аи]?))?|"
-    r"никак(?:ого|ой|их))\s+(?:(?:очень|слишком|прям)\s+)?$", re.I
+    r"никак(?:ого|ой|их))\s+(?:(?:ни|очень|слишком|прям)\s+)?$", re.I
 )
+_NEGATION_AFTER = re.compile(r"\s+не\s+(?:нужно|надо|хочу|хочется|люблю)\b", re.I)
 _FILLER = _words(
     r"что\s+(?:бы\s+)?(?:мне\s+)?(?:посмотреть|включить)|(?:посмотреть|включить)(?=\s+(?:что|$))|"
     r"(?:хочу|хочется)(?:\s+(?:посмотреть|включить))?|"
-    r"(?:что|чего)[- ](?:нибудь|то)|чтобы|пусть|(?:а\s+)?(?:пожалуйста|желательно|предпочтительно|поскорее)"
+    r"(?:что|чего)[- ](?:нибудь|то)|чтобы(?:\s+(?:был[оаи]?|будет))?|пусть|"
+    r"(?:а\s+)?(?:пожалуйста|желательно|предпочтительно|поскорее)"
 )
-_OPEN_PROMPT = _words(r"(?:что\s+(?:бы\s+)?(?:мне\s+)?(?:посмотреть|включить)|что[- ]нибудь|(?:посоветуй|порекомендуй)\s+что[- ]нибудь)")
+_OPEN_PROMPT = _words(
+    r"что\s+(?:бы\s+)?(?:мне\s+)?(?:посмотреть|включить)|"
+    r"(?:(?:посоветуй|порекомендуй)\s+)?что[- ]нибудь"
+)
 
 
 def _span(query: str, role: str, start: int, end: int) -> IntentSpan:
@@ -169,18 +180,31 @@ def _coordinated_parts(matches: list[re.Match], markers: list[re.Match], text: s
     return zip(matches, direct, parts)
 
 
+def _without_terms(query: str, clauses: list[re.Match], removed: list[tuple[int, int]]):
+    """Keep a shared negation when one item in its list is moved to tone preferences."""
+    visible = _mask(query, removed)
+    for clause in clauses:
+        bounds = [match.span() for match in _LIST_JOIN.finditer(clause.string, *clause.span())]
+        start = clause.start()
+        cue_removed = not visible[clause.start():clause.start() + len("без")].strip()
+        for end, conjunction_end in [*bounds, (clause.end(), clause.end())]:
+            match = re.search(r"\w", visible[start:end])
+            if match and (not cue_removed or start != clause.start()):
+                yield _span(query, "plot_exclusion", start + match.start(), end), cue_removed
+                cue_removed = False
+            start = conjunction_end
+
+
 def _remaining(query: str, removed: list[tuple[int, int]], guarded: list[tuple[int, int]],
-               plot_spans: list[IntentSpan]) -> str:
+               rewrites: list[tuple[int, int, str]]) -> str:
     remaining = _mask(query, removed)
     if removed:
         scan = _mask(remaining, guarded)
         edits = [match.span() for match in _FILLER.finditer(scan)
                  if not re.search(r"\bне\s+$", scan[:match.start()], re.I)]
         remaining = _mask(remaining, edits)
-    for span in reversed(plot_spans):
-        if span.role == "plot_exclusion":
-            text = _REPHRASE_EXCLUSION.sub("не про", span.text, count=1)
-            remaining = remaining[:span.start] + text + remaining[span.end:]
+    for start, end, text in sorted(rewrites, reverse=True):
+        remaining = remaining[:start] + text + remaining[end:]
     if not removed:
         return remaining
     remaining = re.sub(r"\s+", " ", remaining).strip(" ,.!?;:…—–")
@@ -193,8 +217,17 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
     if _OPEN_PROMPT.fullmatch(query.strip(" ,.!?;:…")):
         return ViewerIntent("", None, (), (), needs_clarification=True)
     quoted = [match.span() for match in _QUOTES.finditer(query)]
-    plot_spans = _plot_spans(query, _mask(query, quoted))
+    outside_quotes = _mask(query, quoted)
+    plot_spans = _plot_spans(query, outside_quotes)
+    rewrites = [(span.start, span.end, _REPHRASE_EXCLUSION.sub("не про", span.text, count=1))
+                for span in plot_spans if span.role == "plot_exclusion"]
     guarded = [*quoted, *((span.start, span.end) for span in plot_spans)]
+    own_words = _mask(query, guarded)
+    without_clauses = list(_WITHOUT.finditer(own_words))
+    for theme in _PLOT_THEME.finditer(own_words):
+        if not any(scope.start() <= theme.start() < scope.end() for scope in without_clauses):
+            plot_spans.append(_span(query, "plot_property", *theme.span()))
+        guarded.append(theme.span())
     own_words = _mask(query, guarded)
     # Explicit irony and first-person affect supply context. They carry no tone wish.
     irony = list(_IRONY.finditer(own_words))
@@ -224,19 +257,26 @@ def detect_viewer_intent(query: str) -> ViewerIntent:
         negation = _NEGATION.search(affect[:start]) or _NEGATION.search(left)
         if negation and negation.start() < prior_end:
             negation = None
-        excluded = bool(negation) or (prior_negative and bool(_COORDINATION.fullmatch(affect[prior_end:start])))
+        continued = prior_negative and _NEGATIVE_COORDINATION.fullmatch(affect[prior_end:start])
+        after = _NEGATION_AFTER.match(affect[end:])
+        shared = any(scope.start() <= tone.start() < scope.end() for scope in without_clauses)
+        excluded = bool(negation or continued or after or shared)
         if negation:
             start = min(start, negation.start())
-        elif tone.group().lower().startswith("без "):
-            label, excluded = "tense", True
+        if after:
+            end += after.end()
+        if continued and "ни" in continued.group().lower():
+            start = prior_end
         span = _span(query, "tone_exclusion" if excluded else "effect", start, end)
         spans.append(span)
         removed.append((start, end))
         preferences.append(TonePreference(label, part.lastgroup if part else "whole", excluded, span.text))
         prior_end, prior_negative = end, excluded
 
-    spans.extend(_span(query, "plot_exclusion", *match.span())
-                 for match in _CONTENT_EXCLUSION.finditer(_mask(affect, removed)))
+    for span, cue_removed in _without_terms(query, without_clauses, removed):
+        spans.append(span)
+        if cue_removed:
+            rewrites.append((span.start, span.start, "без "))
     spans.sort(key=lambda span: (span.start, span.end))
     situation = ", ".join(span.text for span in spans if span.role == "situation") or None
-    return ViewerIntent(_remaining(query, removed, guarded, plot_spans), situation, tuple(preferences), tuple(spans))
+    return ViewerIntent(_remaining(query, removed, guarded, rewrites), situation, tuple(preferences), tuple(spans))

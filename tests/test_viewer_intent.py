@@ -26,6 +26,8 @@ def test_situation_is_open_without_explicit_wish(query):
     ("Устал после смены, но хочется адреналина", "tense"),
     ("Устал после смены, хочу выдохнуть", "cozy"),
     ("Пока складываю бельё, хочу посмеяться", "funny"),
+    ("Пока складываю бельё, хочу, чтобы было весело", "funny"),
+    ("Мне не грустно, хочу чего-нибудь смешного", "funny"),
     ("Ну да, после смены только тяжёлой драмы и не хватало. Хочу смешное", "funny"),
 ])
 def test_wish_takes_priority_over_situation_and_irony(query, tone):
@@ -92,6 +94,7 @@ def test_two_tones_can_describe_the_same_part():
     ("Без тяжёлой концовки", "ending"),
     ("Начало не должно быть тяжёлым", "beginning"),
     ("В середине не слишком тяжело", "middle"),
+    ("Тяжёлую концовку не люблю", "ending"),
 ])
 def test_negation_scopes_to_the_part(query, part):
     intent = detect_viewer_intent(query)
@@ -108,6 +111,34 @@ def test_negative_list_ends_at_contrast():
     assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [
         ("dark", True), ("tense", True), ("funny", False),
     ]
+
+
+def test_implicit_viewing_construction_preserves_negation():
+    intent = detect_viewer_intent("Хочу, чтобы не было мрачно")
+
+    assert intent.remaining_query == ""
+    assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [("dark", True)]
+
+
+def test_repeated_negation_preserves_both_tones():
+    intent = detect_viewer_intent("Не должно быть ни мрачно, ни тяжело")
+
+    assert intent.remaining_query == ""
+    assert [(pref.tone, pref.excluded) for pref in intent.preferences] == [("dark", True), ("heavy", True)]
+
+
+@pytest.mark.parametrize("query,excluded_term,tone,part", [
+    ("Без мрачной середины и войны", "войн", "dark", "middle"),
+    ("Без драк и напряжённой концовки", "драк", "tense", "ending"),
+    ("Без романтической линии и тяжёлого финала", "романтическ", "heavy", "ending"),
+])
+def test_plot_exclusion_can_share_negation_with_tone(query, excluded_term, tone, part):
+    intent = detect_viewer_intent(query)
+    plan = parse_query(intent.remaining_query)
+
+    assert excluded_term in plan.not_terms
+    assert plan.semantic_text == ""
+    assert [(pref.tone, pref.part, pref.excluded) for pref in intent.preferences] == [(tone, part, True)]
 
 
 @pytest.mark.parametrize("exclusion", ["ничего о любви", "ни слова о любви", "без любви", "не про любовь"])

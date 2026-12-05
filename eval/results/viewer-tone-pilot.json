@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "scope": "Сценарная диагностика по словарным маркерам и трассам. Оценки зрителей считаются отдельной командой.",
+  "dataset": {
+    "catalog_items": 5000,
+    "catalog_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "legacy_profiles_sha256": "52c1d30d1dad5c1fafdc0f813c693f7b17d3c1d45d56e5ff2d3d6e431a984621",
+    "cases_sha256": "0ad6eeb6d4ae2739fa10ea4c970a1b87428b297010eb411a1bd6bd9af3f300bb",
+    "film_tone_profiles_sha256": "06f4d1f26bc1fb26630f106f913c48a75dd250beac5c1012aa4847e188ac9f73",
+    "scene_index_present": true
+  },
+  "methods": {
+    "legacy": "Прежний разбор настроения и восемь тонов",
+    "raw_lsa": "Косинус LSA исходной фразы по каталогу без разбора пожелания и фильтров",
+    "structured_legacy": "Структурированное пожелание и прежние профили",
+    "profile": "Структурированное пожелание и профили фильма и его частей"
+  },
+  "scripted": {
+    "legacy": {
+      "queries": 15,
+      "viewer_situation_leaks": 10,
+      "plot_words_lost": 1,
+      "exclusions_lost": 1,
+      "tone_or_scope_errors": 6,
+      "top3_exclusion_marker_hits": 6,
+      "unnecessary_clarifications": 0,
+      "open_screens_passed": 0,
+      "open_screen_cases": 3,
+      "with_cards": 12,
+      "mean_ms": 89.62
+    },
+    "raw_lsa": {
+      "queries": 15,
+      "viewer_situation_leaks": 10,
+      "plot_words_lost": 0,
+      "exclusions_lost": 2,
+      "tone_or_scope_errors": 10,
+      "top3_exclusion_marker_hits": 2,
+      "unnecessary_clarifications": 0,
+      "open_screens_passed": 0,
+      "open_screen_cases": 3,
+      "with_cards": 15,
+      "mean_ms": 2.71
+    },
+    "structured_legacy": {
+      "queries": 15,
+      "viewer_situation_leaks": 0,
+      "plot_words_lost": 0,
+      "exclusions_lost": 0,
+      "tone_or_scope_errors": 0,
+      "top3_exclusion_marker_hits": 0,
+      "unnecessary_clarifications": 0,
+      "open_screens_passed": 3,
+      "open_screen_cases": 3,
+      "with_cards": 12,
+      "mean_ms": 52.21
+    },
+    "profile": {
+      "queries": 15,
+      "viewer_situation_leaks": 0,
+      "plot_words_lost": 0,
+      "exclusions_lost": 0,
+      "tone_or_scope_errors": 0,
+      "top3_exclusion_marker_hits": 0,
+      "unnecessary_clarifications": 0,
+      "open_screens_passed": 3,
+      "open_screen_cases": 3,
+      "with_cards": 15,
+      "mean_ms": 51.29
+    }
+  },
+  "changed_top3_order": 3,
+  "changed_queries": [
+    {
+      "id": "V10",
+      "query": "Уютное начало, напряжённый финал",
+      "previous_top3": [],
+      "profile_top3": [
+        "m:495676",
+        "m:505898"
+      ]
+    },
+    {
+      "id": "V11",
+      "query": "Напряжённое начало, уютный финал",
+      "previous_top3": [],
+      "profile_top3": [
+        "m:482279"
+      ]
+    },
+    {
+      "id": "V12",
+      "query": "Хочу уютное начало, но без мрачного финала",
+      "previous_top3": [],
+      "profile_top3": [
+        "m:149877",
+        "m:495676",
+        "m:505898"
+      ]
+    }
+  ]
+}
