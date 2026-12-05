@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DetailSheet } from '../components/Detail'
-import { Poster, SkeletonCards } from '../components/FilmCard'
+import { SkeletonCards } from '../components/FilmCard'
+import { HoverPoster } from '../components/HoverPoster'
 import { Landing } from '../components/Landing'
 import { PosterCell } from '../components/PosterCell'
 import { SmartField } from '../components/SmartField'
@@ -79,7 +80,7 @@ export function ConceptB() {
       </div>
 
       {top3 && topThree.length > 0 && (
-        <section aria-label="Лучшие совпадения" className={`${EDGE} mb-10 grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8`}>
+        <section aria-label="Лучшие совпадения" className={`${EDGE} mb-10 grid grid-cols-1 items-start gap-6 sm:grid-cols-[1.3fr_1fr_1fr] sm:gap-8`}>
           {topThree.map((f, i) => (
             <TopCard key={f.id} film={f} rank={i as 0 | 1 | 2} onOpen={s.openDetail} active={s.detail?.id === f.id} />
           ))}
@@ -89,14 +90,12 @@ export function ConceptB() {
       {!top3 && lead && (
         <section aria-label="Лучшее совпадение" className={`${EDGE} mb-10 flex flex-col gap-8 lg:flex-row lg:items-start`}>
           <div className="flex min-w-0 flex-1 gap-5 sm:gap-8">
-            <button
-              type="button"
-              onClick={() => s.openDetail(lead.id)}
-              aria-label={`${lead.title}: подробности`}
-              className="w-32 shrink-0 rounded-xl transition hover:-translate-y-1 sm:w-44 lg:w-52"
-            >
-              <Poster film={lead} />
-            </button>
+            <HoverPoster
+              film={lead}
+              onOpen={s.openDetail}
+              active={s.detail?.id === lead.id}
+              className="w-32 shrink-0 sm:w-44 lg:w-60"
+            />
             <div className="flex min-w-0 flex-col justify-center gap-2 sm:gap-3">
               <p className="text-sm font-medium text-accent">Лучшее совпадение</p>
               <h3 className="font-display text-2xl font-semibold leading-tight text-balance sm:text-4xl">{lead.title}</h3>
