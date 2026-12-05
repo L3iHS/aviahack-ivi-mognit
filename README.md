@@ -92,21 +92,25 @@ python -m eval.run_eval --split dev --out eval/results/my-exp.json
 python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/results/my-seans.json
 ```
 
-`pytest` собирает 881 тест. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
+`pytest` собирает 935 тестов. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
 
 ### Планировщик LLM
 
-Диалоговый поиск разбирает реплику моделью DeepSeek напрямую или через RouterAI, затем проверяет план и исполняет инструменты кодом. Без ключа сервер работает на прежнем локальном разборе. Ключ берётся только из окружения или локального `.env`, который исключён из Git. [Маршрут запроса](docs/ARCHITECTURE.md#маршрут-запроса-через-планировщик-llm-t-0040) · [Клиенты и проверка плана](docs/PLANNER.md)
+Диалоговый поиск разбирает реплику моделью DeepSeek напрямую или через RouterAI: модель составляет план (до трёх ходов), код проверяет его по справочникам каталога, исполняет инструменты и ранжирует взвешенным RRF. Без ключа, при отказе или таймауте модели сервер использует прежний локальный разбор. Ключ берётся только из окружения или локального `.env`, который исключён из Git. Критерий приёмки T-0040 достигнут частично ([результаты](docs/EXPERIMENTS.md#планировщик-llm-против-локального-разбора-t-0040)). [Маршрут запроса](docs/ARCHITECTURE.md#маршрут-запроса-через-планировщик-llm-t-0040) · [Схема, проверка и ограничения](docs/PLANNER.md)
 
 | Переменная | Значение |
 |---|---|
 | `IVI_PLANNER` | `auto` по умолчанию: LLM при наличии ключа. `off` — только локальный разбор. `on` — без ключа каждый запрос уходит в локальный разбор с причиной `no_api_key` |
-| `DEEPSEEK_API_KEY` или `ROUTERAI_API_KEY` | ключ провайдера; `IVI_PLANNER_PROVIDER=deepseek\|routerai` выбирает провайдера явно |
+| `DEEPSEEK_API_KEY` или `ROUTERAI_API_KEY` | ключ провайдера; `IVI_PLANNER_PROVIDER=deepseek\|routerai` выбирает провайдера явно (по умолчанию DeepSeek при наличии его ключа) |
+| `IVI_PLANNER_KEY_PROXY=1` | ключ DeepSeek подставляет прокси среды; клиент шлёт заглушку `proxy-injected` |
 | `IVI_PLANNER_MODEL` | модель, по умолчанию `deepseek-flash` для DeepSeek и `deepseek/deepseek-v4-flash` для RouterAI |
+| `IVI_PLANNER_EFFORT`, `IVI_PLANNER_MAX_TOKENS` | `reasoning_effort` DeepSeek (`low` по умолчанию) и лимит токенов ответа (1500) |
 | `IVI_PLANNER_TIMEOUT_S` | таймаут одного вызова модели, по умолчанию 8 с |
 | `IVI_PLANNER_BUDGET_S` | бюджет агентского цикла на реплику (до трёх ходов), по умолчанию 20 с |
 
-`/api/health` показывает `planner` (`llm`, `fallback` или `off`) и `planner_model`. Каждый ответ содержит в `trace` метку `planner` и при отказе `fallback_reason`. Тесты по умолчанию выключают планировщик (`tests/conftest.py`) и проверяют цикл на скриптовой модели.
+В контейнер `compose.yaml` передаёт `IVI_PLANNER`, `IVI_PLANNER_PROVIDER`, `IVI_PLANNER_MODEL`, `IVI_PLANNER_TIMEOUT_S`, `IVI_PLANNER_BUDGET_S` и оба ключа (шаблон — `.env.example`); остальные переменные в Docker остаются значениями по умолчанию.
+
+`/api/health` показывает `planner` (`llm`, `fallback` — запросы идут через локальный разбор, или `off`) и `planner_model`. Ответ планировщика содержит в `trace` метку `planner` (`llm` или `fallback`), `fallback_reason` и полную трассу хода; `--trace-log` пишет её в JSONL. Тесты по умолчанию выключают планировщик (`tests/conftest.py`) и проверяют цикл на скриптовой модели. Сравнение с локальным разбором: `python -m eval.planner_eval run --split dev|test` (нужен ключ или прокси ключа).
 
 ## Карта репозитория
 
@@ -127,7 +131,7 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 | `ivi_agent/bge_retrieval.py` | кандидаты BGE-M3 с источником и пометкой «по смыслу» (индекс — `eval/bge_index.py`) |
 | `ivi_agent/rating_prior.py`, `rotten_tomatoes.py` | сглаженный рейтинг Иви, оценки Rotten Tomatoes → `docs/SEARCH.md` |
 | `ivi_agent/ivi_scrape.py`, `validate_data.py`, `validate_records.py` | чтение снимка Иви, аудит локальных данных, схемы runtime-файлов |
-| `ivi_agent/planner/` | LLM-планировщик: схема плана, клиенты, проверка, слияние → `docs/PLANNER.md` |
+| `ivi_agent/planner/` | LLM-планировщик: `schema`, `prompts`, `llm`, `validate`, `tools`, `loop` (цикл до трёх ходов), `router` (резервный путь), `fusion` и `ranking` (взвешенный RRF), `testing` → `docs/PLANNER.md` |
 | `ivi_agent/server.py`, `deployment.py`, `langfuse_local.py` | HTTP API, отпечаток сборки и готовность, локальные метрики → `docs/LANGFUSE_LOCAL.md` |
 | `frontend/` | витрина «Сеанс» (React 19, Vite 7), браузерные проверки в `frontend/tests/` |
 | `web/` | контрольный интерфейс baseline для `--stub` |
@@ -136,7 +140,7 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 | `data/` | каталог `ivi.db`, обогащение, составы, профили тона, снимок Иви `ivi_scrape/`, Rotten Tomatoes, демовыборка кадров → `docs/DATA.md` |
 | `subtitles/` | манифест и 712 SRT |
 | `scripts/ivi_scrape/`, `scripts/rt_ratings/` | сборщики данных Иви и Rotten Tomatoes (с сетью) |
-| `tests/` | тесты Python (881) |
+| `tests/` | тесты Python (935) |
 | `tasks/` | реестр задач T-0001…T-0040 → `tasks/README.md` |
 | `Dockerfile`, `compose.yaml`, `compose.bge.yaml`, `compose.langfuse-local.yaml` | сборка и профили запуска |
 | `docs/DECISIONS.md` | **журнал выбранных решений и почему** |
