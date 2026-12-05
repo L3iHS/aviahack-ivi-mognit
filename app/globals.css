@@ -1,14 +1,25 @@
 @import 'tailwindcss';
 
 :root {
-  --background: #000000;
+  --background: #130e24;
   --foreground: #ffffff;
-  --card: #141416;
-  --border: #2a2a2f;
-  --muted-foreground: #a3a3ad;
-  --primary: #e5154f;
+  --card: #1c1634;
+  --border: #322a52;
+  --muted-foreground: #aaa4c2;
+  --primary: #e0306f;
   --primary-foreground: #ffffff;
-  --accent-text: #ff6b93;
+  --accent-text: #ff6b9d;
+  --brand-gradient: linear-gradient(135deg, #e8346f 0%, #a52a7c 100%);
+}
+
+.bg-brand {
+  background-image: var(--brand-gradient);
+}
+
+h1,
+h2 {
+  font-family: var(--font-unbounded), var(--font-onest), sans-serif;
+  letter-spacing: -0.01em;
 }
 
 @theme inline {

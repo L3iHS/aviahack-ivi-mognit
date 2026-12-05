@@ -22,7 +22,7 @@ export const usePhone = () => useContext(LayoutContext).phone
 export function Brand({ className }: { className?: string }) {
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <span className="flex size-7 items-center justify-center rounded-lg bg-primary" aria-hidden="true">
+      <span className="flex size-7 items-center justify-center rounded-lg bg-brand" aria-hidden="true">
         <svg viewBox="0 0 24 24" className="size-4 fill-primary-foreground">
           <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
         </svg>
@@ -89,11 +89,9 @@ export function Composer({
   return (
     <div
       className={cn(
-        'flex items-center gap-2 rounded-xl border bg-card pl-3 pr-1.5 transition-colors',
+        'flex items-center gap-2 rounded-full border bg-card pl-4 pr-1.5 transition-colors',
         size === 'md' ? 'h-12' : 'h-11',
-        tone === 'agent'
-          ? 'border-primary/60 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30'
-          : 'border-border focus-within:border-foreground/70 focus-within:ring-2 focus-within:ring-foreground/20',
+        'border-primary/70 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30',
         disabled && 'opacity-60',
       )}
     >
@@ -128,10 +126,7 @@ export function Composer({
         onClick={send}
         disabled={disabled || !value.trim()}
         className={cn(
-          'flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-          tone === 'agent'
-            ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-            : 'bg-foreground text-background hover:bg-foreground/90',
+          'flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40',
         )}
       >
         <span>{sendLabel}</span>

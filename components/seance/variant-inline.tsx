@@ -140,18 +140,20 @@ export function InlineVariant({ seance }: { seance: Seance }) {
 
 export function Welcome({ onPick }: { onPick: (q: string) => void }) {
   return (
-    <div className="rounded-3xl border border-border bg-card p-5">
-      <h2 className="text-balance text-2xl font-extrabold leading-tight">Что хотите посмотреть?</h2>
-      <p className="mt-1 text-sm leading-relaxed text-muted-foreground text-pretty">
-        Назовите фильм, вспомните реплику или опишите настроение. Выберите пример, чтобы пройти сценарий.
+    <div className="px-1 py-6 text-center">
+      <h2 className="text-balance text-2xl font-bold leading-tight sm:text-4xl">
+        Опишите вечер — <span className="text-accent-text">мы подберём кино</span>
+      </h2>
+      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground text-pretty">
+        Название, актёр, сцена или настроение — просто напишите, как есть. Выберите пример, чтобы пройти сценарий.
       </p>
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
         {EXAMPLES.map((e) => (
           <button
             key={e}
             type="button"
             onClick={() => onPick(e)}
-            className="min-h-11 rounded-xl border border-border px-3 py-2 text-left text-sm text-foreground transition-colors hover:border-primary/60"
+            className="min-h-11 rounded-full border border-border bg-card/60 px-4 py-2 text-left text-sm text-foreground transition-colors hover:border-primary/70"
           >
             {e}
           </button>

@@ -62,7 +62,7 @@ function Segmented<T extends string | number>({
 
 export function Prototype() {
   const seance = useSeance()
-  const [variant, setVariant] = useState<VariantId>('inline')
+  const [variant, setVariant] = useState<VariantId>('chat')
   const [width, setWidth] = useState<(typeof WIDTHS)[number]>(1440)
   const [scenario, setScenario] = useState<string | null>(null)
   const stage = useRef<HTMLDivElement | null>(null)
