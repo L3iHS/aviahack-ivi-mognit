@@ -65,6 +65,7 @@ operation=clarification. Не задавай вопрос, если можно �
 Для operation=search выбери route:
 catalogue для жанров, персон, года и числовых условий; title для названия; plot для сюжета и тем всего произведения;
 scene для описания фрагмента; quote для точных слов, по которым ищут реплику или источник диалога;
+Если фраза в кавычках — часть описанного события, выбери scene и сохрани действие вместе с этой фразой.
 episode для вопроса в какой серии что происходит;
 mood для желаемого впечатления или обстоятельств зрителя, если он ищет что посмотреть.
 Описание собственных переживаний и телесных ощущений может выражать ситуацию зрителя без явной просьбы или названия эмоции.
@@ -85,6 +86,8 @@ REVIEW_PROMPT = """Выбери факты для ответа зрителю и
 Сохраняй написание и контекст. Не повторяй технические условия и рейтинги, когда спрашивают о сюжете.
 При сравнении покажи разные свойства обеих выбранных работ, при вопросе о сюжете возьми описание,
 поиск по реплике требует найденной реплики, вопрос об эпизоде — данных об эпизоде. Укажи только действительно уместные факты.
+Для сюжета и сцены сверяй само действие и роли участников. Упоминание тех же людей, предметов или короткой цитаты
+без нужного действия и распределения ролей оставляет результат неподтверждённым.
 Для опознания эпизода упоминания места или похожего события без нужного героя и действия недостаточно.
 Если свидетельств мало и may_retry=true, выбери retry и передай другой достаточно содержательный точный фрагмент из focus.
 Сохрани существенные подробности события. Если оснований и полезного повтора нет, выбери unknown. Пустые поля оставляй пустыми."""
@@ -378,9 +381,9 @@ class AgentLoop:
         if result.clarification:
             return result
         hits = result.response.hits
-        may_retry = (intent.route in {"plot", "scene", "episode"} and not hits
-                     and result.response.trace.get("why_empty") == "no_supported_match")
-        if may_retry and intent.route != "episode" and QUOTED_TEXT.search(query):
+        may_retry = (intent.route in {"plot", "scene", "episode"}
+                     and (bool(hits) or result.response.trace.get("why_empty") == "no_supported_match"))
+        if may_retry and not hits and intent.route != "episode" and QUOTED_TEXT.search(query):
             alternate = search.quoted_line(query)
             if alternate and normalize(intent.focus) == normalize(alternate[1]):
                 quote_intent = replace(intent, route="quote", focus=alternate[1])
@@ -413,6 +416,8 @@ class AgentLoop:
                 result.response.trace["why_empty"] = "episode_not_verified"
             elif hits:
                 result.response.message = "Есть похожие описания. Совпадение с нужной серией пока не подтверждено."
+        elif hits and intent.route in {"plot", "scene"} and not citations and trace["mode"] == "llm":
+            result.response.message = "Есть похожие варианты. Совпадение всех деталей пока не подтверждено."
         if citations:
             message, sources = _from_evidence(citations)
             result.assistant_sources = sources

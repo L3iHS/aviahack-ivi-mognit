@@ -22,12 +22,12 @@ from .film_tone import VERSION as FILM_TONE_VERSION, FilmToneIndex
 from .index import CONCEPT_GENRES
 from .mood import VERSION as MOOD_VERSION, MoodIndex, MoodMatch, detect_mood
 from .plot_search import PlotSearch
-from .query import parse_query
+from .query import genre_conflicts, parse_query
 from .rotten_tomatoes import load_ratings, parse_dual_rating_request
 from .scene_search import SceneIndex, number_phrase, supports_quantities
 from .scene_vectors import SceneVectorIndex
 from .text import normalize, stems, tokens
-from .title_parts import verified_parts
+from .title_parts import numbered_title_aliases, numbered_title_part, verified_parts
 from .types import Constraints, Hit, Item, QueryPlan, Reason, Response, SearchIntent
 from .viewer_intent import TonePreference, detect_viewer_intent
 
@@ -310,6 +310,12 @@ def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood, 
             filters, _ = split_story(filters)
         filters, _ = split_catalog_preferences(filters)
         parsed = parse_query(RATING_SOURCE.sub(r"\1", filters)).constraints
+        # A later turn can reverse the polarity of a genre. Only remove the
+        # earlier condition; contradictory instructions in one turn stay visible.
+        for field_name in ("genres_all", "genres_any"):
+            merged[field_name] = merged.get(field_name, set()) - parsed.genres_not
+        old_exclusions = merged.get("genres_not", set())
+        merged["genres_not"] = (old_exclusions - parsed.genres_all - parsed.genres_any) | parsed.genres_not
         # A negative follow-up can correct the previously requested release year.
         old_lo, old_hi = merged.get("year_min"), merged.get("year_max")
         if old_lo is not None and old_hi is not None and any(
@@ -320,6 +326,8 @@ def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood, 
             merged.update(year_min=parsed.year_min, year_max=parsed.year_max)
         for atom in fields(Constraints):
             value = getattr(parsed, atom.name)
+            if atom.name == "genres_not":
+                continue
             if atom.name == "year_ranges_not":
                 merged.setdefault(atom.name, set()).update(value)
                 continue
@@ -329,7 +337,10 @@ def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood, 
                 continue
             if value is not None and value != set():
                 merged[atom.name] = value
+    original_genre_conflicts = set(genre_conflicts(plan.constraints))
     plan.constraints = replace(plan.constraints, **merged)
+    plan.reasons = [reason for reason in plan.reasons if reason not in original_genre_conflicts]
+    plan.reasons.extend(genre_conflicts(plan.constraints))
 
 
 def _interpretation(plan, actors, strict_duration, preferred_duration, tone_preferences) -> dict[str, list[str]]:
@@ -434,6 +445,11 @@ class SessionSearch:
                     if item.uid not in {candidate.uid for candidate in self.by_title.get(key, [])}:
                         self.by_title.setdefault(key, []).append(item)
                     self.original_title_sources[key, item.uid] = source
+        for alias, key in numbered_title_aliases(self.by_title).items():
+            self.by_title[alias] = self.by_title[key]
+            for item in self.by_title[key]:
+                if source := self.original_title_sources.get((key, item.uid)):
+                    self.original_title_sources[alias, item.uid] = source
         # Preserve every word, including prepositions, when resolving an inflected title.
         self.inflected_titles: dict[tuple[str, ...], set[str]] = {}
         for key in self.by_title:
@@ -480,26 +496,31 @@ class SessionSearch:
         return selected, tuple(suggestions), offered
 
     def is_exact_title(self, query: str) -> bool:
-        """Check the whole query against catalogue titles and verified aliases."""
+        """Check the whole query against titles, aliases and unambiguous numbered forms."""
+        return bool(self._title_key(query))
+
+    def _title_key(self, query: str) -> str:
         key = normalize(query)
-        return bool(key) and key in self.by_title
+        if key and key in self.by_title:
+            return key
+        if numbered_title_part(key):
+            variants = self.inflected_titles.get(tuple(stems(key, drop_stop=False)), ())
+            if len(variants) == 1:
+                return next(iter(variants))
+        return ""
 
     def _title(self, query: str) -> tuple[list[Item], str, bool, str]:
-        key = normalize(query)
-        if items := self.by_title.get(key):
-            return items, "", False, key
+        if key := self._title_key(query):
+            return self.by_title[key], "", False, key
         prefix = TITLE_PREFIX.match(query)
         only, kind = prefix.groups()
         candidate = query[prefix.end():]
-        key = normalize(candidate)
-        if items := self.by_title.get(key):
-            return items, kind or "", bool(only), key
+        if candidate != query and (key := self._title_key(candidate)):
+            return self.by_title[key], kind or "", bool(only), key
         year = TITLE_YEAR.fullmatch(candidate)
         if year and year[1].casefold() not in YEAR_PREPOSITIONS:
-            key = normalize(year[1])
-            items = self.by_title.get(key, [])
-            if items:
-                return items, f"{kind or ''} {year[2]} года".strip(), True, key
+            if key := self._title_key(year[1]):
+                return self.by_title[key], f"{kind or ''} {year[2]} года".strip(), True, key
         return [], query, False, ""
 
     def _bare_quote(self, query: str) -> bool:
@@ -591,7 +612,7 @@ class SessionSearch:
             return None
         excerpt = excerpts[0]
         line = next(group.strip() for group in excerpt.groups() if group is not None)
-        if (normalize(line) in self.by_title or len(tokens(line, drop_stop=False)) < 2
+        if (self.is_exact_title(line) or len(tokens(line, drop_stop=False)) < 2
                 or not self.scene.search(line, limit=1, exact_only=True)):
             return None
         outer = (query[:excerpt.start()] + " " + query[excerpt.end():]).strip()
@@ -828,7 +849,11 @@ class SessionSearch:
         explicit_scene = strict_quote or recall or (not search_route and bool(EXPLICIT_SCENE.search(cleaned)))
         scene_intent = explicit_scene or bool(SCENE_CUE.search(cleaned))
         filters, supplied_story = (cleaned, "") if strict_quote else split_story(cleaned)
-        supplied_story = quoted_story or supplied_story
+        if quoted_story:
+            if not supplied_story or normalize(supplied_story) in normalize(quoted_story):
+                supplied_story = quoted_story
+            elif normalize(quoted_story) not in normalize(supplied_story):
+                supplied_story = f"{supplied_story} {quoted_story}"
         rt_request = parse_dual_rating_request(filters)
         if rt_request:
             filters = rt_request.remaining_query

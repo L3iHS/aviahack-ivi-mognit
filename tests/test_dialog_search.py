@@ -51,6 +51,25 @@ def search(tmp_path_factory, trace_file):
         thread.join()
 
 
+def test_genre_polarity_can_be_reversed_without_losing_other_exclusions(search):
+    chat = "reverse-genre"
+    _, initial = search("Французские комедии без ужасов", chat)
+    _, excluded = search("Без комедий", chat, context=initial["context"])
+    conditions = excluded["plan"]["constraints"]
+    assert excluded["status"] == "ok" and conditions["countries_any"] == ["Франция"]
+    assert conditions["genres_all"] == [] and set(conditions["genres_not"]) == {"Комедии", "Ужасы"}
+    assert all(not {"Комедии", "Ужасы"}.intersection(hit["item"]["genres"]) for hit in excluded["hits"])
+    _, restored = search("Только комедии", chat, context=excluded["context"])
+    conditions = restored["plan"]["constraints"]
+    assert restored["status"] == "ok" and conditions["countries_any"] == ["Франция"]
+    assert conditions["genres_all"] == ["Комедии"] and conditions["genres_not"] == ["Ужасы"]
+    assert all("Комедии" in hit["item"]["genres"] and "Ужасы" not in hit["item"]["genres"]
+               for hit in restored["hits"])
+    _, conflicting = search("Только драмы, но без драм", chat, context=restored["context"])
+    assert conflicting["status"] == "no_results"
+    assert any(reason.startswith("CONFLICT:") and "Драмы" in reason for reason in conflicting["plan"]["reasons"])
+
+
 def test_pagination_preserves_results_and_isolates_conversations(search):
     query = "Топ 10 французских комедий"
     status, complete = search(query, "complete", k=10)

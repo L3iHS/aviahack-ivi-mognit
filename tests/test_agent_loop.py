@@ -279,13 +279,20 @@ def test_provider_failure_has_local_answer_and_pagination_stays_cached(scenes):
         assert len(client.calls) == 1
 
 
-def test_retry_changes_only_lookup_and_needs_new_evidence(engine):
+def test_scene_description_keeps_the_action_outside_the_quotation(engine):
+    result = engine.search("Помню сцену, где герой получает письмо «привет»")
+    assert "получает письмо" in result.response.plan.semantic_text
+    assert "привет" in result.response.plan.semantic_text
+
+
+@pytest.mark.parametrize("unverified_candidate", [False, True])
+def test_retry_changes_only_lookup_and_needs_new_evidence(engine, unverified_candidate):
     query = "Найди фильм про рубин в портфеле у инженера, только 2022 года"
     focus = "рубин в портфеле у инженера"
     shorter = "рубин в портфеле"
     fact = engine.search("Молодой человек").response.hits[0]
     original = engine.search(query, intent=SearchIntent("scene", focus))
-    original.response.hits = []
+    original.response.hits = [fact] if unverified_candidate else []
     original.response.trace["why_empty"] = "no_supported_match"
     second = replace(original, response=replace(original.response, hits=[fact]))
 

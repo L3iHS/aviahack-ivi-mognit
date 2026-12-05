@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from itertools import permutations
 import re
 
@@ -20,6 +21,37 @@ SEQUEL_DESCRIPTION = re.compile(
     r"(?:[а-яё-]+\s+){0,3}(?:серии|киносказки|мелодрамы|комедии|франшизы)\b", re.I,
 )
 NUMBERED_END = re.compile(r"[\s-](?:\d{1,2}|[ivx]+)$")
+_NUMBERED_TITLE = re.compile(r"(?P<head>.+?)(?P<separator>[ -])(?P<part>[0-9]+|[ivx]+)$")
+_ROMAN_PARTS = dict(enumerate(("ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"), 2))
+_PARTS = {str(part): part for part in _ROMAN_PARTS} | {roman: part for part, roman in _ROMAN_PARTS.items()}
+
+
+def numbered_title_part(key: str) -> tuple[str, str, int] | None:
+    """Split a normalized title key with an explicit, terminal part number."""
+    match = _NUMBERED_TITLE.fullmatch(key)
+    if match and (part := _PARTS.get(match["part"])) is not None:
+        return match["head"], match["separator"], part
+    return None
+
+
+def numbered_title_aliases(titles: Iterable[str]) -> dict[str, str]:
+    """Map alternate numeral spellings to known keys, preserving exact titles."""
+    keys = dict.fromkeys(titles)
+    aliases = {}
+    for key in keys:
+        if match := numbered_title_part(key):
+            head, separator, part = match
+            roman = _ROMAN_PARTS[part]
+            if key.endswith(roman):
+                # V and X can be letters in a title.
+                if len(roman) == 1:
+                    continue
+                alternate = f"{head}{separator}{part}"
+            else:
+                alternate = f"{head}{separator}{roman}"
+            if alternate not in keys:
+                aliases[alternate] = key
+    return aliases
 
 
 def verified_parts(items: list[Item], credits: CreditIndex) -> dict[str, dict[str, Reason]]:

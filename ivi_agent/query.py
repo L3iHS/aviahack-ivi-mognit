@@ -671,6 +671,14 @@ def _known_word(w: str, corpus: bool = False) -> bool:
     return False
 
 
+def genre_conflicts(c: Constraints) -> list[str]:
+    conflicts = [f"CONFLICT: жанр «{genre}» одновременно запрошен и исключён"
+                 for genre in sorted(c.genres_all & c.genres_not)]
+    conflicts.extend(f"CONFLICT: жанр «{genre}» одновременно в «или» и в исключениях"
+                     for genre in sorted(c.genres_any & c.genres_not))
+    return conflicts
+
+
 def parse_query(raw: str) -> QueryPlan:
     raw = raw or ""
     st = _State()
@@ -1457,11 +1465,7 @@ def parse_query(raw: str) -> QueryPlan:
             not_terms.append(s)
 
     # ---- 5. конфликты
-    conflicts: list[str] = []
-    for g in sorted(c.genres_all & c.genres_not):
-        conflicts.append(f"CONFLICT: жанр «{g}» одновременно запрошен и исключён")
-    for g in sorted(c.genres_any & c.genres_not):
-        conflicts.append(f"CONFLICT: жанр «{g}» одновременно в «или» и в исключениях")
+    conflicts = genre_conflicts(c)
     for g in sorted(c.countries_any & c.countries_not):
         conflicts.append(f"CONFLICT: страна «{g}» одновременно запрошена и исключена")
     for g in sorted(c.tags_all & c.tags_not):

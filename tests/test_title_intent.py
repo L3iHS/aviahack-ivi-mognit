@@ -3,6 +3,7 @@ import csv
 from ivi_agent.agent import Agent
 from ivi_agent.data import load_catalog
 from ivi_agent.session_search import SessionSearch
+from ivi_agent.title_parts import numbered_title_aliases
 from scripts.ivi_scrape.export_original_titles import DATA, export_original_titles
 
 
@@ -44,6 +45,47 @@ def test_normalized_title_preserves_distinct_versions(session):
     result = session.search(query)
     assert {hit.item.uid for hit in result.response.hits} == {'m:543790', 'c:19881'}
     assert {item['label'] for item in result.suggestions} == {'Фильм 2024 года', 'Сериал 2024 года'}
+
+
+def test_numbered_aliases_keep_exact_titles_and_other_title_tokens():
+    assert numbered_title_aliases([
+        'джон уик 2', 'рэмбо iv', 'другая история-5', 'книга iii', 'книга 3',
+        'чернобыль 1986', 'история 02', 'фильм i', 'иностранное название 1', 'шпион x', 'i', 'x', '2',
+    ]) == {
+        'джон уик ii': 'джон уик 2',
+        'рэмбо 4': 'рэмбо iv',
+        'другая история-v': 'другая история-5',
+    }
+
+
+@pytest.mark.parametrize(('query', 'uid', 'source'), [
+    ('Джон Уик II', 'm:137070', 'catalog:title'),
+    ('Джона Уика 2', 'm:137070', 'catalog:title'),
+    ('Джона Уика II', 'm:137070', 'catalog:title'),
+    ('фильм под названием «Джона Уика 2»', 'm:137070', 'catalog:title'),
+    ('Рэмбо 4', 'm:59561', 'catalog:title'),
+    ('Saw X', 'm:573280', 'ivi:original_title'),
+])
+def test_numbered_title_variants_retain_part_and_source(session, query, uid, source):
+    result = session.search(query)
+    assert result.status == 'ok'
+    assert result.response.trace['strategy'] == 'title'
+    hit = result.response.hits[0]
+    assert hit.item.uid == uid
+    assert hit.reasons[0].source == source
+    assert all(related.reasons[0].kind == 'franchise' for related in result.response.hits[1:])
+
+
+def test_numbered_alias_respects_year_and_missing_part(session):
+    assert not session.is_exact_title('Chinaehaneun 10')
+    known = session.search('фильм «Джон Уик II» 2017 года')
+    assert [hit.item.uid for hit in known.response.hits] == ['m:137070']
+    wrong_year = session.search('фильм «Джон Уик II» 2019 года')
+    assert wrong_year.status == 'no_results'
+    missing = session.search('название «Джон Уик XII»')
+    assert missing.response.trace['why_empty'] == 'title_not_in_catalog'
+    assert not missing.response.hits
+    assert not session.search('Форсаж 2').response.hits
 
 
 @pytest.mark.parametrize('query', [
