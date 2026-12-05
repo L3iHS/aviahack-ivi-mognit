@@ -254,6 +254,30 @@ def test_schema_is_json_serialisable():
     assert json.dumps(json_schema())
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("французские фильмы", ["movie"]), ("Сериалы про врачей", ["series"]), ("фильм или сериал", []),
+    ("не фильм", []), ("мультфильм", []), ("французская комедия", [])])
+def test_kinds_follow_the_format_word_in_the_models_own_source(dictionary, source, expected):
+    """Страховка на выходе модели: жёсткий фильтр, чьё основание называет формат, несёт `kinds`."""
+    v = run(dictionary, source, call("catalog_filter", source, genres_all=["Комедии"]))
+    assert list(v.step.calls[0].kinds) == expected
+    assert (any("kinds" in note for note in v.notes)) == bool(expected)
+
+
+def test_kinds_are_not_inferred_for_soft_or_explicit_filters(dictionary):
+    soft = run(dictionary, "фильмы", call("catalog_filter", "фильмы", required=False, genres_all=["Комедии"]))
+    assert list(soft.step.calls[0].kinds) == []
+    explicit = run(dictionary, "фильмы", call("catalog_filter", "фильмы", kinds=["series"], genres_all=["Комедии"]))
+    assert list(explicit.step.calls[0].kinds) == ["series"]
+
+
+def test_schema_marks_required_and_kinds_as_explicit_but_parsing_stays_lenient():
+    definition = json_schema()["$defs"]["CatalogFilter"]
+    assert {"required", "kinds"} <= set(definition["required"])
+    assert parse_step(json.dumps({"action": "new_search", "calls": [
+        {"tool": "catalog_filter", "id": "c1", "source": "x", "genres_all": ["Комедии"]}]})).calls[0].required is True
+
+
 def test_source_with_ellipsis_accepts_verbatim_pieces(dictionary):
     call = {"tool": "catalog_filter", "id": "c1", "source": "детектив ... до 1990 года", "year_max": 1990}
     v = run(dictionary, "Хочу детектив про маяк, до 1990 года", call)

@@ -310,6 +310,7 @@ class _Check:
             self.drop(call, "max_minutes", hi, "minutes_min_gt_max")
             update["min_minutes"] = update["max_minutes"] = None
         self.bounded(call, update, "top_n", call.top_n, 1, TOP_N_MAX)
+        self.infer_kinds(call, update)
         result = call.model_copy(update=update)
         constrained = any((result.kinds, result.categories_any, result.genres_all, result.genres_any, result.genres_not,
                            result.tags_all, result.tags_not, result.countries_any, result.countries_not,
@@ -322,6 +323,22 @@ class _Check:
         if call.required and result != call and any(x.call_id == call.id and x.field != "source" for x in self.dropped):
             self.notes.append(f"{call.id}: жёсткое условие ослаблено после отбрасывания полей, см. dropped")
         return result
+
+    def infer_kinds(self, call: CatalogFilter, update: dict) -> None:
+        """Согласованность ответа модели: жёсткий фильтр, чей собственный `source` называет формат, обязан его нести.
+        Модель цитирует «французские фильмы», но оставляет `kinds` пустым — тогда выдача содержит сериалы.
+        Правило смотрит только на фрагмент, который модель назвала основанием этого вызова; «фильм или сериал»
+        и «не фильм» формат не задают."""
+        if not call.required or call.kinds or call.categories_any:
+            return
+        source = norm(call.source)
+        movie = re.search(r"(?<!не )(?<![а-я])фильм", source)
+        series = re.search(r"(?<!не )(?<![а-я])сериал", source)
+        if bool(movie) == bool(series):
+            return
+        kind = "movie" if movie else "series"
+        update["kinds"] = [kind]
+        self.notes.append(f"{call.id}.kinds: «{kind}» выведено из основания «{call.source}»")
 
     def title_lookup(self, call: TitleLookup) -> Optional[TitleLookup]:
         title = call.title.strip()

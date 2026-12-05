@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 from .. import bge_retrieval
 from ..discussion import answer_discussion, discussion_kind
+from ..query import _MOODS
 from ..text import normalize, stems
 from ..types import Constraints, Hit, QueryPlan, Reason
 from .fusion import rrf_fuse
@@ -32,7 +33,12 @@ if TYPE_CHECKING:
 
 # Инструменты, которые ищут кандидатов по тексту реплики (определяют пул кандидатов).
 RETRIEVAL_TOOLS = frozenset({"title_lookup", "catalog_text", "plot_dense", "scene_exact", "scene_dense"})
-NO_SELECTION = "У меня нет карточек этой подборки. Повторите поиск, чтобы обсудить варианты."
+# Жанры, которые локальный разбор связывает с настроением (`query._MOODS`, мягкое предпочтение `soft_genres`).
+_TONE_MOODS = {"cozy": "уютное", "funny": "смешное", "tense": "захватывающее", "heavy": "трогательное",
+               "romantic": "романтичное"}
+TONE_GENRES = {tone: frozenset(genres) for tone, mood in _TONE_MOODS.items()
+               for label, _, genres in _MOODS if label == mood}
+NO_SELECTION ="У меня нет карточек этой подборки. Повторите поиск, чтобы обсудить варианты."
 SCENES_UNAVAILABLE = "Поиск по субтитрам сейчас недоступен. Совпадения в репликах и сценах не проверены."
 TEXT_LIMIT = 200
 
@@ -122,6 +128,15 @@ class Tools:
         prior = self.index.bayesian_rating_pct
         pos = self.index.uid_pos
         return sorted(uids, key=lambda uid: (-float(prior[pos[uid]]), uid))
+
+    def soft_genre_list(self, tone: str, pool) -> list[str]:
+        """Мягкий жанр настроения (как `soft_genres` у локального разбора): позиции пула с подходящим жанром по
+        сглаженному рейтингу. Отдельный список в RRF, не фильтр."""
+        genres = TONE_GENRES.get(tone)
+        if not genres:
+            return []
+        items = self.session.items
+        return self.by_prior(uid for uid in pool if genres.intersection(items[uid].genres))
 
     def _universe(self, ctx: ToolContext) -> set[str]:
         return set(self.session.items) if ctx.allowed is None else ctx.allowed

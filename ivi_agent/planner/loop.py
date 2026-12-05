@@ -36,12 +36,12 @@ from ..film_tone import VERSION as FILM_TONE_VERSION
 from ..index import title_key
 from ..mood import VERSION as MOOD_VERSION
 from ..rank import _filter_reasons, _rating_reason
-from ..session_search import (EMPTY, MAX_TURNS, ConversationResult, Duration, InvalidContext, _context_turns,
-                              _interpretation)
+from ..session_search import (EMPTY, MAX_TURNS, OPEN_TONES, ConversationResult, Duration, InvalidContext,
+                              _context_turns, _interpretation)
 from ..text import normalize as norm, stems
 from ..types import Constraints, Hit, QueryPlan, Reason, Response
 from ..viewer_intent import TonePreference
-from .fusion import RRF_K, rrf_fuse
+from .fusion import RRF_K, Fused, rrf_fuse
 from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
                      SceneDense, SceneExact, TitleLookup, ToneProfile, json_schema)
 from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContext, ToolResult, Tools, constraints_of
@@ -54,6 +54,7 @@ PLAN_CACHE = 256
 DEFAULT_WEIGHTS = {
     "title_lookup": 3.0, "scene_exact": 2.5, "plot_dense": 1.2, "catalog_text": 1.0, "scene_dense": 0.8,
     "person_search": 0.6, "tone_profile": 0.8, "catalog_filter": 0.6, "external_rating": 0.8, "rating_prior": 0.3,
+    "soft_genre": 0.5,
 }
 # Порядок оснований в карточке: сначала то, что прямо отвечает на запрос.
 REASON_ORDER = ("title_lookup", "scene_exact", "scene_dense", "plot_dense", "catalog_text", "person_search",
@@ -112,6 +113,8 @@ class Outcome:
     hits: list[Hit]
     fusion: dict
     pool: int
+    suggestions: tuple[dict, ...] = ()   # необязательное уточнение при открытой ситуации
+    open_selection: bool = False
 
 
 @dataclass
@@ -464,6 +467,8 @@ class AgentLoop:
             movies = {uid for uid in pool if self.session.items[uid].kind == "movie"
                       and "Шоу" not in self.session.items[uid].categories}
             pool = movies or pool
+        if (open_tones := self._open_tones(execution)) is not None:
+            return self._open_selection(open_tones, pool, execution, weights_cfg, cfg)
         lists: dict[str, list[str]] = {}
         weights: dict[str, float] = {}
         names: dict[str, str] = {}
@@ -475,6 +480,12 @@ class AgentLoop:
             lists[name] = [uid for uid in result.uids if uid in pool]
             weights[name] = float(weights_cfg.get(call.tool, DEFAULT_WEIGHTS[call.tool]))
             names[name] = call.tool
+        for call, _ in tones:
+            # Мягкий жанр настроения, как `soft_genres` у локального разбора: «смешное» ≈ комедии.
+            name = f"soft_genre:{call.tone}"
+            if name not in lists and (genre_list := self.tools.soft_genre_list(call.tone, pool)):
+                lists[name] = genre_list
+                weights[name] = float(weights_cfg.get("soft_genre", DEFAULT_WEIGHTS["soft_genre"]))
         prior = self.tools.by_prior(pool)
         lists["rating_prior"] = prior
         weights["rating_prior"] = float(weights_cfg.get("rating_prior", weights_cfg.get("quality",
@@ -493,6 +504,44 @@ class AgentLoop:
                   "top": [{"uid": f.uid, "score": round(f.score, 6), "parts": {k: round(v, 6) for k, v in f.parts.items()},
                            "ranks": f.ranks} for f in fused[:20]]}
         return Outcome(hits, fusion, len(pool))
+
+    @staticmethod
+    def _open_tones(execution: Execution) -> list | None:
+        """Открытая ситуация без пожелания: только тоны одной ситуации (минимум два разных), без текста, фильтров и
+        исключений. Тогда показывается по одной карточке на каждое настроение (как `SessionSearch._open_selection`)."""
+        if any(c.tool != "tone_profile" or c.excluded or c.part != "whole" or not c.situation
+               for c, _ in execution.pairs) or execution.mask is not None:
+            return None
+        if len({(c.source.strip().casefold(), c.situation.strip().casefold()) for c, _ in execution.pairs}) != 1:
+            return None         # разные основания — это пожелания зрителя («уютное и смешное»), а не открытая ситуация
+        tones = sorted(execution.pairs, key=lambda pair: next(
+            (i for i, (tone, _) in enumerate(OPEN_TONES) if tone == pair[0].tone), len(OPEN_TONES)))
+        return tones if len({c.tone for c, _ in tones}) >= 2 else None
+
+    def _open_selection(self, tones: list, pool: set[str], execution: Execution, weights_cfg: dict, cfg) -> Outcome:
+        labels = dict(OPEN_TONES)
+        prior = self.tools.by_prior(pool)
+        k = int(getattr(cfg, "rrf_k", RRF_K))
+        fused, used, suggestions, lists, weights, seen = [], set(), [], {}, {}, set()
+        for call, result in tones:
+            have = set(result.uids)
+            uid = next((u for u in prior if u in have and u not in used), None)
+            if uid is None or call.tone in seen:
+                continue
+            seen.add(call.tone)
+            used.add(uid)
+            name = f"tone_profile#{call.id}"
+            weight = float(weights_cfg.get("tone_profile", DEFAULT_WEIGHTS["tone_profile"]))
+            lists[name], weights[name] = [uid], weight
+            fused.append(Fused(uid, weight / (k + 1), {name: weight / (k + 1)}, {name: 1}))
+            label = labels.get(call.tone, call.tone)
+            suggestions.append({"label": label, "query": label})
+        hits = self._hits(fused, execution)
+        fusion = {"k": k, "weights": weights, "sort": None, "top_n": None, "strategy": "open_tone_selection",
+                  "lists": {name: len(uids) for name, uids in lists.items()}, "dedup_removed": 0,
+                  "top": [{"uid": f.uid, "score": round(f.score, 6), "parts": {n: round(v, 6) for n, v in f.parts.items()},
+                           "ranks": f.ranks} for f in fused]}
+        return Outcome(hits, fusion, len(pool), tuple(suggestions), True)
 
     def _dedup(self, fused: list, jaccard: float) -> tuple[list, int]:
         """Почти-дубли: одно нормализованное название и похожее описание (как `rank._dedup`). Части серий
@@ -611,6 +660,8 @@ class AgentLoop:
                             "Для оставшихся фильмов данных может быть недостаточно.")
         clarification = next((r.extra["clarification"] for _, r in pairs if "clarification" in r.extra), None)
         message, why_empty = self._message(hits, pairs, execution, clarification)
+        if outcome.open_selection and hits:
+            message = "Подборка с разным настроением" if len(hits) > 1 else "Вариант для просмотра"
         context = {"turns": turns}
         if clarification:
             context["awaiting"] = True
@@ -637,7 +688,9 @@ class AgentLoop:
         if why_empty:
             response_trace["why_empty"] = why_empty
         response = Response(query, plan, hits, not hits, message, warnings, response_trace)
-        return ConversationResult(response, context, interpretation, clarification)
+        if outcome.open_selection:
+            response_trace["strategy_detail"] = "open_tone_selection"
+        return ConversationResult(response, context, interpretation, clarification, outcome.suggestions)
 
     def _message(self, hits, pairs, execution, clarification) -> tuple[str, str | None]:
         if clarification:

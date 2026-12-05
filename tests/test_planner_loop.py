@@ -248,6 +248,46 @@ def test_tools_run_in_parallel(planner_session):
     assert max(start for start, _ in spans) < min(end for _, end in spans)   # все три шли одновременно
 
 
+def _tones(source, *tones, situation="выходной"):
+    return step("new_search", *({"tool": "tone_profile", "source": source, "tone": tone, "situation": situation}
+                                for tone in tones))
+
+
+def test_open_situation_shows_one_card_per_mood_with_optional_follow_up(planner_session):
+    query = "наконец-то выходной, ничего не делаю"
+    result, client = run(planner_session, [_tones("наконец-то выходной", "cozy", "funny", "tense")], query)
+    trace = result.response.trace
+    assert trace["planner"] == "llm" and len(client.calls) == 1
+    hits = result.response.hits
+    assert 2 <= len(hits) <= 3 and result.status != "needs_clarification"
+    assert result.response.message == "Подборка с разным настроением"
+    assert [s["label"] for s in result.suggestions] == ["Спокойное", "Смешное", "Напряжённое"][:len(hits)]
+    assert len({hit.item.uid for hit in hits}) == len(hits) and all(hit.reasons[0].kind == "mood" for hit in hits)
+    assert trace["fusion"]["strategy"] == "open_tone_selection"
+    assert result.context == {"turns": [query]}
+
+
+def test_distinct_tone_wishes_are_not_an_open_situation(planner_session):
+    query = "после смены хочу уютное и смешное"
+    calls = [step("new_search",
+                  {"tool": "tone_profile", "source": "уютное", "tone": "cozy", "situation": "после смены"},
+                  {"tool": "tone_profile", "source": "смешное", "tone": "funny", "situation": "после смены"})]
+    result, _ = run(planner_session, calls, query)
+    assert len(result.response.hits) > 3 and not result.suggestions
+    assert result.response.trace["fusion"].get("strategy") != "open_tone_selection"
+
+
+def test_tone_adds_a_soft_genre_list_like_the_local_parser(planner_session):
+    query = "хочу смешное"
+    result, _ = run(planner_session, [step("new_search", {"tool": "tone_profile", "source": "смешное", "tone": "funny"})],
+                    query)
+    fusion = result.response.trace["fusion"]
+    assert "soft_genre:funny" in fusion["lists"] and fusion["weights"]["soft_genre:funny"] > 0
+    listed = Tools(planner_session).soft_genre_list("funny", set(planner_session.items))
+    assert listed and all("Комедии" in planner_session.items[uid].genres for uid in listed)
+    assert Tools(planner_session).soft_genre_list("dark", set(planner_session.items)) == []
+
+
 def test_plot_dense_uses_confirmed_story_facts_like_the_local_search(planner_session):
     """Внешние факты о сюжете (`story_facts`) — источник и локального поиска; без них инструмент теряет цель."""
     facts = planner_session.story_facts

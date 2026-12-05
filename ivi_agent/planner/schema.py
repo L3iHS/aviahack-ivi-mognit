@@ -135,5 +135,15 @@ class AgentStep(Strict):
     note: str = Field("", description="Короткое пояснение выбора для трассы (не показывается как факт)")
 
 
+# Поля, которые модель обязана указать явно, хотя в Pydantic у них есть значения по умолчанию. Без этого модель
+# нередко опускает `required=false` у мягкого пожелания (оно становится жёстким) и `kinds` при слове «фильм».
+EXPLICIT_FIELDS = {"CatalogFilter": ("required", "kinds")}
+
+
 def json_schema() -> dict:
-    return AgentStep.model_json_schema()
+    """JSON Schema плана для модели. Разбор ответа не строже: пропущенное поле по-прежнему берёт значение по умолчанию."""
+    schema = AgentStep.model_json_schema()
+    for name, fields in EXPLICIT_FIELDS.items():
+        definition = schema["$defs"][name]
+        definition["required"] = list(dict.fromkeys([*definition.get("required", []), *fields]))
+    return schema
