@@ -4,6 +4,7 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0044 · Встроить BAAI/bge-reranker-v2-m3 после RRF и объединить два метода ранжирования](T-0044-bge-reranker-after-rrf.md) | 05.12.2026 23:06 | [#47](https://github.com/L3iHS/aviahack-ivi-mognit/issues/47) |
 | [T-0043 · Добавить стадию намерений: отдельный вызов LLM перед заполнением схемы плана](T-0043-intent-stage-before-planner.md) | 05.12.2026 22:57 | [#46](https://github.com/L3iHS/aviahack-ivi-mognit/issues/46) |
 | [T-0042 · Уточнить контракт инструментов агента и подключить Langfuse для настройки и разбора вызовов](T-0042-tool-contract-langfuse-tracing.md) | 05.12.2026 21:42 | [#44](https://github.com/L3iHS/aviahack-ivi-mognit/issues/44) |
 | [T-0040 · Выбирать инструменты поиска с помощью LLM и ранжировать кандидатов единым слоем](T-0040-llm-tool-router.md) | 05.12.2026 17:41 | [#42](https://github.com/L3iHS/aviahack-ivi-mognit/issues/42) |
