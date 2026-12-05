@@ -84,7 +84,7 @@ _COUNTRY_SPECS: dict[str, tuple[list[str], list[str]]] = {
                ["россии", "рф", "руси"]),
     "США": (["американск*4", "голливудск*4"], ["сша", "америки", "usa", "голливуда"]),
     "Великобритания": (["британск*4", "английск*4", "англицк*4"], ["англии", "британии", "великобритании", "uk"]),
-    "Франция": (["француз*6"], ["франции"]),
+    "Франция": (["французск*4", "француз*6"], ["франции"]),
     "Южная Корея": (["корейск*4", "южнокорейск*4"], ["кореи"]),
     "Япония": (["японск*4"], ["японии"]),
     "Китай": (["китайск*4"], ["китая", "кнр"]),
@@ -144,6 +144,9 @@ _COUNTRY_GROUPS: dict[str, tuple[list[str], list[str]]] = {
 
 _NUM_WORDS = {"один": 1, "одну": 1, "два": 2, "две": 2, "три": 3, "четыре": 4, "пять": 5,
               "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10}
+_AGE_PREFIXES = dict(zip(("одно", "двух", "трех", "четырех", "пяти", "шести", "семи", "восьми",
+                          "девяти", "десяти", "одиннадцати", "двенадцати", "тринадцати",
+                          "четырнадцати", "пятнадцати", "шестнадцати", "семнадцати"), range(1, 18)))
 _DECADE_WORDS = {
     "нулевые": (2000, 2009), "нулевых": (2000, 2009), "двухтысячные": (2000, 2009), "двухтысячных": (2000, 2009),
     "девяностые": (1990, 1999), "девяностых": (1990, 1999), "девяностое": (1990, 1999),
@@ -259,6 +262,11 @@ _FUZZY_STOP = {"комета", "кометы", "комету", "комик", "к
                "советуй", "советы", "совет", "ребенок", "ребенка", "ребенку", "спортсмен", "спортсмена",
                "спортсмены", "спортом", "спорте", "спорта", "спортивный", "фильмы", "фильма", "фильмов", "фильмом"}
 
+_COUNTRY_ADJECTIVE_ENDINGS = {
+    "ая", "яя", "ую", "юю", "ые", "ие", "ое", "ее", "ый", "ий", "ой", "ым", "им", "ых", "их", "ою", "ею", "ей",
+    "ого", "его", "ому", "ему", "ом", "ем", "ыми", "ими",
+}
+
 # Настроение -> жанры: МЯГКИЕ предпочтения (plan.soft_genres), не жёсткие фильтры.
 # (название для reasons, префиксы слов запроса (без ё), жанры по убыванию уместности)
 _MOODS: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
@@ -314,6 +322,8 @@ class _Matcher:
                 thr = 1 if len(p) < 8 else 2
                 for L in (len(p) - 1, len(p), len(p) + 1):
                     if L < 4 or L > len(w) or len(w) - L > ms + 1:
+                        continue
+                    if ent[0] == "country" and w[L:].removeprefix("ск") not in _COUNTRY_ADJECTIVE_ENDINGS:
                         continue
                     d = _osa(w[:L], p)
                     if 0 < d <= thr and w[0] == p[0] or (0 < d <= thr and len(p) >= 7):
@@ -1008,6 +1018,18 @@ def parse_query(raw: str) -> QueryPlan:
         if toks[i].used and not re.match(r"^\d", toks[i].t):
             continue
         t = toks[i].t
+        compound, separator, ending = t.partition("летн")
+        if separator and compound in _AGE_PREFIXES and i + 1 < n:
+            family = ("ребен", "доч", "сын", "дет", "подрост", "вну", "малыш")
+            before = [tok.t for tok in toks[max(0, i - 4):i]]
+            audience = "для" in before[-2:] or (ending in ("ему", "ей", "им") and
+                       any(word.startswith(("показ", "посовет", "подобра", "подбери")) for word in before))
+            if audience and toks[i + 1].t.startswith(family):
+                maximum = max(age for age in AGE_STEPS if age <= _AGE_PREFIXES[compound])
+                c.age_max = maximum if c.age_max is None else min(c.age_max, maximum)
+                use(i, i + 1)
+                st.note(f"Возраст зрителя {_AGE_PREFIXES[compound]} → возрастная метка до {maximum}+ (поле age)")
+                continue
         mm = re.match(r"^(\d+)-?(?:лет\w*|год\w*)$", t)
         if mm:
             num, span = int(mm.group(1)), 1

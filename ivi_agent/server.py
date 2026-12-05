@@ -150,6 +150,7 @@ class CursorUnavailable(ValueError):
 class SearchSnapshot:
     conversation_id: str
     result: ConversationResult
+    page_size: int
 
 
 class State:
@@ -173,6 +174,7 @@ class State:
         self._bge_index: BgeIndex | None = None
         self._bge_mode = "pending" if self._bge_path or self._bge_model else "off"
         self._pages: OrderedDict[str, SearchSnapshot] = OrderedDict()
+        self._selections: OrderedDict[tuple[str, tuple[str, ...], bool], tuple[str, SearchSnapshot]] = OrderedDict()
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
         self.require_scenes = require_scenes
@@ -435,6 +437,36 @@ class State:
             self._pages.move_to_end(trace_id)
         return trace_id, offset, snapshot
 
+    @staticmethod
+    def _selection_key(conversation_id: str, context: dict) -> tuple[str, tuple[str, ...], bool]:
+        return conversation_id, tuple(context["turns"]), context.get("awaiting") is True
+
+    def _discuss_selection(
+        self, conversation_id: str, result: ConversationResult, kind: str,
+    ) -> tuple[str, SearchSnapshot, str, bool] | None:
+        from .discussion import answer_discussion
+
+        key = self._selection_key(conversation_id, result.context)
+        with self._lock:
+            previous = self._selections.get(key)
+            if previous is None:
+                return None
+            self._selections.move_to_end(key)
+            trace_id, snapshot = previous
+            has_cursor = trace_id in self._pages
+            if has_cursor:
+                self._pages.move_to_end(trace_id)
+        original = snapshot.result
+        query = result.response.query
+        message = result.response.message
+        if kind == "out_of_scope":
+            message += " Подборка осталась прежней."
+        else:
+            message = answer_discussion(query, kind, original.response.hits)
+        response = dataclasses.replace(original.response, query=query, message=message, trace=result.response.trace)
+        discussion = dataclasses.replace(original, response=response, discussion_kind=kind)
+        return trace_id, dataclasses.replace(snapshot, result=discussion), original.response.query, has_cursor
+
     def search_dialog(self, query: str, k: int, conversation_id: str | None,
                       context: dict | None, cursor: str | None) -> dict:
         self.prepare()
@@ -442,17 +474,28 @@ class State:
             raise SearchUnavailable
         t0 = time.perf_counter()
         conversation_id = conversation_id or secrets.token_hex(16)
+        selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
             with self._search_scope():
                 result = self._dialog_agent().search(query, context)
             self._record_trace(trace_id, result, (time.perf_counter() - t0) * 1000)
-            snapshot = SearchSnapshot(conversation_id, result)
-            if len(result.response.hits) > k:
+            snapshot = SearchSnapshot(conversation_id, result, k)
+            if kind := result.discussion_kind:
+                if previous := self._discuss_selection(conversation_id, result, kind):
+                    trace_id, snapshot, selection_query, has_cursor = previous
+                    k = snapshot.page_size
+            else:
                 with self._lock:
-                    self._pages[trace_id] = snapshot
-                    if len(self._pages) > PAGE_CACHE_SIZE:
-                        self._pages.popitem(last=False)
+                    key = self._selection_key(conversation_id, result.context)
+                    self._selections[key] = (trace_id, snapshot)
+                    self._selections.move_to_end(key)
+                    if len(self._selections) > PAGE_CACHE_SIZE:
+                        self._selections.popitem(last=False)
+                    if len(result.response.hits) > k:
+                        self._pages[trace_id] = snapshot
+                        if len(self._pages) > PAGE_CACHE_SIZE:
+                            self._pages.popitem(last=False)
         else:
             trace_id, offset, snapshot = self._get_page(cursor, conversation_id, query)
 
@@ -466,7 +509,10 @@ class State:
                     context=result.context,
                     interpretation=result.interpretation, clarification=result.clarification,
                     suggestions=list(result.suggestions), total=len(hits),
-                    trace_id=trace_id, next_cursor=self._cursor(trace_id, end) if end < len(hits) else None)
+                    trace_id=trace_id, next_cursor=self._cursor(trace_id, end) if has_cursor and end < len(hits) else None)
+        if result.discussion_kind:
+            data.update(discussion_kind=result.discussion_kind, selection_query=selection_query,
+                        selection_unchanged=bool(result.context["turns"]))
         return data
 
 

@@ -526,3 +526,9 @@ def test_reasons_expose_unsupported_marker_for_agent():
     assert [r for r in p.reasons if r.startswith("UNSUPPORTED:")] == [
         "UNSUPPORTED: число серий/сезонов («на 8 серий») -- в каталоге нет данных о числе серий и сезонов; "
         "условие не применено"]
+
+
+def test_spelled_child_age_describes_viewer_only_in_audience_context():
+    assert parse_query("какой фильм можно показать шестилетнему ребёнку").constraints.age_max == 6
+    assert parse_query("комедия для пятилетней дочери").constraints.age_max == 0
+    assert parse_query("история про шестилетнего ребёнка").constraints.age_max is None

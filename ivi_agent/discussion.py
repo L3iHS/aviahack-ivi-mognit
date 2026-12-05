@@ -1,0 +1,119 @@
+"""Recognize chat requests that do not change the search selection."""
+
+from __future__ import annotations
+
+import re
+
+from .text import normalize
+from .types import Hit
+
+
+OUT_OF_SCOPE = "Я помогаю искать фильмы и сериалы на Иви и обсуждать найденные варианты."
+
+_DIRECT_ADDRESS = re.compile(
+    r"^(?:(?:а|ой|слушай|пожалуйста|плиз|а теперь|теперь|давай|ты|вы|можешь|можете|можно|"
+    r"не мог(?:ли|ла)? бы|помоги(?:те)? мне)\s+)+"
+)
+_TECH_TASK = re.compile(
+    r"^(?:(?:(?:(?:покажи|объясни|расскажи)\s+)?как\s+)?"
+    r"(?:напиш(?:и|ите)|написать|сдела(?:й|йте|ть)|созда(?:й|йте|ть)|сгенерир\w*|"
+    r"состав(?:ь|ьте|ить)|покаж(?:и|ите)|показать|дай(?:те)?|дашь|объясн(?:и|ить|ите)|"
+    r"почин(?:и|ить|ите)|исправ(?:ь|ить|ьте)|помоги(?:те)?\s+написать)\s+"
+    r"(?:(?:мне|пожалуйста|прост\w*|консольн\w*|пример|рабоч\w*)\s+)*"
+    r"(?:код[ау]?|скрипт[ау]?|программ[ауые]|калькулятор[ау]?|функци[яию]|бота?|sql запрос|алгоритм|html|python|"
+    r"(?:что-нибудь\s+)?на\s+(?:python|питоне|javascript|javascriptе|java|javaе|sql))\b"
+    r"|(?:что такое|как работает|как установить)\s+(?:python|питон|javascript|sql|git|алгоритм|"
+    r"программирован\w*)\b"
+    r"|(?:can you |please )?(?:write|create|generate|debug|fix)\s+(?:me\s+)?(?:a\s+)?"
+    r"(?:python|javascript|script|code|function|program|calculator)\b)"
+)
+_OTHER_TASK = re.compile(
+    r"^(?:(?:реши(?:те)?|решить|вычисли(?:те)?|вычислить)\s+(?:\w+\s+)?(?:задач\w*|уравнени\w*|пример|\d)"
+    r"|(?:переведи(?:те)?|перевести)\s+(?:на|текст|фразу)\b"
+    r"|(?:сколько\s+будет\s+\d|(?:расскажи|расскажите)\s+анекдот\b)"
+    r"|(?:(?:скажи(?:те)?|подскажи(?:те)?)\s+)?(?:какая\s+(?:сегодня\s+)?погода|"
+    r"погода\s+(?:на|сегодня|завтра)|какой\s+курс\s+(?:валют|доллара|евро)|который\s+час|сколько\s+времени)\b)"
+)
+_MEDIA_SEARCH = re.compile(
+    r"^(?:в (?:каком|какой)\b|помню\b|ищу\b|(?:найди|покажи|посоветуй|подбери)\s+"
+    r"(?:\w+\s+)?(?:фильм|сериал|мультфильм|сцен|реплик|цитат)\w*\b)"
+)
+_ORDINAL = re.compile(r"\b(перв(?:ый|ая|ого|ую|ом|ым)|втор(?:ой|ая|ого|ую|ом|ым)|трет(?:ий|ья|ьего|ью|ьем|ьим))\b")
+_NUMBERED_PAIR = re.compile(r"\b([1-9]\d?)\s+(?:и|с|со)\s+([1-9]\d?)\b")
+_PAIR = re.compile(
+    r"\b(?:первых (?:два|двух|две)|первые (?:два|две)|(?:два|две) первых|"
+    r"оба|обе|обоих|их|они|из них|эт(?:и|их) (?:фильм\w*|сериал\w*|комеди\w*|вариант\w*|дв[ае]))\b"
+)
+_COMPARE = re.compile(r"\b(?:сравн(?:и|ите|ить|ение)|(?:отличи\w*|разниц\w*) между|"
+                      r"чем\b.{0,75}\b(?:отлича\w*|различа\w*)|(?:какой|какая|что) из них лучше)\b")
+_WHY = re.compile(r"\b(?:почему|за что)\b.{0,90}\b(?:подош\w*|подход\w*|рекоменд\w*|"
+                  r"предлож\w*|порекоменд\w*|выбра\w*|в (?:эт\w+ )?(?:подборк\w*|выдач\w*)|так высоко|на \w+ месте)\b")
+_RECOMMENDATION_REFERENCE = re.compile(r"\b(?:подборк\w*|выдач\w*|ты|вы|этот фильм|этот сериал|этот вариант)\b")
+_DETAILS = re.compile(r"^(?:расскаж(?:и|ите|и подробнее)|что известно|о чем|про что|давай подробнее)\b")
+_QUOTED_TITLE = re.compile(r'«([^»]+)»|"([^"]+)"')
+
+
+def _asks_for_reason(text: str) -> bool:
+    return bool(_WHY.search(text) and (_RECOMMENDATION_REFERENCE.search(text) or _ORDINAL.search(text) or _PAIR.search(text)))
+
+
+def discussion_kind(query: str, *, has_selection: bool) -> str | None:
+    """Use explicit task or discussion cues. Topic words alone can be part of a plot."""
+    if query.lstrip().startswith(('«', '"', '„', '“')):
+        return None
+    text = _DIRECT_ADDRESS.sub("", normalize(query))
+    if _TECH_TASK.match(text) or _OTHER_TASK.match(text):
+        return "out_of_scope"
+    if not has_selection or _MEDIA_SEARCH.match(text):
+        return None
+    ordinals = _ORDINAL.findall(text)
+    if _COMPARE.search(text) and (ordinals or _PAIR.search(text) or _NUMBERED_PAIR.search(text)
+                                  or _QUOTED_TITLE.search(query) or text.startswith("сравни")):
+        return "comparison"
+    if _asks_for_reason(text) or (_DETAILS.match(text) and (ordinals or _PAIR.search(text))):
+        return "explanation"
+    return None
+
+
+def answer_discussion(query: str, kind: str, hits: list[Hit]) -> str:
+    if not hits:
+        return "В этой подборке нет карточек для обсуждения."
+    text = normalize(query)
+    ranks = list(dict.fromkeys(
+        1 if word.startswith("перв") else 2 if word.startswith("втор") else 3
+        for word in _ORDINAL.findall(text)
+    ))
+    if kind == "comparison":
+        if numbered := _NUMBERED_PAIR.search(text):
+            ranks = list(dict.fromkeys(map(int, numbered.groups())))
+        if names := _QUOTED_TITLE.findall(query):
+            by_title = {normalize(hit.item.title): hit.rank for hit in hits}
+            requested = [normalize(left or right) for left, right in names]
+            if any(title not in by_title for title in requested):
+                return "В подборке нет всех названных карточек. Укажите номера двух вариантов, которые хотите сравнить."
+            ranks = list(dict.fromkeys(by_title[title] for title in requested))
+        if not ranks and (_PAIR.search(text) or text in {"сравни", "сравните"}):
+            ranks = [1, 2]
+        if len(ranks) != 2:
+            return "Укажите два варианта для сравнения, например «сравни первые два»."
+    if not ranks:
+        ranks = [1, 2] if _PAIR.search(text) else [1]
+    if max(ranks) > len(hits):
+        return f"В подборке нет карточки №{max(ranks)}."
+
+    why = kind == "explanation" and _asks_for_reason(text)
+    lines = []
+    for rank in ranks:
+        hit = hits[rank - 1]
+        item = hit.item
+        label = f"«{item.title}» ({item.year_from})" if item.year_from else f"«{item.title}»"
+        if why:
+            evidence = [reason.text for reason in hit.reasons if reason.kind != "caveat"]
+            content = ". ".join(reason.rstrip(".") for reason in evidence[:2]) or "Причина не указана в карточке."
+        else:
+            content = " ".join(item.synopsis.split()) or "В карточке нет описания сюжета."
+            if len(content) > 400:
+                content = content[:400].rsplit(" ", 1)[0].rstrip(".,;:—–-") + "…"
+        lines.append(f"{label} — {content}")
+    intro = "По объяснениям к карточкам." if why else "По описаниям Иви."
+    return "\n\n".join([intro, *lines])

@@ -44,7 +44,8 @@ COPY ivi_agent/ ivi_agent/
 COPY web/ web/
 COPY --from=frontend-build /app/frontend/dist frontend/dist/
 COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/film_tone_profiles.jsonl data/story_facts.jsonl data/
-COPY data/ivi_rating_votes.csv data/ivi_original_titles.csv data/mood_ivi_inputs.jsonl.gz data/
+COPY data/ivi_rating_votes.csv data/ivi_original_titles.csv data/mood_ivi_inputs.jsonl.gz data/cast_runtime.ivi.jsonl.gz data/
+COPY data/rotten_tomatoes/ratings.csv data/rotten_tomatoes/
 COPY eval/queries.jsonl eval/__init__.py eval/bge_index.py eval/index_budget.py eval/
 COPY subtitles/manifest.csv subtitles/
 

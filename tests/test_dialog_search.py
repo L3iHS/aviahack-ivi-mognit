@@ -11,7 +11,7 @@ import pytest
 
 from ivi_agent.scene_search import build_scene_index
 from ivi_agent.server import make_server
-from ivi_agent.session_search import SessionSearch
+from ivi_agent.session_search import SessionSearch, split_literal_quote
 from ivi_agent.types import Hit
 
 
@@ -558,3 +558,11 @@ def test_merged_streams_cannot_reintroduce_an_ineligible_hit(search, monkeypatch
     _, result = search("Фильмы не 2024 года", "gate")
     assert result["hits"] and all(hit["item"]["kind"] == "movie" and hit["item"]["year_from"] != 2024
                                   for hit in result["hits"])
+
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("«Хьюстон, у нас проблемы» — это из какого фильма?", ("фильм", "Хьюстон, у нас проблемы")),
+    ("Из какого сериала «Я вернусь»?", ("сериал", "Я вернусь")),
+])
+def test_quote_source_question(question, expected):
+    assert split_literal_quote(question) == expected

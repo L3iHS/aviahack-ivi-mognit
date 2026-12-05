@@ -730,7 +730,7 @@ class SearchIndex:
     # ------------------------------------------------------------ разбор запроса
     def _fuzzy(self, word: str, scfg: "SemanticConfig") -> list[tuple[str, int]]:
         """Кандидаты исправления опечатки: префильтр по символьным 3-граммам (коэффициент Дайса),
-        затем расстояние Дамерау–Левенштейна (OSA) <= 1 (слова до 5 букв) или <= 2."""
+        затем одна правка или две внутренние правки для слов от 8 букв."""
         gs = _grams(word)
         if not gs:
             return []
@@ -741,7 +741,7 @@ class SearchIndex:
                 cnt[ix] += 1
         dice = 2 * cnt / (len(gs) + self.fz_size)
         cand = np.nonzero(dice >= scfg.fuzzy_min_dice)[0]
-        max_d = 1 if len(word) <= 5 else 2
+        max_d = 1 if len(word) < 8 else 2
         res = []
         for j in cand:
             w = self.fz_words[j]
@@ -750,6 +750,8 @@ class SearchIndex:
             if w not in self.lower_words and w not in self.trigger_words:
                 continue        # встречается только с заглавной — имя собственное, не исправление
             d = _osa(word, w, max_d)
+            if d == 2 and (word[:2] != w[:2] or word[-2:] != w[-2:]):
+                continue
             if d <= max_d:
                 df = self._stem_df(self.surface_to_stem.get(w, stem_word(w)))
                 res.append((d, -df, w))

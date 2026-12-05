@@ -20,7 +20,9 @@ if TYPE_CHECKING:
 
 DATA_FILES = {
     "catalog": "ivi.db", "enrichment": "enriched.jsonl", "cast_wikidata": "cast.wikidata.jsonl",
-    "credits_ivi": "credits.ivi.jsonl", "mood": "mood_profiles.jsonl",
+    "credits_ivi": "credits.ivi.jsonl", "cast_runtime_ivi": "cast_runtime.ivi.jsonl.gz",
+    "rotten_tomatoes_ratings": "rotten_tomatoes/ratings.csv",
+    "mood": "mood_profiles.jsonl",
     "mood_ivi_inputs": "mood_ivi_inputs.jsonl.gz", "film_tone": "film_tone_profiles.jsonl", "story_facts": "story_facts.jsonl",
     "rating_votes": "ivi_rating_votes.csv", "original_titles": "ivi_original_titles.csv",
 }

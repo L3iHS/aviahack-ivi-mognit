@@ -3,12 +3,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+import gzip
 import json
 from pathlib import Path
 import re
 from typing import Iterable
 
 from .types import Item
+from .cast_runtime import PACKAGED
 
 DATA = Path(__file__).resolve().parent.parent / 'data'
 
@@ -42,7 +44,7 @@ def _forms(word: str) -> set[str]:
     elif word.endswith('я'):
         forms.update(word[:-1] + end for end in ('и', 'е', 'ю', 'ей', 'ею'))
     elif word.endswith(('ов', 'ев', 'ин', 'ын')):
-        forms.update(word + end for end in ('а', 'у', 'ым', 'е'))
+        forms.update(word + end for end in ('а', 'у', 'ым', 'ом', 'е'))
     elif word.endswith(('ич', 'ыч')):
         forms.update(word + end for end in ('а', 'у', 'ем', 'е'))
     elif word.endswith('ль'):
@@ -74,13 +76,14 @@ class CreditResolution:
 
 class CreditIndex:
     def __init__(self, items: Iterable[Item], *, wikidata_path=DATA / 'cast.wikidata.jsonl',
-                 ivi_path=DATA / 'credits.ivi.jsonl'):
+                 ivi_path=DATA / 'credits.ivi.jsonl', projection_path=PACKAGED):
         self.items = {item.uid: item for item in items}
         self._names = {}
         self._uids = defaultdict(set)
         self._aliases = defaultdict(set)
         self._evidence = {}
         self._wikidata_cast = {}
+        self.role_reviews = {}
         self._runtime = {}
         self.rejected = []
         rows = []
@@ -140,14 +143,101 @@ class CreditIndex:
                 for alias in aliases:
                     self._aliases[alias].add(pid)
                 self._add(row, pid, name, source, row['credits_url'])
-        patterns = []
+        if projection_path and Path(projection_path).is_file():
+            self._load_projection(projection_path)
+
+        # Build a trie of names in dictionary form. Inflection is indexed per
+        # distinct word, so lookup only visits names starting at a query token.
+        self._trie = {}
+        self._lemmas = defaultdict(set)
+        self._surnames = defaultdict(set)
         for alias, pids in self._aliases.items():
             words = alias.split()
             if len(words) < 2:
                 continue
-            pattern = r'(?<!\w)' + r'[\s.]+'.join('(?:' + '|'.join(re.escape(x) for x in sorted(_forms(w), key=len, reverse=True)) + ')' for w in words) + r'(?!\w)'
-            patterns.append((re.compile(pattern, re.I), pids))
-        self._patterns = patterns
+            node = self._trie
+            for word in words:
+                node = node.setdefault(word, {})
+                if word not in self._lemmas[word]:
+                    for form in _forms(word):
+                        self._lemmas[form].add(word)
+            node[None] = pids
+            for pid in pids:
+                if words[-1] == _norm(self._names[pid]).split()[-1]:
+                    self._surnames[words[-1]].add(pid)
+
+    def _load_projection(self, path):
+        # Join external identities only on a shared title and alias. Keep
+        # distinct Ivi person IDs for namesakes even when their names agree.
+        rows = []
+        links = defaultdict(set)
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            for line in handle:
+                uid, title, url, minutes, cast, *reviews = json.loads(line)
+                item = self.items.get(uid)
+                if item is None or item.title != title:
+                    continue
+                rows.append((uid, url, cast))
+                for review in (reviews[0] if reviews else ()):
+                    self.role_reviews[uid, review["person_id"]] = review
+                if item.kind == "movie" and minutes:
+                    self._runtime.setdefault(uid, {"minutes": minutes, "url": url})
+                for person_id, name in cast:
+                    links[person_id].update(pid for pid in self._aliases.get(_norm(name), ())
+                                            if uid in self._uids[pid])
+        owners = defaultdict(set)
+        for person_id, candidates in links.items():
+            for pid in candidates:
+                owners[pid].add(person_id)
+        for uid, url, cast in rows:
+            for person_id, name in cast:
+                matched = links[person_id]
+                pid = next(iter(matched)) if len(matched) == 1 else None
+                if pid is None or len(owners[pid]) != 1:
+                    pid = f"ivi:{person_id}"
+                self._names.setdefault(pid, name)
+                self._aliases[_norm(name)].add(pid)
+                self._uids[pid].add(uid)
+                evidence = self._evidence.get((uid, pid))
+                if not evidence or evidence["source"] != "ivi:cast":
+                    self._evidence[uid, pid] = {"name": name, "source": "ivi:cast", "url": url + "/person"}
+
+        # A missing name on Ivi does not disprove positive P161 evidence.
+        # Only a sourced role qualification can narrow an imported cast link.
+        for (uid, pid), review in self.role_reviews.items():
+            evidence = self._evidence.get((uid, pid))
+            if (evidence and review["role"] == "narrator" and evidence["source"] == "wikidata:P161"
+                    and evidence["url"] == f"https://www.wikidata.org/wiki/{review['work_id']}#P161"):
+                self._uids[pid].discard(uid)
+                self._wikidata_cast[uid][0].discard(pid)
+
+    def _name_spans(self, query, original):
+        tokens = list(re.finditer(r"[\w-]+", query))
+        spans = defaultdict(set)
+        for i, first in enumerate(tokens):
+            nodes = [self._trie]
+            for j in range(i, len(tokens)):
+                token = tokens[j]
+                if j > i and not re.fullmatch(r"[\s.]+", query[tokens[j-1].end():token.start()]):
+                    break
+                forms = self._lemmas.get(token.group(), ())
+                nodes = [node[word] for node in nodes for word in forms if word in node]
+                if not nodes:
+                    break
+                for node in nodes:
+                    if None in node:
+                        spans[first.start(), token.end()].update(node[None])
+            prefix = re.search(r"\b(?:(?P<role>с\s+(?:участием|актером|актрисой))|с|без|кроме)\s+$",
+                               query[:first.start()])
+            if prefix:
+                for word in self._lemmas.get(first.group(), ()):
+                    # «С папой» and «с котом» are normal viewing/plot requests.
+                    # Lowercase surname-only lookup needs a role or surname suffix.
+                    if (word in self._surnames and (prefix["role"] or original[first.start()].isupper()
+                            or word.endswith(("ский", "цкий", "ская", "цкая", "ов", "ев", "ин",
+                                              "ова", "ева", "ина", "енко", "ян")))):
+                        spans[first.span()].update(self._surnames[word])
+        return spans
 
     def _add(self, row, pid, name, source, url):
         self._uids[pid].add(row['uid'])
@@ -158,10 +248,7 @@ class CreditIndex:
 
     def resolve(self, query: str) -> CreditResolution:
         normalized = query.lower().replace('ё', 'е')
-        spans = defaultdict(set)
-        for pattern, pids in self._patterns:
-            for found in pattern.finditer(normalized):
-                spans[found.span()].update(pids)
+        spans = self._name_spans(normalized, query)
         selected = []
         for (start, end), pids in sorted(spans.items(), key=lambda pair: (-(pair[0][1] - pair[0][0]), pair[0][0])):
             if not any(start < b and end > a for a, b, _ in selected):

@@ -20,6 +20,9 @@
 !data/enriched.jsonl
 !data/cast.wikidata.jsonl
 !data/credits.ivi.jsonl
+!data/cast_runtime.ivi.jsonl.gz
+!data/rotten_tomatoes/
+!data/rotten_tomatoes/ratings.csv
 !data/mood_profiles.jsonl
 !data/mood_ivi_inputs.jsonl.gz
 !data/film_tone_profiles.jsonl

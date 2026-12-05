@@ -16,11 +16,13 @@ from time import perf_counter
 from .agent import Agent
 from . import bge_retrieval
 from .credits import ActorMatch, CreditIndex
+from .discussion import OUT_OF_SCOPE, discussion_kind
 from .enrich import MOOD_RULES
 from .film_tone import VERSION as FILM_TONE_VERSION, FilmToneIndex
 from .mood import VERSION as MOOD_VERSION, MoodIndex, MoodMatch, detect_mood
 from .plot_search import PlotSearch
 from .query import parse_query
+from .rotten_tomatoes import load_ratings, parse_dual_rating_request
 from .scene_search import SceneIndex
 from .scene_vectors import SceneVectorIndex
 from .text import normalize, stems, tokens
@@ -104,13 +106,17 @@ RATING_SOURCE = re.compile(r"\b(рейтинг\w*|оценк[аиуе])\s+иви
 FILLER = {"выбрать", "давай", "настроение", "что-нибудь", "что-то"}
 PART_NAMES = {"whole": "Настроение", "beginning": "Начало", "middle": "Середина", "ending": "Финал"}
 OPEN_TONES = (("cozy", "Спокойное"), ("funny", "Смешное"), ("tense", "Напряжённое"))
-TIME = re.compile(
-    r"(?P<soft>желательно|лучше|предпочтительно)?\s*"
-    r"(?P<bound>до|максимум|меньше|не\s+(?:дольше|более|длиннее|больше))\s+"
-    r"(?P<amount>(?:\d{1,3}\s*ч(?:ас(?:а|ов)?)?\.?\s*(?:\d{1,2}\s*(?:мин(?:ут[ыа]?)?\.?)?)?)|"
-    r"(?:\d{1,3}\s*мин(?:ут[ыа]?)?\.?)|(?:полутора|полтора|двух|двумя)\s+час\w*|час(?:а)?)\b",
-    re.I,
-)
+_TIME_AMOUNT = (r"(?:\d{1,3}\s*ч(?:ас(?:а|ов)?)?\.?\s*(?:\d{1,2}\s*(?:мин(?:ут[ыа]?)?\.?)?)?|"
+                r"\d{1,3}\s*мин(?:ут[ыа]?)?\.?|(?:полутора|полтора|двух|двумя)\s+час\w*|часа\s+полтора|час(?:а)?)")
+_TIME_BOUND = r"(?:до|максимум|меньше|не\s+(?:дольше|более|длиннее|больше))"
+TIME = re.compile(r"(?P<soft>желательно|лучше|предпочтительно)?\s*(?P<bound>" + _TIME_BOUND
+                  + r")\s+(?P<amount>" + _TIME_AMOUNT + r")\b", re.I)
+TIME_POSTFIX = re.compile(r"(?P<soft>желательно|лучше|предпочтительно)?\s*(?P<amount>" + _TIME_AMOUNT
+                          + r")\s*[,—–-]?\s*(?P<bound>максимум|не\s+(?:больше|дольше))\b", re.I)
+SHORT_RUNTIME_PREFIX = re.compile(r"\b(?:недолг|непродолжительн|коротк)(?:ую|ий|ая|ое|ой)\s*[,—–:-]?\s*$", re.I)
+LONG_EVENING = re.compile(r"\b(?:только\s+)?не\s+на\s+(?:три|3)\s+часа\b", re.I)
+GENTLE_AGE = re.compile(r"\b(?:только\s+)?не\s+ж[её]стк(?:ое|ий|ую)\b"
+                        r"(?=\s*(?:$|[,.!?;—–]|(?:и|но|чтобы|фильм|кино|комеди\w*)\b))", re.I)
 UNVERIFIABLE = re.compile(
     r"\bбез\s+(?:насилия|жестокости|крови|мата)\b|\bв\s+оригинальной\s+озвучке\b|"
     r"\b(?:до|свыше|меньше|больше)\s+\d+\s+(?:серий|сезонов)\b", re.I,
@@ -145,6 +151,7 @@ class ConversationResult:
     interpretation: dict
     clarification: dict | None = None
     suggestions: tuple[dict, ...] = ()
+    discussion_kind: str | None = None
 
     @property
     def status(self) -> str:
@@ -157,12 +164,17 @@ class InvalidContext(ValueError):
     pass
 
 
-def continuation(query: str, context: dict | None) -> list[str]:
+def _context_turns(context: dict | None) -> list[str]:
     previous = context.get("turns", []) if context else []
     if not isinstance(previous, list) or len(previous) > MAX_TURNS or not all(
         isinstance(turn, str) and 0 < len(turn) <= 500 for turn in previous
     ):
         raise InvalidContext("Некорректный контекст поиска.")
+    return previous
+
+
+def continuation(query: str, context: dict | None) -> list[str]:
+    previous = _context_turns(context)
     keep_previous = bool(context and (context.get("refine") is True or context.get("awaiting") is True))
     if not previous or not (keep_previous or FOLLOW_UP.match(query) or STORY_FOLLOW_UP.match(query)):
         return [query]
@@ -175,7 +187,7 @@ def _duration(match: re.Match) -> Duration:
     amount = match["amount"].lower()
     values = [int(value) for value in re.findall(r"\d+", amount)]
     if not values:
-        maximum = 90 if amount.startswith(("полутора", "полтора")) else (
+        maximum = 90 if "полтор" in amount or "полутор" in amount else (
             120 if amount.startswith(("двух", "двумя")) else 60
         )
     elif re.search(r"\d\s*ч", amount):
@@ -187,13 +199,24 @@ def _duration(match: re.Match) -> Duration:
 
 
 def parse_duration(query: str) -> tuple[str, Duration | None, Duration | None]:
-    limits = [_duration(match) for match in TIME.finditer(query)]
+    limits = []
+    for pattern in (TIME, TIME_POSTFIX):
+        spans = []
+        for match in pattern.finditer(query):
+            limits.append(_duration(match))
+            qualifier = SHORT_RUNTIME_PREFIX.search(query[:match.start()])
+            spans.append((qualifier.start() if qualifier else match.start(), match.end()))
+        for start, end in reversed(spans):
+            query = query[:start] + " " + query[end:]
+    if LONG_EVENING.search(query):
+        limits.append(Duration(120, preferred=True))
+        query = LONG_EVENING.sub(" ", query)
 
     def tightest(preferred: bool) -> Duration | None:
         return min((limit for limit in limits if limit.preferred == preferred),
                    key=lambda limit: (limit.maximum, limit.inclusive), default=None)
 
-    return TIME.sub(" ", query).strip(), tightest(False), tightest(True)
+    return query.strip(), tightest(False), tightest(True)
 
 
 def split_story(text: str) -> tuple[str, str]:
@@ -217,6 +240,11 @@ def split_literal_quote(text: str) -> tuple[str, str]:
     quote = QUOTED_TEXT.search(text)
     if quote:
         outer = f"{text[:quote.start()]} {text[quote.end():]}".strip(" ,.?!;")
+        # A question about the origin of quoted speech can follow the quotation.
+        source = re.fullmatch(r"[\s—–,:-]*(?:это\s+)?из\s+какого\s+(фильма|сериала|мультфильма)", outer, re.I)
+        if source:
+            scope = {"фильма": "фильм", "сериала": "сериал", "мультфильма": "мультфильм"}[source[1].lower()]
+            return scope, next(part.strip() for part in quote.groups() if part is not None)
         if (not outer or QUOTE_QUESTION.match(outer) or LITERAL_QUOTE_CUE.search(outer)
                 or (quote.start() == 0 and FOLLOW_UP.match(outer))):
             return outer, next(part.strip() for part in quote.groups() if part is not None)
@@ -256,7 +284,7 @@ def refine_catalog(plan: QueryPlan, turns: list[str], parse_intent=detect_mood, 
     merged: dict = {}
     for turn in turns:
         cleaned, _, _ = parse_duration(parse_intent(turn).remaining_query)
-        filters = AGE_BOUND.sub(r"до \1+", cleaned)
+        filters = AGE_BOUND.sub(r"до \1+", GENTLE_AGE.sub("до 16+", cleaned))
         if not strict_quote:
             filters, _ = split_story(filters)
         filters, _ = split_catalog_preferences(filters)
@@ -348,6 +376,7 @@ class SessionSearch:
                 LOG.warning("Could not load optional scene vectors", exc_info=True)
         self.cfg = replace(base.cfg, relax=False, allow_partial=False)
         self.items = {item.uid: item for item in base.items}
+        self.rt_ratings = load_ratings(self.items)
         self.by_title: dict[str, list[Item]] = {}
         self.movie_ids = {item.id for item in base.items if item.kind == "movie"}
         for item in base.items:
@@ -512,6 +541,17 @@ class SessionSearch:
         return self.credit.resolve(". ".join(turns)), turns, None
 
     def search(self, query: str, context: dict | None = None) -> ConversationResult:
+        kind = discussion_kind(query, has_selection=bool(context and context.get("turns")))
+        if kind and normalize(query) not in self.by_title:
+            previous = {"turns": _context_turns(context)}
+            if context and context.get("awaiting") is True:
+                previous["awaiting"] = True
+            message = OUT_OF_SCOPE if kind == "out_of_scope" else (
+                "У меня нет карточек этой подборки. Повторите поиск, чтобы обсудить варианты."
+            )
+            response = Response(query, QueryPlan(query, Constraints(), ""), [], True, message,
+                                trace={"discussion_kind": kind})
+            return ConversationResult(response, previous, {}, discussion_kind=kind)
         turns = continuation(query, context)
         full_query = ". ".join(turns)
         direct = []
@@ -597,24 +637,32 @@ class SessionSearch:
             tone_preferences = (TonePreference(mood.tone, "whole", False, ""),) if mood.tone else ()
             viewer_trace = {}
         else:
-            tone_preferences = mood.preferences
+            tone_preferences = tuple({(pref.tone, pref.part, pref.excluded): pref
+                                      for pref in mood.preferences}.values())
             viewer_trace = {"viewer_intent": {**asdict(mood), "open_situation": mood.open_situation}}
         positive = tuple(wanted for wanted in tone_preferences if not wanted.excluded)
         negative = tuple(wanted for wanted in tone_preferences if wanted.excluded)
         cleaned, strict_duration, preferred_duration = parse_duration(mood.remaining_query)
-        cleaned = AGE_BOUND.sub(r"до \1+", cleaned)
+        cleaned = AGE_BOUND.sub(r"до \1+", GENTLE_AGE.sub("до 16+", cleaned))
         strict_quote = bool(literal_quote)
         recall = bool(RECALL.search(full_query))
         explicit_scene = strict_quote or recall or bool(EXPLICIT_SCENE.search(cleaned))
         scene_intent = explicit_scene or bool(SCENE_CUE.search(cleaned))
         filters, supplied_story = (cleaned, "") if strict_quote else split_story(cleaned)
         supplied_story = quoted_story or supplied_story
+        rt_request = None if strict_quote else parse_dual_rating_request(filters)
+        if rt_request:
+            filters = rt_request.remaining_query
         filters, catalog_preferences = split_catalog_preferences(filters)
         if scene_intent and not supplied_story and not PERSON_CUE.search(filters):
             filters = filters.lower()
         filters = RATING_SOURCE.sub(r"\1", RELEASE_YEAR_MARKER.sub("", filters))
         plan = parse_query(filters)
         refine_catalog(plan, search_turns, parse_intent, strict_quote=strict_quote)
+        if rt_request:
+            if not (direct or plan.constraints.kinds or plan.constraints.categories_any):
+                plan.constraints.kinds.add("movie")
+            plan.reasons.append(rt_request.label)
         story = literal_quote or SCENE_PREFIX.sub("", supplied_story or plan.semantic_text).strip()
         if not strict_quote and not (set(tokens(story)) - FILLER):
             story = ""
@@ -629,9 +677,13 @@ class SessionSearch:
                     plan.not_terms = list(dict.fromkeys([*plan.not_terms, *story_plan.not_terms]))
                 scoped = replace(plan.constraints, kinds=set())
                 plan.strategy = "hybrid" if not scoped.is_empty() else "semantic"
-        open_selection = not legacy and mood.open_situation and not (story or direct or negative)
+        open_selection = not legacy and mood.open_situation and not (story or direct or negative or rt_request)
         interpretation = _interpretation(plan, credit.matches, strict_duration, preferred_duration, tone_preferences)
+        if rt_request:
+            interpretation["strict"].append(rt_request.label)
         interpretation["preferences"].extend(text for text, _ in catalog_preferences)
+        if GENTLE_AGE.search(mood.remaining_query):
+            interpretation["preferences"].append("«Не жёсткое» учтено по возрастной метке Иви")
         if not legacy and mood.situation:
             interpretation["situation"] = [mood.situation]
         if not legacy and plan.not_terms:
@@ -650,7 +702,7 @@ class SessionSearch:
                 title_reasons[item.uid] = Reason("title", "Совпадает оригинальное название", "ivi:original_title", original_url)
             else:
                 title_reasons[item.uid] = Reason("title", "Совпадает название", "catalog:title", item.url)
-        if len(direct) == 1 and not (exact_only or story):
+        if len(direct) == 1 and not (exact_only or story or strict_duration):
             title_reasons.update(self.related_parts.get(direct[0].uid, {}))
         if direct:
             scope = "Название или другая часть" if len(title_reasons) > len(direct) else "Название"
@@ -696,15 +748,21 @@ class SessionSearch:
             reason.startswith(("UNSUPPORTED:", "CONFLICT:")) for reason in plan.reasons
         ):
             return reply(trace={"why_empty": "unsupported_required_condition"})
-        explicit = not plan.constraints.is_empty() or bool(
-            credit.matches or strict_duration or preferred_duration or catalog_preferences or direct or plan.not_terms
+        has_requirements = not plan.constraints.is_empty() or bool(
+            credit.matches or strict_duration or direct or plan.not_terms or rt_request
         )
+        explicit = has_requirements or bool(preferred_duration or catalog_preferences)
         if not (explicit or tone_preferences or story or plan.constraints.sort or open_selection):
             return reply(clarification={
                 "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
                 "options": [label for _, label in OPEN_TONES],
             })
         eligible = self._eligible(plan, credit.matches)
+        if rt_request:
+            if not self.rt_ratings:
+                return reply(trace={"why_empty": "rotten_tomatoes_unavailable"},
+                             message_override="Оценки Rotten Tomatoes сейчас недоступны.")
+            matching_rt = {uid for uid, rating in self.rt_ratings.items() if rt_request.accepts(rating)}
         if direct:
             eligible.intersection_update(title_reasons)
             eligible.difference_update(excluded_titles)
@@ -728,9 +786,16 @@ class SessionSearch:
                 if direct:
                     options.intersection_update(title_reasons)
                     options.difference_update(excluded_titles)
+                if rt_request:
+                    options.intersection_update(matching_rt)
                 if options:
                     suggestions = ({"label": f"С {year} года", "query": f"Только с {year} года"},)
             return reply(trace={"why_empty": "no_catalogue_candidates"}, suggestions=suggestions)
+        if rt_request:
+            eligible.intersection_update(matching_rt)
+            if not eligible:
+                return reply(trace={"why_empty": "no_matching_rotten_tomatoes_ratings"},
+                             message_override="В текущей подборке нет позиций с такими оценками Rotten Tomatoes.")
         if negative:
             eligible = {uid for uid in eligible if not any(
                 self._tone_evidence(uid, wanted.tone, wanted.part) for wanted in negative
@@ -738,11 +803,17 @@ class SessionSearch:
             if not eligible:
                 return reply(trace={"why_empty": "excluded_mood"})
         tone_matches = {}
+        light_comedy = {pref.tone for pref in positive if pref.part == "whole"} >= {"cozy", "funny"}
         if positive:
-            require_all = any(wanted.part != "whole" for wanted in positive) or not (explicit or story)
+            require_all = any(wanted.part != "whole" for wanted in positive) or not (has_requirements or story)
             for uid in eligible:
-                matches = [match for wanted in positive
-                           if (match := self._tone_evidence(uid, wanted.tone, wanted.part)) is not None]
+                description = self.mood.light_comedy(uid) if light_comedy else None
+                matches = []
+                for wanted in positive:
+                    if description and wanted.part == "whole" and wanted.tone in {"cozy", "funny"}:
+                        matches.append(description)
+                    elif match := self._tone_evidence(uid, wanted.tone, wanted.part):
+                        matches.append(match)
                 if matches and (not require_all or len(matches) == len(positive)):
                     tone_matches[uid] = matches
             if require_all:
@@ -767,10 +838,11 @@ class SessionSearch:
             started = perf_counter()
             # Preferences rerank the full eligible pool before the requested top N.
             rank_plan = plan
-            if plan.top_n and (catalog_preferences or preferred_duration):
+            if plan.top_n and (catalog_preferences or preferred_duration or strict_duration or credit.matches or rt_request):
                 rank_plan = copy(plan)
                 rank_plan.top_n = None
-            base = self.base.search(cleaned, k=len(eligible), plan=rank_plan, cfg=self.cfg, allowed_uids=eligible)
+            base_query = " ".join(filter(None, (filters, story))) if rt_request else cleaned
+            base = self.base.search(base_query, k=len(eligible), plan=rank_plan, cfg=self.cfg, allowed_uids=eligible)
             warnings = base.warnings
             if legacy and positive and not story and not explicit:
                 tone_plan = parse_query(credit.remaining_query)
@@ -821,9 +893,23 @@ class SessionSearch:
                             "Для оставшихся фильмов данных может быть недостаточно.")
         for hit in hits:
             specifics = []
+            if rt_request:
+                specifics.append(self.rt_ratings[hit.item.uid].reason())
             matches = tone_matches.get(hit.item.uid, ())
+            if light_comedy and not (direct or story):
+                # For a tone-led selection leave rating and recency as a
+                # tie-breaker after the direct editorial and duration signals.
+                hit.score *= 0.1
+                meta = self.mood.meta.get(hit.item.uid)
+                if (meta and "топ-250" in meta.shields
+                        and any(match.source == "mood:ivi-description" for match in matches)):
+                    hit.score += 0.1
+                    hit.score_parts["ivi_top_250"] = 0.1
+
             for tone in matches:
-                specifics.append(Reason("mood", tone.text, tone.source, tone.url))
+                reason = Reason("mood", tone.text, tone.source, tone.url)
+                if reason not in specifics:
+                    specifics.append(reason)
                 hit.score += tone.score / len(positive)
             for actor in credit.matches:
                 if evidence := self.credit.evidence(hit.item.uid, actor):
@@ -843,6 +929,9 @@ class SessionSearch:
             for mask in preference_masks:
                 if mask[self.base.index.uid_pos[hit.item.uid]]:
                     hit.score += 0.1
+            if hit.score_parts.get("ivi_top_250"):
+                specifics.append(Reason("rating", "На карточке Иви есть отметка «Топ-250».",
+                                        "ivi:shield", self.mood.meta[hit.item.uid].source_url))
             hit.reasons = specifics + hit.reasons
             if hit.item.kind == "series" and hit.item.id in self.movie_ids:
                 original_url = hit.item.url
@@ -851,7 +940,12 @@ class SessionSearch:
                 hit.reasons = [
                     replace(reason, url=bound_url) if reason.url == original_url else reason for reason in hit.reasons
                 ]
-        if plan.constraints.sort and not open_selection:
+        if (rt_request and not (direct or story or positive or preferred_duration or catalog_preferences)
+                and (plan.constraints.sort is None or
+                     (plan.constraints.sort == "rating" and not RATING_SOURCE.search(cleaned)))):
+            hits.sort(key=lambda hit: (-self.rt_ratings[hit.item.uid].critic,
+                                      -self.rt_ratings[hit.item.uid].audience, hit.item.uid))
+        elif plan.constraints.sort and not open_selection:
             criterion = {
                 "rating": lambda item: -(item.rating or 0),
                 "year_desc": lambda item: -(item.year_from or 0),
@@ -860,6 +954,19 @@ class SessionSearch:
             hits.sort(key=lambda hit: (criterion(hit.item), -hit.score))
         elif not open_selection and (positive or preferred_duration or catalog_preferences):
             hits.sort(key=lambda hit: -hit.score)
+        elif (strict_duration and plan.constraints.genres_all and not (direct or story
+                or plan.constraints.categories_any or plan.constraints.tags_all)):
+            # On a genre-led search, prefer ordinary features whose primary
+            # catalogue genre matches. Keep other genres and animation available.
+            hits.sort(key=lambda hit: (
+                not ("Фильмы" in hit.item.categories and hit.item.genres
+                     and hit.item.genres[0] in plan.constraints.genres_all),
+                -(hit.item.rating or 0), -hit.score,
+            ))
+        if credit.matches and not (direct or story or plan.constraints.sort):
+            hits.sort(key=lambda hit: -sum(
+                self.credit.evidence(hit.item.uid, actor)["source"] == "ivi:cast" for actor in credit.matches
+            ))
         if plan.top_n is not None:
             hits = hits[:plan.top_n]
         for position, hit in enumerate(hits, 1):

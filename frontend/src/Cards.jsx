@@ -61,6 +61,7 @@ function timestamp(ms) {
 function reasonSource(reason) {
   const [origin, field] = (reason.source || '').split(':');
   if (origin === 'subtitles') return field || 'Субтитры';
+  if (origin === 'rottentomatoes') return 'Rotten Tomatoes · критики и зрители';
   if (reason.layer === 'episode') return 'Иви · описание серии';
   if (reason.layer === 'season_description') return 'Иви · описание сезона';
   if (reason.layer === 'description') return 'Иви · описание';

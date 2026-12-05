@@ -146,6 +146,16 @@ def _profile_hash(item, meta=None):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+# Editorial descriptions can name the tone of a work directly. Bind the
+# modifier to the genre noun so that a kind character is not a kind film.
+_LIGHT_COMEDY = re.compile(
+    r"\b(?P<modifier>добр(?:ая|ой|ую)|душевн\w*|добродушн\w*|л[её]гк\w*|"
+    r"жизнерадостн\w*|вес[её]л\w*|замечательн\w*|семейн\w*)\s+"
+    r"(?:(?:семейн\w*|приключенческ\w*|анимационн\w*|романтическ\w*|"
+    r"праздничн\w*|оптимистичн\w*)\s+){0,2}комеди(?:я|ю|и|ей|й)\b", re.I,
+)
+
+
 class MoodIndex:
     def __init__(self, items, enrichment=None, profiles_path=PROFILES_PATH, meta=None):
         self.items = {item.uid: item for item in items}
@@ -161,6 +171,31 @@ class MoodIndex:
         for uid, item in self.items.items():
             if uid not in self.profiles:
                 self.profiles[uid] = _catalog_profile(item, (enrichment or {}).get(uid), self.meta.get(uid))
+
+    def light_comedy(self, uid: str) -> MoodMatch | None:
+        """Direct evidence for a joint request for warmth and humour."""
+        meta = self.meta.get(uid)
+        item = self.items[uid]
+        if (not meta or "Комедии" not in item.genres or set(item.genres) & DARK_GENRES
+                or item.age is None or item.age > 16):
+            return None
+        best = None
+        for text in (meta.synopsis, meta.description):
+            for match in _LIGHT_COMEDY.finditer(text):
+                modifier = match["modifier"].lower()
+                family_only = modifier.startswith("семейн")
+                if family_only and "Семейные" not in item.genres:
+                    continue
+                # Genre corroborates the editorial wording. A bare family label
+                # is weaker than a direct description of the viewing experience.
+                score = 0.65 if family_only else 0.85
+                if "Семейные" in item.genres:
+                    score += 0.15
+                candidate = MoodMatch(score, f"В описании Иви — «{match.group()}».",
+                                      "mood:ivi-description", meta.source_url or item.url)
+                if best is None or candidate.score > best.score:
+                    best = candidate
+        return best
 
     def evidence(self, uid: str, tone: str) -> MoodMatch | None:
         profile = self.profiles.get(uid)
