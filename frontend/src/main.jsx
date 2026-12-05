@@ -210,6 +210,8 @@ function App() {
   const showSnapshot = snapshot && (!pending || pageBusy || chatBusy) && (!error || error.base || chatFailure);
   const empty = response?.status === 'no_results' || (!response?.status && response?.empty);
   const canChat = Boolean(showSnapshot && response?.context);
+  const needsReply = response?.clarification && !response.clarification.options?.length;
+  const openChatLabel = needsReply ? 'Уточнить запрос' : 'Обсудить подборку';
   const collectionTitle = snapshot && discussionFor(snapshot)[0]?.query;
   const retry = () => run(error.request, error.base, false, error.previousTurns);
 
@@ -231,7 +233,7 @@ function App() {
       <h1>{collectionTitle}</h1>
       {snapshot.query !== collectionTitle && <p className="last-query">Уточнение · {snapshot.query}</p>}
       {canChat && <button ref={chatTrigger} className="discuss" aria-controls="discussion" aria-expanded={chatOpen}
-        onClick={() => chatOpen ? closeChat() : setChatOpen(true)}><ChatIcon/>{chatOpen ? 'Скрыть чат' : 'Обсудить подборку'}</button>}
+        onClick={() => chatOpen ? closeChat() : setChatOpen(true)}><ChatIcon/>{chatOpen ? 'Скрыть чат' : openChatLabel}</button>}
     </header>}
     {pending && !pageBusy && !chatBusy && <div role="status" className="loadline"><span className="spin"/>Ищем в каталоге Иви</div>}
     {pending && !pageBusy && !chatBusy && <div className="featured skeleton" aria-hidden="true"><div className="sk"/><div className="sk"/><div className="sk"/></div>}

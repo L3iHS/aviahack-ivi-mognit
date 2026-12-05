@@ -47,6 +47,7 @@ from .viewer_intent import IntentSpan, TonePreference, ViewerIntent, detect_view
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 LOG = logging.getLogger(__name__)
 EMPTY = "В текущей подборке ничего не нашли"
+SHORT_QUERY_QUESTION = "Какую деталь вы помните — часть названия, актёра или сцену?"
 SCENES_UNAVAILABLE = "Поиск по субтитрам сейчас недоступен. Совпадения в репликах и сценах не проверены."
 MAX_TURNS = 8
 # РЕЗЕРВНЫЙ ПУТЬ (T-0040): используется, если планировщик LLM недоступен
@@ -76,6 +77,7 @@ EXPLICIT_SCENE = re.compile(
 )
 QUOTED_TEXT = re.compile(r'«([^»]+)»|„([^“]+)“|“([^”]+)”|"([^"]+)"')
 LITERAL_QUOTE_CUE = re.compile(r"\b(?:реплик\w*|цитат\w*|фраз(?:[ауеы]|ой)|дословн\w*)\b", re.I)
+VERBATIM_QUOTE_CUE = re.compile(r"\b(?:дословн\w*|слово\s+в\s+слово|точн\w*\s+цитат\w*)\b", re.I)
 QUOTE_QUESTION = re.compile(
     r"^в\s+каком\s+(?P<scope>(?:[\w-]+\s+)*?(?:фильме|сериале|мультфильме))\s+(?:дословно\s+)?"
     r"(?:звучит|звучал[аио]?|говорят|говорили|произносят|произнесли)\b"
@@ -304,6 +306,11 @@ def split_story(text: str) -> tuple[str, str]:
     if not story:
         return text, ""
     return ". ".join([text[:marker.start()].strip(" ,.;"), *tail]).strip(" ."), story
+
+
+def requires_verbatim_quote(text: str, quote: str) -> bool:
+    outer = QUOTED_TEXT.sub(" ", text) if QUOTED_TEXT.search(text) else text.replace(quote, " ", 1)
+    return bool(VERBATIM_QUOTE_CUE.search(outer))
 
 
 def split_literal_quote(text: str) -> tuple[str, str]:
@@ -560,6 +567,26 @@ class SessionSearch:
                 return items, f"{kind or ''} {year[2]} года".strip(), True, key
         return [], query, False, ""
 
+    def title_reason(self, item: Item, key: str, *, partial: bool = False) -> Reason:
+        original_url = self.original_title_sources.get((key, item.uid))
+        if original_url and key != normalize(item.title):
+            text = "Совпадает часть оригинального названия" if partial else "Совпадает оригинальное название"
+            return Reason("title", text, "ivi:original_title", original_url)
+        text = "Совпадает часть названия" if partial else "Совпадает название"
+        return Reason("title", text, "catalog:title", item.url)
+
+    def title_substring_matches(self, fragment: str) -> dict[str, Reason]:
+        needle = normalize(fragment)
+        matches: dict[str, Reason] = {}
+        if needle:
+            for key, items in self.by_title.items():
+                if needle not in key:
+                    continue
+                for item in items:
+                    if item.uid not in matches or key == normalize(item.title):
+                        matches[item.uid] = self.title_reason(item, key, partial=True)
+        return matches
+
     def _bare_quote(self, query: str) -> bool:
         """Recognize short dialogue without taking over a catalogue or mood request."""
         words = tokens(query, drop_stop=False)
@@ -684,6 +711,8 @@ class SessionSearch:
         excluded_titles = {}
         missing_title = None
         title_key = ""
+        title_fragment = ""
+        partial_title_reasons = {}
         occasion_matches = []
         for index, text in enumerate(turns):
             matches = ()
@@ -708,7 +737,9 @@ class SessionSearch:
                 else:
                     text = f"сериал{title}, где {plot}"
             titles, remainder, only, matched_key = self._title(text)
-            if not titles and (intent := self._title_intent(text)):
+            intent = None if titles else self._title_intent(text)
+            fragment = ""
+            if intent:
                 candidate, kind, tail = intent
                 if candidate:
                     lookup = " ".join(part for part in (kind, candidate, tail) if part)
@@ -721,22 +752,34 @@ class SessionSearch:
                     if not titles and (known := self.by_title.get(candidate_key)):
                         titles, remainder, only, matched_key = known, " ".join(part for part in (kind, tail) if part), True, candidate_key
                     if not titles:
-                        direct, missing_title = [], candidate
-                        continue
-            if not titles and "," in text:
+                        fragment, remainder = candidate, " ".join(part for part in (kind, tail) if part)
+            if not titles and not fragment and "," in text:
                 head, tail = text.split(",", 1)
                 if FOLLOW_UP.match(tail.strip()):
                     titles, remainder, only, matched_key = self._title(head)
                     if titles:
                         remainder = " ".join(filter(None, (remainder, tail.strip())))
-            if not titles and (limit := TIME.search(text) or TIME_APPROX.search(text)):
+            if not titles and not fragment and (limit := TIME.search(text) or TIME_APPROX.search(text)):
                 titles, remainder, only, matched_key = self._title(text[:limit.start()].rstrip(" ,"))
                 if titles:
                     remainder = f"{remainder} {text[limit.start():]}".strip()
+            if not titles and not intent and index == 0 and not QUOTED_TEXT.search(text):
+                prefix = TITLE_PREFIX.match(text)
+                candidate = text[prefix.end():]
+                if len(tokens(candidate, drop_stop=False)) >= 2:
+                    fragment, remainder = candidate, prefix[2] or ""
+            substring_matches = self.title_substring_matches(fragment)
+            if substring_matches and (intent or not (self._bare_quote(fragment) or
+                                                     (self.scene and self.scene.recover_quote(fragment)))):
+                titles, only = [self.items[uid] for uid in substring_matches], True
+            elif fragment and intent:
+                direct, missing_title = [], fragment
+                continue
             if titles:
                 missing_title = None
                 direct, exact_only = titles, only
                 title_key = matched_key
+                title_fragment, partial_title_reasons = fragment, substring_matches
                 if not remainder:
                     continue
                 text = remainder
@@ -750,7 +793,7 @@ class SessionSearch:
                     continue
             filters, quote = split_literal_quote(text)
             if quote:
-                verbatim = re.search(r"\bдословн|\bслово в слово|\bточн(?:ая|ую) цитат", filters, re.I)
+                verbatim = requires_verbatim_quote(text, quote)
                 recovered_quote = self.scene.recover_quote(quote) if self.scene and not verbatim else ""
             elif index == 0 and not titles and not matches:
                 head, comma, tail = text.partition(",")
@@ -891,18 +934,17 @@ class SessionSearch:
             interpretation["preferences"].append(f"Сюжет · {story}")
         if strict_quote:
             interpretation["strict"].append("Близкая по написанию реплика" if recovered_quote else "Дословная реплика")
-        title_reasons = {}
-        for item in direct:
-            original_url = self.original_title_sources.get((title_key, item.uid))
-            if original_url and title_key != normalize(item.title):
-                title_reasons[item.uid] = Reason("title", "Совпадает оригинальное название", "ivi:original_title", original_url)
-            else:
-                title_reasons[item.uid] = Reason("title", "Совпадает название", "catalog:title", item.url)
+        title_reasons = dict(partial_title_reasons) if title_fragment else {
+            item.uid: self.title_reason(item, title_key) for item in direct
+        }
         if len(direct) == 1 and not (exact_only or story or strict_duration):
             title_reasons.update(self.related_parts.get(direct[0].uid, {}))
         if direct:
-            scope = "Название или другая часть" if len(title_reasons) > len(direct) else "Название"
-            interpretation["strict"].insert(0, f"{scope} · {direct[0].title}")
+            if title_fragment:
+                interpretation["strict"].insert(0, f"Часть названия · {title_fragment}")
+            else:
+                scope = "Название или другая часть" if len(title_reasons) > len(direct) else "Название"
+                interpretation["strict"].insert(0, f"{scope} · {direct[0].title}")
         for title in dict.fromkeys(excluded_titles.values()):
             interpretation["strict"].append(f"Исключить название · {title}")
         next_context = {"turns": turns}
@@ -1308,6 +1350,10 @@ class SessionSearch:
             bge_trace["selected_uids"] = [
                 hit.item.uid for hit in hits[:10] if any(getattr(r, "retrieval", "") == "bge-m3" for r in hit.reasons)
             ]
+        if ambiguous_short and phrase_size == 1 and len(turns) == 1 and not explicit and not suggestions:
+            next_context["turns"] = []
+            return reply(clarification={"question": SHORT_QUERY_QUESTION, "options": []},
+                         trace=trace, warnings=warnings)
         return reply(hits, trace=trace, warnings=warnings, suggestions=suggestions,
                      message_override=f"По запросу «{query}» ничего не нашли. Можно уточнить название или описать сюжет." if ambiguous_short else None)
 
