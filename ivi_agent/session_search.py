@@ -371,7 +371,9 @@ class SessionSearch:
     def __init__(self, base: Agent, scenes_path: Path | None = DATA_DIR / "scenes.db", *,
                  scene_vectors: Path | None = None, scene_model: Path | None = None,
                  plot_vectors: Path | None = None, tone_mode: str = "profile",
-                 original_titles_path: Path | None = None, bge_index=None):
+                 original_titles_path: Path | None = None, bge_index=None, planner=None):
+        """planner: None — по окружению (`IVI_PLANNER`, см. planner/router.py); False — только локальный разбор;
+        объект с методом search(query, context, selection) — свой маршрутизатор (PlannerRouter)."""
         if tone_mode not in {"legacy", "structured_legacy", "profile"}:
             raise ValueError(f"Unknown tone mode: {tone_mode}")
         self.base = base
@@ -441,6 +443,15 @@ class SessionSearch:
                 if item and (item.title, item.year_from) == (fact["title"], fact["year"]):
                     reason = Reason("story", fact["text"], fact["source"], fact["url"])
                     self.story_facts.append((item.uid, frozenset(stems(reason.text)), reason))
+        self.planner = None
+        if planner is None:
+            from .planner.router import router_from_env
+
+            self.planner = router_from_env(self)
+        elif planner is not False:
+            self.planner = planner
+            if getattr(planner, "session", True) is None:
+                planner.session = self
 
     def close(self) -> None:
         if self.scene is not None:
@@ -573,7 +584,11 @@ class SessionSearch:
                 return result, [*turns[:index], *turns[index + 1:]], (turn, canonical)
         return self.credit.resolve(". ".join(turns)), turns, None
 
-    def search(self, query: str, context: dict | None = None) -> ConversationResult:
+    def search(self, query: str, context: dict | None = None, *, use_planner: bool = True,
+               selection: list[Hit] | None = None) -> ConversationResult:
+        """selection — карточки открытой подборки (для планировщика: обсуждение и контекст модели)."""
+        if use_planner and self.planner is not None:
+            return self.planner.search(query, context, selection)
         kind = discussion_kind(query, has_selection=bool(context and context.get("turns")))
         if kind and normalize(query) not in self.by_title:
             previous = {"turns": _context_turns(context)}
