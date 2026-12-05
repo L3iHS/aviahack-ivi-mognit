@@ -54,15 +54,16 @@ def _enriched(row, item):
         _require(src.get("url") == item.url, "sources[].url")
 
 
-def _tone(row, item, tracks, directory, film):
+def _tone(row, item, tracks, directory, film, meta):
     _require(row.get("version") == (film_tone.VERSION if film else mood.VERSION), "version")
-    _require(row.get("catalog_sha256") == mood._catalog_hash(item), "catalog_sha256")
     if film:
+        _require(row.get("catalog_sha256") == mood._catalog_hash(item), "catalog_sha256")
         _require(_equal(row.get("catalog"), film_tone._catalog_view(item)), "catalog")
     else:
-        for field in ("tones", "genres", "concepts"):
-            _require(_strings(row.get(field)), field)
-        _require(row["genres"] == list(item.genres), "genres")
+        expected = mood._catalog_profile(item, meta=meta)
+        for field in ("catalog_sha256", "tones", "genres", "concepts"):
+            _require(_equal(row.get(field), expected[field]), field)
+        _require(("ivi" in row) == ("ivi" in expected) and _equal(row.get("ivi"), expected.get("ivi")), "ivi")
     _require("subtitle" in row, "subtitle")
     track = row["subtitle"]
     if track is None:
@@ -118,11 +119,11 @@ def _people(people, official, field):
         seen.add(key)
 
 
-def validate_record(filename, row, item, tracks, directory):
+def validate_record(filename, row, item, tracks, directory, meta=None):
     if filename == "enriched.jsonl":
         _enriched(row, item)
     elif filename in ("mood_profiles.jsonl", "film_tone_profiles.jsonl"):
-        _tone(row, item, tracks, directory, filename == "film_tone_profiles.jsonl")
+        _tone(row, item, tracks, directory, filename == "film_tone_profiles.jsonl", meta)
     else:
         _require(row.get("title") == item.title and "year" in row and _equal(row["year"], item.year_from),
                  "title/year")

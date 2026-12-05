@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .enrich import DARK_CONCEPTS, DARK_GENRES, MOOD_RULES, concepts_with_evidence, moods
-from .ivi_scrape import IviMeta, load_meta
+from .ivi_scrape import SCRAPE_DIR, IviMeta, load_mood_inputs, read_scrape
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES_PATH = ROOT / "data/mood_profiles.jsonl"
@@ -149,9 +149,8 @@ def _profile_hash(item, meta=None):
 class MoodIndex:
     def __init__(self, items, enrichment=None, profiles_path=PROFILES_PATH, meta=None):
         self.items = {item.uid: item for item in items}
-        self.meta = load_meta(self.items) if meta is None else meta
-        self.profiles = {uid: _catalog_profile(item, (enrichment or {}).get(uid), self.meta.get(uid))
-                         for uid, item in self.items.items()}
+        self.meta = load_mood_inputs(self.items.values()) if meta is None else meta
+        self.profiles = {}
         if profiles_path and Path(profiles_path).is_file():
             for line in Path(profiles_path).read_text().splitlines():
                 profile = json.loads(line)
@@ -159,6 +158,9 @@ class MoodIndex:
                 if (uid in self.items and profile.get("version") == VERSION
                         and profile.get("catalog_sha256") == _profile_hash(self.items[uid], self.meta.get(uid))):
                     self.profiles[uid] = profile
+        for uid, item in self.items.items():
+            if uid not in self.profiles:
+                self.profiles[uid] = _catalog_profile(item, (enrichment or {}).get(uid), self.meta.get(uid))
 
     def evidence(self, uid: str, tone: str) -> MoodMatch | None:
         profile = self.profiles.get(uid)
@@ -193,7 +195,8 @@ def build_profiles(items, manifest_path=ROOT / "subtitles/manifest.csv", srt_dir
     """Return reproducible compact profiles bound to catalogue and track hashes."""
     from .scene_search import parse_srt
     items = list(items)
-    meta = load_meta(item.uid for item in items) if meta is None else meta
+    if meta is None:
+        meta = read_scrape(items, SCRAPE_DIR) if (SCRAPE_DIR / "meta").is_dir() else load_mood_inputs(items)
     profiles = {item.uid: _catalog_profile(item, None, meta.get(item.uid)) for item in items}
     seen = set()
     with Path(manifest_path).open(encoding="utf-8-sig", newline="") as handle:

@@ -16,7 +16,7 @@ from .scene_search import VERSION as FTS_VERSION
 DATA_FILES = {
     "catalog": "ivi.db", "enrichment": "enriched.jsonl", "cast_wikidata": "cast.wikidata.jsonl",
     "credits_ivi": "credits.ivi.jsonl", "mood": "mood_profiles.jsonl",
-    "film_tone": "film_tone_profiles.jsonl", "story_facts": "story_facts.jsonl",
+    "mood_ivi_inputs": "mood_ivi_inputs.jsonl.gz", "film_tone": "film_tone_profiles.jsonl", "story_facts": "story_facts.jsonl",
     "rating_votes": "ivi_rating_votes.csv", "original_titles": "ivi_original_titles.csv",
 }
 SCENE_COLUMNS = {"uid", "text", "start_ms", "end_ms", "cue_ids", "source", "source_url",

@@ -188,3 +188,43 @@ def test_open_subtitles_profiles_bound_to_manifest_and_srt(snapshot):
     errors = validate(snapshot)["errors"]
     for name in ("mood_profiles.jsonl", "film_tone_profiles.jsonl"):
         assert any(err.startswith(f"{name}:2: m:1:") and "subtitle.url" in err for err in errors)
+
+
+def test_mood_v2_verifies_ivi_inputs_from_raw_and_packaged_projection(snapshot, tmp_path_factory):
+    from ivi_agent.ivi_scrape import INPUTS_FILE, load_mood_inputs, write_mood_inputs
+
+    data = snapshot / "data"
+    items = load_catalog(data / "ivi.db")
+    scrape = data / "ivi_scrape"
+    header = '---\nid: 1\nkind: movie\ntitle: "Фильм"\nsource_url: "https://www.ivi.ru/watch/1"\n'
+    desc = scrape / "description/movie/1.md"
+    meta = scrape / "meta/movie/1.md"
+    desc.parent.mkdir(parents=True)
+    meta.parent.mkdir(parents=True)
+    desc.write_text(header + '---\n\n## description\nСемейная история.')
+    meta.write_text(header + 'shields: ["Простой сюжет"]\nbeerkas_tones: ["Комедии"]\n---\n')
+    assert write_mood_inputs(items, scrape, data / INPUTS_FILE) == 1
+    source = load_mood_inputs(items, data, audit=True)
+    profiles = [mood._catalog_profile(it, meta=source.get(it.uid)) for it in items]
+    target = data / "mood_profiles.jsonl"
+    def save():
+        target.write_text("".join(json.dumps(row) + "\n" for row in profiles))
+
+    save()
+    assert validate(snapshot)["errors"] == []
+    raw_only = tmp_path_factory.mktemp("raw-cards") / "ivi_scrape"
+    scrape.rename(raw_only)
+    assert load_mood_inputs(items, data) == source
+    assert validate(snapshot)["errors"] == []
+    profiles[-1]["ivi"]["sources"]["funny"] = ["тег Иви: посторонняя рубрика"]
+    save()
+    assert any("mood_profiles.jsonl:2: m:1:" in e and e.endswith("ivi") for e in validate(snapshot)["errors"])
+    profiles[-1] = mood._catalog_profile(items[-1], meta=source["m:1"])
+    save()
+    raw_only.rename(scrape)
+    desc.write_text(desc.read_text().replace("Семейная история.", "Устаревший текст."))
+    assert any(INPUTS_FILE in e and "m:1" in e for e in validate(snapshot)["errors"])
+    write_mood_inputs(items, scrape, data / INPUTS_FILE)
+    assert any("mood_profiles.jsonl:2: m:1:" in e and "catalog_sha256" in e for e in validate(snapshot)["errors"])
+    desc.write_text(desc.read_text().replace("kind: movie", "kind: series"))
+    assert any("source identity mismatch for m:1" in e for e in validate(snapshot)["errors"])

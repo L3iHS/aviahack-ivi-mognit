@@ -21,6 +21,7 @@
 !data/cast.wikidata.jsonl
 !data/credits.ivi.jsonl
 !data/mood_profiles.jsonl
+!data/mood_ivi_inputs.jsonl.gz
 !data/film_tone_profiles.jsonl
 !data/story_facts.jsonl
 !subtitles/

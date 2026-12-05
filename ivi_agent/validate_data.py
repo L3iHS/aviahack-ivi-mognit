@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from .data import _build
 from .scene_search import _time, parse_srt
 from .validate_records import validate_record
+from .ivi_scrape import INPUTS_FILE, load_mood_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_STATES = {"saved", "no_russian_subtitles", "unmatched", "ambiguous", "no_valid_russian_srt"}
@@ -219,7 +220,7 @@ def _subtitles(directory, movies, errors, tracks):
             "warnings": {"nested_timing_in_cue_text": nested_timing}}
 
 
-def _jsonl(path, items, errors, tracks=None, directory=None):
+def _jsonl(path, items, errors, tracks=None, directory=None, mood_inputs=None):
     rows = {}
     seen = set()
     with path.open(encoding="utf-8") as stream:
@@ -235,7 +236,7 @@ def _jsonl(path, items, errors, tracks=None, directory=None):
                 continue
             seen.add(uid)
             try:
-                validate_record(path.name, row, items[uid], tracks, directory)
+                validate_record(path.name, row, items[uid], tracks, directory, (mood_inputs or {}).get(uid))
             except ValueError as exc:
                 errors.append(f"{path.name}:{i}: {uid}: {exc}")
                 continue
@@ -277,8 +278,12 @@ def validate(root, list_keys=False):
         tracks = {}
         directory = root / "subtitles"
         report["subtitles"] = _subtitles(directory, movies, errors, tracks)
+        mood_inputs = load_mood_inputs(items.values(), data, audit=True)
+        mood_projection = data / INPUTS_FILE
+        report["mood_inputs"] = {"rows": len(mood_inputs), "projection_sha256": (
+            hashlib.sha256(mood_projection.read_bytes()).hexdigest() if mood_projection.is_file() else None)}
         for filename in ("enriched.jsonl", "mood_profiles.jsonl", "film_tone_profiles.jsonl", "story_facts.jsonl"):
-            rows = _jsonl(data / filename, items, errors, tracks, directory)
+            rows = _jsonl(data / filename, items, errors, tracks, directory, mood_inputs)
             report.setdefault("enrichment_rows", {})[filename] = len(rows)
             if filename in ("enriched.jsonl", "mood_profiles.jsonl") and set(rows) != set(items):
                 errors.append(f"{filename}: coverage does not match normalized catalog")
