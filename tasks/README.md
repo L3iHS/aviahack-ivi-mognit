@@ -4,6 +4,12 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0013 · Проверить и выпустить второй MVP «Сеанса»](T-0013-search-mvp-acceptance.md) | 05.12.2026 09:22 | [#13](https://github.com/L3iHS/aviahack-ivi-mognit/issues/13) |
+| [T-0012 · Проверить и закрыть пробелы в источниках по результатам прогона](T-0012-source-gaps.md) | 05.12.2026 09:22 | [#12](https://github.com/L3iHS/aviahack-ivi-mognit/issues/12) |
+| [T-0011 · Проверить и улучшить подбор по настроению](T-0011-mood-quality.md) | 05.12.2026 09:22 | [#11](https://github.com/L3iHS/aviahack-ivi-mognit/issues/11) |
+| [T-0010 · Объединить поиск сцен по словам и по смыслу](T-0010-hybrid-scene-search.md) | 05.12.2026 09:22 | [#10](https://github.com/L3iHS/aviahack-ivi-mognit/issues/10) |
+| [T-0009 · Находить фильмы по свободному описанию сюжета](T-0009-plot-paraphrase-search.md) | 05.12.2026 09:22 | [#9](https://github.com/L3iHS/aviahack-ivi-mognit/issues/9) |
+| [T-0008 · Зафиксировать провалы поиска и добавить локальную трассировку](T-0008-search-quality-traces.md) | 05.12.2026 09:22 | [#8](https://github.com/L3iHS/aviahack-ivi-mognit/issues/8) |
 | [T-0007 · Сверка карточек Иви](T-0007-ivi-credits-sample.md) | 05.12.2026 01:24 | [#7](https://github.com/L3iHS/aviahack-ivi-mognit/issues/7) |
 | [T-0006 · Витрина «Сеанс»](T-0006-seans-frontend.md) | 05.12.2026 01:24 | [#6](https://github.com/L3iHS/aviahack-ivi-mognit/issues/6) |
 | [T-0005 · Индекс сцен](T-0005-subtitle-search.md) | 05.12.2026 01:24 | [#5](https://github.com/L3iHS/aviahack-ivi-mognit/issues/5) |
