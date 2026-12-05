@@ -883,11 +883,12 @@ class SessionSearch:
             credit.matches or strict_duration or direct or plan.not_terms or rt_request
         )
         explicit = has_requirements or bool(preferred_duration or catalog_preferences)
-        if not (explicit or tone_preferences or story or plan.constraints.sort or open_selection or arc_requests):
-            return reply(clarification={
-                "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
-                "options": [label for _, label in OPEN_TONES],
-            })
+        if not (explicit or tone_preferences or story or plan.constraints.sort or open_selection):
+            if not arc_requests:
+                return reply(clarification={
+                    "question": "Что хочется посмотреть — что-то спокойное, смешное или напряжённое?",
+                    "options": [label for _, label in OPEN_TONES],
+                })
         eligible = self._eligible(plan, credit.matches)
         if rt_request:
             if not self.rt_ratings:
