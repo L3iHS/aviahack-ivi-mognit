@@ -148,6 +148,7 @@ def parse_args():
     parser.add_argument("--split", choices=("all", "dev", "holdout"), default="all")
     parser.add_argument("--scenes", type=Path, required=True)
     parser.add_argument("--cache-dir", type=Path)
+    parser.add_argument("--routerai-route")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, required=True)
     return parser.parse_args()
@@ -157,9 +158,13 @@ def run(args, inner=None):
     if not args.scenes.is_file():
         raise ValueError("Сценовый индекс не найден")
     os.environ["IVI_OCCASION"] = ARMS[args.arm]
-    os.environ["IVI_INTENT"] = os.environ["IVI_RERANK"] = os.environ["IVI_PLANNER"] = "off"
+    os.environ["IVI_INTENT"] = os.environ["IVI_RERANK"] = "off"
+    os.environ["IVI_PLANNER"] = "off" if args.arm == "P2-local" else "on"
     cases = [row for row in case_rows(GOLD) if args.split in ("all", row["split"])]
-    client = None if args.arm == "P2-local" else planner_eval.CachingClient(inner or planner_eval.live_client(), args.cache_dir)
+    client = None
+    if args.arm != "P2-local":
+        model = inner or planner_eval.live_client(routerai_route=args.routerai_route)
+        client = planner_eval.CachingClient(model, args.cache_dir)
     rows = run_cases(cases, args.scenes, client, args.workers)
     report = {"arm": args.arm, "source_sha256": GOLD_SHA256, "model": client.model if client else None,
               "route": getattr(client.inner, "route", None) if client else None,

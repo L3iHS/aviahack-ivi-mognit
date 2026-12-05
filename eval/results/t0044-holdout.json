@@ -1,0 +1,137 @@
+{
+  "source": "T-0043 A recorded raw plans, replayed under the T-0040 runtime in both arms using common control contexts",
+  "holdout_sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+  "recorded_a_sha256": "39796aeb9deb950401184e39db5bc1d169c40d48bc13d724cd8b84ccd09c6f1f",
+  "cases": 100,
+  "replayed_turns": 171,
+  "different_top10_from_t0043_a_off": 3,
+  "off": {
+    "filter": {
+      "n": 10,
+      "p@3": 0.8571428571428571,
+      "ndcg@10": 0.8571428571428571,
+      "cvr@10": 0.1,
+      "viol_hits": 10,
+      "viol_queries": 1
+    },
+    "numeric": {
+      "n": 10,
+      "p@3": 1.0,
+      "ndcg@10": 0.9040118480751274,
+      "cvr@10": 0.03,
+      "viol_hits": 3,
+      "viol_queries": 1
+    },
+    "negation": {
+      "n": 10,
+      "p@3": 0.8571428571428571,
+      "ndcg@10": 0.8571428571428571,
+      "cvr@10": 0.1,
+      "viol_hits": 10,
+      "viol_queries": 1
+    },
+    "semantic": {
+      "n": 6,
+      "p@3": null,
+      "ndcg@10": null,
+      "cvr@10": 0.0,
+      "viol_hits": 0,
+      "viol_queries": 0
+    },
+    "mood": {
+      "n": 10,
+      "p@3": null,
+      "ndcg@10": null,
+      "cvr@10": 0.0,
+      "viol_hits": 0,
+      "viol_queries": 0
+    },
+    "overall": {
+      "n": 171,
+      "p@3": 0.8314176245210727,
+      "ndcg@10": 0.7757263919713633,
+      "cvr@10": 0.05126705653021442,
+      "viol_hits": 67,
+      "viol_queries": 10
+    }
+  },
+  "on": {
+    "filter": {
+      "n": 10,
+      "p@3": 0.8571428571428571,
+      "ndcg@10": 0.8571428571428571,
+      "cvr@10": 0.1,
+      "viol_hits": 10,
+      "viol_queries": 1
+    },
+    "numeric": {
+      "n": 10,
+      "p@3": 1.0,
+      "ndcg@10": 0.9040118480751274,
+      "cvr@10": 0.03,
+      "viol_hits": 3,
+      "viol_queries": 1
+    },
+    "negation": {
+      "n": 10,
+      "p@3": 0.8571428571428571,
+      "ndcg@10": 0.8571428571428571,
+      "cvr@10": 0.1,
+      "viol_hits": 10,
+      "viol_queries": 1
+    },
+    "semantic": {
+      "n": 6,
+      "p@3": null,
+      "ndcg@10": null,
+      "cvr@10": 0.0,
+      "viol_hits": 0,
+      "viol_queries": 0
+    },
+    "mood": {
+      "n": 10,
+      "p@3": null,
+      "ndcg@10": null,
+      "cvr@10": 0.0,
+      "viol_hits": 0,
+      "viol_queries": 0
+    },
+    "overall": {
+      "n": 171,
+      "p@3": 0.8314176245210727,
+      "ndcg@10": 0.7757263919713633,
+      "cvr@10": 0.05126705653021442,
+      "viol_hits": 67,
+      "viol_queries": 10
+    }
+  },
+  "diagnostics": {
+    "statuses": {
+      "skipped:pure_filter": 102,
+      "skipped:explicit_sort": 5,
+      "off": 12,
+      "skipped:small_pool": 17,
+      "used": 12,
+      "skipped:no_text": 20,
+      "skipped:exact_match": 3
+    },
+    "protected": {
+      "filter:n": 10,
+      "numeric:n": 10,
+      "negation:n": 10
+    },
+    "changed": 11,
+    "degraded": [],
+    "p50_ms": 329.469,
+    "p95_ms": 442.006,
+    "scored_pairs": 84,
+    "off_search_ms": [
+      12.66449992544949,
+      39.289833046495914
+    ],
+    "on_search_ms": [
+      12.472250033169985,
+      254.52025001868606
+    ]
+  }
+}

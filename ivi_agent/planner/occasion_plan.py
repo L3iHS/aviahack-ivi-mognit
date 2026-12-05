@@ -1,19 +1,11 @@
 """Checked viewing-occasion markers and their contribution to the ordinary RRF."""
 from __future__ import annotations
 
-import os
-import re
 from dataclasses import asdict, dataclass, replace
 
 from .schema import AgentStep, CatalogFilter, OccasionStep
 
 OCCASION_CALL_ID = "occasion:preferences"
-MODES = ("off", "prompt", "on")
-
-
-def occasion_mode() -> str:
-    mode = os.getenv("IVI_OCCASION", "off").strip().lower()
-    return mode if mode in MODES else "off"
 
 
 PROMPT = """# Повод просмотра
@@ -27,7 +19,7 @@ PROMPT = """# Повод просмотра
 «Я хочу отдохнуть и пить пиво» — повод выпить с закусками и явное пожелание отдохнуть."""
 
 
-def add_prompt(messages: list[dict], mode: str) -> list[dict]:
+def occasion_rule(mode: str) -> str:
     rule = PROMPT
     if mode == "on":
         from ..occasions import OCCASIONS
@@ -43,7 +35,11 @@ def add_prompt(messages: list[dict], mode: str) -> list[dict]:
         rule += "\n".join(f"- {key}: {spec.label} ({', '.join(spec.phrases[:3])})" for key, spec in OCCASIONS.items())
     else:
         rule += "\nВырази пожелания обычными tone_profile или catalog_filter с required=false. Не добавляй новых полей."
-    return [{**messages[0], "content": messages[0]["content"] + "\n\n" + rule}, *messages[1:]]
+    return rule
+
+
+def add_prompt(messages: list[dict], mode: str) -> list[dict]:
+    return [{**messages[0], "content": messages[0]["content"] + "\n\n" + occasion_rule(mode)}, *messages[1:]]
 
 
 @dataclass(frozen=True)
@@ -95,16 +91,6 @@ def prepare_occasions(step: AgentStep, query: str, *, has_previous_selection: bo
                 if not text and not excluded:
                     continue
                 call = call.model_copy(update={"query": text, "exclude_terms": excluded})
-        if call.tool == "catalog_filter" and call.required and call.kinds:
-            from ..query import parse_query
-
-            named = parse_query(remaining).constraints.kinds
-            if re.search(r"\b(?:кино|кинцо|киношк\w*)\b", remaining, re.I) or remaining.casefold() == "советское":
-                named.add("movie")
-            kinds = [kind for kind in call.kinds if kind in named]
-            if kinds != call.kinds:
-                notes.append(f"{call.id}: occasion_derived_format_removed")
-                call = call.model_copy(update={"kinds": kinds})
         calls.append(call)
     action = step.action
     if action in ("clarify", "out_of_scope") or (action == "refine" and not has_previous_selection

@@ -1,0 +1,23 @@
+services:
+  seans:
+    build:
+      args:
+        SEANS_PYTHON_BASE: python-bge
+    environment:
+      IVI_RERANK: ${IVI_RERANK:-off}
+      IVI_RERANK_MODEL: /models/rerank/model
+      IVI_RERANK_DEVICE: ${IVI_RERANK_DEVICE:-cpu}
+      IVI_RERANK_TOP: ${IVI_RERANK_TOP:-8}
+      IVI_RERANK_DOC_TOKENS: ${IVI_RERANK_DOC_TOKENS:-128}
+      IVI_RERANK_BATCH: ${IVI_RERANK_BATCH:-4}
+      IVI_RERANK_TIMEOUT_S: ${IVI_RERANK_TIMEOUT_S:-0.9}
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+    volumes:
+      - type: bind
+        source: ${IVI_RERANK_DIR:-./build/bge-reranker}
+        target: /models/rerank
+        read_only: true
+    healthcheck:
+      start_period: 120s

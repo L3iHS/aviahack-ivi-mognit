@@ -51,10 +51,12 @@ PROVIDERS = ("deepseek", "routerai")
 class LLMError(RuntimeError):
     """Сбой вызова модели. `kind` ∈ ERROR_KINDS. Текст не содержит ключа."""
 
-    def __init__(self, kind: str, message: str = ""):
+    def __init__(self, kind: str, message: str = "", *, usage: dict | None = None, cost_rub: float | None = None):
         if kind not in ERROR_KINDS:
             raise ValueError(f"unknown LLMError kind: {kind}")
         self.kind = kind
+        self.usage = usage or {}
+        self.cost_rub = cost_rub
         super().__init__(f"{kind}: {message}" if message else kind)
 
 
@@ -84,7 +86,21 @@ def _open(request: urllib.request.Request, timeout: float):
 
 
 def _number(value) -> float | int | None:
-    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    return value if type(value) in (float, int) and 0 <= value < 10**9 else None
+
+
+def _token_usage(body: dict) -> dict:
+    raw = body.get("usage")
+    if not isinstance(raw, dict):
+        return {}
+    usage = {key: raw[key] for key in ("prompt_tokens", "completion_tokens", "total_tokens")
+             if type(raw.get(key)) is int and 0 <= raw[key] < 10**9}
+    details = raw.get("completion_tokens_details")
+    if isinstance(details, dict):
+        reasoning = details.get("reasoning_tokens")
+        if type(reasoning) is int and 0 <= reasoning < 10**9:
+            usage["reasoning_tokens"] = reasoning
+    return usage
 
 
 def _float_env(env: Mapping[str, str], name: str, default: float) -> float:
@@ -162,21 +178,17 @@ class _ChatClient:
         started = time.perf_counter()
         body, headers = self._request("POST", self.chat_path, self.payload(messages, schema, name), limit)
         seconds = time.perf_counter() - started
-        choices = body.get("choices") if isinstance(body, dict) else None
-        if not choices:
-            error = body.get("error") if isinstance(body, dict) else None
-            code = error.get("code") if isinstance(error, dict) else None
-            raise LLMError("provider", "нет choices" + (f", код {code}" if isinstance(code, (int, str)) else ""))
+        body = body if isinstance(body, dict) else {}
+        usage = _token_usage(body)
+        choices = body.get("choices")
+        choice = choices[0] if isinstance(choices, list) and choices else None
+        message = choice.get("message") if isinstance(choice, dict) else None
         # reasoning_content намеренно не читается и не сохраняется
-        content = (choices[0].get("message") or {}).get("content")
+        content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str) or not content.strip():
-            raise LLMError("empty", f"finish_reason={choices[0].get('finish_reason')}")
-        raw_usage = body.get("usage") or {}
-        usage = {k: v for k, v in raw_usage.items()
-                 if k in ("prompt_tokens", "completion_tokens", "total_tokens") and isinstance(v, int)}
-        reasoning = (raw_usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
-        if isinstance(reasoning, int) and not isinstance(reasoning, bool):
-            usage["reasoning_tokens"] = reasoning
+            cost, _ = self._cost(body, None)
+            kind = "empty" if isinstance(choice, dict) else "provider"
+            raise LLMError(kind, usage=usage, cost_rub=cost)
         generation_id = (headers.get("X-Generation-Id") if headers is not None else None) or body.get("id")
         generation_id = generation_id if isinstance(generation_id, str) and generation_id else None
         cost, provider = self._cost(body, generation_id)
@@ -258,7 +270,8 @@ class RouterAIClient(_ChatClient):
         return body
 
     def _cost(self, body: dict, generation_id: str | None) -> tuple[float | None, str | None]:
-        cost = _number((body.get("usage") or {}).get("cost"))
+        usage = body.get("usage")
+        cost = _number(usage.get("cost")) if isinstance(usage, dict) else None
         if cost is not None or not (self.cost_lookup and generation_id):
             return cost, None
         path = "generation?" + urllib.parse.urlencode({"id": generation_id})

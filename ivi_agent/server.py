@@ -17,14 +17,16 @@ import secrets
 import threading
 import time
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
+from .planner.rerank import Reranker, RerankSettings
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
 from .langfuse_local import Channel, LocalLangfuse, Operation
+from .langfuse_trace import DialogTrace
 from .types import Constraints, Hit, QueryPlan, Response
 
 if TYPE_CHECKING:
@@ -179,11 +181,16 @@ class State:
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
         self.require_scenes = require_scenes
+        rerank_settings = RerankSettings(mode="off") if force_stub else RerankSettings.from_env()
+        if rerank_settings.warning:
+            LOG.warning("Invalid reranker configuration, disabling reranker")
         self._input_paths = (ROOT, scenes_path, scene_vectors, plot_vectors, scene_model,
-                             self._bge_path, self._bge_model)
+                             self._bge_path, self._bge_model, rerank_settings.path)
         self._initial_stamps = startup_stamps(*self._input_paths)
         self.deployment = deployment_inputs(ROOT, web, scenes_path, scene_vectors, plot_vectors, scene_model,
-                                            bge_index=self._bge_path, bge_model=self._bge_model)
+                                            bge_index=self._bge_path, bge_model=self._bge_model,
+                                            rerank_model=rerank_settings.path)
+        self._reranker = Reranker(rerank_settings, artifact=self.deployment["artifacts"]["rerank_model"])
         self._scene_status = self.deployment["artifacts"]["scene_fts"]["status"]
         self._startup_error = None
         self._prepare_lock = threading.Lock()
@@ -281,7 +288,10 @@ class State:
         from .occasions import VERSION as OCCASION_VERSION, occasion_mode
 
         self.deployment["configuration"]["occasion"] = {"mode": occasion_mode(), "version": OCCASION_VERSION}
+        self.deployment["configuration"]["rerank"] = self._reranker.settings.manifest(getattr(self._agent, "cfg", None))
         self.deployment["snapshot_id"] = digest(self.deployment)
+        if not self._startup_error:
+            self._reranker.prepare()
 
     def readiness(self) -> dict:
         modes = self.modes()
@@ -308,7 +318,7 @@ class State:
                 "build": self.deployment["code_sha256"][:12], "snapshot_id": self.deployment["snapshot_id"],
                 "deployment": self.deployment, "readiness": self.readiness(), "ui": ui, "modes": self.modes(),
                 "stub": self._stub if self._agent is not None else None, "dialog_loaded": self._dialog is not None,
-                "scene_index": self.modes()["scene_fts"] == "active", **self.planner()}
+                "scene_index": self.modes()["scene_fts"] == "active", **self.planner(), **self._reranker.health()}
 
     def planner(self) -> dict:
         """Метод разбора диалога: llm | fallback | off и модель планировщика (ключ не раскрывается)."""
@@ -393,6 +403,7 @@ class State:
         self.prepare()
         if self._startup_error in {"catalog_unavailable", "inputs_changed_during_startup"}:
             raise SearchUnavailable
+        start_ns = time.time_ns()
         t0 = time.perf_counter()
         with self._search_scope():
             agent, stub = self.agent()
@@ -405,21 +416,22 @@ class State:
                 resp = agent.search(query, k=k)
         elapsed = time.perf_counter() - t0
         data = serialize_response(resp, stub=stub, took_ms=elapsed * 1000)
-        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace)
+        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace, start_ns=start_ns)
         return {**data, "snapshot_id": self.deployment["snapshot_id"]}
 
     def _record_local_metrics(self, operation: Operation, channel: Channel, elapsed: float, count: int,
-                              trace: dict | None = None) -> None:
+                              trace: dict | None = None, debug: DialogTrace | None = None,
+                              *, start_ns: int) -> None:
         if self._langfuse is not None:
-            if trace is not None and "occasion" in trace:
+            extensions = {key: trace[key] for key in ("rerank", "occasion") if trace is not None and key in trace}
+            if extensions:
                 retrieval = trace.get("retrieval")
-                retrieval = {**(retrieval if isinstance(retrieval, dict) else {}), "occasion": trace["occasion"]}
+                retrieval = {**(retrieval if isinstance(retrieval, dict) else {}), **extensions}
                 trace = {**trace, "retrieval": retrieval}
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
-            planner = {key: trace.get(key) for key in ("planner", "fallback_reason")} if trace is not None else None
-            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval,
-                                  planner=planner)
+            self._langfuse.record(operation, channel, start_ns, elapsed_ns, count, retrieval,
+                                  planner=trace, debug=debug)
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
@@ -433,7 +445,7 @@ class State:
                 kwargs = {"bge_index": self._bge_index} if self._bge_index is not None else {}
                 self._dialog = SessionSearch(base, scenes,
                                              scene_vectors=self._scene_vectors, scene_model=self._scene_model,
-                                             plot_vectors=self._plot_vectors, **kwargs)
+                                             plot_vectors=self._plot_vectors, reranker=self._reranker, **kwargs)
             return self._dialog
 
     def _record_trace(self, trace_id: str, result: ConversationResult, took_ms: float) -> None:
@@ -518,12 +530,15 @@ class State:
         self.prepare()
         if self._startup_error:
             raise SearchUnavailable
+        start_ns = time.time_ns()
         t0 = time.perf_counter()
         conversation_id = conversation_id or secrets.token_hex(16)
         selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
-            with self._search_scope():
+            debug = (self._langfuse.debug_dialog(query, conversation_id, self.deployment["snapshot_id"])
+                     if self._langfuse is not None else None)
+            with self._search_scope(), (debug.activate() if debug is not None else nullcontext()):
                 dialog = self._dialog_agent()
                 if getattr(dialog, "planner", None) is not None:
                     # Планировщику нужна открытая подборка: обсуждение и контекст для модели.
@@ -567,10 +582,15 @@ class State:
             data.update(discussion_kind=result.discussion_kind, selection_query=selection_query,
                         selection_unchanged=bool(result.context["turns"]))
         if cursor is None:
+            if debug is not None:
+                debug_trace = result.response.trace
+                if "planner" not in debug_trace:
+                    debug_trace = {**self.planner(), **debug_trace}
+                debug.finish(debug_trace, result.status)
             self._record_local_metrics(Operation.DIALOG, Channel.SESSION, elapsed, len(page.hits),
-                                       result.response.trace)
+                                       result.response.trace, debug, start_ns=start_ns)
         else:
-            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits))
+            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits), start_ns=start_ns)
         return data
 
 

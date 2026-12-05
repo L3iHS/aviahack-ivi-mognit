@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 from typing import get_args
 
@@ -16,7 +17,11 @@ from ivi_agent.occasions import (
     occasion_presentation,
     score_occasion,
 )
-from ivi_agent.planner.schema import ToneProfile
+from ivi_agent.planner.contract import version_fields
+from ivi_agent.planner.llm import LLMResult
+from ivi_agent.planner.router import PlannerRouter
+from ivi_agent.planner.schema import ToneProfile, json_schema
+from ivi_agent.planner.validate import CatalogDictionary, parse_step, validate_step
 from ivi_agent.session_search import SessionSearch
 from ivi_agent.types import Item
 
@@ -132,3 +137,62 @@ def test_local_requirements_and_open_situation(monkeypatch, session):
     assert not scary.plan.semantic_text and scary.plan.constraints.is_empty()
     exams = session.search("экзамены всё!").response
     assert exams.trace["strategy"] == "open_tone_selection" and "occasion" not in exams.trace
+
+
+def test_occasion_contract_preserves_intent_and_one_stage_schemas():
+    schema = json_schema(include_intents=True, occasions=True)
+    assert "occasions" in schema["properties"]
+    assert "intent_ids" in schema["$defs"]["CatalogFilter"]["required"]
+    assert "tool" not in schema["$defs"]["OccasionRequest"]["required"]
+    assert "occasions" not in json_schema()["properties"]
+    assert len({version_fields(mode)["planner_contract_version"] for mode in ("off", "prompt", "on")}) == 3
+
+
+def test_mixed_occasion_step_only_keeps_explicit_hard_fields(session):
+    query = "Советский фильм под пиво, желательно до 90 минут"
+    plan = {"action": "new_search", "occasions": [{"occasion_id": "beer_snacks", "source": "под пиво"}],
+            "calls": [{"id": "c1", "tool": "catalog_filter", "source": query, "required": True,
+                       "kinds": ["movie"], "countries_any": ["СССР"], "genres_all": ["Комедии"],
+                       "age_max": 12, "max_minutes": 90},
+                      {"id": "c2", "tool": "catalog_text", "source": "под пиво", "query": "пиво"}]}
+    dictionary = CatalogDictionary.from_items(session.base.items)
+    checked = validate_step(parse_step(json.dumps(plan), occasions=True), query, dictionary, occasions=True)
+    assert checked.usable and checked.occasions[0].id == "beer_snacks"
+    hard, soft = checked.step.calls
+    assert hard.kinds == ["movie"] and hard.countries_any == ["СССР"]
+    assert not hard.genres_all and hard.age_max is None and hard.max_minutes is None
+    assert not soft.required and soft.max_minutes == 90
+    assert any("occasion_leaked_to_plot" in note for note in checked.notes)
+
+
+def test_mixed_occasion_remains_soft_in_bound_intent_plan(monkeypatch, session):
+    monkeypatch.setenv("IVI_OCCASION", "on")
+    monkeypatch.setenv("IVI_INTENT", "on")
+    monkeypatch.setenv("IVI_INTENT_VARIANT", "B3")
+
+    class Client:
+        model = "scripted"
+        def complete(self, messages, schema, *, name, timeout):
+            query = json.loads(messages[-1]["content"])["query"]
+            if name == "intent_frame":
+                assert query == "советский фильм"
+                output = {"dialog_act": "new_search", "intents": [
+                    {"id": "i1", "kind": "country", "source": "советский", "value": "СССР"},
+                    {"id": "i2", "kind": "format", "source": "фильм", "value": "movie"},
+                ]}
+            else:
+                assert query == "советский фильм под пиво"
+                assert "occasions" in schema["properties"]
+                output = {"action": "new_search", "calls": [
+                    {"id": "c1", "tool": "catalog_filter", "intent_ids": ["i1", "i2"],
+                     "required": True, "kinds": ["movie"], "countries_any": ["СССР"]}
+                ], "occasions": [{"occasion_id": "beer_snacks", "source": "под пиво"}]}
+            return LLMResult(json.dumps(output, ensure_ascii=False), model=self.model)
+
+    result = PlannerRouter(session, client=Client()).search("советский фильм под пиво")
+    assert result.response.trace.get("planner") == "llm"
+    assert result.response.trace["occasion"]["id"] == "beer_snacks"
+    assert result.response.trace["intent"]["variant"] == "B3"
+    assert result.response.plan.constraints.countries_any == {"СССР"}
+    assert result.response.plan.constraints.kinds == {"movie"}
+    assert result.response.plan.constraints.genres_all == set()

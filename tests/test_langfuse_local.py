@@ -175,3 +175,98 @@ def test_http_site_to_loopback_collector(local_env, catalogue, monkeypatch):
                 collector.shutdown()
                 for thread in threads:
                     thread.join(timeout=2)
+
+
+def test_dialog_http_reports_actual_planner_calls_without_content(local_env, planner_session, monkeypatch):
+    from ivi_agent.planner.llm import LLMError
+    from ivi_agent.planner.router import PlannerRouter
+    from ivi_agent.planner.testing import ScriptedClient
+
+    def step(action, source, tool="catalog_filter", done=True, **args):
+        return json.dumps({"action": action, "done": done, "calls": [{"id": "private-call-id", "tool": tool,
+                                                                      "source": source, **args}]})
+
+    query = "французские комедии"
+    refinement = "после 2015"
+    question = "сравни первые два"
+    replies = [step("new_search", query, genres_all=["Комедии"], countries_any=["Франция"]),
+               step("refine", refinement, done=False, year_min=2015), step("refine", refinement, year_min=2015),
+               step("discuss", question, tool="discuss_selection", question=question), LLMError("timeout")]
+
+    class Client(ScriptedClient):
+        def complete(self, *args, **kwargs):
+            call = len(self.calls)
+            response = super().complete(*args, **kwargs)
+            if call == 1:
+                response.cost_rub = 0.125
+            if call == 2:
+                response.usage.pop("total_tokens")
+            return response
+
+    client = Client(replies, repeat_last=False, model="private-provider-model")
+    monkeypatch.setattr(planner_session, "planner", PlannerRouter(planner_session, client=client))
+    sent = Queue()
+
+    class Collector(BaseHTTPRequestHandler):
+        def do_POST(self):
+            sent.put(self.rfile.read(int(self.headers["Content-Length"])))
+            self.send_response(200)
+            self.end_headers()
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Collector) as collector:
+        monkeypatch.setenv("IVI_LANGFUSE_HOST", f"http://127.0.0.1:{collector.server_port}")
+        with server.make_server("127.0.0.1", 0, force_stub=True) as site:
+            monkeypatch.setattr(site.RequestHandlerClass.state, "_dialog_agent", lambda: planner_session)
+            threads = [threading.Thread(target=httpd.serve_forever, daemon=True) for httpd in (collector, site)]
+            for thread in threads:
+                thread.start()
+            try:
+                opener = build_opener(ProxyHandler({}))
+
+                def search(text, **options):
+                    request = Request(f"http://127.0.0.1:{site.server_port}/api/search", data=json.dumps({
+                        "query": text, "k": 2, "conversation_id": "private-conversation", **options}).encode(),
+                                      headers={"Content-Type": "application/json"})
+                    with opener.open(request, timeout=5) as response:
+                        result = json.load(response)
+                    body = sent.get(timeout=2)
+                    for marker in (query, refinement, question, "private-conversation", "private-call-id",
+                                   "private-provider-model", "synthetic-secret", "raw_plan", "generation_id",
+                                   result["trace_id"], *(hit["item"]["uid"] for hit in result["hits"])):
+                        assert marker.encode() not in body
+                    span = json.loads(body)["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+                    fields = {a["key"].rsplit(".", 1)[1]: next(iter(a["value"].values())) for a in span["attributes"]}
+                    assert fields["result_count"] == str(len(result["hits"]))
+                    return result, fields
+
+                first, metrics = search(query)
+                assert metrics["agent_plan_calls"] == "1" and metrics["agent_plan_outcome"] == "success"
+                assert int(metrics["agent_plan_total_tokens_reported"]) == first["trace"]["usage"]["total_tokens"]
+                assert "agent_plan_cost_rub_reported" not in metrics
+                page, page_metrics = search(query, cursor=first["next_cursor"])
+                assert page_metrics == {"channel": "cache", "result_count": "2"}
+                assert page["trace_id"] == first["trace_id"] and page["hits"] != first["hits"]
+                assert len(client.calls) == 1
+                refined, metrics = search(refinement, context=first["context"])
+                turns = refined["trace"]["turns"]
+                assert len(turns) == 2 and metrics["agent_plan_retries"] == "1"
+                assert metrics["agent_plan_calls"] == metrics["planner_validation_count"] == "2"
+                assert metrics["agent_plan_duration_ms"] == pytest.approx(sum(t["llm_call_ms"] for t in turns))
+                assert metrics["planner_validation_duration_ms"] == pytest.approx(sum(t["validation_ms"] for t in turns))
+                assert metrics["agent_plan_total_tokens_reported_calls"] == metrics["agent_plan_cost_rub_reported_calls"] == "1"
+                assert metrics["agent_plan_cost_rub_reported"] == 0.125 and refined["trace"]["cost_rub"] is None
+                discussion, metrics = search(question, context=refined["context"])
+                assert discussion["discussion_kind"] == "comparison" and discussion["hits"] == refined["hits"]
+                assert metrics["agent_plan_calls"] == "1"
+                fallback, metrics = search(query)
+                assert fallback["trace"]["fallback_reason"] == metrics["planner_fallback_reason"] == "llm_timeout"
+                assert metrics["agent_plan_calls"] == "1" and metrics["agent_plan_outcome"] == "failed"
+                assert metrics["agent_plan_duration_ms"] == fallback["trace"]["planner_turns"][0]["llm_call_ms"]
+                assert "agent_plan_total_tokens_reported" not in metrics
+                assert "planner_validation_count" not in metrics
+                assert len(client.calls) == 5
+            finally:
+                site.shutdown()
+                collector.shutdown()
+                for thread in threads:
+                    thread.join(timeout=2)

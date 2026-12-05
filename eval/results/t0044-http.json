@@ -1,0 +1,1113 @@
+{
+  "default": {
+    "active_server": {
+      "status": "ready",
+      "transition": [
+        "loading",
+        "ready"
+      ],
+      "snapshot_id": "b7ac980c2766e4ddab0d49d3ba03a57116df6541b577916a73d1b410d1cd7e29",
+      "artifacts": {
+        "status": "present",
+        "model": "BAAI/bge-reranker-v2-m3",
+        "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "sha256": "8db388e259a4f7b8e3abcc1a1b5de10f1f61c46bcc871717447f6267e7b2fb7e",
+        "weights_sha256": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286"
+      },
+      "configuration": {
+        "mode": "on",
+        "device": "cpu",
+        "top": 8,
+        "min_pool": 4,
+        "max_doc_tokens": 128,
+        "batch_size": 4,
+        "timeout_s": 0.9,
+        "k": 60,
+        "weights": {
+          "first_stage": 1.0,
+          "rerank_plot": 1.0,
+          "rerank_scene": 1.0
+        }
+      }
+    },
+    "off_server": {
+      "status": "off",
+      "transition": [
+        "off"
+      ],
+      "snapshot_id": "894d6facccae9b516fa48a709ca95c8fd9538f8e396af12750bd456f8fc5d123",
+      "artifacts": {
+        "status": "off"
+      },
+      "configuration": {
+        "mode": "off",
+        "device": "cpu",
+        "top": 8,
+        "min_pool": 4,
+        "max_doc_tokens": 128,
+        "batch_size": 4,
+        "timeout_s": 0.9,
+        "k": 60,
+        "weights": {
+          "first_stage": 1.0,
+          "rerank_plot": 1.0,
+          "rerank_scene": 1.0
+        }
+      }
+    },
+    "unavailable_server": {
+      "status": "unavailable",
+      "transition": [
+        "unavailable"
+      ],
+      "snapshot_id": "6286816de366a569365eca15f058e0940757f04ce80b361e91626fb816568bfd",
+      "artifacts": {
+        "status": "missing",
+        "model": "BAAI/bge-reranker-v2-m3",
+        "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "sha256": "956a69e945b4ec5aec8e0a3bd33f6f39e9ee408d4dceb4965722640fa4a2b134",
+        "weights_sha256": null
+      },
+      "configuration": {
+        "mode": "on",
+        "device": "cpu",
+        "top": 8,
+        "min_pool": 4,
+        "max_doc_tokens": 128,
+        "batch_size": 4,
+        "timeout_s": 0.9,
+        "k": 60,
+        "weights": {
+          "first_stage": 1.0,
+          "rerank_plot": 1.0,
+          "rerank_scene": 1.0
+        }
+      },
+      "warning": "unavailable:no_model"
+    },
+    "queries": {
+      "normal": {
+        "status": "used",
+        "partial": false,
+        "pool": 8,
+        "scored": 8,
+        "cache_hits": 0,
+        "rerank_ms": 570.026,
+        "wall_ms": 589.8,
+        "hits": 10,
+        "total": 10,
+        "top3": [
+          "m:81798",
+          "m:622539",
+          "m:531605"
+        ],
+        "mode": "local",
+        "plot_text": "ограбление банка",
+        "scene_text": null
+      },
+      "scene": {
+        "status": "skipped:small_pool",
+        "partial": null,
+        "pool": 0,
+        "scored": 0,
+        "cache_hits": null,
+        "rerank_ms": 0.005,
+        "wall_ms": 16.9,
+        "hits": 0,
+        "total": 0,
+        "top3": [],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      "filter": {
+        "status": "skipped:pure_filter",
+        "partial": null,
+        "pool": 8,
+        "scored": 0,
+        "cache_hits": null,
+        "rerank_ms": 0.004,
+        "wall_ms": 3.3,
+        "hits": 11,
+        "total": 11,
+        "top3": [
+          "m:100105",
+          "m:132447",
+          "m:100104"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      "sort": {
+        "status": "skipped:explicit_sort",
+        "partial": null,
+        "pool": 4,
+        "scored": 0,
+        "cache_hits": null,
+        "rerank_ms": 0.005,
+        "wall_ms": 7.1,
+        "hits": 4,
+        "total": 4,
+        "top3": [
+          "m:631088",
+          "m:660058",
+          "m:608842"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      "title": {
+        "status": "skipped:exact_match",
+        "partial": null,
+        "pool": 2,
+        "scored": 0,
+        "cache_hits": null,
+        "rerank_ms": 0.004,
+        "wall_ms": 1.4,
+        "hits": 2,
+        "total": 2,
+        "top3": [
+          "m:33560",
+          "m:33531"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      "quote": {
+        "status": "skipped:exact_match",
+        "partial": null,
+        "pool": 2,
+        "scored": 0,
+        "cache_hits": null,
+        "rerank_ms": 0.004,
+        "wall_ms": 183.2,
+        "hits": 2,
+        "total": 2,
+        "top3": [
+          "m:33531",
+          "m:115686"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      "negation": {
+        "status": "used",
+        "partial": false,
+        "pool": 8,
+        "scored": 8,
+        "cache_hits": 0,
+        "rerank_ms": 454.062,
+        "wall_ms": 753.2,
+        "hits": 12,
+        "total": 114,
+        "top3": [
+          "m:577417",
+          "m:33510",
+          "m:26574"
+        ],
+        "mode": "local",
+        "plot_text": "войну",
+        "scene_text": null
+      },
+      "situation": {
+        "status": "used",
+        "partial": false,
+        "pool": 8,
+        "scored": 8,
+        "cache_hits": 0,
+        "rerank_ms": 399.993,
+        "wall_ms": 408.0,
+        "hits": 8,
+        "total": 8,
+        "top3": [
+          "c:8439",
+          "c:7027",
+          "c:7894"
+        ],
+        "mode": "local",
+        "plot_text": "врача",
+        "scene_text": null
+      }
+    },
+    "pages": {
+      "same_as_whole": true,
+      "same_search_trace": true,
+      "top6": [
+        "m:81798",
+        "m:622539",
+        "m:531605",
+        "m:172178",
+        "m:668680",
+        "m:423069"
+      ],
+      "cached_pairs": 8
+    },
+    "refinement": {
+      "first": {
+        "status": "used",
+        "partial": false,
+        "pool": 8,
+        "scored": 8,
+        "cache_hits": 6,
+        "rerank_ms": 107.489,
+        "wall_ms": 146.1,
+        "hits": 12,
+        "total": 143,
+        "top3": [
+          "m:577417",
+          "m:546944",
+          "m:33510"
+        ],
+        "mode": "local",
+        "plot_text": "войну",
+        "scene_text": null
+      },
+      "refined": {
+        "status": "skipped:small_pool",
+        "partial": null,
+        "pool": 2,
+        "scored": 0,
+        "cache_hits": null,
+        "rerank_ms": 0.004,
+        "wall_ms": 11.6,
+        "hits": 2,
+        "total": 2,
+        "top3": [
+          "m:632450",
+          "m:539078"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      "country_verified": true
+    },
+    "off_concurrency": [
+      {
+        "status": null,
+        "partial": null,
+        "pool": null,
+        "scored": null,
+        "cache_hits": null,
+        "rerank_ms": null,
+        "wall_ms": 43.5,
+        "hits": 12,
+        "total": 32,
+        "top3": [
+          "m:103343",
+          "m:211385",
+          "m:543790"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": null,
+        "partial": null,
+        "pool": null,
+        "scored": null,
+        "cache_hits": null,
+        "rerank_ms": null,
+        "wall_ms": 41.2,
+        "hits": 12,
+        "total": 65,
+        "top3": [
+          "m:603390",
+          "m:685793",
+          "m:526132"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": null,
+        "partial": null,
+        "pool": null,
+        "scored": null,
+        "cache_hits": null,
+        "rerank_ms": null,
+        "wall_ms": 32.8,
+        "hits": 3,
+        "total": 3,
+        "top3": [
+          "m:673463",
+          "m:103390",
+          "m:393520"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": null,
+        "partial": null,
+        "pool": null,
+        "scored": null,
+        "cache_hits": null,
+        "rerank_ms": null,
+        "wall_ms": 62.1,
+        "hits": 12,
+        "total": 37,
+        "top3": [
+          "m:631088",
+          "m:133822",
+          "m:496579"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": null,
+        "partial": null,
+        "pool": null,
+        "scored": null,
+        "cache_hits": null,
+        "rerank_ms": null,
+        "wall_ms": 44.8,
+        "hits": 6,
+        "total": 6,
+        "top3": [
+          "m:593347",
+          "m:95438",
+          "m:138279"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": null,
+        "partial": null,
+        "pool": null,
+        "scored": null,
+        "cache_hits": null,
+        "rerank_ms": null,
+        "wall_ms": 29.0,
+        "hits": 8,
+        "total": 8,
+        "top3": [
+          "m:539439",
+          "m:123539",
+          "m:667714"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": null,
+        "partial": null,
+        "pool": null,
+        "scored": null,
+        "cache_hits": null,
+        "rerank_ms": null,
+        "wall_ms": 64.0,
+        "hits": 5,
+        "total": 5,
+        "top3": [
+          "m:139493",
+          "m:548485",
+          "m:608402"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": null,
+        "partial": null,
+        "pool": null,
+        "scored": null,
+        "cache_hits": null,
+        "rerank_ms": null,
+        "wall_ms": 63.7,
+        "hits": 5,
+        "total": 5,
+        "top3": [
+          "m:33529",
+          "m:307334",
+          "m:103281"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      }
+    ],
+    "concurrency": [
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 8,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.052,
+        "wall_ms": 171.7,
+        "hits": 12,
+        "total": 32,
+        "top3": [
+          "m:103343",
+          "m:211385",
+          "m:543790"
+        ],
+        "mode": "local",
+        "plot_text": "побег тюрьмы",
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 8,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.046,
+        "wall_ms": 183.7,
+        "hits": 12,
+        "total": 65,
+        "top3": [
+          "m:603390",
+          "m:685793",
+          "m:526132"
+        ],
+        "mode": "local",
+        "plot_text": "тайных агентов",
+        "scene_text": null
+      },
+      {
+        "status": "skipped:small_pool",
+        "partial": null,
+        "pool": 3,
+        "scored": 0,
+        "cache_hits": null,
+        "rerank_ms": 0.004,
+        "wall_ms": 159.9,
+        "hits": 3,
+        "total": 3,
+        "top3": [
+          "m:673463",
+          "m:103390",
+          "m:393520"
+        ],
+        "mode": "local",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 8,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.048,
+        "wall_ms": 142.9,
+        "hits": 12,
+        "total": 37,
+        "top3": [
+          "m:631088",
+          "m:133822",
+          "m:496579"
+        ],
+        "mode": "local",
+        "plot_text": "космос",
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 6,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.043,
+        "wall_ms": 197.8,
+        "hits": 6,
+        "total": 6,
+        "top3": [
+          "m:593347",
+          "m:95438",
+          "m:138279"
+        ],
+        "mode": "local",
+        "plot_text": "путешествия времени",
+        "scene_text": null
+      },
+      {
+        "status": "used",
+        "partial": false,
+        "pool": 8,
+        "scored": 8,
+        "cache_hits": 0,
+        "rerank_ms": 482.246,
+        "wall_ms": 519.1,
+        "hits": 8,
+        "total": 8,
+        "top3": [
+          "m:539439",
+          "m:123539",
+          "m:667714"
+        ],
+        "mode": "local",
+        "plot_text": "вампиров",
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 5,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.037,
+        "wall_ms": 221.9,
+        "hits": 5,
+        "total": 5,
+        "top3": [
+          "m:139493",
+          "m:548485",
+          "m:608402"
+        ],
+        "mode": "local",
+        "plot_text": "выживание острове",
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 5,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.039,
+        "wall_ms": 221.3,
+        "hits": 5,
+        "total": 5,
+        "top3": [
+          "m:33529",
+          "m:307334",
+          "m:103281"
+        ],
+        "mode": "local",
+        "plot_text": "лошадей",
+        "scene_text": null
+      }
+    ],
+    "unavailable": {
+      "status": "unavailable:no_model",
+      "partial": null,
+      "pool": 8,
+      "scored": 0,
+      "cache_hits": null,
+      "rerank_ms": 0.005,
+      "wall_ms": 10.4,
+      "hits": 10,
+      "total": 10,
+      "top3": [
+        "m:81798",
+        "m:622539",
+        "m:668680"
+      ],
+      "mode": "local",
+      "plot_text": null,
+      "scene_text": null
+    }
+  },
+  "extra": {
+    "health": {
+      "status": "ready",
+      "transition": [
+        "loading",
+        "ready"
+      ],
+      "snapshot_id": "9429ffdd1fb81a57109ae5a0b41b43f4ade377675f8003e9f54802a22af4f630",
+      "artifacts": {
+        "status": "present",
+        "model": "BAAI/bge-reranker-v2-m3",
+        "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "sha256": "8db388e259a4f7b8e3abcc1a1b5de10f1f61c46bcc871717447f6267e7b2fb7e",
+        "weights_sha256": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286"
+      },
+      "configuration": {
+        "mode": "on",
+        "device": "cpu",
+        "top": 8,
+        "min_pool": 4,
+        "max_doc_tokens": 128,
+        "batch_size": 4,
+        "timeout_s": 0.9,
+        "k": 60,
+        "weights": {
+          "first_stage": 1.0,
+          "rerank_plot": 1.0,
+          "rerank_scene": 1.0
+        }
+      }
+    },
+    "doctor": {
+      "status": "skipped:small_pool",
+      "partial": null,
+      "pool": 3,
+      "scored": 0,
+      "cache_hits": null,
+      "rerank_ms": 0.006,
+      "wall_ms": 215.1,
+      "hits": 3,
+      "total": 3,
+      "top3": [
+        "m:224688",
+        "m:425612",
+        "m:441932"
+      ],
+      "mode": "local",
+      "plot_text": null,
+      "scene_text": null,
+      "scene_evidence": []
+    },
+    "scene": {
+      "status": "skipped:small_pool",
+      "partial": null,
+      "pool": 2,
+      "scored": 0,
+      "cache_hits": null,
+      "rerank_ms": 0.006,
+      "wall_ms": 11.2,
+      "hits": 2,
+      "total": 2,
+      "top3": [
+        "c:20359",
+        "m:60810"
+      ],
+      "mode": "local",
+      "plot_text": null,
+      "scene_text": null,
+      "scene_evidence": []
+    },
+    "scene_alt": {
+      "status": "skipped:small_pool",
+      "partial": null,
+      "pool": 8,
+      "scored": 0,
+      "cache_hits": null,
+      "rerank_ms": 0.014,
+      "wall_ms": 10.8,
+      "hits": 12,
+      "total": 18,
+      "top3": [
+        "c:17833",
+        "m:690171",
+        "m:77670"
+      ],
+      "mode": "local",
+      "plot_text": null,
+      "scene_text": null,
+      "scene_evidence": []
+    },
+    "refine": {
+      "status": "used",
+      "partial": false,
+      "pool": 8,
+      "scored": 8,
+      "cache_hits": 0,
+      "rerank_ms": 503.997,
+      "wall_ms": 712.0,
+      "hits": 12,
+      "total": 17,
+      "top3": [
+        "m:666150",
+        "m:105798",
+        "m:112359"
+      ],
+      "mode": "local",
+      "plot_text": "любовь",
+      "scene_text": null,
+      "scene_evidence": [
+        {
+          "uid": "m:112359",
+          "start_ms": 4474340,
+          "end_ms": 4496255,
+          "manifest_ref": "subtitles/manifest.csv#L397"
+        },
+        {
+          "uid": "m:570164",
+          "start_ms": 2819620,
+          "end_ms": 2828580,
+          "manifest_ref": "subtitles/manifest.csv#L1450"
+        }
+      ]
+    },
+    "refined": {
+      "status": "used",
+      "partial": false,
+      "pool": 8,
+      "scored": 8,
+      "cache_hits": 6,
+      "rerank_ms": 122.022,
+      "wall_ms": 137.7,
+      "hits": 12,
+      "total": 14,
+      "top3": [
+        "m:105798",
+        "m:112359",
+        "m:74865"
+      ],
+      "mode": "local",
+      "plot_text": "любовь",
+      "scene_text": null,
+      "country_verified": true
+    }
+  },
+  "scene": {
+    "query": "момент где говорят о деньгах",
+    "health": "ready",
+    "scored": 7,
+    "pool": 7,
+    "status": "used",
+    "model_lists": {
+      "first_stage": 7,
+      "rerank_scene": 7
+    },
+    "text": "говорят о деньгах",
+    "scene_reasons_identical": true,
+    "off": {
+      "status": null,
+      "partial": null,
+      "pool": null,
+      "scored": null,
+      "cache_hits": null,
+      "rerank_ms": null,
+      "wall_ms": 224.8,
+      "hits": 7,
+      "total": 7,
+      "top3": [
+        "m:100112",
+        "m:550855",
+        "m:504638"
+      ],
+      "mode": "local",
+      "plot_text": null,
+      "scene_text": null
+    },
+    "on": {
+      "status": "used",
+      "partial": false,
+      "pool": 7,
+      "scored": 7,
+      "cache_hits": 0,
+      "rerank_ms": 415.315,
+      "wall_ms": 546.5,
+      "hits": 7,
+      "total": 7,
+      "top3": [
+        "m:550855",
+        "m:100112",
+        "m:504638"
+      ],
+      "mode": "local",
+      "plot_text": null,
+      "scene_text": "говорят о деньгах"
+    }
+  },
+  "scripted-concurrency": {
+    "server": {
+      "status": "ready",
+      "transition": [
+        "loading",
+        "ready"
+      ],
+      "snapshot_id": "a862ff7fe4651ffdf760510c3f8fdabae640530d640cb5ab500aedf2b1de9208",
+      "artifacts": {
+        "status": "present",
+        "model": "BAAI/bge-reranker-v2-m3",
+        "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "sha256": "8db388e259a4f7b8e3abcc1a1b5de10f1f61c46bcc871717447f6267e7b2fb7e",
+        "weights_sha256": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286"
+      },
+      "configuration": {
+        "mode": "on",
+        "device": "cpu",
+        "top": 8,
+        "min_pool": 4,
+        "max_doc_tokens": 128,
+        "batch_size": 4,
+        "timeout_s": 0.9,
+        "k": 60,
+        "weights": {
+          "first_stage": 1.0,
+          "rerank_plot": 1.0,
+          "rerank_scene": 1.0
+        }
+      }
+    },
+    "concurrency": [
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 8,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.039,
+        "wall_ms": 194.3,
+        "hits": 12,
+        "total": 32,
+        "top3": [
+          "m:103343",
+          "m:211385",
+          "m:543790"
+        ],
+        "mode": "llm",
+        "plot_text": "побег из тюрьмы",
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 8,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.043,
+        "wall_ms": 158.9,
+        "hits": 12,
+        "total": 65,
+        "top3": [
+          "m:603390",
+          "m:685793",
+          "m:526132"
+        ],
+        "mode": "llm",
+        "plot_text": "тайных агентов",
+        "scene_text": null
+      },
+      {
+        "status": "skipped:small_pool",
+        "partial": null,
+        "pool": 3,
+        "scored": 0,
+        "cache_hits": null,
+        "rerank_ms": 0.004,
+        "wall_ms": 166.4,
+        "hits": 3,
+        "total": 3,
+        "top3": [
+          "m:673463",
+          "m:103390",
+          "m:393520"
+        ],
+        "mode": "llm",
+        "plot_text": null,
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 8,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.044,
+        "wall_ms": 163.6,
+        "hits": 12,
+        "total": 37,
+        "top3": [
+          "m:631088",
+          "m:133822",
+          "m:496579"
+        ],
+        "mode": "llm",
+        "plot_text": "космос",
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 6,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.038,
+        "wall_ms": 159.1,
+        "hits": 6,
+        "total": 6,
+        "top3": [
+          "m:593347",
+          "m:95438",
+          "m:138279"
+        ],
+        "mode": "llm",
+        "plot_text": "путешествия во времени",
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 8,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.035,
+        "wall_ms": 168.7,
+        "hits": 8,
+        "total": 8,
+        "top3": [
+          "m:539439",
+          "m:123539",
+          "m:667714"
+        ],
+        "mode": "llm",
+        "plot_text": "вампиров",
+        "scene_text": null
+      },
+      {
+        "status": "busy",
+        "partial": null,
+        "pool": 5,
+        "scored": 0,
+        "cache_hits": 0,
+        "rerank_ms": 0.029,
+        "wall_ms": 163.0,
+        "hits": 5,
+        "total": 5,
+        "top3": [
+          "m:139493",
+          "m:548485",
+          "m:608402"
+        ],
+        "mode": "llm",
+        "plot_text": "выживание на острове",
+        "scene_text": null
+      },
+      {
+        "status": "used",
+        "partial": false,
+        "pool": 4,
+        "scored": 4,
+        "cache_hits": 0,
+        "rerank_ms": 358.928,
+        "wall_ms": 513.1,
+        "hits": 4,
+        "total": 4,
+        "top3": [
+          "m:212017",
+          "m:505880",
+          "m:177192"
+        ],
+        "mode": "llm",
+        "plot_text": "скачки и лошадей",
+        "scene_text": null
+      }
+    ],
+    "planner": "t0044-http-scripted-catalogue",
+    "baseline_match_on_fallback": true
+  },
+  "timeout": {
+    "server": {
+      "status": "ready",
+      "transition": [
+        "loading",
+        "ready"
+      ],
+      "snapshot_id": "fa8e07069581c3d61f74b9bc1125b40b8bb88235f48349a38a85f8bfb269b1ec",
+      "artifacts": {
+        "status": "present",
+        "model": "BAAI/bge-reranker-v2-m3",
+        "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "sha256": "8db388e259a4f7b8e3abcc1a1b5de10f1f61c46bcc871717447f6267e7b2fb7e",
+        "weights_sha256": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286"
+      },
+      "configuration": {
+        "mode": "on",
+        "device": "cpu",
+        "top": 8,
+        "min_pool": 4,
+        "max_doc_tokens": 128,
+        "batch_size": 4,
+        "timeout_s": 0.01,
+        "k": 60,
+        "weights": {
+          "first_stage": 1.0,
+          "rerank_plot": 1.0,
+          "rerank_scene": 1.0
+        }
+      }
+    },
+    "timeout": {
+      "status": "timeout",
+      "partial": null,
+      "pool": 8,
+      "scored": 0,
+      "cache_hits": 0,
+      "rerank_ms": 28.79,
+      "wall_ms": 53.7,
+      "hits": 10,
+      "total": 10,
+      "top3": [
+        "m:81798",
+        "m:622539",
+        "m:668680"
+      ],
+      "mode": "local",
+      "plot_text": "ограбление банка",
+      "scene_text": null
+    },
+    "same_cards_and_scores": true
+  },
+  "docker": {
+    "health": "ready",
+    "model": "BAAI/bge-reranker-v2-m3",
+    "snapshot_id": "f78b037f20eeb5e8582bf9e55c6b37dd9b19b46f22ad74c81ee739065d61e4f6",
+    "search": {
+      "status": "ok",
+      "rerank": "timeout",
+      "scored": 0,
+      "ms": 903.675,
+      "hits": 4
+    },
+    "profile": "compose.rerank.yaml",
+    "platform": "Docker Desktop Linux arm64",
+    "repeated_search": [
+      {
+        "status": "timeout",
+        "scored": 0,
+        "ms": 900.509,
+        "cache_hits": 0,
+        "hits": 4
+      },
+      {
+        "status": "busy",
+        "scored": 0,
+        "ms": 0.086,
+        "cache_hits": 0,
+        "hits": 4
+      },
+      {
+        "status": "busy",
+        "scored": 0,
+        "ms": 0.066,
+        "cache_hits": 0,
+        "hits": 4
+      }
+    ],
+    "extended_deadline_s": 2.5,
+    "extended_deadline_search": [
+      {
+        "status": "used",
+        "scored": 4,
+        "ms": 2500.967,
+        "cache_hits": 0,
+        "hits": 4
+      },
+      {
+        "status": "busy",
+        "scored": 0,
+        "ms": 0.079,
+        "cache_hits": 4,
+        "hits": 4
+      },
+      {
+        "status": "busy",
+        "scored": 0,
+        "ms": 0.073,
+        "cache_hits": 4,
+        "hits": 4
+      }
+    ]
+  }
+}

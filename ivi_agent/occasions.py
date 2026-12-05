@@ -204,10 +204,10 @@ def _protected(text: str) -> tuple[tuple[int, int], ...]:
 
 
 def occasion_mode() -> str:
-    """The flag is evaluated per request so a fallback uses the same mode as the router."""
     from os import environ
 
-    return environ.get("IVI_OCCASION", "off").strip().casefold()
+    mode = environ.get("IVI_OCCASION", "off").strip().casefold()
+    return mode if mode in ("off", "prompt", "on") else "off"
 
 
 def detect_occasions(query: str, *, allow_custom: bool = True) -> tuple[OccasionMatch, ...]:
