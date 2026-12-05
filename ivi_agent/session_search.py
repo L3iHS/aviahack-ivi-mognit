@@ -14,6 +14,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .agent import Agent
+from . import bge_retrieval
 from .credits import ActorMatch, CreditIndex
 from .enrich import MOOD_RULES
 from .film_tone import VERSION as FILM_TONE_VERSION, FilmToneIndex
@@ -37,7 +38,9 @@ FOLLOW_UP = re.compile(
     r"не\s+(?:выше|ниже|дольше|старше|(?:в\s+)?(?:19|20)\d{2})|до|меньше|максимум|после|короче|поспокойнее|поновее|"
     r"(?:с\s+)?рейтинг\w*|с\s+участием|где)|(?:а|и)\s+(?:там|если|с\s+тем\s+же))\b", re.I
 )
+STORY_FOLLOW_UP = re.compile(r"^(?:а\s+|и\s+)?про\s+(.+)$", re.I)
 RECALL = re.compile(r"\b(?:помню|как называл\w*|что за фильм|найди (?:момент|сцену))\b", re.I)
+EPISODE_QUESTION = re.compile(r"^в\s+(?:какой\s+серии|каком\s+эпизоде)\b[\s,:–—]*", re.I)
 SCENE_CUE = re.compile(r"\b(?:где|в котором)\b", re.I)
 EXPLICIT_SCENE = re.compile(
     r"\b(?:(?:сцен|реплик|цитат)(?:а|у|е|ы|и|ой|ам|ами|ах)|момент(?:а|ом|е|ы)?)\b", re.I,
@@ -130,6 +133,9 @@ class SceneReason(Reason):
     release: str = ""
     manifest_ref: str = ""
     match_kind: str = "lexical"
+    uid: str = ""
+    track_file: str = ""
+    sha256: str = ""
 
 
 @dataclass
@@ -158,7 +164,7 @@ def continuation(query: str, context: dict | None) -> list[str]:
     ):
         raise InvalidContext("Некорректный контекст поиска.")
     keep_previous = bool(context and (context.get("refine") is True or context.get("awaiting") is True))
-    if not previous or not (keep_previous or FOLLOW_UP.match(query)):
+    if not previous or not (keep_previous or FOLLOW_UP.match(query) or STORY_FOLLOW_UP.match(query)):
         return [query]
     if len(previous) >= MAX_TURNS:
         raise InvalidContext("Для новой подборки начните новый поиск.")
@@ -219,6 +225,11 @@ def split_literal_quote(text: str) -> tuple[str, str]:
         quote_text, *tail = SCENE_FILTER_TAIL.split(text[question.end():], maxsplit=1)
         if quote_text := quote_text.strip(" ,.?!;"):
             return ". ".join([question["scope"], *tail]), quote_text
+    unquoted = re.match(
+        r"^(?:(?:найди|ищу|помню)\s+)?(?:цитат[ау]|реплик[ау]|фраз[ау])\b[\s,:–—]+(.+)$", text, re.I)
+    if unquoted:
+        quote_text, *tail = SCENE_FILTER_TAIL.split(unquoted[1], maxsplit=1)
+        return ". ".join(tail), quote_text.strip(" ,.?!;")
     return text, ""
 
 
@@ -313,10 +324,11 @@ class SessionSearch:
     def __init__(self, base: Agent, scenes_path: Path | None = DATA_DIR / "scenes.db", *,
                  scene_vectors: Path | None = None, scene_model: Path | None = None,
                  plot_vectors: Path | None = None, tone_mode: str = "profile",
-                 original_titles_path: Path | None = None):
+                 original_titles_path: Path | None = None, bge_index=None):
         if tone_mode not in {"legacy", "structured_legacy", "profile"}:
             raise ValueError(f"Unknown tone mode: {tone_mode}")
         self.base = base
+        self.bge_index = bge_index
         self.credit = CreditIndex(base.items)
         self.tone_mode = tone_mode
         self.mood = MoodIndex(base.items, base.enrichment)
@@ -507,10 +519,26 @@ class SessionSearch:
         search_turns = []
         literal_quote = ""
         quoted_story = ""
+        episode_question = False
         excluded_titles = {}
         missing_title = None
         title_key = ""
         for index, text in enumerate(turns):
+            if index and (followup := STORY_FOLLOW_UP.fullmatch(text)):
+                text = "где " + followup[1]
+            if frame := EPISODE_QUESTION.match(text):
+                episode_question = True
+                plot = text[frame.end():].strip(" ,:–—?")
+                scope = re.match(r'^сериала\s+(«[^»]+»|"[^"]+")\s*[,–—:]?\s*', plot, re.I)
+                title = " " + scope[1] if scope else ""
+                plot = plot[scope.end():] if scope else plot
+                speech = re.match(r"^(?:дословно\s+)?(?:звучит|говорят|произносят)\b"
+                                  r"(?:\s+(?:реплика|фраза|цитата))?[\s,:–—]*(.+)$", plot, re.I)
+                if speech:
+                    literal_quote = speech[1].strip(' "«»')
+                    text = f"сериал{title}"
+                else:
+                    text = f"сериал{title}, где {plot}"
             titles, remainder, only, matched_key = self._title(text)
             if not titles and (intent := self._title_intent(text)):
                 candidate, kind, tail = intent
@@ -650,6 +678,7 @@ class SessionSearch:
             versions = {"mood": MOOD_VERSION, "scenes": self.scene.metadata["version"] if self.scene else None,
                         "scene_vectors": self.vectors.metadata["version"] if self.vectors else None,
                         "plot_vectors": self.plot.vector_version,
+                        "bge_m3": self.bge_index.metadata["corpus_sha256"] if self.bge_index is not None else None,
                         "film_tone": FILM_TONE_VERSION if self.film_tone else None}
             response = Response(query, plan, hits, not hits, message, warnings or [],
                                 {"indexes": versions, **viewer_trace, **(trace or {})})
@@ -755,13 +784,31 @@ class SessionSearch:
                     base.trace = {**base.trace, "tone_catalogue_prior": len(by_uid),
                                   "semantic_used": tone_prior.trace["semantic_used"]}
             stages = {"catalogue": _stage([hit.item.uid for hit in base.hits], started, "used")}
-            hits, extra_trace = self._retrieve_story(base.hits, story, eligible, explicit_scene, recall, strict_quote)
+            hits, extra_trace = self._retrieve_story(
+                base.hits, story, eligible, explicit_scene, recall, strict_quote, episode_question)
             stages.update(extra_trace.pop("retrieval"))
             trace = {**base.trace, **extra_trace, "n_after_filters": len(eligible), "retrieval": stages}
 
         hits = [hit for hit in hits if hit.item.uid in eligible]
+        ambiguous_short = (len(turns) == 1 and 1 <= len(tokens(query, drop_stop=False)) <= 4
+                           and bool(story) and not (explicit or scene_intent or strict_quote or tone_preferences)
+                           and not any(cue.search(query) for cue in (VIEWING_REQUEST, FOLLOW_UP, RECALL, PERSON_CUE)))
+        if ambiguous_short:
+            # A bare name can occur in an unrelated film's dialogue. A quote
+            # request opens that route explicitly; a bare plot phrase can
+            # still match a catalogue synopsis, theme or editorial description.
+            hits = [hit for hit in hits if any(r.kind != "scene" for r in hit.reasons)]
+        if trace.get("retrieval", {}).get("bge_m3", {}).get("status") == "unavailable":
+            warnings.append("Поиск по смыслу в описаниях и субтитрах сейчас недоступен.")
+        if episode_question:
+            hits = [hit for hit in hits if any(getattr(r, "layer", "") == "episode" for r in hit.reasons)]
+            for hit in hits:
+                hit.reasons.sort(key=lambda r: getattr(r, "layer", "") != "episode")
         if (scene_intent and trace.get("retrieval", {}).get("subtitles_fts", {}).get("status") == "no_index"):
-            warnings.append(SCENES_UNAVAILABLE)
+            if trace["retrieval"]["bge_m3"]["status"] == "used":
+                warnings.append("Дословный поиск по субтитрам сейчас недоступен.")
+            else:
+                warnings.append(SCENES_UNAVAILABLE)
         preference_masks = [self.base.index.filter_mask(criteria) for _, criteria in catalog_preferences]
         suggestions = ()
         if open_selection:
@@ -799,9 +846,10 @@ class SessionSearch:
             hit.reasons = specifics + hit.reasons
             if hit.item.kind == "series" and hit.item.id in self.movie_ids:
                 original_url = hit.item.url
-                hit.item = replace(hit.item, url="")
+                bound_url = bge_retrieval.canonical_series_url(self.bge_index, hit.item.uid)
+                hit.item = replace(hit.item, url=bound_url or "")
                 hit.reasons = [
-                    replace(reason, url=None) if reason.url == original_url else reason for reason in hit.reasons
+                    replace(reason, url=bound_url) if reason.url == original_url else reason for reason in hit.reasons
                 ]
         if plan.constraints.sort and not open_selection:
             criterion = {
@@ -819,12 +867,14 @@ class SessionSearch:
             hit.score = round(hit.score, 4)
         if not hits:
             trace["why_empty"] = "subtitles_unavailable" if SCENES_UNAVAILABLE in warnings else "no_supported_match"
-        ambiguous_short = (not hits and len(turns) == 1 and 1 <= len(tokens(query, drop_stop=False)) <= 4
-                           and bool(story) and not (explicit or scene_intent or strict_quote or tone_preferences)
-                           and not any(cue.search(query) for cue in (VIEWING_REQUEST, FOLLOW_UP, RECALL, PERSON_CUE)))
+        ambiguous_short = ambiguous_short and not hits
         if ambiguous_short:
             interpretation["preferences"] = [value for value in interpretation["preferences"] if not value.startswith("Сюжет · ")]
         trace["selected_uids"] = [hit.item.uid for hit in hits[:10]]
+        if bge_trace := trace.get("retrieval", {}).get("bge_m3"):
+            bge_trace["selected_uids"] = [
+                hit.item.uid for hit in hits[:10] if any(getattr(r, "retrieval", "") == "bge-m3" for r in hit.reasons)
+            ]
         return reply(hits, trace=trace, warnings=warnings, suggestions=suggestions,
                      message_override=f"По запросу «{query}» ничего не нашли. Можно уточнить название или описать сюжет." if ambiguous_short else None)
 
@@ -841,7 +891,8 @@ class SessionSearch:
                 eligible = {uid for uid in eligible if not ROMANTIC_BREAKUP.search(self.items[uid].synopsis)}
         return eligible
 
-    def _retrieve_story(self, catalogue_hits, story, eligible, explicit_scene, recall, strict_quote):
+    def _retrieve_story(self, catalogue_hits, story, eligible, explicit_scene, recall, strict_quote,
+                        episode_question=False):
         requested = set(stems(story))
         started = perf_counter()
         plots = self.plot.search(story, eligible, limit=16) if requested and not strict_quote else []
@@ -880,15 +931,18 @@ class SessionSearch:
                 LOG.warning("Optional scene vector search failed", exc_info=True)
                 vector_status = "unavailable"
         stages["subtitles_e5"] = _stage([s.uid for s in dense], started, vector_status)
-        hits = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene)
+        semantic, stages["bge_m3"] = bge_retrieval.retrieve(
+            self.bge_index, story, eligible, self.items, self.movie_ids, strict_quote=strict_quote,
+            episode_only=episode_question)
+        hits = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic)
         return hits, {"scene_candidates": len(scenes) + len(dense), "external_story_facts": len(facts),
                       "scene_vector_search": vector_status, "retrieval": stages}
 
-    def _combine(self, catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene):
+    def _combine(self, catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic=()):
         hits = {hit.item.uid: hit for hit in catalogue_hits}
-        if catalogue_hits and not explicit_scene and not facts:
+        if self.bge_index is None and catalogue_hits and not explicit_scene and not facts:
             plots = ()
-        if not plots and not scenes and not dense and not facts:
+        if not plots and not scenes and not dense and not facts and not semantic:
             return catalogue_hits
         scores = {hit.item.uid: 1.4 / (10 + hit.rank) for hit in catalogue_hits}
         for rank, match in enumerate(plots, 1):
@@ -912,7 +966,7 @@ class SessionSearch:
                     text = f"Похожий фрагмент реплик. {scene.text}" if scene.match_kind == "semantic" else scene.text
                     reason = SceneReason("scene", text, f"subtitles:{scene.source}", scene.source_url,
                                          scene.start_ms, scene.end_ms, scene.time_label, scene.release,
-                                         scene.manifest_ref, scene.match_kind)
+                                         scene.manifest_ref, scene.match_kind, scene.uid, scene.srt_file, scene.sha256)
                     hit.reasons.insert(0 if explicit_scene or not hit.reasons else 1, reason)
                 if not attach_only:
                     vote = 3.2 if explicit_scene and scene.match_kind == "exact" else weight
@@ -921,6 +975,19 @@ class SessionSearch:
             hit = hits.setdefault(uid, Hit(self.items[uid], 0.0, 0))
             hit.reasons.insert(0, reason)
             scores[uid] = scores.get(uid, 0.0) + (2.5 if recall else 1.2) / (10 + rank)
+        # A long series or a densely overlapping subtitle track still gets
+        # just one BGE rank vote. Keep each independently sourced explanation.
+        voted = set()
+        for _, reason in semantic:
+            uid = reason.uid
+            hit = hits.setdefault(uid, Hit(self.items[uid], 0.0, 0))
+            if uid not in voted:
+                voted.add(uid)
+                scores[uid] = scores.get(uid, 0.0) + 1.4 / (10 + len(voted))
+            if hit.reasons and hit.reasons[0].kind in {"scene", "story", "episode"}:
+                hit.reasons.append(reason)
+            else:
+                hit.reasons.insert(0, reason)
         for uid, hit in hits.items():
             hit.score = scores[uid]
         return sorted(hits.values(), key=lambda hit: (-hit.score, hit.item.uid))

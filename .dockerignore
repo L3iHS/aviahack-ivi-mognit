@@ -29,3 +29,6 @@
 !subtitles/*.srt
 !eval/
 !eval/queries.jsonl
+!eval/__init__.py
+!eval/bge_index.py
+!eval/index_budget.py

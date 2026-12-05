@@ -115,29 +115,34 @@ def track_cues(raw):
     return cues, invalid
 
 
+def card_document(item):
+    """The catalog representation shared by the index builder and the deployment check."""
+    text = fields(
+        {
+            "Тип": item.kind,
+            "Годы": item.year_from,
+            "По": item.year_to,
+            "Жанры": ", ".join(item.genres),
+            "Метки": ", ".join(item.tags),
+            "Категории": ", ".join(item.categories),
+            "Страна": item.country,
+            "Возраст": item.age,
+        }
+    )
+    return Document(
+        item.uid,
+        "card",
+        clean(f"{item.title}. {text}. {item.synopsis}"),
+        {"file": "data/ivi.db", "url": item.url},
+    )
+
+
 def documents(root, counts):
     import yaml
 
     items = {x.uid: x for x in load_catalog(str(root / "data/ivi.db"))}
     for item in items.values():
-        text = fields(
-            {
-                "Тип": item.kind,
-                "Годы": item.year_from,
-                "По": item.year_to,
-                "Жанры": ", ".join(item.genres),
-                "Метки": ", ".join(item.tags),
-                "Категории": ", ".join(item.categories),
-                "Страна": item.country,
-                "Возраст": item.age,
-            }
-        )
-        yield Document(
-            item.uid,
-            "card",
-            clean(f"{item.title}. {text}. {item.synopsis}"),
-            {"file": "data/ivi.db", "url": item.url},
-        )
+        yield card_document(item)
     seasons = {}
     for layer in ("meta", "description", "cast", "awards", "episodes"):
         for path in sorted((root / "data/ivi_scrape" / layer).rglob("*.md")):
@@ -429,7 +434,9 @@ def load_model(model_path, device, threads):
     if device == "cpu":
         torch.set_num_threads(threads)
     dtype = torch.float32 if device == "cpu" else torch.float16
-    return AutoModel.from_pretrained(model_path, local_files_only=True, dtype=dtype).eval().to(device)
+    return AutoModel.from_pretrained(
+        model_path, local_files_only=True, use_safetensors=False, dtype=dtype,
+    ).eval().to(device)
 
 
 def embed(model, sequences):
@@ -654,51 +661,54 @@ class BgeIndex:
                 position += len(batch)
             self._uids = np.array(uids)
             self._layers = np.array(layers)
-            self._db.commit()
+            self.canonical_urls = {}
+            for uid, source in self._db.execute("SELECT uid,source FROM docs WHERE layer='metadata'"):
+                url = json.loads(source).get("url")
+                if url:
+                    self.canonical_urls[uid] = url
+            # Keep the read snapshot used for the matrix and its matching source rows until close.
             self._tokenizer = tokenizer_at(Path(model_path))
             self._model = load_model(Path(model_path), device, threads)
         except BaseException:
             self.close()
             raise
 
-    def search(self, query, *, top_k=5, allowed_uids=None, layers=None):
-        """Return at most top_k nearest passages after exact optional UID and layer filters."""
+    def search_groups(self, query, *, groups, allowed_uids=None, top_k=5):
+        """Encode a query once and return top passages within each requested group of layers."""
         if top_k <= 0 or not query.strip():
             raise ValueError("Expected a query and a positive top_k")
-        mask = np.ones(self.encoded, dtype=bool)
+        results = {name: [] for name in groups}
+        eligible = np.arange(self.encoded)
         if allowed_uids is not None:
-            mask &= np.isin(self._uids, tuple(allowed_uids))
-        if layers is not None:
-            mask &= np.isin(self._layers, tuple(layers))
-        candidates = np.flatnonzero(mask)
-        if not len(candidates):
-            return []
+            eligible = np.flatnonzero(np.isin(self._uids, tuple(allowed_uids)))
+        if not len(eligible) or not groups:
+            return results
+        layers = self._layers[eligible]
         with self._lock:
-            ids = self._tokenizer(query)["input_ids"]
-            if len(ids) > self.metadata["max_tokens"]:
-                raise ValueError("Query exceeds the index chunk size")
+            # Queries may be longer than the 256-token document chunks.
+            ids = self._tokenizer(query, truncation=True, max_length=8192)["input_ids"]
             vector = embed(self._model, [ids])[0].astype(np.float32)
-            # For narrow filters read just matching rows; avoid copying most of a large matrix.
-            if len(candidates) < self.encoded // 16:
-                scores = self._matrix[candidates] @ vector
+            if len(eligible) < self.encoded // 16:
+                scores = self._matrix[eligible] @ vector
             else:
-                scores = (self._matrix @ vector)[candidates]
-            hits = []
-            for j in np.argsort(-scores, kind="stable")[:top_k]:
-                key, uid, layer, text, source = self._db.execute(
-                    "SELECT id,uid,layer,text,source FROM docs WHERE rowid=?", (self._rowids[candidates[j]],)
-                ).fetchone()
-                hits.append(
-                    dict(
-                        id=key,
-                        uid=uid,
-                        layer=layer,
-                        score=float(scores[j]),
-                        text=text[:160],
-                        source=json.loads(source),
-                    )
-                )
-            return hits
+                scores = (self._matrix @ vector)[eligible]
+            for name, group in groups.items():
+                positions = np.arange(len(eligible)) if group is None else np.flatnonzero(np.isin(layers, tuple(group)))
+                top = positions[np.argsort(-scores[positions], kind="stable")[:top_k]]
+                for position in top:
+                    rowid = self._rowids[eligible[position]]
+                    key, uid, layer, text, source = self._db.execute(
+                        "SELECT id,uid,layer,text,source FROM docs WHERE rowid=?", (rowid,),
+                    ).fetchone()
+                    results[name].append(dict(
+                        id=key, uid=uid, layer=layer, score=float(scores[position]), text=text, source=json.loads(source),
+                    ))
+        return results
+
+    def search(self, query, *, top_k=5, allowed_uids=None, layers=None):
+        """Return nearest passages with short excerpts for interactive CLI output."""
+        hits = self.search_groups(query, groups={"all": layers}, top_k=top_k, allowed_uids=allowed_uids)["all"]
+        return [dict(hit, text=hit["text"][:160]) for hit in hits]
 
     def close(self):
         self._db.close()

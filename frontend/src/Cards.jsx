@@ -61,6 +61,9 @@ function timestamp(ms) {
 function reasonSource(reason) {
   const [origin, field] = (reason.source || '').split(':');
   if (origin === 'subtitles') return field || 'Субтитры';
+  if (reason.layer === 'episode') return 'Иви · описание серии';
+  if (reason.layer === 'season_description') return 'Иви · описание сезона';
+  if (reason.layer === 'description') return 'Иви · описание';
   if (origin === 'wikidata') return 'Wikidata · актёрский состав';
   if (origin === 'mood') return field === 'catalog' ? 'Текстовый профиль по каталогу' : 'Текстовый профиль по субтитрам';
   if (origin === 'ivi' && field === 'cast') return 'Иви · актёрский состав';
@@ -76,9 +79,12 @@ function Reason({ reason }) {
   const href = safeUrl(reason.url);
   const from = timestamp(reason.start_ms);
   const to = timestamp(reason.end_ms);
+  const episode = [reason.season, reason.episode].filter(Boolean).join(' · ');
   return <div className="src"><p>{reason.text}</p><small>
+    {reason.match_kind === 'semantic' && 'Совпадение по смыслу · '}
+    {episode && <>{episode} · </>}
     {href ? <a href={href} target="_blank" rel="noreferrer">{source}</a> : source}
-    {from && ` · ${[from, to].filter(Boolean).join('–')} (${reason.time_label})`}
+    {from && ` · ${[from, to].filter(Boolean).join('–')} (${reason.time_label || 'время в дорожке'})`}
     {reason.release && ` · версия ${reason.release}`}
   </small></div>;
 }

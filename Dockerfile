@@ -1,3 +1,4 @@
+ARG SEANS_PYTHON_BASE=python-base
 FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS frontend-build
 
 WORKDIR /app/frontend
@@ -25,7 +26,18 @@ RUN --mount=type=tmpfs,target=/tmp/scene-build,size=734003200 \
     && mkdir -p data \
     && gzip -nc /tmp/scene-build/scenes.db > data/scenes.db.gz
 
-FROM python-base AS runtime
+# The optional CPU encoder shares its pinned PyTorch stack with the model pilot.
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-bge
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1
+RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.15.0 \
+    && python -m pip install --no-cache-dir numpy==2.5.5 snowballstemmer==3.2.1 \
+       transformers==5.26.0 sentence-transformers==6.3.0
+COPY requirements.txt ./
+RUN python -m pip install --no-cache-dir --timeout 60 -r requirements.txt
+
+FROM ${SEANS_PYTHON_BASE} AS runtime
+ENV PYTHONUNBUFFERED=1
 
 COPY --from=scene-index /app/data/scenes.db.gz data/
 COPY ivi_agent/ ivi_agent/
@@ -33,7 +45,7 @@ COPY web/ web/
 COPY --from=frontend-build /app/frontend/dist frontend/dist/
 COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/film_tone_profiles.jsonl data/story_facts.jsonl data/
 COPY data/ivi_rating_votes.csv data/ivi_original_titles.csv data/mood_ivi_inputs.jsonl.gz data/
-COPY eval/queries.jsonl eval/
+COPY eval/queries.jsonl eval/__init__.py eval/bge_index.py eval/index_budget.py eval/
 COPY subtitles/manifest.csv subtitles/
 
 # Expand the index into writable temporary storage before starting the server.

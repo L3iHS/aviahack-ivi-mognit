@@ -133,13 +133,23 @@ def test_search_loads_complete_snapshot_and_filters_before_topk(tmp_path, monkey
                 ("c", "c:2", "card", "third", "{}", None),
             ],
         )
-    monkeypatch.setattr(bge, "tokenizer_at", lambda _: lambda text: {"input_ids": [0, 5, 2]})
+    monkeypatch.setattr(bge, "tokenizer_at", lambda _: lambda text, **kwargs: {"input_ids": [0, 5, 2]})
     monkeypatch.setattr(bge, "load_model", lambda path, device, threads: object())
     monkeypatch.setattr(bge, "embed", lambda model, sequences: best.reshape(1, -1))
     with pytest.raises(ValueError, match="Incomplete BGE index"):
         bge.BgeIndex(path, tmp_path)
     index = bge.BgeIndex(path, tmp_path, allow_partial=True)
     try:
+        seen = []
+        def count_embeddings(model, sequences):
+            seen.extend(sequences)
+            return best.reshape(1, -1)
+        monkeypatch.setattr(bge, "embed", count_embeddings)
+        grouped = index.search_groups("test", groups={"plot": ["episode"], "scenes": ["subtitle"], "missing": ["people"]})
+        assert len(seen) == 1
+        assert [x["id"] for x in grouped["plot"]] == ["b"]
+        assert [x["id"] for x in grouped["scenes"]] == ["a"]
+        assert grouped["missing"] == []
         assert index.search("test", allowed_uids=set()) == []
         assert index.search("test", allowed_uids={"c:1"}, layers={"subtitle"}) == []
         assert [x["id"] for x in index.search("test", top_k=2)] == ["a", "b"]

@@ -9,21 +9,26 @@ import dataclasses
 import hmac
 import json
 import logging
+import math
 import mimetypes
+import os
 import re
 import secrets
 import threading
 import time
 from collections import OrderedDict
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
-from .deployment import DATA_FILES, deployment_inputs, digest, startup_stamps
+from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
 from .types import Constraints, Hit, QueryPlan, Response
 
 if TYPE_CHECKING:
+    from eval.bge_index import BgeIndex
+
     from .session_search import ConversationResult, SessionSearch
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,6 +41,7 @@ MAX_K = 50
 PAGE_CACHE_SIZE = 24
 CONVERSATION_ID = re.compile(r"[a-zA-Z0-9._-]{1,128}")
 CURSOR = re.compile(r"([0-9a-f]{24})\.([1-9][0-9]{0,5})\.([0-9a-f]{64})")
+BGE_DEVICES = ("cpu", "mps", "cuda")
 LOG = logging.getLogger(__name__)
 
 BUILTIN_EXAMPLES = [
@@ -150,6 +156,7 @@ class State:
     def __init__(self, force_stub: bool = False, scenes_path: Path = SCENES_PATH, *,
                  scene_vectors: Path | None = None, scene_model: Path | None = None,
                  plot_vectors: Path | None = None, trace_log: Path | None = None,
+                 bge_index: Path | None = None, bge_model: Path | None = None, bge_device: str = "cpu",
                  web: Path = WEB_DIR, require_scenes: bool = False) -> None:
         self._agent: Any = None
         self._stub = False
@@ -160,28 +167,90 @@ class State:
         self._scene_model = scene_model
         self._plot_vectors = plot_vectors
         self._trace_log = trace_log
+        self._bge_path = bge_index if not force_stub else None
+        self._bge_model = bge_model if not force_stub else None
+        self._bge_device = bge_device
+        self._bge_index: BgeIndex | None = None
+        self._bge_mode = "pending" if self._bge_path or self._bge_model else "off"
         self._pages: OrderedDict[str, SearchSnapshot] = OrderedDict()
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
         self.require_scenes = require_scenes
-        self._input_paths = (ROOT, scenes_path, scene_vectors, plot_vectors, scene_model)
+        self._input_paths = (ROOT, scenes_path, scene_vectors, plot_vectors, scene_model,
+                             self._bge_path, self._bge_model)
         self._initial_stamps = startup_stamps(*self._input_paths)
-        self.deployment = deployment_inputs(ROOT, web, scenes_path, scene_vectors, plot_vectors, scene_model)
+        self.deployment = deployment_inputs(ROOT, web, scenes_path, scene_vectors, plot_vectors, scene_model,
+                                            bge_index=self._bge_path, bge_model=self._bge_model)
         self._scene_status = self.deployment["artifacts"]["scene_fts"]["status"]
         self._startup_error = None
         self._prepare_lock = threading.Lock()
+        self._requests = threading.Condition(self._lock)
+        self._active_searches = 0
+        self._closed = False
 
     def prepare(self) -> None:
         with self._prepare_lock:
+            if self._closed:
+                raise SearchUnavailable
             if "snapshot_id" not in self.deployment:
                 self._prepare()
+
+    def _set_bge_mode(self, mode: str) -> None:
+        self._bge_mode = mode
+        self.deployment["artifacts"]["bge_m3"]["status"] = mode
+
+    def _prepare_bge(self, base: Any) -> None:
+        if self._bge_mode == "off":
+            return
+        if self._bge_path is None or self._bge_model is None or self._bge_device not in BGE_DEVICES:
+            self._set_bge_mode("misconfigured")
+            return
+        artifacts = self.deployment["artifacts"]
+        index_status = artifacts["bge_m3"]["status"]
+        if index_status != "present":
+            self._set_bge_mode(index_status)
+            return
+        try:
+            from eval.bge_index import BgeIndex, WEIGHTS_SHA
+
+            index_details = bge_index_details(self._bge_path, base.items)
+            index_status = index_details.pop("status")
+            artifacts["bge_m3"].update(index_details)
+            if index_status != "present":
+                self._set_bge_mode(index_status)
+                return
+            model_record = artifacts["bge_model"]
+            if model_record["status"] != "present":
+                self._set_bge_mode("model_" + model_record["status"])
+                return
+            if model_record["weights_sha256"] != WEIGHTS_SHA:
+                model_record.update(status="invalid", issue="weights_fingerprint")
+                self._set_bge_mode("model_invalid")
+                return
+
+            index = BgeIndex(self._bge_path, self._bge_model, device=self._bge_device)
+            try:
+                probe = index.search_groups("проверка индекса", groups={"card": ("card",)},
+                                            allowed_uids=None, top_k=1)["card"]
+                if (index.rows != index_details["rows"] or index.encoded != index_details["encoded"] or
+                        index.metadata["corpus_sha256"] != index_details["corpus_sha256"] or
+                        not probe or not math.isfinite(probe[0]["score"])):
+                    raise ValueError("BGE boot probe did not match the deployment")
+            except BaseException:
+                index.close()
+                raise
+            self._bge_index = index
+        except Exception:
+            self._set_bge_mode("load_failed")
+            LOG.exception("BGE index or encoder could not run")
 
     def _prepare(self) -> None:
         try:
             if self.deployment["artifacts"]["catalog"]["status"] != "present":
                 raise ValueError("Missing or unreadable catalogue")
-            _, stub = self.agent()
+            base, stub = self.agent()
             if not stub:
+                self._prepare_bge(base)
                 dialog = self._dialog_agent()
                 if dialog.vectors is not None:
                     try:
@@ -197,8 +266,14 @@ class State:
             LOG.exception("Search startup failed")
         if startup_stamps(*self._input_paths) != self._initial_stamps:
             self._startup_error = "inputs_changed_during_startup"
+        if self._startup_error:
+            self._close_search_indexes()
+        if self._bge_mode == "pending":
+            self._set_bge_mode("active" if self._bge_index is not None else "unavailable")
         self.deployment["configuration"] = {"stub": self._stub or self.force_stub,
                                             "require_scenes": self.require_scenes, "modes": self.modes()}
+        if self._bge_mode != "off":
+            self.deployment["configuration"]["bge_device"] = self._bge_device
         self.deployment["snapshot_id"] = digest(self.deployment)
 
     def readiness(self) -> dict:
@@ -216,6 +291,8 @@ class State:
             for name, path in (("scene_e5", self._scene_vectors), ("plot_e5", self._plot_vectors)):
                 if path is not None and modes[name] != "active":
                     issues.append(name + "_unavailable")
+            if modes["bge_m3"] not in {"active", "off"}:
+                issues.append("bge_m3_" + modes["bge_m3"])
         return {"ready": self._agent is not None and not issues, "catalog_loaded": self._agent is not None,
                 "issues": issues}
 
@@ -241,7 +318,41 @@ class State:
             "scene_fts": scene_mode,
             "scene_e5": vector_mode(self._scene_vectors, bool(dialog and dialog.vectors)),
             "plot_e5": vector_mode(self._plot_vectors, bool(dialog and dialog.plot.vector_version)),
+            "bge_m3": self._bge_mode,
         }
+
+    @contextmanager
+    def _search_scope(self):
+        with self._requests:
+            if self._closed:
+                raise SearchUnavailable
+            self._active_searches += 1
+        try:
+            yield
+        finally:
+            with self._requests:
+                self._active_searches -= 1
+                if not self._active_searches:
+                    self._requests.notify_all()
+
+    def close(self) -> None:
+        with self._prepare_lock:
+            with self._requests:
+                if self._closed:
+                    return
+                self._closed = True
+                self._requests.wait_for(lambda: not self._active_searches)
+            self._close_search_indexes()
+
+    def _close_search_indexes(self) -> None:
+        dialog, self._dialog = self._dialog, None
+        bge_index, self._bge_index = self._bge_index, None
+        try:
+            if dialog is not None:
+                dialog.close()
+        finally:
+            if bge_index is not None:
+                bge_index.close()
 
     def agent(self) -> tuple[Any, bool]:
         with self._lock:
@@ -264,9 +375,14 @@ class State:
         self.prepare()
         if self._startup_error in {"catalog_unavailable", "inputs_changed_during_startup"}:
             raise SearchUnavailable
-        agent, stub = self.agent()
         t0 = time.perf_counter()
-        resp = agent.search(query, k=k)
+        with self._search_scope():
+            agent, stub = self.agent()
+            if self._bge_mode == "active":
+                response = self._dialog_agent().search(query).response
+                resp = dataclasses.replace(response, hits=response.hits[:k])
+            else:
+                resp = agent.search(query, k=k)
         return {**serialize_response(resp, stub=stub, took_ms=(time.perf_counter() - t0) * 1000),
                 "snapshot_id": self.deployment["snapshot_id"]}
 
@@ -279,9 +395,10 @@ class State:
         with self._lock:
             if self._dialog is None:
                 scenes = self._scenes_path if self._scene_status == "active" else None
+                kwargs = {"bge_index": self._bge_index} if self._bge_index is not None else {}
                 self._dialog = SessionSearch(base, scenes,
                                              scene_vectors=self._scene_vectors, scene_model=self._scene_model,
-                                             plot_vectors=self._plot_vectors)
+                                             plot_vectors=self._plot_vectors, **kwargs)
             return self._dialog
 
     def _record_trace(self, trace_id: str, result: ConversationResult, took_ms: float) -> None:
@@ -327,7 +444,8 @@ class State:
         conversation_id = conversation_id or secrets.token_hex(16)
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
-            result = self._dialog_agent().search(query, context)
+            with self._search_scope():
+                result = self._dialog_agent().search(query, context)
             self._record_trace(trace_id, result, (time.perf_counter() - t0) * 1000)
             snapshot = SearchSnapshot(conversation_id, result)
             if len(result.response.hits) > k:
@@ -511,19 +629,31 @@ class Handler(BaseHTTPRequestHandler):
 def make_server(host: str = "127.0.0.1", port: int = 8000, force_stub: bool = False, *,
                 web: Path = WEB_DIR, scenes: Path = SCENES_PATH, scene_vectors: Path | None = None,
                 scene_model: Path | None = None, plot_vectors: Path | None = None,
+                bge_index: Path | None = None, bge_model: Path | None = None, bge_device: str = "cpu",
                 trace_log: Path | None = None, require_scenes: bool = False) -> ThreadingHTTPServer:
     runtime = State(force_stub=force_stub, scenes_path=scenes, scene_vectors=scene_vectors,
                     scene_model=scene_model, plot_vectors=plot_vectors, trace_log=trace_log,
+                    bge_index=bge_index, bge_model=bge_model, bge_device=bge_device,
                     web=web, require_scenes=require_scenes)
-    runtime.prepare()
 
     class H(Handler):
         build = runtime.deployment["code_sha256"][:12]
         state = runtime
         web_dir = web
-    srv = ThreadingHTTPServer((host, port), H)
-    srv.daemon_threads = True
-    return srv
+
+    class SearchServer(ThreadingHTTPServer):
+        def server_close(self) -> None:
+            try:
+                super().server_close()
+            finally:
+                runtime.close()
+
+    try:
+        runtime.prepare()
+        return SearchServer((host, port), H)
+    except BaseException:
+        runtime.close()
+        raise
 
 
 def main() -> None:
@@ -536,6 +666,12 @@ def main() -> None:
     ap.add_argument("--scene-vectors", type=Path, help="путь к дополнительному индексу E5")
     ap.add_argument("--plot-vectors", type=Path, help="путь к индексу E5 по синопсисам")
     ap.add_argument("--scene-model", type=Path, help="каталог локальной модели для индексов E5")
+    ap.add_argument("--bge-index", type=Path, default=os.getenv("IVI_BGE_INDEX") or None,
+                    help="путь к полному индексу BGE-M3 (IVI_BGE_INDEX)")
+    ap.add_argument("--bge-model", type=Path, default=os.getenv("IVI_BGE_MODEL") or None,
+                    help="каталог локальной модели BGE-M3 (IVI_BGE_MODEL)")
+    ap.add_argument("--bge-device", choices=BGE_DEVICES, default=os.getenv("IVI_BGE_DEVICE") or "cpu",
+                    help="устройство модели BGE-M3 (IVI_BGE_DEVICE, по умолчанию cpu)")
     ap.add_argument("--trace-log", type=Path, help="файл JSONL для локальной диагностики поиска")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
@@ -546,6 +682,7 @@ def main() -> None:
         ap.error("Витрина не собрана. Запустите docker compose up --build")
     with make_server(a.host, a.port, a.stub, web=web, scenes=a.scene_index,
                      scene_vectors=a.scene_vectors, scene_model=a.scene_model, plot_vectors=a.plot_vectors,
+                     bge_index=a.bge_index, bge_model=a.bge_model, bge_device=a.bge_device,
                      trace_log=a.trace_log, require_scenes=a.require_scenes) as srv:
         srv.verbose = a.verbose  # type: ignore[attr-defined]
         print(f"Иви-агент: http://{a.host}:{srv.server_address[1]}/  (Ctrl+C для остановки)")

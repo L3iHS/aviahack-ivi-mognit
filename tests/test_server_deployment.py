@@ -1,14 +1,18 @@
+from dataclasses import replace
 import hashlib
 import json
 import shutil
 import sqlite3
 import threading
+from types import SimpleNamespace
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import pytest
 
 from ivi_agent import deployment, server
+from ivi_agent.data import load_catalog
 from ivi_agent.scene_search import build_scene_index
 
 
@@ -135,3 +139,209 @@ def test_sqlite_wal_changes_runtime_identity_before_checkpoint(tmp_path):
         db.commit()
         updated = deployment.sqlite_record(path)
         assert base["sha256"] == updated["sha256"] and base != updated and updated["wal_sha256"]
+
+
+def test_bge_preflight_detects_partial_mismatched_corpus_and_catalogue(tmp_path):
+    from eval import bge_index as bge
+
+    (item,) = load_catalog()[:1]
+    card = bge.card_document(item)
+    path = tmp_path / "vectors.sqlite"
+    key = "a" * 64
+    tokens = bytes(12)
+    vector = bytes(bge.DIM * 2)
+    corpus = hashlib.sha256(bytes.fromhex(key) + tokens).hexdigest()
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE meta(name, value)")
+        db.executemany("INSERT INTO meta VALUES (?, ?)", [
+            (name, bge.compact(value)) for name, value in {
+                "model": bge.MODEL, "revision": bge.REVISION, "tokenizer": bge.TOKENIZER_SHA, "schema": bge.SCHEMA,
+                "max_tokens": 256, "corpus_sha256": corpus,
+            }.items()
+        ])
+        db.execute("CREATE TABLE docs(id, uid, layer, n, tokens, vector, text, source)")
+        db.execute("INSERT INTO docs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                   (key, card.uid, card.layer, 3, tokens, None, card.text, bge.compact(card.source)))
+
+    partial = deployment.bge_index_details(path, [item])
+    assert partial["status"] == "partial" and (partial["rows"], partial["encoded"]) == (1, 0)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE docs SET vector = ?", (vector,))
+    complete = deployment.bge_index_details(path, [item])
+    assert complete["status"] == "present" and (complete["rows"], complete["encoded"]) == (1, 1)
+    assert complete["layers"] == {"card": 1}
+    stale = deployment.bge_index_details(path, [replace(item, title="Другое название")])
+    assert stale["status"] == "stale" and stale["issue"] == "catalog_binding"
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE docs SET tokens = ?", (b"b" * 12,))
+    invalid = deployment.bge_index_details(path, [item])
+    assert invalid["status"] == "invalid" and invalid["issue"] == "corpus_fingerprint"
+
+
+@pytest.fixture
+def bge_artifacts(tmp_path, monkeypatch):
+    from eval import bge_index as bge
+
+    index = tmp_path / "index.sqlite"
+    index.write_bytes(b"index")
+    model = tmp_path / "model"
+    model.mkdir()
+    for name in deployment.BGE_MODEL_FILES:
+        (model / name).write_text(name, encoding="utf-8")
+    monkeypatch.setattr(bge, "WEIGHTS_SHA", deployment.file_record(model / "pytorch_model.bin")["sha256"])
+    details = {"status": "present", "rows": 153329, "encoded": 153329, "corpus_sha256": "1" * 64}
+    monkeypatch.setattr(server, "bge_index_details", lambda path, items: dict(details))
+    return bge, index, model, details
+
+
+def test_bge_flows_through_all_search_entrypoints_and_closes_once(tmp_path, monkeypatch, bge_artifacts):
+    bge, index, model, details = bge_artifacts
+    instances = []
+    episode = {
+        "uid": "c:10035", "layer": "episode", "text": "Подруги находят незнакомца в санатории.", "score": .80,
+        "source": {"file": "data/ivi_scrape/episodes/series/10035.md", "url": "https://www.ivi.ru/watch/10035",
+                   "season": "Сезон 1", "episode": "Серия 1", "episode_id": 150050},
+    }
+
+    class Index:
+        rows = encoded = 153329
+        metadata = {"corpus_sha256": details["corpus_sha256"]}
+        canonical_urls = {}
+
+        def __init__(self, path, model_path, *, device):
+            assert (path, model_path, device) == (index, model, "cuda")
+            self.closed = 0
+            self.calls = []
+            instances.append(self)
+
+        def search_groups(self, query, *, groups, allowed_uids, top_k):
+            assert not self.closed
+            if query == "проверка индекса":
+                assert (groups, allowed_uids, top_k) == ({"card": ("card",)}, None, 1)
+                return {"card": [{"score": .5}]}
+            self.calls.append(query)
+            return {key: [episode] if key == "episodes" else [] for key in groups}
+
+        def close(self):
+            self.closed += 1
+
+    monkeypatch.setattr(bge, "BgeIndex", Index)
+    srv = server.make_server(port=0, scenes=tmp_path / "no-scenes", bge_index=index, bge_model=model, bge_device="cuda")
+    thread = threading.Thread(target=srv.serve_forever)
+    thread.start()
+
+    def http(path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = Request(f"http://127.0.0.1:{srv.server_port}{path}", data=data)
+        try:
+            response = urlopen(req, timeout=10)
+        except HTTPError as exc:
+            response = exc
+        with response:
+            return response.status, json.load(response)
+
+    try:
+        monkeypatch.setattr(deployment, "file_record", lambda path: pytest.fail("unexpected rehash"))
+        status, ready = http("/api/ready")
+        assert status == 200 and ready["ready"]
+        _, health = http("/api/health")
+        manifest = health["deployment"].copy()
+        snapshot = manifest.pop("snapshot_id")
+        assert health["modes"]["bge_m3"] == "active" and snapshot == deployment.digest(manifest)
+        assert manifest["artifacts"]["bge_m3"]["encoded"] == 153329
+        assert manifest["configuration"]["bge_device"] == "cuda"
+        body = {"query": "Хочу сериал, где три приятельницы вместе распутывают загадочное преступление", "k": 1}
+        responses = [
+            http("/api/search?" + urlencode(body)),
+            http("/api/search", body),
+            http("/api/search", {**body, "conversation_id": "bge-test", "snapshot_id": snapshot}),
+        ]
+        for status, response in responses:
+            assert status == 200 and response["snapshot_id"] == snapshot and not response["stub"]
+            assert len(response["hits"]) == 1 and response["hits"][0]["item"]["uid"] == episode["uid"]
+            assert response["trace"]["retrieval"]["bge_m3"]["status"] == "used"
+            assert response["trace"]["indexes"]["bge_m3"] == details["corpus_sha256"]
+        assert "context" not in responses[0][1] and "context" not in responses[1][1]
+        assert responses[2][1]["conversation_id"] == "bge-test" and responses[2][1]["context"]["turns"] == [body["query"]]
+        assert http("/api/search", {**body, "context": {"snapshot_id": "0" * 64}})[0] == 409
+        filtered = {**body, "query": "французские комедии", "conversation_id": "bge-pages", "snapshot_id": snapshot}
+        status, first = http("/api/search", filtered)
+        assert status == 200 and first["next_cursor"]
+        status, second = http("/api/search", {**filtered, "cursor": first["next_cursor"]})
+        assert status == 200 and second["trace_id"] == first["trace_id"] and second["snapshot_id"] == snapshot
+        assert second["hits"][0]["rank"] == 2 and second["context"] == first["context"]
+        assert len(instances) == 1 and len(instances[0].calls) == 3
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        thread.join()
+    srv.server_close()
+    assert instances[0].closed == 1
+
+
+@pytest.mark.parametrize("problem", ("partial", "wrong_weights", "probe_failure"))
+def test_failed_bge_is_visible_and_search_stays_available(tmp_path, monkeypatch, bge_artifacts, problem):
+    bge, index, model, details = bge_artifacts
+    closed = []
+
+    class Index:
+        def __init__(self, *args, **kwargs):
+            assert problem == "probe_failure"
+
+        def search_groups(self, *args, **kwargs):
+            raise RuntimeError("Device unavailable")
+
+        def close(self):
+            closed.append(True)
+
+    monkeypatch.setattr(bge, "BgeIndex", Index)
+    if problem == "partial":
+        details.update(status="partial", encoded=1)
+    if problem == "wrong_weights":
+        (model / "pytorch_model.bin").write_bytes(b"wrong weights")
+    mode = {"partial": "partial", "wrong_weights": "model_invalid", "probe_failure": "load_failed"}[problem]
+    with server.make_server(port=0, scenes=tmp_path / "no-scenes", bge_index=index, bge_model=model) as srv:
+        state = srv.RequestHandlerClass.state
+        assert state.readiness() == {"ready": False, "catalog_loaded": True, "issues": ["bge_m3_" + mode]}
+        health = state.health("legacy")
+        assert health["modes"]["bge_m3"] == health["deployment"]["artifacts"]["bge_m3"]["status"] == mode
+        assert state.search("французские комедии", 1)["hits"]
+        assert state.search_dialog("французские комедии", 1, None, None, None)["hits"]
+    assert closed == ([True] if problem == "probe_failure" else [])
+
+
+def test_closing_state_waits_for_in_flight_search(tmp_path, monkeypatch):
+    state = server.State(scenes_path=tmp_path / "no-scenes")
+    started = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+    waiting_for_search = threading.Event()
+    state._bge_index = SimpleNamespace(close=closed.set)
+    original_wait = state._requests.wait_for
+
+    def wait_for_active_search(finished):
+        waiting_for_search.set()
+        return original_wait(finished)
+
+    monkeypatch.setattr(state._requests, "wait_for", wait_for_active_search)
+
+    def search():
+        with state._search_scope():
+            started.set()
+            release.wait(timeout=5)
+
+    worker = threading.Thread(target=search)
+    worker.start()
+    assert started.wait(timeout=2)
+    shutdown = threading.Thread(target=state.close)
+    shutdown.start()
+    try:
+        assert waiting_for_search.wait(timeout=2)
+        assert not closed.is_set()
+        with pytest.raises(server.SearchUnavailable), state._search_scope():
+            pytest.fail("A new query used the closing index")
+    finally:
+        release.set()
+        worker.join(timeout=2)
+        shutdown.join(timeout=2)
+    assert closed.is_set()

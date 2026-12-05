@@ -3,7 +3,7 @@
 Run against either the default lexical server or a server launched with E5:
     python -m eval.foundation_smoke
     python -m eval.foundation_smoke --url http://127.0.0.1:18767 --mode e5
-The requested mode must match the server's reported indexes. Both modes
+The requested mode must match the server's reported indexes. All modes
 must satisfy the same public contracts. Exit 1 means a failed check.
 """
 from __future__ import annotations
@@ -35,9 +35,14 @@ class Smoke:
         require(health.get('service') == 'ivi-foundation' and bool(health.get('build')),
                 'Expected a server with foundation build metadata')
         require(health.get('ui') == 'seans', 'Expected the React application')
-        expected = 'active' if mode == 'e5' else 'off'
-        require(health.get('modes') == {'scene_fts': 'active', 'scene_e5': expected, 'plot_e5': expected},
-                f'Unexpected indexes in {mode} mode: {health.get("modes")}')
+        modes = health.get('modes', {})
+        if mode == 'auto':
+            mode = 'bge' if modes.get('bge_m3') == 'active' else 'e5' if modes.get('scene_e5') == 'active' else 'default'
+        e5 = 'active' if mode == 'e5' else 'off'
+        bge = 'active' if mode == 'bge' else 'off'
+        require(modes.get('scene_fts') == 'active' and modes.get('scene_e5') == e5
+                and modes.get('plot_e5') == e5 and modes.get('bge_m3', 'off') == bge,
+                f'Unexpected indexes in {mode} mode: {modes}')
         return health
 
     def post(self, query, conversation=None, expected=200, **extra):
@@ -256,7 +261,7 @@ SCENARIOS = ('title', 'film_series', 'filters', 'actor', 'duration', 'plot', 'qu
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:8765')
-    parser.add_argument('--mode', choices=('default', 'e5'), default='default')
+    parser.add_argument('--mode', choices=('auto', 'default', 'e5', 'bge'), default='auto')
     parser.add_argument('--revision', help='Deployed server revision/configuration label; not inferred from local git')
     parser.add_argument('--timeout', type=float, default=90)
     parser.add_argument('--output', type=Path, help='Write report including all HTTP requests and responses')

@@ -1,9 +1,11 @@
 import json
 import re
+import sys
 import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -85,6 +87,7 @@ def test_health_and_static(base_url):
     assert health["service"] == "ivi-foundation" and health["ui"] == "legacy"
     assert len(bytes.fromhex(health["build"])) == 6
     assert health["modes"]["scene_e5"] == health["modes"]["plot_e5"] == "off"
+    assert health["modes"]["bge_m3"] == "off"
     st, hdr, body = _get(base_url + "/")
     assert st == 200 and "text/html" in hdr["Content-Type"] and "<html" in body.decode()
     assert _get(base_url + "/app.js")[0] == 200
@@ -94,17 +97,44 @@ def test_health_and_static(base_url):
 
 
 def test_optional_modes_before_and_after_loading(tmp_path):
-    from types import SimpleNamespace
-
     scene_db = tmp_path / "scenes.db"
     state = server.State(scenes_path=scene_db, scene_vectors=tmp_path / "scene",
                          plot_vectors=tmp_path / "plot", scene_model=tmp_path / "model")
-    assert state.modes() == {"scene_fts": "missing", "scene_e5": "pending", "plot_e5": "pending"}
+    assert state.modes() == {"scene_fts": "missing", "scene_e5": "pending", "plot_e5": "pending", "bge_m3": "off"}
     scene_db.touch()
     state._dialog = SimpleNamespace(vectors=None, plot=SimpleNamespace(vector_version="v1"))
     # The running snapshot keeps its original inputs until a restart.
-    assert state.modes() == {"scene_fts": "missing", "scene_e5": "off", "plot_e5": "active"}
+    assert state.modes() == {"scene_fts": "missing", "scene_e5": "off", "plot_e5": "active", "bge_m3": "off"}
     assert server.State(scenes_path=scene_db).modes()["scene_fts"] == "invalid"
+
+
+def test_bge_cli_uses_environment_and_allows_overrides(tmp_path, monkeypatch):
+    env_index, cli_index = tmp_path / "env.sqlite", tmp_path / "cli.sqlite"
+    model = tmp_path / "model"
+    (tmp_path / "index.html").touch()
+    monkeypatch.setattr(server, "SEANS_WEB_DIR", tmp_path)
+    monkeypatch.setenv("IVI_BGE_INDEX", str(env_index))
+    monkeypatch.setenv("IVI_BGE_MODEL", str(model))
+    monkeypatch.setenv("IVI_BGE_DEVICE", "mps")
+    calls = []
+
+    class Server:
+        def __enter__(self):
+            return SimpleNamespace(server_address=("127.0.0.1", 0), serve_forever=lambda: None)
+
+        def __exit__(self, *exc):
+            pass
+
+    def make_server(*args, **kwargs):
+        calls.append((kwargs["bge_index"], kwargs["bge_model"], kwargs["bge_device"]))
+        return Server()
+
+    monkeypatch.setattr(server, "make_server", make_server)
+    monkeypatch.setattr(sys, "argv", ["server"])
+    server.main()
+    monkeypatch.setattr(sys, "argv", ["server", "--bge-index", str(cli_index), "--bge-device", "cpu"])
+    server.main()
+    assert calls == [(env_index, model, "mps"), (cli_index, model, "cpu")]
 
 
 def test_examples(base_url):

@@ -30,6 +30,15 @@ docker compose up --build
 
 Сборка готовит React и SQLite-индекс реплик. Compose резервирует для распаковки индекса временную файловую систему размером до 700 МиБ. При первом поиске Python загружает каталог и строит индекс описаний в памяти. [«Сеанс» на порту 8765](http://127.0.0.1:8765/)
 
+Для поиска по смыслу с готовым индексом `build/bge-m3/full.sqlite` и весами `build/bge-m3/model` используйте тот же порт. Профиль монтирует локальные данные только для чтения и выполняет модель на CPU внутри Docker. Сборка для индексации на Apple Silicon использует Metal на хосте.
+
+```bash
+docker compose -f compose.yaml -f compose.bge.yaml up -d --build --wait seans
+python3 -m eval.bge_http --url http://127.0.0.1:8765
+```
+
+Запись `COMPOSE_FILE=compose.yaml:compose.bge.yaml` в локальном `.env` выбирает этот профиль для следующих обычных `docker compose up`. Готовность подтверждает `modes.bge_m3=active` в `/api/health`. Команды подготовки и проверки корпуса приведены в описании пилота. [Полный индекс и измерения](tasks/T-0023-semantic-retrieval-comparison.md) · [Поиск в браузере](http://127.0.0.1:8765/)
+
 Локальный запуск с Python 3.12+ и Node.js 22.
 
 ```bash
