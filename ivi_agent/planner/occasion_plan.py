@@ -109,8 +109,8 @@ def make_vote(session, tools, calls: list, allowed: set[str], matches: tuple):
     from ..occasions import occasion_preferences, score_occasion
     from .tools import ToolResult
 
-    tones = tuple(c.tone for c in calls if c.tool == "tone_profile" and not c.excluded)
-    ignored_tones = {c.tone for c in calls if c.tool == "tone_profile" and c.excluded}
+    tones = tuple(c.tone for c in calls if c.tool == "tone_profile" and c.tone is not None and not c.excluded)
+    ignored_tones = {c.tone for c in calls if c.tool == "tone_profile" and c.tone is not None and c.excluded}
     filters = [c for c in calls if c.tool == "catalog_filter"]
     genres = tuple(g for c in filters for g in (*c.genres_all, *c.genres_any))
     if {"Ужасы", "Триллеры"}.intersection(genres):

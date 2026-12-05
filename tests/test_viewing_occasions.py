@@ -1,6 +1,5 @@
 import json
 from dataclasses import replace
-from typing import get_args
 
 import pytest
 
@@ -20,7 +19,7 @@ from ivi_agent.occasions import (
 from ivi_agent.planner.contract import version_fields
 from ivi_agent.planner.llm import LLMResult
 from ivi_agent.planner.router import PlannerRouter
-from ivi_agent.planner.schema import ToneProfile, json_schema
+from ivi_agent.planner.schema import json_schema
 from ivi_agent.planner.validate import CatalogDictionary, parse_step, validate_step
 from ivi_agent.session_search import SessionSearch
 from ivi_agent.types import Item
@@ -36,7 +35,11 @@ def session():
 def test_catalogue_specs_use_planner_tone_enum_and_distinct_phrases():
     assert VERSION == "viewing-occasions-v1"
     assert 15 <= len(OCCASIONS) <= 25
-    assert set(TONE_LABELS) == set(get_args(ToneProfile.model_fields["tone"].annotation))
+    definitions = json_schema(occasions=True)["$defs"]
+    tone = definitions["ToneProfile"]["properties"]["tone"]
+    tone_enum = next(option["enum"] for option in tone.get("anyOf", [tone]) if "enum" in option)
+    occasion_enum = definitions["OccasionRequest"]["properties"]["tones"]["items"]["enum"]
+    assert set(TONE_LABELS) == set(tone_enum) == set(occasion_enum)
     assert len({phrase.casefold() for spec in OCCASIONS.values() for phrase in spec.phrases}) == sum(
         len(spec.phrases) for spec in OCCASIONS.values())
     assert all(spec.explain and 3 <= len(spec.refine) <= 4 for spec in OCCASIONS.values())
