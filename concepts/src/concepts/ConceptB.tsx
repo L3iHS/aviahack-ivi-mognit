@@ -1,80 +1,159 @@
 import { useState } from 'react'
-import { AskPanel } from '../components/AskPanel'
-import { CompactSearch } from '../components/CompactSearch'
-import { DetailSheet } from '../components/Evidence'
+import { DetailSheet } from '../components/Detail'
 import { Poster, SkeletonCards } from '../components/FilmCard'
-import { Landing, ShowMore } from '../components/Landing'
+import { Landing } from '../components/Landing'
 import { PosterCell } from '../components/PosterCell'
+import { SmartField } from '../components/SmartField'
+import { BotAvatar } from '../components/Tip'
+import { Thread } from '../components/Thread'
 import { useSession } from '../hooks/useSession'
 
-/** Концепция Б: афиша. Поиск сворачивается в шапку, вопрос задаётся из выдачи. */
+const EDGE = 'px-[clamp(1rem,4vw,4rem)]'
+
+function plural(n: number) {
+  const m = n % 10
+  const h = n % 100
+  if (h >= 11 && h <= 14) return 'вариантов'
+  if (m === 1) return 'вариант'
+  if (m >= 2 && m <= 4) return 'варианта'
+  return 'вариантов'
+}
+
 export function ConceptB() {
   const s = useSession()
-  const [askFor, setAskFor] = useState<{ filmId: string | null } | null>(null)
+  const [field, setField] = useState<'search' | 'help' | null>(null)
 
-  if (s.status !== 'ready') return <Landing session={s} />
+  if (s.status !== 'ready' || !s.result) return <Landing session={s} />
 
   const [lead, ...rest] = s.shown
-  const askFilm = askFor?.filmId ? (s.shown.find((f) => f.id === askFor.filmId) ?? null) : null
-  const openAsk = (filmId: string | null) => {
-    s.openDetail(null)
-    setAskFor({ filmId })
-  }
+  const side = rest.slice(0, 2)
+  const tail = rest.slice(2)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
-      <div className="sticky top-20 z-20 -mx-4 flex flex-wrap items-center gap-x-4 gap-y-2 bg-bg/85 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-        <h2 className="min-w-[12rem] flex-1 font-display text-lg font-medium text-balance">{s.result?.title}</h2>
-        <CompactSearch session={s} />
-      </div>
+    <div className="w-full pb-24">
+      <header className="sticky top-20 z-40 bg-bg/60 backdrop-blur-md">
+        <div className={`${EDGE} flex items-center justify-between gap-3 py-3`}>
+          <h2 className="min-w-0 truncate font-display text-lg font-semibold sm:text-xl">
+            Нашёл {s.total} {plural(s.total)}
+          </h2>
+          <div className="flex items-center gap-2">
+            <SmartField
+              open={field === 'help'}
+              onOpenChange={(v) => setField(v ? 'help' : null)}
+              label="Помощник"
+              icon={<BotAvatar className="size-6" />}
+              collapsedRem={9.5}
+              placeholder="Спросите о подборке"
+              submitLabel="Спросить"
+              busy={s.thinking}
+              onSubmit={(t) => s.ask(t, null)}
+              panel={
+                (s.messages.length > 0 || s.thinking) && (
+                  <div className="mt-2 max-h-[55vh] w-full animate-pop overflow-y-auto rounded-3xl border border-white/10 bg-surface/95 p-4 shadow-2xl backdrop-blur-xl">
+                    <Thread messages={s.messages} thinking={s.thinking} />
+                  </div>
+                )
+              }
+            />
+            <SmartField
+              open={field === 'search'}
+              onOpenChange={(v) => setField(v ? 'search' : null)}
+              label="Новый поиск"
+              icon={
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              }
+              collapsedRem={9.75}
+              placeholder="Опишите, что хотите посмотреть"
+              submitLabel="Искать"
+              onSubmit={(t) => {
+                setField(null)
+                void s.search(t)
+              }}
+            />
+          </div>
+        </div>
+      </header>
 
-      <div key={s.runId} className="mb-8 mt-2 flex animate-rise flex-wrap items-center gap-2">
-        {s.result?.conditions.map((c) => (
-          <span key={c} className="rounded-full bg-raised px-3 py-1 text-sm">{c}</span>
+      <div className={`${EDGE} mb-6 flex flex-wrap items-center gap-x-3 gap-y-2`}>
+        {s.result.conditions.map((c) => (
+          <span key={c} className="rounded-full bg-white/[0.06] px-3 py-1 text-sm text-muted">
+            {c}
+          </span>
         ))}
-        <button
-          type="button"
-          onClick={() => openAsk(null)}
-          aria-expanded={askFor !== null && !askFor.filmId}
-          className="rounded-full border border-line px-4 py-2 text-base font-medium transition hover:border-muted"
-        >
-          Спросить о подборке
-        </button>
-        {s.notice && <p className="w-full text-base text-accent" role="status">{s.notice}</p>}
+        {s.result.story && <span className="text-base italic text-fg/80">{s.result.story}</span>}
+        {s.notice && (
+          <span role="status" className="animate-fade text-sm text-accent">
+            {s.notice}
+          </span>
+        )}
       </div>
 
       {lead && (
-        <section key={`${s.runId}-${lead.id}`} className="mb-12 grid animate-rise gap-6 sm:grid-cols-[minmax(0,18rem)_1fr] sm:gap-10" aria-label="Лучшее совпадение">
-          <button type="button" onClick={() => s.openDetail(lead.id)} aria-label={`${lead.title}: подробности`} className="rounded-2xl transition hover:-translate-y-1">
-            <Poster film={lead} className="shadow-[0_30px_60px_-20px_rgb(0_0_0/0.9)]" />
-          </button>
-          <div className="flex flex-col justify-center gap-4">
-            <p className="text-sm font-medium text-accent">Лучшее совпадение</p>
-            <h3 className="font-display text-2xl font-medium leading-tight text-balance sm:text-4xl">{lead.title}</h3>
-            <p className="text-sm text-muted">{lead.year} · {lead.kind} · {lead.durationMin} мин</p>
-            <p className="text-xl leading-snug text-pretty">{lead.reason}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => s.openDetail(lead.id)} className="rounded-full bg-fg px-5 py-3 text-base font-semibold text-bg">
+        <section aria-label="Лучшее совпадение" className={`${EDGE} mb-10 flex flex-col gap-8 lg:flex-row lg:items-start`}>
+          <div className="flex min-w-0 flex-1 gap-5 sm:gap-8">
+            <button
+              type="button"
+              onClick={() => s.openDetail(lead.id)}
+              aria-label={`${lead.title}: подробности`}
+              className="w-32 shrink-0 rounded-xl transition hover:-translate-y-1 sm:w-44 lg:w-52"
+            >
+              <Poster film={lead} />
+            </button>
+            <div className="flex min-w-0 flex-col justify-center gap-2 sm:gap-3">
+              <p className="text-sm font-medium text-accent">Лучшее совпадение</p>
+              <h3 className="font-display text-2xl font-semibold leading-tight text-balance sm:text-4xl">{lead.title}</h3>
+              <p className="text-sm text-muted">
+                {lead.year} · {lead.kind} · {lead.durationMin} мин
+              </p>
+              <p className="max-w-prose text-base leading-relaxed text-pretty sm:text-lg">{lead.reason}</p>
+              <button
+                type="button"
+                onClick={() => s.openDetail(lead.id)}
+                className="mt-1 w-fit rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-bg transition hover:brightness-90"
+              >
                 Подробности
               </button>
-              <button type="button" onClick={() => openAsk(lead.id)} className="rounded-full border border-line px-5 py-3 text-base font-medium hover:border-muted">
-                Спросить об этом фильме
-              </button>
             </div>
+          </div>
+          <div className="hidden gap-5 lg:flex">
+            {side.map((f, i) => (
+              <PosterCell key={f.id} film={f} index={i + 1} onOpen={s.openDetail} className="w-40 xl:w-44" active={s.detail?.id === f.id} />
+            ))}
           </div>
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-        {rest.map((f, i) => (
-          <PosterCell key={f.id} film={f} index={i + 1 >= s.freshFrom ? i + 1 - s.freshFrom : 0} onOpen={s.openDetail} />
+      <div className={`${EDGE} grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]`}>
+        {side.map((f, i) => (
+          <PosterCell key={f.id} film={f} index={i + 1} onOpen={s.openDetail} className="lg:hidden" active={s.detail?.id === f.id} />
         ))}
-        {s.loadingMore && <SkeletonCards count={5} className="contents" />}
+        {tail.map((f, i) => (
+          <PosterCell key={f.id} film={f} index={Math.max(0, i - s.freshFrom + 3)} onOpen={s.openDetail} active={s.detail?.id === f.id} />
+        ))}
       </div>
-      <ShowMore session={s} className="mt-10" />
 
-      {askFor && <AskPanel session={s} film={askFilm} onClose={() => setAskFor(null)} />}
-      {s.detail && <DetailSheet film={s.detail} onClose={() => s.openDetail(null)} onAsk={() => openAsk(s.detail!.id)} />}
+      {s.loadingMore && <SkeletonCards count={4} className={`${EDGE} mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]`} />}
+
+      <div className="mt-12 flex flex-col items-center gap-3">
+        <p className="text-sm text-muted" role="status">
+          Показано {s.shown.length} из {s.total}
+        </p>
+        {s.hasMore && (
+          <button
+            type="button"
+            onClick={() => void s.showMore()}
+            disabled={s.loadingMore}
+            className="rounded-full border border-white/10 bg-white/[0.06] px-6 py-3 text-base font-medium transition hover:border-white/30 disabled:opacity-50"
+          >
+            Показать ещё
+          </button>
+        )}
+      </div>
+
+      {s.detail && <DetailSheet film={s.detail} session={s} onClose={() => s.openDetail(null)} />}
     </div>
   )
 }

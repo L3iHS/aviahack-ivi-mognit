@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Backdrop, ReviewPanel, ReviewProvider } from './components/Review'
 import { ConceptA } from './concepts/ConceptA'
 import { ConceptB } from './concepts/ConceptB'
 import { ConceptC } from './concepts/ConceptC'
@@ -34,14 +35,18 @@ const concepts = [
 ]
 
 export default function App() {
-  const [id, setId] = useState('a')
+  const [id, setId] = useState('b')
   const [showNote, setShowNote] = useState(false)
+  const [showReview, setShowReview] = useState(false)
   const current = concepts.find((c) => c.id === id)!
   const View = current.view
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <nav className="sticky top-0 z-30 flex h-20 items-center gap-3 border-b border-line bg-bg/85 px-4 backdrop-blur sm:px-6" aria-label="Концепции">
+    <ReviewProvider>
+    <div className="relative isolate flex min-h-dvh flex-col">
+      <Backdrop />
+      {showReview && <ReviewPanel />}
+      <nav className="sticky top-0 z-50 flex h-20 items-center gap-3 border-b border-white/10 bg-bg/70 px-4 backdrop-blur-md sm:px-6" aria-label="Концепции">
         <span className="hidden font-display text-lg font-medium sm:block">Сеанс</span>
         <div role="tablist" className="no-scrollbar flex flex-1 gap-1 overflow-x-auto rounded-full bg-raised p-1 sm:flex-none">
           {concepts.map((c) => (
@@ -58,9 +63,17 @@ export default function App() {
         </div>
         <button
           type="button"
+          onClick={() => setShowReview((v) => !v)}
+          aria-expanded={showReview}
+          className="ml-auto shrink-0 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-muted"
+        >
+          Ревью
+        </button>
+        <button
+          type="button"
           onClick={() => setShowNote((v) => !v)}
           aria-expanded={showNote}
-          className="ml-auto shrink-0 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-muted"
+          className="shrink-0 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-muted"
         >
           О концепции
         </button>
@@ -79,5 +92,6 @@ export default function App() {
         <View />
       </main>
     </div>
+    </ReviewProvider>
   )
 }
