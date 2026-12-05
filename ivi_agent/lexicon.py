@@ -383,6 +383,13 @@ def concept_stems(cid: str) -> tuple[str, ...]:
 EXPANSION_FACTOR = 0.6
 
 
+@lru_cache(maxsize=None)
+def topic_vocabulary(cid: str) -> frozenset[str]:
+    """Distinct single-word signals used to corroborate a short subject in prose."""
+    return frozenset(stem_word(raw.rstrip("*")) for raw in (*CONCEPTS[cid].triggers, *CONCEPTS[cid].syn)
+                     if " " not in raw)
+
+
 def expand_query(stems: list[str]) -> dict[str, float]:
     """Расширение запроса: исходные стемы с весом 1.0 + стемы лексики активированных понятий
     с весом concept.weight * 0.6 (не перекрывают исходные). Принимает уже стемленные слова."""

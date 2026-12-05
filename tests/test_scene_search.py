@@ -136,3 +136,26 @@ def test_short_concept_query_preserves_source_paraphrase_and_does_not_drop_unkno
     assert [h.uid for h in index.search('военный самолет')] == ['m:1']
     assert not index.search('Наполеон самолет')
     index.close()
+
+
+def test_recover_short_quote_requires_unambiguous_adjacent_track_words(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue("Мой полосатый дирижабль уже здесь."),
+                                        cue("Увы, полосатый воздушный дирижабль исчез.")])
+    try:
+        assert index.recover_quote("полосатый дирижабзь") == "полосатый дирижабль"
+        assert index.recover_quote("мой полосатый дирижабзь") == "мой полосатый дирижабль"
+        assert not index.recover_quote("дирижабзь полосатый")
+        assert not index.recover_quote("полосатый дирижабль")
+        assert not index.recover_quote("полосатый крокодил")
+    finally:
+        index.close()
+
+
+def test_distinctive_exclamation_requires_spoken_form_and_one_title(tmp_path):
+    index, _ = fixture_index(tmp_path, [cue("А ну, полосатый дирижабль! Где загадочное письмо?"),
+                                        cue("Летит почтовый голубь! Полосатый дирижабль прилетел.")])
+    try:
+        assert not index.is_distinctive_exclamation(["полосатый", "дирижабль"])
+        assert not index.is_distinctive_exclamation(["почтовый", "голубь"])
+    finally:
+        index.close()

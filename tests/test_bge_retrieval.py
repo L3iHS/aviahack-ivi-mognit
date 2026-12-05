@@ -150,3 +150,34 @@ def test_bare_title_mention_and_literal_quote_take_different_routes(session, tmp
     finally:
         session.scene.close()
         session.scene = None
+
+
+@pytest.mark.parametrize(("query", "topic", "country"), [
+    ("Хочу милую корейскую дораму про врачей, только без мрачняка и чернухи.", "Врачи и медицина", "Южная Корея"),
+    ("Российские сериалы про учителей", "Учителя и педагоги", "Россия"),
+])
+def test_short_profession_searches_whole_title_descriptions(session, query, topic, country):
+    session.bge_index.rows = {}
+    session.bge_index.calls.clear()
+    response = session.search(query).response
+    words, groups, eligible = session.bge_index.calls[-1]
+    assert words == topic and groups == {"synopses": GROUPS["synopses"]}
+    assert response.hits and all(hit.item.uid in eligible and country in hit.item.country
+                                 and hit.item.kind == "series" for hit in response.hits)
+    if country == "Южная Корея":
+        uids = [hit.item.uid for hit in response.hits]
+        assert "c:14910" in uids[:3] and "c:13707" in uids[:3]
+        assert "c:22751" not in uids
+
+
+def test_short_topic_can_use_corroborating_description_below_cosine_cutoff(session):
+    session.bge_index.rows = {"synopses": [
+        passage("c:14910", "description", "Врачи встретились в больнице.", "data/ivi_scrape/description/series/14910.md",
+                url="https://www.ivi.ru/watch/vrachi-neotlozhki", score=.43),
+        passage("c:22751", "description", "Он обратился к врачу.", "data/ivi_scrape/description/series/22751.md",
+                url="https://www.ivi.ru/watch/u-moego-bossa-opredelennyie-vkusyi", score=.45),
+    ]}
+    result = session.search("Корейские сериалы про врачей").response
+    accepted = result.trace["retrieval"]["bge_m3"]["groups"]["synopses"]["accepted"]
+    assert [(row["uid"], row["rule"]) for row in accepted] == [("c:14910", "topic_text_support")]
+    assert "c:22751" not in {hit.item.uid for hit in result.hits}

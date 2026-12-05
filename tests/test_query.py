@@ -270,8 +270,8 @@ def test_conflict_years():
     assert any(r.startswith("CONFLICT:") and "year_min" in r for r in p.reasons)
 
 
-def test_conflict_kids_horror():
-    assert any(r.startswith("CONFLICT:") for r in parse_query("детские ужасы").reasons)
+def test_kids_horror_is_a_catalog_intersection():
+    assert not any(r.startswith("CONFLICT:") for r in parse_query("детские ужасы").reasons)
 
 
 @pytest.mark.parametrize("q,who", [

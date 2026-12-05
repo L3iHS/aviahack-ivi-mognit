@@ -1458,8 +1458,6 @@ def parse_query(raw: str) -> QueryPlan:
         conflicts.append(f"CONFLICT: year_min={c.year_min} больше year_max={c.year_max} -- ни одна позиция не подойдёт")
     if c.rating_min is not None and c.rating_min > 10:
         conflicts.append("CONFLICT: rating_min выше максимума шкалы 10")
-    if c.age_max is not None and c.age_max <= 6 and ("Ужасы" in c.genres_all):
-        conflicts.append("CONFLICT: детская аудитория (age_max ≤ 6) и жанр «Ужасы» несовместимы")
     if "Для взрослых" in c.tags_all and c.age_max is not None and c.age_max <= 12:
         conflicts.append("CONFLICT: метка «Для взрослых» и ограничение по возрасту противоречат друг другу")
     for tm in must:

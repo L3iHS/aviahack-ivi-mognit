@@ -118,3 +118,60 @@ def test_p161_credits_remain_searchable_unless_role_is_verified(session):
                 assert review["role"] == "narrator" and review["source_url"] and review["source_label"]
             else:
                 assert row["uid"] in credit._uids[pid]
+
+
+def test_child_horror_checks_catalog_and_applies_age(session):
+    result = session.search(CASES["H06"]["query"]).response
+    assert not result.hits
+    assert result.plan.semantic_text == ""
+    assert result.trace["why_empty"] == "no_catalogue_candidates"
+    assert result.plan.constraints.age_max == 6
+    assert result.plan.constraints.countries_any == {"Япония"}
+    assert result.plan.constraints.genres_all == {"Ужасы"}
+    canadian = session.search("Посоветуйте канадский ужастик, который можно показать шестилетнему ребёнку.").response
+    assert "m:554939" in {hit.item.uid for hit in canadian.hits}
+    assert all(hit.item.age <= 6 and "Ужасы" in hit.item.genres for hit in canadian.hits)
+
+
+def test_inflected_title_offers_versions_with_results(session):
+    result = session.search(CASES["H07"]["query"])
+    assert result.response.trace["strategy"] == "title"
+    assert result.clarification is None and "версию" in result.response.message
+    assert {hit.item.uid for hit in result.response.hits} == {"m:478494", "c:7305"}
+    assert len(result.suggestions) == 2
+    for option in result.suggestions:
+        chosen = session.search(option["query"], result.context).response
+        assert len(chosen.hits) == 1
+        assert str(chosen.hits[0].item.year_from) in option["label"]
+    assert not session.search("Брат").suggestions
+
+
+@pytest.mark.parametrize(("phrase", "minutes"), [
+    ("часа полтора", 90), ("часа два", 120), ("около 90 минут", 90), ("примерно полтора часа", 90),
+])
+def test_approximate_duration_is_a_preference_for_nearby_verified_times(session, phrase, minutes):
+    result = session.search(f"Подбери фильмы {phrase}")
+    assert result.response.plan.semantic_text == ""
+    assert f"Около {minutes} минут" in result.interpretation["preferences"]
+    assert not any("длительности" in warning for warning in result.response.warnings)
+    distances = [hit.score_parts.get("runtime_distance_seconds", float("inf")) for hit in result.response.hits]
+    assert len(distances) > 3 and distances == sorted(distances) and distances[0] < 60
+    assert any(hit.item.uid for hit in result.response.hits if (runtime := session.credit.runtime(hit.item.uid))
+               and runtime["minutes"] > minutes)
+    for hit in result.response.hits:
+        reasons = [reason for reason in hit.reasons if reason.source == "ivi:duration"]
+        assert bool(reasons) == bool(session.credit.runtime(hit.item.uid))
+
+
+def test_approximate_runtime_preserves_limits_quotes_and_conflicts(session):
+    strict = session.search("Фильм часа полтора максимум").interpretation
+    assert "До 90 минут" in strict["strict"] and not strict["preferences"]
+    quote = "Мы ждали часа полтора"
+    quoted = session.search(f"Ищу фильм с репликой «{quote}»")
+    assert quoted.response.plan.semantic_text == quote
+    assert "Около 90 минут" not in quoted.interpretation["preferences"]
+    assert not session.search("Ужасы без ужасов, около 90 минут").response.hits
+    previous = session.search("Французские комедии")
+    refined = session.search("часа полтора", previous.context)
+    assert "Около 90 минут" in refined.interpretation["preferences"]
+    assert refined.response.plan.constraints.countries_any == {"Франция"}

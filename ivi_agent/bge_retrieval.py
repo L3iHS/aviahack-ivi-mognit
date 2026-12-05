@@ -6,6 +6,7 @@ import logging
 import re
 from time import perf_counter
 
+from . import lexicon
 from .text import stems
 from .types import Item, Reason
 
@@ -133,18 +134,23 @@ def _reason(row, item: Item, query_words, collision, canonical_url):
                           "catalog:synopsis" if layer == "card" else "ivi:description", url, **common)
 
 
-def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_only=False):
+def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_only=False, topic=None):
     started = perf_counter()
     trace = {"groups": {}, "selected_uids": [], "count": 0}
     words = set(stems(story))
     anchors = {w[:5] for w in words if len(w) >= 4}
-    if index is None or strict_quote or len(words) < 2:
+    if index is None or strict_quote or (len(words) < 2 and not topic):
         trace["status"] = ("disabled" if index is None else "exact_quote_only" if strict_quote
                            else "short_query" if words else "no_story")
         return [], trace
     layers_by_group = {**GROUPS, "episodes": ("episode",)} if episode_only else GROUPS
+    query = story
+    if topic:
+        layers_by_group = {"synopses": GROUPS["synopses"]}
+        query = lexicon.concept_name(topic)
+        words.update(lexicon.topic_vocabulary(topic))
     try:
-        groups = index.search_groups(story, groups=layers_by_group, top_k=POOL, allowed_uids=eligible)
+        groups = index.search_groups(query, groups=layers_by_group, top_k=POOL, allowed_uids=eligible)
     except (OSError, RuntimeError, ValueError):
         LOG.warning("BGE passage search unavailable", exc_info=True)
         trace.update(status="unavailable", ms=round((perf_counter() - started) * 1000, 2))
@@ -171,7 +177,7 @@ def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_
             else:
                 supported = strong or (score >= .55 and gap >= .05)
             narrow_prose = tail is None and group != "subtitles"
-            if not supported and not narrow_prose:
+            if not supported and not (narrow_prose or topic):
                 continue
             item = items[uid]
             collision = item.kind == "series" and item.id in movie_ids
@@ -180,17 +186,18 @@ def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_
             if not reason:
                 continue
             if not supported:
-                # With a restrictive year/country there may be just two
-                # titles. Require a majority of content anchors in the actual
-                # displayed prose instead of manufacturing a cosine percentile.
+                # Corroborate a short topic with distinct terms from the displayed
+                # passage. For narrow pools require a majority of query anchors.
                 excerpt = reason.text.partition(". ")[2]
                 matching = anchors.intersection(w[:5] for w in stems(excerpt))
+                if topic:
+                    matching = lexicon.topic_vocabulary(topic).intersection(stems(excerpt))
                 if len(matching) < max(2, len(anchors) // 2 + 1):
                     continue
             by_uid[uid] = (score, reason)
             decisions.append({"uid": uid, "layer": reason.layer, "passage_id": row.get("id"),
                               "score": round(score, 4), "rule": ("strong" if strong else
-                                      "separated" if supported else "narrow_text_support")})
+                                      "separated" if supported else "topic_text_support" if topic else "narrow_text_support")})
         selected.extend(by_uid.values())
         trace["count"] += len(rows)
         trace["groups"][group] = {"count": len(rows), "candidate_uids": list(dict.fromkeys(r["uid"] for r in rows)),

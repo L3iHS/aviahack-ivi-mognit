@@ -26,7 +26,7 @@ import numpy as np
 
 from . import lexicon
 from .text import STOPWORDS, char_ngrams, normalize, stem_word
-from .text import tokens as _tokens
+from .text import bounded_osa_distance as _osa, tokens as _tokens
 from .data import normalize_country
 from .rating_prior import rating_percentiles
 from .types import Constraints, Item, QueryPlan
@@ -200,25 +200,6 @@ def unsupported_names(plan: QueryPlan) -> set[str]:
             if len(w) > 2:
                 out.add(w)
     return out
-
-
-def _osa(a: str, b: str, limit: int) -> int:
-    """Расстояние Дамерау–Левенштейна (optimal string alignment) с ранним выходом > limit."""
-    la, lb = len(a), len(b)
-    prev2 = None
-    prev = list(range(lb + 1))
-    for i in range(1, la + 1):
-        cur = [i] + [0] * lb
-        for j in range(1, lb + 1):
-            c = 0 if a[i - 1] == b[j - 1] else 1
-            v = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + c)
-            if prev2 is not None and i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
-                v = min(v, prev2[j - 2] + 1)
-            cur[j] = v
-        if min(cur) > limit:
-            return limit + 1
-        prev2, prev = prev, cur
-    return prev[lb]
 
 
 # ---------------------------------------------------------------- результат запроса

@@ -566,3 +566,71 @@ def test_merged_streams_cannot_reintroduce_an_ineligible_hit(search, monkeypatch
 ])
 def test_quote_source_question(question, expected):
     assert split_literal_quote(question) == expected
+
+
+def test_misspelled_bare_quote_uses_verbatim_track_evidence(search):
+    for query in ("гнида чернохопая", "мне гнида чернохопая"):
+        status, result = search(query, "misspelled-quote")
+        assert status == 200 and result["hits"][0]["item"]["uid"] == "m:33531"
+        reason = result["hits"][0]["reasons"][0]
+        assert reason["match_kind"] == "lexical" and "гнида черножопая" in reason["text"]
+        assert "доступных субтитрах" in result["message"]
+        assert not any("гида" in warning for warning in result["warnings"])
+
+
+def test_unconfirmed_spelling_in_plot_recall_is_not_reported(search):
+    status, result = search("Смотрел фильм от тех, кто снял «1+1»: двое мужиков возятся "
+                            "с аутистами и трудными подростками. Забыл название.", "recall-spelling")
+    assert status == 200 and not any("артистами" in warning for warning in result["warnings"])
+
+
+@pytest.mark.parametrize(("query", "kind"), [
+    ("гнида черножопая", "exact"),
+    ("«гнида черножопая»", "exact"),
+    ("«гнида чернохопая»", "lexical"),
+    ("Цитата «гнида чернохопая»", "lexical"),
+])
+def test_short_spoken_pair_and_quoted_spelling(search, query, kind):
+    status, result = search(query, "spoken-pair")
+    assert status == 200 and result["hits"][0]["item"]["uid"] == "m:33531"
+    assert result["hits"][0]["reasons"][0]["match_kind"] == kind
+    assert ("Дословная реплика" in result["interpretation"]["strict"]) == (kind == "exact")
+
+
+def test_explicit_verbatim_request_preserves_spelling(search):
+    _, result = search("Ищу фильм, где дословно говорят «гнида чернохопая»", "verbatim-spelling")
+    assert not result["hits"]
+
+
+def test_empty_short_phrase_offers_verified_track_action_and_keeps_scope(search):
+    # The source line ends in a period: «Мне их музыка очень нравится.»
+    _, plain = search("музыка очень нравится", "period-phrase")
+    assert plain["hits"] == [] and plain["suggestions"][0]["label"] == "Искать как реплику"
+    _, result = search(plain["suggestions"][0]["query"], "period-phrase",
+                       context={**plain["context"], "refine": True})
+    assert result["hits"][0]["item"]["uid"] == "m:33531"
+    assert result["hits"][0]["reasons"][0]["match_kind"] == "exact"
+
+    _, scoped = search("музыку включу, только 1997 года", "scoped-phrase")
+    assert scoped["hits"] == [] and scoped["suggestions"][0]["label"] == "Искать как реплику"
+    _, result = search(scoped["suggestions"][0]["query"], "scoped-phrase",
+                       context={**scoped["context"], "refine": True})
+    assert [hit["item"]["uid"] for hit in result["hits"]] == ["m:33531"]
+    assert "Год · 1997" in result["interpretation"]["strict"]
+    assert "доступных субтитрах" in result["message"]
+
+
+@pytest.mark.parametrize("query", ["космический бензовоз", "музыку включу, только 1950 года"])
+def test_empty_short_phrase_without_scoped_track_has_no_quote_action(search, query):
+    _, result = search(query, "no-quote-option")
+    assert not any(option["label"] == "Искать как реплику" for option in result.get("suggestions", ()))
+
+
+def test_standalone_approximate_duration_returns_verified_close_movies(search):
+    status, result = search("часа полтора", "standalone-approximate-runtime")
+    assert status == 200 and result["hits"]
+    assert result["interpretation"]["preferences"] == ["Около 90 минут"]
+    assert not result["warnings"]
+    for hit in result["hits"]:
+        assert hit["score_parts"]["runtime_distance_seconds"] < 60
+        assert any(reason["source"] == "ivi:duration" and reason["url"] for reason in hit["reasons"])

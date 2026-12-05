@@ -28,7 +28,7 @@ import re
 import sqlite3
 
 from . import lexicon
-from .text import normalize, stem_word, tokens
+from .text import bounded_osa_distance, normalize, stem_word, tokens
 
 VERSION = "scene-fts5-v1"
 _TIME = re.compile(r"^(\d+):([0-5]\d):([0-5]\d)[,.](\d{3})$")
@@ -208,6 +208,59 @@ class SceneIndex:
 
     def close(self) -> None:
         self.db.close()
+
+    def is_distinctive_exclamation(self, words: list[str]) -> bool:
+        """A bare pair can be a title. Require a single track and spoken punctuation."""
+        phrase = " ".join(words)
+        expression = " AND ".join(f'stems:"{stem_word(w)}"' for w in words)
+        rows = self.db.execute(
+            "SELECT uid,text FROM scenes JOIN scene_fts ON scenes.rowid=scene_fts.rowid "
+            "WHERE scene_fts MATCH ? AND instr(' ' || normalized || ' ', ' ' || ? || ' ') > 0 LIMIT 129",
+            (expression, phrase),
+        ).fetchall()
+        if not rows or len(rows) > 128 or len({row["uid"] for row in rows}) != 1:
+            return False
+        # A standalone exclamation or a vocative after a clause boundary
+        # provides dialogue evidence beyond a mention of the two words.
+        spoken = re.compile(r"(?:^|[,!?.…—–-])\s*" + r"\s+".join(map(re.escape, words)) + r"\s*[!?]")
+        return any(spoken.search(row["text"].lower().replace("ё", "е")) for row in rows)
+
+    def recover_quote(self, query: str) -> str:
+        """Recover one misspelled word only from an otherwise verbatim short phrase."""
+        words = tokens(query, drop_stop=False)
+        if not 2 <= len(words) <= 6 or not re.fullmatch(r"[а-яёА-ЯЁ ,!?\-]+", query):
+            return ""
+        content = set(tokens(query))
+        if len(content) < 2:
+            return ""
+        for pos, word in enumerate(words):
+            if word not in content or len(word) < 6:
+                continue
+            term = stem_word(word)
+            if self.db.execute("SELECT 1 FROM scene_fts WHERE scene_fts MATCH ? LIMIT 1",
+                               (f'stems:"{term}"',)).fetchone():
+                continue
+            anchors = content - {word}
+            expression = " AND ".join(f'stems:"{stem_word(w)}"' for w in sorted(anchors))
+            # The prefix narrows the lookup. Require all neighbouring words
+            # verbatim and in order before accepting the spelling in a track.
+            expression += f' AND stems:"{word[:3]}"*'
+            rows = self.db.execute("SELECT normalized FROM scenes JOIN scene_fts "
+                                   "ON scenes.rowid=scene_fts.rowid WHERE scene_fts MATCH ? LIMIT 129",
+                                   (expression,)).fetchall()
+            if len(rows) > 128:
+                continue
+            variants = set()
+            for row in rows:
+                track = row["normalized"].split()
+                for start in range(len(track) - len(words) + 1):
+                    span = track[start:start + len(words)]
+                    if (span[:pos] == words[:pos] and span[pos + 1:] == words[pos + 1:]
+                            and bounded_osa_distance(word, span[pos], 1) == 1):
+                        variants.add(" ".join(span))
+            if len(variants) == 1:
+                return variants.pop()
+        return ""
 
     def search(self, query: str, allowed_uids: set[str] | None = None, limit: int = 10, *,
                exact_only: bool = False) -> list[SceneHit]:
