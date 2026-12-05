@@ -1,12 +1,12 @@
 {
-  "created_utc": "2026-12-05T10:23:49.768329+00:00",
+  "created_utc": "2026-12-05T12:25:08.936920+00:00",
   "runtime": {
     "python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
     "transformers": "5.26.0",
     "tokenizers": "0.23.3",
     "PyYAML": "6.0.4"
   },
-  "git_head": "9ed14a7eb890dfa46ff48d2d510dbca06b14a7e9",
+  "git_head": "2ead516268df533f2086fa4d4407fe6105ad0db6",
   "representation": "Local snapshot v2: awards including prize/year/category/win-nomination text, excluding person IDs; description season prose merged with episode season prose by exact text; short cards; additional long description after exact synopsis prefix removal; allowlisted metadata; bilingual people grouped by role; season/episode title, duration and text; verified runtimes; story facts; inferred mood/enrichment labelled; raw 60s/12s overlapping scene windows. No URLs, person IDs, poster/trailer payloads or timestamps.",
   "metadata_allowlist": [
     "orig_title",
@@ -83,10 +83,10 @@
           "layer": "inferred_mood",
           "vectors": 1916,
           "unique_titles": 1916,
-          "raw_tokens": 100767,
-          "model_input_tokens": 102683,
-          "max_raw_tokens": 162,
-          "max_model_input_tokens": 163
+          "raw_tokens": 151835,
+          "model_input_tokens": 153751,
+          "max_raw_tokens": 210,
+          "max_model_input_tokens": 211
         },
         {
           "kind": "movie",
@@ -193,10 +193,10 @@
           "layer": "inferred_mood",
           "vectors": 3084,
           "unique_titles": 3084,
-          "raw_tokens": 130113,
-          "model_input_tokens": 133197,
-          "max_raw_tokens": 100,
-          "max_model_input_tokens": 101
+          "raw_tokens": 209155,
+          "model_input_tokens": 212239,
+          "max_raw_tokens": 128,
+          "max_model_input_tokens": 129
         },
         {
           "kind": "series",
@@ -250,11 +250,11 @@
         }
       ],
       "total_vectors": 119042,
-      "raw_tokens": 19769072,
-      "model_input_tokens": 19888114,
+      "raw_tokens": 19899182,
+      "model_input_tokens": 20018224,
       "scenario_cost_rub": [
-        21.5571,
-        86.2282
+        21.6981,
+        86.7923
       ]
     },
     "pplx-embed-v2-context-0.6b": {
@@ -269,10 +269,10 @@
         "max_group_tokens": 32142,
         "max_chunks_per_group": 150,
         "whole_index_vectors": 106311,
-        "whole_index_framed_tokens": 14768114,
+        "whole_index_framed_tokens": 14898081,
         "caveat": "Contextual document input and chunk-preserving output shape through RouterAI are untested; local official tokenizer framing estimate, not a quoted invoice. Sorting repairs ordering only for this alternative; main scenario uses existing _windows unchanged.",
         "whole_index_scenario_cost_rub": [
-          32.0148
+          32.2966
         ]
       },
       "revision": "91073e9a1fa6f797033647ee7acc6ff27aad77fb",
@@ -304,10 +304,10 @@
           "layer": "inferred_mood",
           "vectors": 1916,
           "unique_titles": 1916,
-          "raw_tokens": 94137,
-          "model_input_tokens": 97131,
-          "max_raw_tokens": 156,
-          "max_model_input_tokens": 157
+          "raw_tokens": 145159,
+          "model_input_tokens": 148153,
+          "max_raw_tokens": 207,
+          "max_model_input_tokens": 209
         },
         {
           "kind": "movie",
@@ -414,10 +414,10 @@
           "layer": "inferred_mood",
           "vectors": 3084,
           "unique_titles": 3084,
-          "raw_tokens": 119951,
-          "model_input_tokens": 124699,
-          "max_raw_tokens": 86,
-          "max_model_input_tokens": 87
+          "raw_tokens": 198896,
+          "model_input_tokens": 203644,
+          "max_raw_tokens": 124,
+          "max_model_input_tokens": 126
         },
         {
           "kind": "series",
@@ -471,10 +471,10 @@
         }
       ],
       "total_vectors": 119042,
-      "raw_tokens": 16428256,
-      "model_input_tokens": 16620638,
+      "raw_tokens": 16558223,
+      "model_input_tokens": 16750605,
       "scenario_cost_rub": [
-        36.0308
+        36.3125
       ]
     }
   },
@@ -515,7 +515,7 @@
   },
   "snapshot": {
     "files": 17027,
-    "manifest_sha256": "08f120d41a8039de08aa20710441da2ac9dbfcb6746b7ac2d0e0a31a90610dd0",
+    "manifest_sha256": "d57344ab406508288527f8843dc618ef0a4668eb1c210783d0bfef2715b101eb",
     "key_files": [
       {
         "path": "data/ivi.db",
@@ -533,8 +533,8 @@
     "source_code_sha256": {
       "eval/index_budget.py": "6efaf2a07d04ffe4b13bebb82d98820d07e49f64c13219d09887b338884c56f2",
       "ivi_agent/scene_vectors.py": "ebe8b48ef57388540ac030ce40cfd3f88b219ba925950c4c2657b793d5c51fcd",
-      "ivi_agent/scene_search.py": "96552ef78dc86f78779d9d6e5552022c2c988b34295a0da7882094ba707ec5b3",
-      "ivi_agent/data.py": "62e1c67a38eb25310054b5034fabe9389e744aea70f3876bf6a5e99c2f83d914"
+      "ivi_agent/scene_search.py": "00dfcbc9c7f77d9234dd3db38f5a1f5862535083cfc435b7239b263db6986d8d",
+      "ivi_agent/data.py": "27e9c3743d296aa47841cb34715ce7b80d703530dbbe1262abe41f6a23ab7079"
     }
   }
 }
