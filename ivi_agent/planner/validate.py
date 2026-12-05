@@ -111,7 +111,7 @@ class PlanRejected(ValueError):
         super().__init__(f"{reason}: {detail}" if detail else reason)
 
 
-def parse_step(raw: str) -> AgentStep:
+def parse_step(raw: str, *, include_intents: bool = False) -> AgentStep:
     text = (raw or "").strip()
     fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.S)
     if fence:
@@ -122,6 +122,15 @@ def parse_step(raw: str) -> AgentStep:
         raise PlanRejected("bad_json", f"{type(exc).__name__}: {str(exc)[:120]}") from None
     if not isinstance(data, dict):
         raise PlanRejected("schema", "корень ответа не объект")
+    calls = data.get("calls")
+    if isinstance(calls, list):
+        for call in calls:
+            if not isinstance(call, dict):
+                continue
+            if include_intents:
+                call.setdefault("source", "")
+            elif {"intent_ids", "derived"} & call.keys():
+                raise PlanRejected("schema", "поля намерений вне режима намерений")
     try:
         return AgentStep.model_validate(data)
     except ValidationError as exc:
@@ -274,13 +283,14 @@ _LIST_FIELDS = {
 
 class _Check:
     def __init__(self, step: AgentStep, query: str, history: Sequence[str], dictionary: CatalogDictionary,
-                 selection_uids: Iterable[str]):
+                 selection_uids: Iterable[str], restore_fields: bool):
         self.step, self.dictionary = step, dictionary
         self.query_n = norm(query)
         self.query = query
         self.frames = [_catalog_frame(text) for text in (query, *history)]
         self.haystack = " ".join(filter(None, [self.query_n, *(norm(h) for h in history)]))
         self.selection = set(selection_uids)
+        self.restore_fields = restore_fields
         self.dropped: list[Dropped] = []
         self.notes: list[str] = []
         self.unresolved: list[str] = []
@@ -369,7 +379,8 @@ class _Check:
             self.drop(call, "max_minutes", hi, "minutes_min_gt_max")
             update["min_minutes"] = update["max_minutes"] = None
         self.bounded(call, update, "top_n", call.top_n, 1, TOP_N_MAX)
-        self.infer_kinds(call, update)
+        if self.restore_fields:
+            self.infer_kinds(call, update)
         result = call.model_copy(update=update)
         constrained = any((result.kinds, result.categories_any, result.genres_all, result.genres_any, result.genres_not,
                            result.tags_all, result.tags_not, result.countries_any, result.countries_not,
@@ -379,7 +390,7 @@ class _Check:
         if not constrained:
             self.drop(call, "*", call.model_dump(mode="json", exclude={"id", "source", "tool"}), "empty_after_validation")
             return None
-        if call.required and call.year_min is None and call.year_max is None:
+        if self.restore_fields and call.required and call.year_min is None and call.year_max is None:
             result = self.restore_year_bound(result)
         if call.required and result != call and any(x.call_id == call.id and x.field != "source" for x in self.dropped):
             self.notes.append(f"{call.id}: жёсткое условие ослаблено после отбрасывания полей, см. dropped")
@@ -571,8 +582,9 @@ class _Check:
 
 
 def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
-                  selection_uids: Iterable[str] = (), history: Sequence[str] = ()) -> ValidatedStep:
-    check = _Check(step, query, history, dictionary, selection_uids)
+                  selection_uids: Iterable[str] = (), history: Sequence[str] = (),
+                  restore_fields: bool = True) -> ValidatedStep:
+    check = _Check(step, query, history, dictionary, selection_uids, restore_fields)
     calls, seen = [], set()
     for call in step.calls:
         result = check.run(call)
@@ -587,7 +599,8 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
     for extra in calls[MAX_CALLS:]:
         check.drop(extra, "*", extra.tool, "over_limit")
     calls = calls[:MAX_CALLS]
-    calls.extend(check.restore_catalog_fields(calls))
+    if restore_fields:
+        calls.extend(check.restore_catalog_fields(calls))
     used: set[str] = set()
     for index, call in enumerate(calls):
         if call.id in used or not call.id:
