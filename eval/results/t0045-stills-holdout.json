@@ -1,0 +1,93 @@
+{
+  "split": "holdout",
+  "n": 77,
+  "device": "cpu",
+  "threads": 2,
+  "document_format": "titled",
+  "min_sim": 0.56,
+  "margin": 0.02,
+  "corpus_sha256": "7ecb362c02d69bba9e1254b2cf0469e7c04bf9e47018b1397b482cdb855b4032",
+  "vectors_sha256": "b6bdfdf3911f6a10058bdc5577cb226697ae424337b5f9ade9e9f2b02e21d3ef",
+  "cases_sha256": "edb71a39b8e80368e1ec42aa02303a4ffd4f6874520239533d4189c22134263c",
+  "model": "BAAI/bge-m3",
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "counts": {
+    "positive": 39,
+    "matched_uid": 35,
+    "matched_image": 35,
+    "negative": 38,
+    "false_positive": 2
+  },
+  "by_kind": {
+    "close": {
+      "positive": 24,
+      "matched_uid": 24,
+      "matched_image": 24
+    },
+    "loosely": {
+      "positive": 12,
+      "wrong_uid": 0,
+      "matched_uid": 8,
+      "matched_image": 8
+    },
+    "mixed": {
+      "positive": 3,
+      "matched_uid": 3,
+      "matched_image": 3,
+      "negative": 2
+    },
+    "other_scene": {
+      "negative": 18,
+      "false_positive": 2
+    },
+    "general": {
+      "negative": 16
+    },
+    "exact_quote": {
+      "negative": 2
+    }
+  },
+  "recall_at_3": 0.8974358974358975,
+  "recall_at_5": 0.8974358974358975,
+  "false_positive_rate": 0.05263157894736842,
+  "false_positives": [
+    {
+      "id": "other_scene:holdout:05",
+      "kind": "other_scene",
+      "uid": "m:439400",
+      "image_id": "green_book_2018_08",
+      "similarity": 0.5789,
+      "gap": 0.1061
+    },
+    {
+      "id": "other_scene:holdout:09",
+      "kind": "other_scene",
+      "uid": "m:33531",
+      "image_id": "brat_1997_04",
+      "similarity": 0.5645,
+      "gap": 0.0567
+    }
+  ],
+  "missed_positive_cases": [
+    {
+      "id": "intouchables_2011_02:p3",
+      "expected_uid": "m:109726",
+      "selected_uid": null
+    },
+    {
+      "id": "intouchables_2011_04:p3",
+      "expected_uid": "m:109726",
+      "selected_uid": null
+    },
+    {
+      "id": "intouchables_2011_05:p3",
+      "expected_uid": "m:109726",
+      "selected_uid": null
+    },
+    {
+      "id": "green_book_2018_07:p3",
+      "expected_uid": "m:439400",
+      "selected_uid": null
+    }
+  ]
+}

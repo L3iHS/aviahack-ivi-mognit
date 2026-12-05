@@ -12,6 +12,7 @@ import re
 import sqlite3
 from typing import TYPE_CHECKING
 
+from .planner.rerank import MODEL as RERANK_MODEL, MODEL_HASHES as RERANK_MODEL_HASHES, MODEL_REVISION as RERANK_REVISION
 from .scene_search import VERSION as FTS_VERSION
 
 if TYPE_CHECKING:
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
 
 
 DATA_FILES = {
+    "viewing_occasions": "viewing-occasions-v1.json",
     "catalog": "ivi.db", "enrichment": "enriched.jsonl", "cast_wikidata": "cast.wikidata.jsonl",
     "credits_ivi": "credits.ivi.jsonl", "cast_runtime_ivi": "cast_runtime.ivi.jsonl.gz",
     "rotten_tomatoes_ratings": "rotten_tomatoes/ratings.csv",
@@ -26,6 +28,15 @@ DATA_FILES = {
     "mood_ivi_inputs": "mood_ivi_inputs.jsonl.gz", "film_tone": "film_tone_profiles.jsonl", "story_facts": "story_facts.jsonl",
     "rating_votes": "ivi_rating_votes.csv", "original_titles": "ivi_original_titles.csv",
 }
+STILLS_VECTORS = Path("data/visual_demo/stills-bge-m3.npz")
+STILLS_INPUTS = {
+    "metadata": Path("data/visual_demo/stills-bge-m3.json"),
+    "manifest": Path("data/visual_demo/manifest.jsonl"),
+    "captions": Path("data/visual_demo/captions.jsonl"),
+    "collection": Path("data/visual_demo/collection.json"),
+}
+ARCS_DATA = Path("data/emotion_arcs.jsonl")
+ARC_TRACKS = {f"m:{movie_id}": Path(f"subtitles/{movie_id}.ru.srt") for movie_id in (109726, 439400, 33531)}
 SCENE_COLUMNS = {"uid", "text", "start_ms", "end_ms", "cue_ids", "source", "source_url",
                  "manifest_ref", "srt_file", "release", "sha256", "normalized"}
 BGE_MODEL_FILES = {"config.json", "pytorch_model.bin", "tokenizer.json",
@@ -49,6 +60,19 @@ def file_record(path: Path | None) -> dict:
     except OSError:
         return {"status": "invalid"}
     return {"status": "present", "sha256": checksum}
+
+
+def stills_record(root: Path) -> dict:
+    record = {**file_record(root / STILLS_VECTORS),
+              "inputs": {name: file_record(root / path) for name, path in STILLS_INPUTS.items()}}
+    if record["status"] == "present" and record["inputs"]["metadata"]["status"] == "present":
+        try:
+            metadata = json.loads((root / STILLS_INPUTS["metadata"]).read_bytes())
+            if metadata["vectors_sha256"] == record["sha256"] and isinstance(metadata["version"], str):
+                record["version"] = metadata["version"]
+        except (KeyError, OSError, TypeError, ValueError):
+            pass  # The runtime loader reports the error when the source is enabled.
+    return record
 
 
 def sqlite_wal(path: Path) -> Path:
@@ -85,10 +109,12 @@ def model_files(path: Path, *, include_bin: bool = False):
 
 
 def startup_stamps(root: Path, scenes: Path, scene_vectors: Path | None, plot_vectors: Path | None,
-                   model: Path | None, bge_index: Path | None = None, bge_model: Path | None = None) -> dict:
+                   model: Path | None, bge_index: Path | None = None, bge_model: Path | None = None,
+                   rerank_model: Path | None = None) -> dict:
     paths = [root / "data" / name for name in DATA_FILES.values()]
     paths.extend([scenes, root / "subtitles/manifest.csv", root / "requirements.txt",
                   sqlite_wal(scenes), sqlite_wal(root / "data/ivi.db"), scene_vectors, plot_vectors])
+    paths.extend(root / path for path in (STILLS_VECTORS, *STILLS_INPUTS.values(), ARCS_DATA, *ARC_TRACKS.values()))
     if model is not None and model.is_dir():
         paths.extend(model_files(model))
     if bge_index is not None:
@@ -96,6 +122,8 @@ def startup_stamps(root: Path, scenes: Path, scene_vectors: Path | None, plot_ve
     if bge_model is not None:
         paths.append(bge_model)
         paths.extend(model_files(bge_model, include_bin=True))
+    if rerank_model is not None:
+        paths.extend(rerank_model / name for name in RERANK_MODEL_HASHES)
     paths.extend(root / path for path in BGE_CODE_FILES)
     result = {}
     for path in (p for p in paths if p is not None):
@@ -110,7 +138,7 @@ def startup_stamps(root: Path, scenes: Path, scene_vectors: Path | None, plot_ve
 
 def code_hash(root: Path, web: Path) -> str:
     files = {}
-    for folder, prefix, paths in [(root / "ivi_agent", "python/", (root / "ivi_agent").glob("*.py")),
+    for folder, prefix, paths in [(root / "ivi_agent", "python/", (root / "ivi_agent").rglob("*.py")),
                                    (web, "ui/", web.rglob("*"))]:
         for path in paths:
             if path.is_file():
@@ -184,6 +212,20 @@ def bge_model_record(path: Path | None) -> dict:
             "weights_sha256": files.get("pytorch_model.bin", {}).get("sha256")}
 
 
+def rerank_model_record(path: Path | None) -> dict:
+    if path is None:
+        return {"status": "off"}
+    files = {name: file_record(path / name) for name in RERANK_MODEL_HASHES}
+    if any(record["status"] == "missing" for record in files.values()):
+        status = "missing"
+    elif any(record.get("sha256") != RERANK_MODEL_HASHES[name] for name, record in files.items()):
+        status = "invalid"
+    else:
+        status = "present"
+    return {"status": status, "model": RERANK_MODEL, "revision": RERANK_REVISION,
+            "sha256": digest(files), "weights_sha256": files["model.safetensors"].get("sha256")}
+
+
 def bge_index_details(path: Path, items: list[Item]) -> dict:
     from eval.bge_index import DIM, MODEL, card_document, read_metadata
 
@@ -240,7 +282,8 @@ def bge_index_details(path: Path, items: list[Item]) -> dict:
 
 def deployment_inputs(root: Path, web: Path, scenes: Path, scene_vectors: Path | None,
                       plot_vectors: Path | None, model: Path | None, *,
-                      bge_index: Path | None = None, bge_model: Path | None = None) -> dict:
+                      bge_index: Path | None = None, bge_model: Path | None = None,
+                      rerank_model: Path | None = None) -> dict:
     artifacts = {name: (sqlite_record if name == "catalog" else file_record)(root / "data" / filename)
                  for name, filename in DATA_FILES.items()}
     manifest = file_record(root / "subtitles/manifest.csv")
@@ -248,12 +291,15 @@ def deployment_inputs(root: Path, web: Path, scenes: Path, scene_vectors: Path |
                      scene_e5=file_record(scene_vectors), plot_e5=file_record(plot_vectors),
                      e5_model=model_record(model), requirements=file_record(root / "requirements.txt"),
                      bge_m3=sqlite_record(bge_index) if bge_index is not None else {"status": "off"},
-                     bge_model=bge_model_record(bge_model))
+                     bge_model=bge_model_record(bge_model), rerank_model=rerank_model_record(rerank_model))
+    artifacts["stills_bge"] = stills_record(root)
+    artifacts["emotion_arcs"] = {**file_record(root / ARCS_DATA),
+                                 "tracks": {uid: file_record(root / path) for uid, path in ARC_TRACKS.items()}}
     include_bge = bge_index is not None or bge_model is not None
     packages = ["numpy", "snowballstemmer"]
-    if model is not None:
+    if model is not None or rerank_model is not None:
         packages.extend(("torch", "sentence-transformers", "transformers", "tokenizers"))
-    if include_bge:
+    if include_bge or rerank_model is not None:
         packages.extend(("torch", "transformers", "tokenizers", "safetensors"))
     runtime = {"python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
                "os": platform.system(), "machine": platform.machine()}

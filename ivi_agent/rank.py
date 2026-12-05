@@ -19,6 +19,7 @@ from typing import Optional
 import numpy as np
 
 from . import lexicon
+from .arc_search import ARC_OPPOSITE_WEIGHT, ARC_WEIGHT
 from .index import IndexConfig, SearchIndex, SemanticConfig, SemanticResult, title_key
 from .planner.ranking import fuse_sources
 from .text import stems as _stems
@@ -59,6 +60,9 @@ class RankConfig:
         "scene_lexical": 1.2,     # субтитры FTS5: совпадение слов
         "scene_dense": 0.8,       # субтитры E5
         "bge_m3": 1.4,            # BGE-M3 по описаниям, сценам и эпизодам
+        "stills_bge": 1.4,
+        "arc": ARC_WEIGHT,
+        "arc_against": ARC_OPPOSITE_WEIGHT,
         "story_facts": 1.2,       # подтверждённые внешние факты о сюжете
         # мягкие предпочтения: упорядочивают уже найденных кандидатов, новых не добавляют
         "credits": 1.0,           # число совпавших ролей в кредитах Иви
@@ -71,6 +75,8 @@ class RankConfig:
         "ivi_top_250": 0.3,       # отметка «Топ-250» на карточке Иви
         "external_rating": 1.0,   # оценки Rotten Tomatoes (критики, затем зрители)
         "rating_prior": 0.1,      # сглаженный рейтинг Иви и свежесть (T-0036): слабый prior качества
+        # Второй RRF использует исходный порядок и порядки по двум видам документов.
+        "first_stage": 1.0, "rerank_plot": 1.0, "rerank_scene": 1.0,
     })
     # Множители весов по типу плана: план повышает вес инструмента, на который опирается запрос.
     # Тип плана — признак разбора (явная сцена, актёр, тон, …), а не ветка кода ранжирования.

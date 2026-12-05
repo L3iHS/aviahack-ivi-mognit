@@ -44,6 +44,16 @@ python3 -m eval.bge_http --url http://127.0.0.1:8765
 
 Запись `COMPOSE_FILE=compose.yaml:compose.bge.yaml` в локальном `.env` выбирает этот профиль для следующих обычных `docker compose up`. Готовность подтверждает `modes.bge_m3=active` в `/api/health`. Команды подготовки и проверки корпуса приведены в описании пилота. [Полный индекс и измерения](tasks/T-0023-semantic-retrieval-comparison.md) · [Поиск в браузере](http://127.0.0.1:8765/)
 
+Для дополнительной переоценки верхних результатов установите локальные веса кросс-энкодера. Загрузчик проверяет SHA‑256 каждого файла закреплённой ревизии. Профиль монтирует готовую модель только для чтения и использует тот же Python-образ, что и BGE-M3. В профиле по умолчанию действует `IVI_RERANK=off`.
+
+```bash
+python3.12 scripts/download_reranker.py --output build/bge-reranker/model
+python3.12 scripts/download_reranker.py --output build/bge-reranker/model --verify-only
+IVI_RERANK=auto docker compose -f compose.yaml -f compose.rerank.yaml up -d --build --wait seans
+```
+
+Чтобы использовать оба слоя, добавьте `-f compose.bge.yaml` перед `-f compose.rerank.yaml`. `/api/health` показывает состояние `rerank` и модель. [Слияние с реранкером](docs/SEARCH.md#второй-этап-rrf-t-0044)
+
 Локальный запуск с Python 3.12+ и Node.js 22.
 
 ```bash
@@ -76,7 +86,10 @@ python -m ivi_agent.server --port 8765
 |---|---|
 | `IVI_PORT` | Порт на хосте для Compose, по умолчанию `8765` |
 | `IVI_BGE_INDEX`, `IVI_BGE_MODEL`, `IVI_BGE_DEVICE` | Значения по умолчанию для флагов BGE. Профиль `compose.bge.yaml` задаёт их сам, а `IVI_BGE_DIR` указывает каталог с индексом и моделью на хосте |
+| `IVI_RERANK`, `IVI_RERANK_MODEL`, `IVI_RERANK_DEVICE` | `auto` использует локальную модель, `off` выключает слой, `on` сообщает об отсутствующих весах. Для запуска сервера вне Compose укажите каталог модели в `IVI_RERANK_MODEL`. Устройство по умолчанию `cpu`. `IVI_RERANK_DIR` задаёт каталог хоста для профиля |
+| `IVI_RERANK_TOP`, `IVI_RERANK_DOC_TOKENS`, `IVI_RERANK_BATCH`, `IVI_RERANK_TIMEOUT_S` | Верхние 8 кандидатов, предел документа 128 токенов, пакет 4 пары, бюджет 0,9 с. Настройки фиксируются в манифесте сборки |
 | `IVI_LANGFUSE_ENABLED`, `IVI_LANGFUSE_HOST`, `IVI_LANGFUSE_PUBLIC_KEY`, `IVI_LANGFUSE_SECRET_KEY` | Необязательные метрики в локальном Langfuse. [Подробности](docs/LANGFUSE_LOCAL.md) |
+| `IVI_LANGFUSE_CONTENT=1` | Содержательная трасса планировщика на локальном стенде. По умолчанию выключена. [Режим разработки](docs/LANGFUSE_LOCAL.md#содержательные-трассы-планировщика) |
 | `IVI_RATING_PRIOR` | `catalog` (по умолчанию) или `bayes`. Режим сглаженного рейтинга. [Подробности](docs/SEARCH.md) |
 | `IVI_PLANNER`, `IVI_PLANNER_*`, `DEEPSEEK_API_KEY`, `ROUTERAI_API_KEY` | Планировщик на LLM. [Подробности](docs/PLANNER.md) |
 | `IVI_EVAL_SCENES` | Путь к индексу FTS5 для прогона `eval.seans:SeansAgent`, по умолчанию `data/scenes.db` |
@@ -93,6 +106,16 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 ```
 
 `pytest` собирает 935 тестов. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
+
+### Кадры и эмоциональная дуга
+
+Опциональный поиск по описаниям кадров рассчитан на три демофильма. Для запуска с локальными весами и индексом BGE:
+
+```bash
+IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build --wait seans
+```
+
+В поиске по кадрам действуют `IVI_STILLS_MIN_SIM=0.56` и `IVI_STILLS_MARGIN=0.02`. В профиле по умолчанию `IVI_STILLS=off`. Дуги доступны у трёх проверенных дорожек. `IVI_EMOTION_ARCS=off` выключает этот сигнал и график. Состояние доступно в `/api/health`. [Результаты T-0045](docs/EXPERIMENTS.md#кадры-и-эмоциональная-дуга-t-0045)
 
 ### Планировщик LLM
 
@@ -112,6 +135,24 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 
 `/api/health` показывает `planner` (`llm`, `fallback` — запросы идут через локальный разбор, или `off`) и `planner_model`. Ответ планировщика содержит в `trace` метку `planner` (`llm` или `fallback`), `fallback_reason` и полную трассу хода; `--trace-log` пишет её в JSONL. Тесты по умолчанию выключают планировщик (`tests/conftest.py`) и проверяют цикл на скриптовой модели. Сравнение с локальным разбором: `python -m eval.planner_eval run --split dev|test` (нужен ключ или прокси ключа).
 
+### Стадия намерений
+
+При `IVI_INTENT=on` диалоговый поиск по умолчанию использует вариант B3. Первый вызов модели выделяет условия и изменения к предыдущей реплике, второй составляет план инструментов. Кнопка «Как я понял запрос» показывает дословные основания и условия, которые нельзя проверить в доступных данных. При отказе первой стадии поиск пытается построить план прежним способом.
+
+| Переменная | Значение |
+|---|---|
+| `IVI_INTENT` | `off` по умолчанию. `on` и `auto` запускают стадию при доступном планировщике LLM |
+| `IVI_INTENT_MODEL` | Модель первой стадии. Пустое значение использует модель и провайдера планировщика |
+| `IVI_INTENT_TIMEOUT_S` | До 5 с на стадию в общем бюджете реплики |
+| `IVI_INTENT_MAX_TOKENS` | До 600 выходных токенов на вызов первой стадии |
+| `IVI_INTENT_VARIANT` | `B3` по умолчанию. Для оценки доступны `B1`, `B2`, `E`, `F` |
+
+Быстрая проверка настройки — поле `intent` в `/api/health`. Переменные передаются через `compose.yaml`. [Устройство двух стадий](docs/PLANNER.md#стадия-намерений-t-0043) · [Результаты оценки](docs/EXPERIMENTS.md#разбор-намерений-перед-планированием-t-0043)
+
+### Повод просмотра
+
+`IVI_OCCASION=on` включает экспериментальный подбор по контексту просмотра. Например, «что под пиво» добавляет мягкие предпочтения к выдаче, а «советское под пиво» сохраняет жёсткое условие СССР. Агент объясняет трактовку в чате и предлагает кнопки уточнения. При `IVI_PLANNER=off` работает локальный разбор по справочнику. В `compose.yaml` и `.env.example` по умолчанию действует `IVI_OCCASION=off`. [Разбор](docs/QUERY.md#повод-просмотра-t-0046) · [Сравнение режимов](docs/EXPERIMENTS.md#поводы-просмотра-t-0046)
+
 ## Карта репозитория
 
 | Путь | Что |
@@ -125,6 +166,7 @@ python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/res
 | `ivi_agent/enrich.py`, `enrich_external.py` | обогащение каталога, выключенный внешний коннектор → `docs/ENRICHMENT.md` |
 | `ivi_agent/session_search.py` | диалог, строгие условия, поиск по нескольким источникам |
 | `ivi_agent/viewer_intent.py`, `discussion.py` | ситуация зрителя и пожелания к тону; реплики чата, не меняющие подборку → `docs/VIEWER_TONE.md` |
+| `ivi_agent/occasions.py`, `data/viewing-occasions-v1.json` | справочник поводов, мягкие предпочтения и объяснения → `docs/QUERY.md` |
 | `ivi_agent/mood.py`, `film_tone.py`, `emotion_model.py` | профили тона `mood-text-v2` для 5 000 позиций, подробные профили 14 фильмов, необязательная модель RuBERT-tiny2 |
 | `ivi_agent/credits.py`, `cast_runtime.py` | индекс актёров и длительности, сборка `data/cast_runtime.ivi.jsonl.gz` → `docs/CAST_ENRICHMENT.md` |
 | `ivi_agent/scene_search.py`, `scene_vectors.py`, `plot_search.py` | FTS5 по репликам, необязательные индексы E5 для сцен и синопсисов |

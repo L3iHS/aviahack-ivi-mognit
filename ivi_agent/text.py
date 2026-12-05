@@ -197,3 +197,82 @@ def bounded_osa_distance(a: str, b: str, limit: int) -> int:
             return limit + 1
         prev2, prev = prev, cur
     return prev[lb]
+
+
+# ---------------------------------------------------------------------------- числа словами и порядковые годы
+def _number_forms() -> dict[str, tuple[int, int]]:
+    """Падежные формы количественных числительных -> (значение, разряд: 0 единицы, 1 десятки, 2 сотни)."""
+    forms: dict[str, tuple[int, int]] = {}
+    units = {1: "один одна одно одного одной одному одним одном одну", 2: "два две двух двум двумя",
+             3: "три трех трем тремя", 4: "четыре четырех четырем четырьмя", 5: "пять пяти пятью",
+             6: "шесть шести шестью", 7: "семь семи семью", 8: "восемь восьми восемью восьмью",
+             9: "девять девяти девятью"}
+    teens = {10: "десять", 11: "одиннадцать", 12: "двенадцать", 13: "тринадцать", 14: "четырнадцать",
+             15: "пятнадцать", 16: "шестнадцать", 17: "семнадцать", 18: "восемнадцать", 19: "девятнадцать"}
+    tens = {20: "двадцать двадцати двадцатью", 30: "тридцать тридцати тридцатью", 40: "сорок сорока",
+            50: "пятьдесят пятидесяти пятьюдесятью", 60: "шестьдесят шестидесяти шестьюдесятью",
+            70: "семьдесят семидесяти семьюдесятью", 80: "восемьдесят восьмидесяти восемьюдесятью",
+            90: "девяносто девяноста"}
+    hundreds = {100: "сто ста", 200: "двести двухсот двумстам", 300: "триста трехсот тремстам",
+                400: "четыреста четырехсот", 500: "пятьсот пятисот", 600: "шестьсот шестисот",
+                700: "семьсот семисот", 800: "восемьсот восьмисот", 900: "девятьсот девятисот"}
+    for value, words in units.items():
+        forms.update({w: (value, 0) for w in words.split()})
+    for value, word in teens.items():
+        forms.update({w: (value, 1) for w in (word, word[:-1] + "и", word[:-1] + "ью")})
+    for group, rank in ((tens, 1), (hundreds, 2)):
+        for value, words in group.items():
+            forms.update({w: (value, rank) for w in words.split()})
+    return forms
+
+
+NUMBER_WORDS = _number_forms()
+# Слова, после которых число описывает меру, а не сюжет: «восемьдесят восемь минут», «рейтинг выше семи».
+_NUMBER_UNIT = re.compile(r"^(?:мин|час|сер|сезон|балл|процент|штук|эпизод)")
+_NUMBER_BOUND = frozenset("выше ниже больше меньше более менее от до максимум минимум свыше топ дольше короче "
+                          "длиннее не".split())
+_RU_WORD = re.compile(r"[А-Яа-яЁё]+")
+# «2020-го», «2019-й», «в 1989-м» -> год; «2010-е», «90-х» остаются десятилетиями.
+_ORDINAL_YEAR = re.compile(r"\b((?:18|19|20)\d\d)\s*-?\s*(?:ого|го|ому|ом|м|ый|ий|ой|й|ая|ую|я)\b", re.I)
+
+
+def _number_value(words: list[str]) -> int | None:
+    total, last_rank = 0, 3
+    for word in words:
+        value, rank = NUMBER_WORDS[word]
+        if rank >= last_rank or (rank == 0 and last_rank == 1 and total % 100 in range(10, 20)):
+            return None
+        total += value
+        last_rank = rank if value >= 20 or rank != 1 else 0     # после «десяти…девятнадцати» единиц не бывает
+    return total
+
+
+def normalize_numbers(text: str) -> str:
+    """Числа словами рядом с мерой или сравнением -> цифры; порядковые формы года -> год.
+
+    Сюжетные числа («восемь друзей», «двадцать лет спустя») не меняются: без меры и без сравнения
+    число остаётся словом."""
+    if not text:
+        return text
+    text = _ORDINAL_YEAR.sub(r"\1", text)
+    words = list(_RU_WORD.finditer(text))
+    out, cursor, i = [], 0, 0
+    while i < len(words):
+        j = i
+        while j < len(words) and words[j][0].lower().replace("ё", "е") in NUMBER_WORDS and (
+                j == i or not text[words[j - 1].end():words[j].start()].strip()):
+            j += 1
+        if j == i:
+            i += 1
+            continue
+        run = [w[0].lower().replace("ё", "е") for w in words[i:j]]
+        nxt = words[j][0].lower().replace("ё", "е") if j < len(words) else ""
+        prev = words[i - 1][0].lower().replace("ё", "е") if i else ""
+        value = _number_value(run)
+        if value is not None and (_NUMBER_UNIT.match(nxt) or prev in _NUMBER_BOUND):
+            out.append(text[cursor:words[i].start()])
+            out.append(str(value))
+            cursor = words[j - 1].end()
+        i = j
+    out.append(text[cursor:])
+    return "".join(out)

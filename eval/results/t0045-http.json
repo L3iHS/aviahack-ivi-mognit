@@ -1,0 +1,1000 @@
+{
+  "scenarios": {
+    "provider": "scripted planner and actual BGE-M3 CPU/FTS, no remote prediction",
+    "cases": [
+      {
+        "scenario": 1,
+        "query": "фильм, где мужчина танцует в нарядном зале перед музыкантами",
+        "status": "ok",
+        "warnings": [],
+        "total": 1,
+        "uids": [
+          "m:109726"
+        ],
+        "plan": {
+          "raw": "фильм, где мужчина танцует в нарядном зале перед музыкантами",
+          "constraints": {
+            "kinds": [
+              "movie"
+            ],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "мужчина танцует в нарядном зале перед музыкантами",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "hybrid",
+          "reasons": [
+            "Планировщик LLM: catalog_filter, scene_dense"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [
+          {
+            "kind": "still",
+            "text": "Темнокожий мужчина в чёрном костюме и белой рубашке с расстёгнутым воротником танцует посреди нарядного зала и широко улыбается. Позади него сидят музыканты со скрипками, виолончелью и контрабасом, перед ними раскрыты ноты на подставках. В комнате высокие окна и стены с декоративными панелями.",
+            "source": "visual_demo:captions",
+            "url": "https://www.btpm.org/2012-06-28/in-france-a-star-rises-from-an-oft-neglected-place",
+            "uid": "m:109726",
+            "layer": "still",
+            "source_file": "data/visual_demo/captions.jsonl",
+            "match_kind": "semantic",
+            "retrieval": "bge-m3",
+            "image_id": "intouchables_2011_01",
+            "image_url": "/api/stills/intouchables_2011_01.jpg",
+            "source_page": "https://www.btpm.org/2012-06-28/in-france-a-star-rises-from-an-oft-neglected-place",
+            "similarity": 0.7098345160484314,
+            "time": null,
+            "time_label": "Кадр подобран по описанию, время в фильме не указано."
+          }
+        ],
+        "arc_reasons": [],
+        "arc_graphs": [
+          {
+            "uid": "m:109726",
+            "points": 20
+          }
+        ],
+        "stills_bge": {
+          "status": "used",
+          "count": 24,
+          "min_sim": 0.56,
+          "margin": 0.02,
+          "top": [
+            {
+              "image_id": "intouchables_2011_01",
+              "uid": "m:109726",
+              "similarity": 0.7098
+            },
+            {
+              "image_id": "brat_1997_05",
+              "uid": "m:33531",
+              "similarity": 0.5226
+            },
+            {
+              "image_id": "green_book_2018_08",
+              "uid": "m:439400",
+              "similarity": 0.5009
+            },
+            {
+              "image_id": "intouchables_2011_04",
+              "uid": "m:109726",
+              "similarity": 0.4574
+            },
+            {
+              "image_id": "intouchables_2011_06",
+              "uid": "m:109726",
+              "similarity": 0.4573
+            }
+          ],
+          "selected_uids": [
+            "m:109726"
+          ],
+          "gap": 0.1872
+        },
+        "arc": null,
+        "ms": 92.5
+      },
+      {
+        "scenario": 2,
+        "query": "где парень в куртке с капюшоном стоит у памятника всаднику",
+        "status": "ok",
+        "warnings": [],
+        "total": 1,
+        "uids": [
+          "m:33531"
+        ],
+        "plan": {
+          "raw": "где парень в куртке с капюшоном стоит у памятника всаднику",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "парень в куртке с капюшоном стоит у памятника всаднику",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "semantic",
+          "reasons": [
+            "Планировщик LLM: scene_dense"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [
+          {
+            "kind": "still",
+            "text": "Молодой парень в тёмной куртке с капюшоном обернулся и смотрит через плечо. Из-под куртки виден ворот толстого вязаного свитера, на плече висит сумка. Позади большой памятник всаднику на вздыбленном коне, установленный на каменной глыбе; небо пасмурное.",
+            "source": "visual_demo:captions",
+            "url": "https://www.kinoafisha.info/movies/8098609/shots/",
+            "uid": "m:33531",
+            "layer": "still",
+            "source_file": "data/visual_demo/captions.jsonl",
+            "match_kind": "semantic",
+            "retrieval": "bge-m3",
+            "image_id": "brat_1997_01",
+            "image_url": "/api/stills/brat_1997_01.jpg",
+            "source_page": "https://www.kinoafisha.info/movies/8098609/shots/",
+            "similarity": 0.6594469547271729,
+            "time": null,
+            "time_label": "Кадр подобран по описанию, время в фильме не указано."
+          }
+        ],
+        "arc_reasons": [],
+        "arc_graphs": [
+          {
+            "uid": "m:33531",
+            "points": 20
+          }
+        ],
+        "stills_bge": {
+          "status": "used",
+          "count": 24,
+          "min_sim": 0.56,
+          "margin": 0.02,
+          "top": [
+            {
+              "image_id": "brat_1997_01",
+              "uid": "m:33531",
+              "similarity": 0.6594
+            },
+            {
+              "image_id": "intouchables_2011_02",
+              "uid": "m:109726",
+              "similarity": 0.5097
+            },
+            {
+              "image_id": "brat_1997_03",
+              "uid": "m:33531",
+              "similarity": 0.4531
+            },
+            {
+              "image_id": "green_book_2018_01",
+              "uid": "m:439400",
+              "similarity": 0.4477
+            },
+            {
+              "image_id": "green_book_2018_07",
+              "uid": "m:439400",
+              "similarity": 0.4342
+            }
+          ],
+          "selected_uids": [
+            "m:33531"
+          ],
+          "gap": 0.1497
+        },
+        "arc": null,
+        "ms": 70.5
+      },
+      {
+        "scenario": 3,
+        "query": "сериал, где танцуют перед оркестром",
+        "status": "no_results",
+        "warnings": [],
+        "total": 0,
+        "uids": [],
+        "plan": {
+          "raw": "сериал, где танцуют перед оркестром",
+          "constraints": {
+            "kinds": [
+              "series"
+            ],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "танцуют перед оркестром",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "hybrid",
+          "reasons": [
+            "Планировщик LLM: catalog_filter, scene_dense"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [],
+        "arc_graphs": [],
+        "stills_bge": {
+          "status": "no_match",
+          "count": 0,
+          "min_sim": 0.56,
+          "margin": 0.02,
+          "top": [],
+          "selected_uids": []
+        },
+        "arc": null,
+        "ms": 169.0
+      },
+      {
+        "scenario": 4,
+        "query": "где герой прыгает с моста",
+        "status": "ok",
+        "warnings": [],
+        "total": 2,
+        "uids": [
+          "m:67954",
+          "m:152702"
+        ],
+        "plan": {
+          "raw": "где герой прыгает с моста",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "герой прыгает с моста",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "semantic",
+          "reasons": [
+            "Планировщик LLM: scene_dense"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [],
+        "arc_graphs": [],
+        "stills_bge": {
+          "status": "no_match",
+          "count": 24,
+          "min_sim": 0.56,
+          "margin": 0.02,
+          "top": [
+            {
+              "image_id": "intouchables_2011_02",
+              "uid": "m:109726",
+              "similarity": 0.5336
+            },
+            {
+              "image_id": "brat_1997_01",
+              "uid": "m:33531",
+              "similarity": 0.4901
+            },
+            {
+              "image_id": "brat_1997_04",
+              "uid": "m:33531",
+              "similarity": 0.4689
+            },
+            {
+              "image_id": "intouchables_2011_05",
+              "uid": "m:109726",
+              "similarity": 0.4598
+            },
+            {
+              "image_id": "intouchables_2011_07",
+              "uid": "m:109726",
+              "similarity": 0.4543
+            }
+          ],
+          "selected_uids": [],
+          "gap": 0.0435
+        },
+        "arc": null,
+        "ms": 62.3
+      },
+      {
+        "scenario": 5,
+        "query": "французские комедии до 2010 года",
+        "status": "ok",
+        "warnings": [],
+        "total": 11,
+        "uids": [
+          "m:100105",
+          "m:132447",
+          "m:114984",
+          "m:100104",
+          "m:132441",
+          "m:112168",
+          "m:74865",
+          "m:105724",
+          "m:559819",
+          "m:556323"
+        ],
+        "plan": {
+          "raw": "французские комедии до 2010 года",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [
+              "Комедии"
+            ],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [
+              "Франция"
+            ],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": 2009,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "filter",
+          "reasons": [
+            "Планировщик LLM: catalog_filter"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [],
+        "arc_graphs": [],
+        "stills_bge": null,
+        "arc": null,
+        "ms": 0.8
+      },
+      {
+        "scenario": 6,
+        "query": "не брат ты мне",
+        "status": "ok",
+        "warnings": [],
+        "total": 2,
+        "uids": [
+          "m:33531",
+          "m:115686"
+        ],
+        "plan": {
+          "raw": "не брат ты мне",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "не брат ты мне",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "semantic",
+          "reasons": [
+            "Планировщик LLM: scene_exact"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [],
+        "arc_graphs": [
+          {
+            "uid": "m:33531",
+            "points": 20
+          }
+        ],
+        "stills_bge": null,
+        "arc": null,
+        "ms": 108.0
+      },
+      {
+        "scenario": 7,
+        "query": "что-нибудь, чтобы кончилось хорошо",
+        "status": "ok",
+        "warnings": [],
+        "total": 4999,
+        "uids": [
+          "m:439400",
+          "c:17621",
+          "c:17470",
+          "c:18406",
+          "c:17835",
+          "c:20899",
+          "c:7670",
+          "c:17491",
+          "c:16553",
+          "c:15658"
+        ],
+        "plan": {
+          "raw": "что-нибудь, чтобы кончилось хорошо",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "filter",
+          "reasons": [
+            "Планировщик LLM: tone_profile"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [
+          {
+            "kind": "arc",
+            "text": "По репликам финал заметно светлее середины.",
+            "source": "subtitles:emotion-arc-v1",
+            "url": null
+          }
+        ],
+        "arc_graphs": [
+          {
+            "uid": "m:439400",
+            "points": 20
+          }
+        ],
+        "stills_bge": null,
+        "arc": {
+          "requested": {
+            "arc_ending": "bright"
+          },
+          "checked": 1,
+          "matched_uids": [
+            "m:439400"
+          ],
+          "opposite_uids": []
+        },
+        "ms": 17.9
+      },
+      {
+        "scenario": 8,
+        "query": "драма без тяжёлого финала",
+        "status": "ok",
+        "warnings": [],
+        "total": 1782,
+        "uids": [
+          "m:439400",
+          "c:18406",
+          "c:17835",
+          "c:20899",
+          "c:7670",
+          "c:17491",
+          "c:15658",
+          "m:528488",
+          "c:18402",
+          "c:17830"
+        ],
+        "plan": {
+          "raw": "драма без тяжёлого финала",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [
+              "Драмы"
+            ],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "filter",
+          "reasons": [
+            "Планировщик LLM: catalog_filter, tone_profile"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [
+          {
+            "kind": "arc",
+            "text": "По репликам финал заметно светлее середины.",
+            "source": "subtitles:emotion-arc-v1",
+            "url": null
+          }
+        ],
+        "arc_graphs": [
+          {
+            "uid": "m:439400",
+            "points": 20
+          }
+        ],
+        "stills_bge": null,
+        "arc": {
+          "requested": {
+            "arc_ending": "not_heavy"
+          },
+          "checked": 1,
+          "matched_uids": [
+            "m:439400"
+          ],
+          "opposite_uids": []
+        },
+        "ms": 7.2
+      },
+      {
+        "scenario": 9,
+        "query": "начинается медленно, потом не оторваться",
+        "status": "ok",
+        "warnings": [
+          "Форма сюжета пока известна только для части фильмов. Это пожелание не повлияло на порядок."
+        ],
+        "total": 4999,
+        "uids": [
+          "c:17621",
+          "c:17470",
+          "c:18406",
+          "c:17835",
+          "c:20899",
+          "c:7670",
+          "c:17491",
+          "c:16553",
+          "c:15658",
+          "c:16438"
+        ],
+        "plan": {
+          "raw": "начинается медленно, потом не оторваться",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "filter",
+          "reasons": [
+            "Планировщик LLM: tone_profile"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [],
+        "arc_graphs": [],
+        "stills_bge": null,
+        "arc": {
+          "requested": {
+            "arc_opening": "slow_then_gripping"
+          },
+          "checked": 0,
+          "matched_uids": [],
+          "opposite_uids": []
+        },
+        "ms": 18.0
+      },
+      {
+        "scenario": 10,
+        "query": "чтобы сначала всё плохо, а потом наладилось, про дружбу",
+        "status": "ok",
+        "warnings": [
+          "Форма сюжета пока известна только для части фильмов. Это пожелание не повлияло на порядок."
+        ],
+        "total": 200,
+        "uids": [
+          "c:16981",
+          "c:18159",
+          "c:19357",
+          "c:21564",
+          "c:20896",
+          "c:16306",
+          "m:547769",
+          "m:533927",
+          "m:172164",
+          "m:109239"
+        ],
+        "plan": {
+          "raw": "чтобы сначала всё плохо, а потом наладилось, про дружбу",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "дружба",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "semantic",
+          "reasons": [
+            "Планировщик LLM: tone_profile, catalog_text"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [],
+        "arc_graphs": [],
+        "stills_bge": null,
+        "arc": {
+          "requested": {
+            "arc_shape": "man_in_hole"
+          },
+          "checked": 0,
+          "matched_uids": [],
+          "opposite_uids": []
+        },
+        "ms": 10.2
+      },
+      {
+        "scenario": 11,
+        "query": "«и всё закончилось хорошо» — откуда фраза?",
+        "status": "no_results",
+        "warnings": [],
+        "total": 0,
+        "uids": [],
+        "plan": {
+          "raw": "«и всё закончилось хорошо» — откуда фраза?",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "и всё закончилось хорошо",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "semantic",
+          "reasons": [
+            "Планировщик LLM: scene_exact"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [],
+        "arc_graphs": [],
+        "stills_bge": null,
+        "arc": null,
+        "ms": 83.1
+      },
+      {
+        "scenario": 12,
+        "query": "1+1",
+        "status": "ok",
+        "warnings": [],
+        "total": 1,
+        "uids": [
+          "m:109726"
+        ],
+        "plan": {
+          "raw": "1+1",
+          "constraints": {
+            "kinds": [],
+            "genres_all": [],
+            "genres_any": [],
+            "genres_not": [],
+            "tags_all": [],
+            "tags_not": [],
+            "countries_any": [],
+            "countries_not": [],
+            "categories_any": [],
+            "year_min": null,
+            "year_max": null,
+            "age_max": null,
+            "rating_min": null,
+            "rating_max": null,
+            "sort": null,
+            "year_ranges_not": []
+          },
+          "semantic_text": "",
+          "must_terms": [],
+          "not_terms": [],
+          "strategy": "semantic",
+          "reasons": [
+            "Планировщик LLM: title_lookup"
+          ],
+          "unparsed": [],
+          "top_n": null
+        },
+        "frame_reasons": [],
+        "arc_reasons": [],
+        "arc_graphs": [
+          {
+            "uid": "m:109726",
+            "points": 20
+          }
+        ],
+        "stills_bge": null,
+        "arc": null,
+        "ms": 0.3
+      }
+    ]
+  },
+  "runtime": {
+    "off": {
+      "stills": "off",
+      "stills_version": "stills-bge-m3-v1",
+      "arcs": {
+        "status": "ready",
+        "version": "emotion-arc-v1",
+        "records": 3,
+        "sha256": "8e8342780c8668b92ac2167b5e3e92863a6a1d97657b0f67c2d0377536d07df2",
+        "issues": {}
+      },
+      "arc_points": 20,
+      "legacy_serializer_calls": 5
+    },
+    "without_model": {
+      "stills_warning": "unavailable:no_model",
+      "equal_to_off": true,
+      "image": {
+        "size": 171136,
+        "sha256": "7871ddc4ba436d9aa4dfdc1a3d71e268f31e63f748f1735e5e293ffe6e5eab9e",
+        "invalid": {
+          "/api/stills": 404,
+          "/api/stills/": 404,
+          "/api/stills/not_manifest_01.jpg": 404,
+          "/api/stills/manifest.jsonl": 404,
+          "/api/stills/../intouchables_2011_01.jpg": 404,
+          "/api/stills/%2e%2e/intouchables_2011_01.jpg": 404,
+          "/api/stills/%69ntouchables_2011_01.jpg": 404,
+          "/api/stills/intouchables_2011_01.jpg;extra": 404,
+          "/api/stills/intouchables_2011_01.jpg/": 404
+        }
+      },
+      "config": {
+        "mode": "unavailable",
+        "min_sim": 0.56,
+        "margin": 0.02
+      }
+    },
+    "degraded": {
+      "stills_warning": "unavailable:stale_vectors",
+      "arcs": {
+        "status": "unavailable",
+        "version": "emotion-arc-v1",
+        "records": 0,
+        "sha256": null,
+        "issues": {
+          "artifact_missing": 1
+        }
+      },
+      "missing_vectors": "unavailable:no_vectors"
+    },
+    "bge": {
+      "health": "ready",
+      "arc_records": 3,
+      "local_trace": {
+        "status": "used",
+        "count": 24,
+        "min_sim": 0.56,
+        "margin": 0.02,
+        "top": [
+          {
+            "image_id": "intouchables_2011_01",
+            "uid": "m:109726",
+            "similarity": 0.7098
+          },
+          {
+            "image_id": "brat_1997_05",
+            "uid": "m:33531",
+            "similarity": 0.5226
+          },
+          {
+            "image_id": "green_book_2018_08",
+            "uid": "m:439400",
+            "similarity": 0.5009
+          },
+          {
+            "image_id": "intouchables_2011_04",
+            "uid": "m:109726",
+            "similarity": 0.4574
+          },
+          {
+            "image_id": "intouchables_2011_06",
+            "uid": "m:109726",
+            "similarity": 0.4573
+          }
+        ],
+        "selected_uids": [
+          "m:109726"
+        ],
+        "gap": 0.1872
+      },
+      "planner_trace": {
+        "status": "used",
+        "count": 24,
+        "min_sim": 0.56,
+        "margin": 0.02,
+        "top": [
+          {
+            "image_id": "intouchables_2011_01",
+            "uid": "m:109726",
+            "similarity": 0.7098
+          },
+          {
+            "image_id": "brat_1997_05",
+            "uid": "m:33531",
+            "similarity": 0.5226
+          },
+          {
+            "image_id": "green_book_2018_08",
+            "uid": "m:439400",
+            "similarity": 0.5009
+          },
+          {
+            "image_id": "intouchables_2011_04",
+            "uid": "m:109726",
+            "similarity": 0.4574
+          },
+          {
+            "image_id": "intouchables_2011_06",
+            "uid": "m:109726",
+            "similarity": 0.4573
+          }
+        ],
+        "selected_uids": [
+          "m:109726"
+        ],
+        "gap": 0.1872
+      },
+      "masked": true,
+      "same_hit_across_pages": true,
+      "encodes_per_visual_request": 1,
+      "image_sha256": "7871ddc4ba436d9aa4dfdc1a3d71e268f31e63f748f1735e5e293ffe6e5eab9e"
+    }
+  },
+  "docker": {
+    "image": "sha256:73e826a0fe5bb4ce4d1ad849c8b26d42824ae9a460473743fe04f5444ab474eb",
+    "ready": true,
+    "stills_warning": "unavailable:no_model",
+    "stills_version": "stills-bge-m3-v1",
+    "arc_records": 3,
+    "arc_points": 20,
+    "jpeg_sha256": "7871ddc4ba436d9aa4dfdc1a3d71e268f31e63f748f1735e5e293ffe6e5eab9e",
+    "files": {
+      ".jpg": 24
+    },
+    "tracks": [
+      "109726.ru.srt",
+      "33531.ru.srt",
+      "439400.ru.srt"
+    ]
+  },
+  "browser": {
+    "frame": "intouchables_2011_01",
+    "large_image_loaded": true,
+    "source_link_visible": true,
+    "arc_initially_collapsed": true,
+    "arc_segments_rendered": 19,
+    "api_control_points": 20
+  }
+}

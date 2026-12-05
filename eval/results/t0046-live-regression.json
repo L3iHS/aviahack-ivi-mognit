@@ -1,0 +1,1186 @@
+{
+  "task": "T-0046",
+  "protocol": "t0046-paired-live-regression-v1",
+  "source": {
+    "file": "t0046-live-regression.json",
+    "sha256": "5fa4fee482264ca8e8fa21ba6d9547c29a0a20102fbf7809ef22c2b47cf4502f"
+  },
+  "scope": "Парный живой срез T‑0040 и T‑0043. Полные проверки на сохранённых планах описаны в t0046-replay-regression.json.",
+  "pairs": 32,
+  "model": "deepseek/deepseek-v4-flash",
+  "route": "baidu",
+  "holdout_sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+  "corpus": {
+    "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+    "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+    "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+    "scenes": {
+      "version": "scene-fts5-v1",
+      "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+      "windows": 837980
+    }
+  },
+  "selection": "Small fixed paired sample. The lowest SHA256 of task prefix plus case ID in each split/type was selected.",
+  "budget_blocked": 0,
+  "splits": {
+    "T0040-dev": {
+      "off": {
+        "n": 11,
+        "n_relevance": 9,
+        "p@3": 0.9259259259259258,
+        "ndcg@10": 0.92025220334693,
+        "viol_hits": 0,
+        "viol_queries": 0
+      },
+      "on": {
+        "n": 11,
+        "n_relevance": 9,
+        "p@3": 0.9259259259259258,
+        "ndcg@10": 0.92025220334693,
+        "viol_hits": 0,
+        "viol_queries": 0
+      },
+      "changed_uid_order": 2,
+      "rows": [
+        {
+          "id": "F21",
+          "off": {
+            "shown": [
+              "c:16797",
+              "c:12041",
+              "c:18273",
+              "c:13707",
+              "c:16530",
+              "c:21164",
+              "c:12131",
+              "c:11312",
+              "c:10706",
+              "c:18635"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:16797",
+              "c:12041",
+              "c:18273",
+              "c:13707",
+              "c:16530",
+              "c:21164",
+              "c:12131",
+              "c:11312",
+              "c:10706",
+              "c:18635"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "human:H05",
+          "off": {
+            "shown": [
+              "m:479590"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:479590"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H08",
+          "off": {
+            "shown": [
+              "m:602349",
+              "m:453310",
+              "m:534485",
+              "m:471210",
+              "m:180036"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 0.8281827047067386,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:602349",
+              "m:453310",
+              "m:534485",
+              "m:471210",
+              "m:180036"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 0.8281827047067386,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "M06",
+          "off": {
+            "shown": [
+              "m:100107",
+              "m:109820",
+              "m:112359",
+              "m:107330",
+              "m:472989",
+              "m:412631",
+              "m:103441",
+              "m:543790",
+              "m:527418",
+              "m:114572"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:472989",
+              "m:573733",
+              "m:527418",
+              "m:412631",
+              "m:112359",
+              "m:114572",
+              "m:107330",
+              "m:551146",
+              "m:100107",
+              "m:103441"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": "date",
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "mvp:D01",
+          "off": {
+            "shown": [
+              "c:12363",
+              "c:9197",
+              "m:109726",
+              "m:191425",
+              "m:250977",
+              "m:511525"
+            ],
+            "viol_hits": 0,
+            "p@3": 0.3333333333333333,
+            "ndcg@10": 0.6533933590057492,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:12363",
+              "c:9197",
+              "m:109726",
+              "m:191425",
+              "m:250977",
+              "m:511525"
+            ],
+            "viol_hits": 0,
+            "p@3": 0.3333333333333333,
+            "ndcg@10": 0.6533933590057492,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "G06",
+          "off": {
+            "shown": [
+              "c:16797",
+              "c:11487",
+              "c:16439",
+              "c:22452",
+              "c:19274",
+              "c:17908",
+              "c:17132",
+              "c:20211",
+              "c:16523",
+              "c:16382"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:16797",
+              "c:11487",
+              "c:16439",
+              "c:22452",
+              "c:19274",
+              "c:17908",
+              "c:17132",
+              "c:20211",
+              "c:16523",
+              "c:16382"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "N11",
+          "off": {
+            "shown": [
+              "m:573817",
+              "m:562793",
+              "m:584667",
+              "m:543792",
+              "m:594299",
+              "m:603390",
+              "m:585092",
+              "m:573074",
+              "m:584637",
+              "m:554939"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:573817",
+              "m:562793",
+              "m:584667",
+              "m:543792",
+              "m:594299",
+              "m:603390",
+              "m:585092",
+              "m:573074",
+              "m:584637",
+              "m:554939"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "S23",
+          "off": {
+            "shown": [
+              "c:18898",
+              "m:590018",
+              "m:171073",
+              "m:214252",
+              "m:235587",
+              "m:155855",
+              "c:21422",
+              "m:185741",
+              "m:214025",
+              "m:565924"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 0.8006937664098819,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:18898",
+              "m:590018",
+              "m:171073",
+              "m:214252",
+              "m:235587",
+              "m:155855",
+              "c:21422",
+              "m:185741",
+              "m:214025",
+              "m:565924"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 0.8006937664098819,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "tone:V15",
+          "off": {
+            "shown": [
+              "m:100105",
+              "m:109726",
+              "m:100071",
+              "m:100104",
+              "m:106197",
+              "m:100034",
+              "m:105725",
+              "m:103284",
+              "m:131520",
+              "m:102419"
+            ],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:100071",
+              "m:105725",
+              "m:100105",
+              "m:106197",
+              "m:131520",
+              "m:105706",
+              "m:102192",
+              "m:109726",
+              "m:103279",
+              "m:103329"
+            ],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "T03",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "Y10",
+          "off": {
+            "shown": [
+              "c:16778",
+              "c:13825",
+              "c:13306",
+              "c:13315",
+              "c:15568",
+              "c:9497",
+              "c:20710",
+              "c:21728",
+              "m:158940",
+              "m:608057"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:16778",
+              "c:13825",
+              "c:13306",
+              "c:13315",
+              "c:15568",
+              "c:9497",
+              "c:20710",
+              "c:21728",
+              "m:158940",
+              "m:608057"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        }
+      ]
+    },
+    "T0040-test": {
+      "off": {
+        "n": 9,
+        "n_relevance": 9,
+        "p@3": 0.7407407407407407,
+        "ndcg@10": 0.680808411962496,
+        "viol_hits": 12,
+        "viol_queries": 2
+      },
+      "on": {
+        "n": 9,
+        "n_relevance": 9,
+        "p@3": 0.8888888888888888,
+        "ndcg@10": 0.791272420068993,
+        "viol_hits": 7,
+        "viol_queries": 2
+      },
+      "changed_uid_order": 3,
+      "rows": [
+        {
+          "id": "F09",
+          "off": {
+            "shown": [
+              "m:105914",
+              "m:568670",
+              "m:109282",
+              "c:12424",
+              "m:534621",
+              "c:17489",
+              "c:10552",
+              "m:335890",
+              "c:18092",
+              "c:21063"
+            ],
+            "viol_hits": 2,
+            "p@3": 0.6666666666666666,
+            "ndcg@10": 0.7827392871477701,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:105914",
+              "m:568670",
+              "m:109282",
+              "c:12424",
+              "m:534621",
+              "c:17489",
+              "c:10552",
+              "m:335890",
+              "c:18092",
+              "c:21063"
+            ],
+            "viol_hits": 2,
+            "p@3": 0.6666666666666666,
+            "ndcg@10": 0.7827392871477701,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H07",
+          "off": {
+            "shown": [
+              "c:15450",
+              "c:15201",
+              "c:15646",
+              "c:16439",
+              "c:14925",
+              "c:15721",
+              "c:15623",
+              "c:14289",
+              "c:16071",
+              "c:15433"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 0.694355946562825,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:15450",
+              "c:15201",
+              "c:15646",
+              "c:16439",
+              "c:14925",
+              "c:15721",
+              "c:15623",
+              "c:14289",
+              "c:16071",
+              "c:15433"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 0.694355946562825,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "M02",
+          "off": {
+            "shown": [
+              "m:482279",
+              "m:495676",
+              "m:547455"
+            ],
+            "viol_hits": 0,
+            "p@3": 0.0,
+            "ndcg@10": 0.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:17621",
+              "c:17470",
+              "m:482279",
+              "c:18406",
+              "c:17835",
+              "c:7670",
+              "c:16553",
+              "c:15658",
+              "c:18402",
+              "m:496579"
+            ],
+            "viol_hits": 0,
+            "p@3": 0.3333333333333333,
+            "ndcg@10": 0.22009176629808017,
+            "occasion": "cry",
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "mvp:H04",
+          "off": {
+            "shown": [
+              "m:575950"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:575950"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "G09",
+          "off": {
+            "shown": [
+              "c:17621",
+              "c:16438",
+              "c:16388",
+              "c:17830",
+              "m:439400",
+              "c:18068",
+              "c:18373",
+              "c:11995",
+              "c:20802",
+              "c:21094"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:17621",
+              "c:16438",
+              "c:16388",
+              "c:17830",
+              "m:439400",
+              "c:18068",
+              "c:18373",
+              "c:11995",
+              "c:20802",
+              "c:21094"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "N07",
+          "off": {
+            "shown": [
+              "c:20129",
+              "c:8345",
+              "m:584066",
+              "m:528256",
+              "c:18666",
+              "m:67958",
+              "c:18290",
+              "c:16530",
+              "c:18740",
+              "c:21164"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:20129",
+              "c:8345",
+              "m:584066",
+              "m:528256",
+              "c:18666",
+              "m:67958",
+              "c:18290",
+              "c:16530",
+              "c:18740",
+              "c:21164"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "S12",
+          "off": {
+            "shown": [
+              "m:513834",
+              "m:584637",
+              "m:193804",
+              "m:527148",
+              "m:446287",
+              "m:514459",
+              "m:494810",
+              "m:526502",
+              "m:98405"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 0.6501804739518687,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:513834",
+              "m:193804",
+              "m:584637",
+              "c:17038",
+              "c:13292",
+              "m:527148",
+              "c:18143",
+              "c:15701",
+              "c:16826",
+              "m:446287"
+            ],
+            "viol_hits": 5,
+            "p@3": 1.0,
+            "ndcg@10": 0.4242647806122616,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "T17",
+          "off": {
+            "shown": [
+              "m:528488",
+              "m:496579",
+              "m:439400",
+              "m:100108",
+              "m:570276",
+              "m:112399",
+              "m:471210",
+              "m:529139",
+              "m:223490",
+              "m:628764"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "m:528488",
+              "m:496579",
+              "m:439400",
+              "m:100108",
+              "m:570276",
+              "m:112399",
+              "m:471210",
+              "m:529139",
+              "m:223490",
+              "m:628764"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "Y07",
+          "off": {
+            "shown": [
+              "c:11487",
+              "c:16439",
+              "c:17908",
+              "c:17132",
+              "c:20211",
+              "c:16456",
+              "c:17013",
+              "c:19585",
+              "c:14919",
+              "c:17411"
+            ],
+            "viol_hits": 10,
+            "p@3": 0.0,
+            "ndcg@10": 0.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:18077",
+              "c:18075",
+              "c:17133",
+              "m:527668",
+              "c:18411",
+              "m:647756",
+              "m:572424",
+              "m:535150",
+              "m:543789",
+              "m:602347"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        }
+      ]
+    },
+    "T0043-holdout": {
+      "off": {
+        "n": 12,
+        "n_relevance": 2,
+        "p@3": 0.5,
+        "ndcg@10": 0.5,
+        "viol_hits": 0,
+        "viol_queries": 0
+      },
+      "on": {
+        "n": 12,
+        "n_relevance": 2,
+        "p@3": 0.5,
+        "ndcg@10": 0.5,
+        "viol_hits": 0,
+        "viol_queries": 0
+      },
+      "changed_uid_order": 0,
+      "rows": [
+        {
+          "id": "H-S59/1",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-S60/1",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-D27/1",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": "empty_plan"
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": "empty_plan"
+          }
+        },
+        {
+          "id": "H-D27/2",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": 0.0,
+            "ndcg@10": 0.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": "empty_plan"
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": 0.0,
+            "ndcg@10": 0.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": "empty_plan"
+          }
+        },
+        {
+          "id": "H-S04/1",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-S49/1",
+          "off": {
+            "shown": [
+              "c:17621",
+              "c:16438",
+              "c:16388",
+              "c:17830",
+              "c:18036",
+              "m:439400",
+              "c:18068",
+              "c:11487",
+              "c:18373",
+              "c:11995"
+            ],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:17621",
+              "c:16438",
+              "c:16388",
+              "c:17830",
+              "c:18036",
+              "m:439400",
+              "c:18068",
+              "c:11487",
+              "c:18373",
+              "c:11995"
+            ],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-S27/1",
+          "off": {
+            "shown": [
+              "c:11487",
+              "c:16439",
+              "c:17908",
+              "c:17132",
+              "c:20211",
+              "m:60552",
+              "c:18273",
+              "c:16456",
+              "c:16648",
+              "c:17013"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:11487",
+              "c:16439",
+              "c:17908",
+              "c:17132",
+              "c:20211",
+              "m:60552",
+              "c:18273",
+              "c:16456",
+              "c:16648",
+              "c:17013"
+            ],
+            "viol_hits": 0,
+            "p@3": 1.0,
+            "ndcg@10": 1.0,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-S20/1",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-S38/1",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-S56/1",
+          "off": {
+            "shown": [
+              "c:18696",
+              "c:21032",
+              "m:441566",
+              "c:18658",
+              "c:12150",
+              "c:17920",
+              "c:16447",
+              "c:18133",
+              "c:16482",
+              "m:51313"
+            ],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [
+              "c:18696",
+              "c:21032",
+              "m:441566",
+              "c:18658",
+              "c:12150",
+              "c:17920",
+              "c:16447",
+              "c:18133",
+              "c:16482",
+              "m:51313"
+            ],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-S34/1",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        },
+        {
+          "id": "H-S51/1",
+          "off": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": "plan_rejected"
+          },
+          "on": {
+            "shown": [],
+            "viol_hits": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "occasion": null,
+            "provider_errors": [],
+            "fallback": null
+          }
+        }
+      ]
+    }
+  }
+}

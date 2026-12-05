@@ -17,14 +17,16 @@ import secrets
 import threading
 import time
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
+from .planner.rerank import Reranker, RerankSettings
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
 from .langfuse_local import Channel, LocalLangfuse, Operation
+from .langfuse_trace import DialogTrace
 from .types import Constraints, Hit, QueryPlan, Response
 
 if TYPE_CHECKING:
@@ -42,6 +44,7 @@ MAX_K = 50
 PAGE_CACHE_SIZE = 24
 CONVERSATION_ID = re.compile(r"[a-zA-Z0-9._-]{1,128}")
 CURSOR = re.compile(r"([0-9a-f]{24})\.([1-9][0-9]{0,5})\.([0-9a-f]{64})")
+STILL_IMAGE_PATH = re.compile(r"/api/stills/([a-z0-9_]+_[0-9]{2})\.jpg")
 BGE_DEVICES = ("cpu", "mps", "cuda")
 LOG = logging.getLogger(__name__)
 
@@ -179,11 +182,16 @@ class State:
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
         self.require_scenes = require_scenes
+        rerank_settings = RerankSettings(mode="off") if force_stub else RerankSettings.from_env()
+        if rerank_settings.warning:
+            LOG.warning("Invalid reranker configuration, disabling reranker")
         self._input_paths = (ROOT, scenes_path, scene_vectors, plot_vectors, scene_model,
-                             self._bge_path, self._bge_model)
+                             self._bge_path, self._bge_model, rerank_settings.path)
         self._initial_stamps = startup_stamps(*self._input_paths)
         self.deployment = deployment_inputs(ROOT, web, scenes_path, scene_vectors, plot_vectors, scene_model,
-                                            bge_index=self._bge_path, bge_model=self._bge_model)
+                                            bge_index=self._bge_path, bge_model=self._bge_model,
+                                            rerank_model=rerank_settings.path)
+        self._reranker = Reranker(rerank_settings, artifact=self.deployment["artifacts"]["rerank_model"])
         self._scene_status = self.deployment["artifacts"]["scene_fts"]["status"]
         self._startup_error = None
         self._prepare_lock = threading.Lock()
@@ -275,10 +283,42 @@ class State:
         if self._bge_mode == "pending":
             self._set_bge_mode("active" if self._bge_index is not None else "unavailable")
         self.deployment["configuration"] = {"stub": self._stub or self.force_stub,
-                                            "require_scenes": self.require_scenes, "modes": self.modes()}
+                                            "require_scenes": self.require_scenes, "modes": self.modes(),
+                                            "stills": self._prepare_demo()}
         if self._bge_mode != "off":
             self.deployment["configuration"]["bge_device"] = self._bge_device
+        from .occasions import VERSION as OCCASION_VERSION, occasion_mode
+
+        self.deployment["configuration"]["occasion"] = {"mode": occasion_mode(), "version": OCCASION_VERSION}
+        self.deployment["configuration"]["rerank"] = self._reranker.settings.manifest(getattr(self._agent, "cfg", None))
         self.deployment["snapshot_id"] = digest(self.deployment)
+        if not self._startup_error:
+            self._reranker.prepare()
+
+    def _prepare_demo(self) -> dict:
+        dialog = self._dialog
+        stills = getattr(dialog, "stills", None)
+        arcs = getattr(dialog, "emotion_arcs", None)
+        still_health = (stills.health(self._bge_index) if stills is not None else
+                        {"stills": "off", "stills_version": None, "stills_warning": None})
+        arc_health = (arcs.health() if arcs is not None else
+                      {"status": "off" if self.force_stub or self._stub else "unavailable",
+                       "version": None, "records": 0, "sha256": None, "issues": {}})
+        self._demo_still_index = stills.index if stills is not None else None
+        self._demo_arc_index = arcs
+        artifacts = self.deployment["artifacts"]
+        if still_health["stills_version"] is None:
+            still_health["stills_version"] = artifacts["stills_bge"].get("version")
+        self._demo_health = {**still_health, "emotion_arcs": arc_health}
+        artifacts["stills_bge"].update(mode=still_health["stills"], version=still_health["stills_version"],
+                                       warning=still_health["stills_warning"])
+        if self._demo_still_index is not None:
+            artifacts["stills_bge"].update({key: self._demo_still_index.metadata[key] for key in
+                                           ("dataset_version", "corpus_sha256", "caption_version")})
+        artifacts["emotion_arcs"].update(mode=arc_health["status"], version=arc_health["version"],
+                                         records=arc_health["records"], issues=arc_health["issues"])
+        return {"mode": still_health["stills"], "min_sim": stills.min_sim if stills is not None else None,
+                "margin": stills.margin if stills is not None else None}
 
     def readiness(self) -> dict:
         modes = self.modes()
@@ -305,7 +345,18 @@ class State:
                 "build": self.deployment["code_sha256"][:12], "snapshot_id": self.deployment["snapshot_id"],
                 "deployment": self.deployment, "readiness": self.readiness(), "ui": ui, "modes": self.modes(),
                 "stub": self._stub if self._agent is not None else None, "dialog_loaded": self._dialog is not None,
-                "scene_index": self.modes()["scene_fts"] == "active", **self.planner()}
+                "scene_index": self.modes()["scene_fts"] == "active", **self.planner(), **self._reranker.health(), **self._demo_health}
+
+    def still_image(self, image_id: str) -> bytes | None:
+        return self._demo_still_index.image_bytes(image_id) if self._demo_still_index is not None else None
+
+    def _add_public_arcs(self, data: dict, response: Response) -> None:
+        arcs = self._demo_arc_index
+        if arcs is None:
+            return
+        for item, hit in zip(data.get("hits", ()), response.hits):
+            if arc := arcs.public(hit.item.uid):
+                item["arc"] = to_jsonable(arc)
 
     def planner(self) -> dict:
         """Метод разбора диалога: llm | fallback | off и модель планировщика (ключ не раскрывается)."""
@@ -390,6 +441,7 @@ class State:
         self.prepare()
         if self._startup_error in {"catalog_unavailable", "inputs_changed_during_startup"}:
             raise SearchUnavailable
+        start_ns = time.time_ns()
         t0 = time.perf_counter()
         with self._search_scope():
             agent, stub = self.agent()
@@ -402,17 +454,23 @@ class State:
                 resp = agent.search(query, k=k)
         elapsed = time.perf_counter() - t0
         data = serialize_response(resp, stub=stub, took_ms=elapsed * 1000)
-        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace)
+        self._add_public_arcs(data, resp)
+        self._record_local_metrics(Operation.SEARCH, channel, elapsed, len(resp.hits), resp.trace, start_ns=start_ns)
         return {**data, "snapshot_id": self.deployment["snapshot_id"]}
 
     def _record_local_metrics(self, operation: Operation, channel: Channel, elapsed: float, count: int,
-                              trace: dict | None = None) -> None:
+                              trace: dict | None = None, debug: DialogTrace | None = None,
+                              *, start_ns: int) -> None:
         if self._langfuse is not None:
+            extensions = {key: trace[key] for key in ("rerank", "occasion") if trace is not None and key in trace}
+            if extensions:
+                retrieval = trace.get("retrieval")
+                retrieval = {**(retrieval if isinstance(retrieval, dict) else {}), **extensions}
+                trace = {**trace, "retrieval": retrieval}
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
-            planner = {key: trace.get(key) for key in ("planner", "fallback_reason")} if trace is not None else None
-            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval,
-                                  planner=planner)
+            self._langfuse.record(operation, channel, start_ns, elapsed_ns, count, retrieval,
+                                  planner=trace, debug=debug)
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
@@ -426,7 +484,7 @@ class State:
                 kwargs = {"bge_index": self._bge_index} if self._bge_index is not None else {}
                 self._dialog = SessionSearch(base, scenes,
                                              scene_vectors=self._scene_vectors, scene_model=self._scene_model,
-                                             plot_vectors=self._plot_vectors, **kwargs)
+                                             plot_vectors=self._plot_vectors, reranker=self._reranker, **kwargs)
             return self._dialog
 
     def _record_trace(self, trace_id: str, result: ConversationResult, took_ms: float) -> None:
@@ -511,12 +569,15 @@ class State:
         self.prepare()
         if self._startup_error:
             raise SearchUnavailable
+        start_ns = time.time_ns()
         t0 = time.perf_counter()
         conversation_id = conversation_id or secrets.token_hex(16)
         selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
-            with self._search_scope():
+            debug = (self._langfuse.debug_dialog(query, conversation_id, self.deployment["snapshot_id"])
+                     if self._langfuse is not None else None)
+            with self._search_scope(), (debug.activate() if debug is not None else nullcontext()):
                 dialog = self._dialog_agent()
                 if getattr(dialog, "planner", None) is not None:
                     # Планировщику нужна открытая подборка: обсуждение и контекст для модели.
@@ -550,6 +611,7 @@ class State:
         page = dataclasses.replace(result.response, hits=hits[offset:end])
         elapsed = time.perf_counter() - t0
         data = serialize_response(page, took_ms=elapsed * 1000)
+        self._add_public_arcs(data, page)
         snapshot_id = self.deployment["snapshot_id"]
         data.update(status=result.status, snapshot_id=snapshot_id, conversation_id=conversation_id,
                     context=result.context,
@@ -560,10 +622,15 @@ class State:
             data.update(discussion_kind=result.discussion_kind, selection_query=selection_query,
                         selection_unchanged=bool(result.context["turns"]))
         if cursor is None:
+            if debug is not None:
+                debug_trace = result.response.trace
+                if "planner" not in debug_trace:
+                    debug_trace = {**self.planner(), **debug_trace}
+                debug.finish(debug_trace, result.status)
             self._record_local_metrics(Operation.DIALOG, Channel.SESSION, elapsed, len(page.hits),
-                                       result.response.trace)
+                                       result.response.trace, debug, start_ns=start_ns)
         else:
-            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits))
+            self._record_local_metrics(Operation.PAGE, Channel.CACHE, elapsed, len(page.hits), start_ns=start_ns)
         return data
 
 
@@ -675,7 +742,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- verbs
     def do_GET(self) -> None:
-        u = urlparse(self.path)
+        u = urlsplit(self.path)
         if u.path == "/api/live":
             return self._json(200, {"status": "ok"})
         if u.path == "/api/ready":
@@ -688,6 +755,10 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/search":
             qs = parse_qs(u.query)
             return self._do_search((qs.get("query") or qs.get("q") or [""])[0], (qs.get("k") or [None])[0])
+        if match := STILL_IMAGE_PATH.fullmatch(u.path):
+            data = self.state.still_image(match[1])
+            if data is not None and data.startswith(b"\xff\xd8\xff"):
+                return self._send(200, data, "image/jpeg")
         if u.path.startswith("/api/"):
             return self._json(404, {"error": "not found"})
         self._static("" if u.path == "/" else u.path)

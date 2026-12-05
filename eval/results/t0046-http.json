@@ -1,0 +1,3621 @@
+{
+  "task": "T-0046",
+  "protocol": "t0046-http-acceptance-v1",
+  "source": {
+    "file": "t0046-http.json",
+    "sha256": "18a88f4e5d6db9911d510e6b4e54307b7c9777c630fd2705e529fbb71d6edf7d"
+  },
+  "corpus": {
+    "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+    "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+    "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+    "scenes": {
+      "version": "scene-fts5-v1",
+      "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+      "windows": 837980
+    }
+  },
+  "planner": "fixed plans over actual catalogue and FTS",
+  "mode": "POST /api/search с фиксированными ответами модели на действующем каталоге и сценовом индексе",
+  "scenarios_checked": 14,
+  "turns_checked": 18,
+  "scenarios": [
+    {
+      "scenario": 1,
+      "turns": [
+        {
+          "query": "под пиво что то",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "под пиво что то"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "под пиво что то",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 2,
+      "turns": [
+        {
+          "query": "что под пиво",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "что под пиво"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "что под пиво",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 3,
+      "turns": [
+        {
+          "query": "я хочу отдохнуть и пить пиво",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "я хочу отдохнуть и пить пиво"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "пить пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "пить пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "я хочу отдохнуть и пить пиво",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«пить пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 4,
+      "turns": [
+        {
+          "query": "под пиво что то",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "под пиво что то"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "под пиво что то",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "query": "что под пиво",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "что под пиво"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "что под пиво",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "query": "я хочу отдохнуть и пить пиво",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "я хочу отдохнуть и пить пиво"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "пить пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "пить пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "я хочу отдохнуть и пить пиво",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«пить пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 5,
+      "turns": [
+        {
+          "query": "под пиво, но хочу страшное",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "под пиво, но хочу страшное"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [],
+              "genres_any": [],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "под пиво, но хочу страшное",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "страшное",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:100076",
+              "title": "Унесенные призраками",
+              "genres": [
+                "Фэнтези",
+                "Приключения"
+              ],
+              "categories": [
+                "Мультфильмы",
+                "Для детей",
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 119 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/100076"
+                }
+              ]
+            },
+            {
+              "uid": "m:216926",
+              "title": "Джентльмены",
+              "genres": [
+                "Криминал",
+                "Комедии",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 108 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/216926"
+                }
+              ]
+            },
+            {
+              "uid": "m:505880",
+              "title": "Кунг-фу жеребец",
+              "genres": [
+                "Комедии",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 125 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/505880"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 6,
+      "turns": [
+        {
+          "query": "советское под пиво",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "советское под пиво"
+            ]
+          },
+          "total": 57,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "советское под пиво",
+            "constraints": {
+              "kinds": [
+                "movie"
+              ],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [
+                "СССР"
+              ],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 57. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [
+              "Страна · СССР",
+              "Фильмы"
+            ],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:51629",
+              "title": "Однажды 20 лет спустя",
+              "genres": [
+                "Комедии",
+                "Мелодрамы"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/51629"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 73 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/51629"
+                },
+                {
+                  "kind": "filter",
+                  "text": "вид: фильм",
+                  "source": "catalog:kind",
+                  "url": "https://www.ivi.ru/watch/51629"
+                },
+                {
+                  "kind": "filter",
+                  "text": "страна: СССР",
+                  "source": "catalog:origin_country",
+                  "url": "https://www.ivi.ru/watch/51629"
+                }
+              ]
+            },
+            {
+              "uid": "m:19761",
+              "title": "Полосатый рейс",
+              "genres": [
+                "Комедии",
+                "Семейные",
+                "Приключения"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/19761"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 83 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/19761"
+                },
+                {
+                  "kind": "filter",
+                  "text": "вид: фильм",
+                  "source": "catalog:kind",
+                  "url": "https://www.ivi.ru/watch/19761"
+                },
+                {
+                  "kind": "filter",
+                  "text": "страна: СССР",
+                  "source": "catalog:origin_country",
+                  "url": "https://www.ivi.ru/watch/19761"
+                }
+              ]
+            },
+            {
+              "uid": "m:51621",
+              "title": "Три плюс два",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/51621"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 95 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/51621"
+                },
+                {
+                  "kind": "filter",
+                  "text": "вид: фильм",
+                  "source": "catalog:kind",
+                  "url": "https://www.ivi.ru/watch/51621"
+                },
+                {
+                  "kind": "filter",
+                  "text": "страна: СССР",
+                  "source": "catalog:origin_country",
+                  "url": "https://www.ivi.ru/watch/51621"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 7,
+      "turns": [
+        {
+          "query": "фильм про пивоварню",
+          "status": "no_results",
+          "context": {
+            "turns": [
+              "фильм про пивоварню"
+            ]
+          },
+          "total": 0,
+          "occasion": null,
+          "plan": {
+            "raw": "фильм про пивоварню",
+            "constraints": {
+              "kinds": [
+                "movie"
+              ],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "пивоварня",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "hybrid",
+            "reasons": [
+              "Планировщик LLM: catalog_filter, catalog_text"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "В текущей подборке ничего не нашли",
+          "suggestions": [],
+          "interpretation": {
+            "strict": [
+              "Фильмы"
+            ],
+            "preferences": [
+              "Сюжет · пивоварня"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": []
+        }
+      ]
+    },
+    {
+      "scenario": 8,
+      "turns": [
+        {
+          "query": "фоном что-нибудь, пока готовлю",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "фоном что-нибудь, пока готовлю"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "background",
+            "source": "пока готовлю",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "background",
+                "source": "пока готовлю",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "cozy",
+                "funny"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Семейные"
+              ],
+              "tags_any": [],
+              "kinds_any": [
+                "series"
+              ],
+              "avoid_genres": [
+                "Детективы",
+                "Тру-крайм",
+                "Триллеры"
+              ],
+              "avoid_tones": [
+                "tense",
+                "heavy"
+              ],
+              "prefer_max_minutes": null,
+              "prefer_min_age": null,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "фоном что-нибудь, пока готовлю",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как просмотр, от которого можно отвлекаться. В приоритете спокойное, смешное или комедии, семейные. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Комедия",
+              "query": "Желательно комедию"
+            },
+            {
+              "label": "Сериал",
+              "query": "Только сериалы"
+            },
+            {
+              "label": "Спокойнее",
+              "query": "Хочется поспокойнее"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · спокойное, смешное",
+              "Жанры · Комедии, Семейные",
+              "Форматы · Сериалы",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«пока готовлю» · Просмотр фоном"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "c:16438",
+              "title": "Королева Чхорин",
+              "genres": [
+                "Комедии",
+                "Исторические",
+                "Фэнтези"
+              ],
+              "categories": [
+                "Сериалы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/16438"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по формату Иви · Сериал",
+                  "source": "catalog:kind",
+                  "url": "https://www.ivi.ru/watch/16438"
+                }
+              ]
+            },
+            {
+              "uid": "c:16388",
+              "title": "Истинная красота",
+              "genres": [
+                "Комедии",
+                "Мелодрамы"
+              ],
+              "categories": [
+                "Сериалы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/16388"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по формату Иви · Сериал",
+                  "source": "catalog:kind",
+                  "url": "https://www.ivi.ru/watch/16388"
+                }
+              ]
+            },
+            {
+              "uid": "c:18036",
+              "title": "Учебная группа",
+              "genres": [
+                "Комедии",
+                "Боевики"
+              ],
+              "categories": [
+                "Сериалы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/18036"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по формату Иви · Сериал",
+                  "source": "catalog:kind",
+                  "url": "https://www.ivi.ru/watch/18036"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 9,
+      "turns": [
+        {
+          "query": "с бабушкой посмотреть",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "с бабушкой посмотреть"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "family_elders",
+            "source": "с бабушкой",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "family_elders",
+                "source": "с бабушкой",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "cozy",
+                "funny"
+              ],
+              "genres_any": [
+                "Семейные",
+                "Комедии"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Ужасы",
+                "Тру-крайм"
+              ],
+              "avoid_tones": [
+                "dark",
+                "heavy"
+              ],
+              "prefer_max_minutes": 135,
+              "prefer_min_age": null,
+              "prefer_max_age": null,
+              "attention": "normal",
+              "company": "family"
+            }
+          },
+          "plan": {
+            "raw": "с бабушкой посмотреть",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [
+            "По данным каталога нельзя проверить наличие мата или откровенных сцен."
+          ],
+          "message": "Понял как кино для совместного семейного просмотра. В приоритете спокойное, смешное или семейные, комедии. В подборке: 4999. По данным каталога нельзя проверить наличие мата или откровенных сцен. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Семейное",
+              "query": "Желательно семейное"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            },
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · спокойное, смешное",
+              "Жанры · Семейные, Комедии",
+              "Желательно до 135 минут"
+            ],
+            "occasion": [
+              "«с бабушкой» · Просмотр с семьёй"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:478492",
+              "title": "Ёлки 8",
+              "genres": [
+                "Комедии",
+                "Семейные"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Семейные",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/478492"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 93 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/478492"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки поддержки и теплоты по карточке Иви («Семейные», «веры в чудо»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/478492"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 10,
+      "turns": [
+        {
+          "query": "на свидание, но не мелодраму",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "на свидание, но не мелодраму"
+            ]
+          },
+          "total": 3433,
+          "occasion": {
+            "id": "date",
+            "source": "на свидание",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "date",
+                "source": "на свидание",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "cozy",
+                "funny",
+                "romantic"
+              ],
+              "genres_any": [
+                "Комедии"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Тру-крайм"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 125,
+              "prefer_min_age": null,
+              "prefer_max_age": null,
+              "attention": "normal",
+              "company": "couple"
+            }
+          },
+          "plan": {
+            "raw": "на свидание, но не мелодраму",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [
+                "Мелодрамы"
+              ],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как кино для просмотра вдвоём. В приоритете спокойное, смешное, романтичное или комедии. В подборке: 3433. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Романтичное",
+              "query": "Желательно романтичное"
+            },
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Приключения",
+              "query": "Желательно приключения"
+            }
+          ],
+          "interpretation": {
+            "strict": [
+              "Исключить жанр · Мелодрамы"
+            ],
+            "preferences": [
+              "Настроение · спокойное, смешное, романтичное",
+              "Жанры · Комедии",
+              "Желательно до 125 минут"
+            ],
+            "occasion": [
+              "«на свидание» · Просмотр вдвоём"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Мелодрамы",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Мелодрамы",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Мелодрамы",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 11,
+      "turns": [
+        {
+          "query": "под шашлык",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "под шашлык"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "custom",
+            "source": "под шашлык",
+            "custom": "под шашлык",
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "custom",
+                "source": "под шашлык",
+                "custom": "под шашлык"
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "cozy",
+                "funny"
+              ],
+              "genres_any": [],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [],
+              "avoid_tones": [],
+              "prefer_max_minutes": null,
+              "prefer_min_age": null,
+              "prefer_max_age": null,
+              "attention": null,
+              "company": null
+            }
+          },
+          "plan": {
+            "raw": "под шашлык",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял «под шашлык» как повод для просмотра. Это моя трактовка. В приоритете спокойное, смешное. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Спокойнее",
+              "query": "Хочется поспокойнее"
+            },
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · спокойное, смешное"
+            ],
+            "occasion": [
+              "«под шашлык» · Своя трактовка"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:478492",
+              "title": "Ёлки 8",
+              "genres": [
+                "Комедии",
+                "Семейные"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Признаки поддержки и теплоты по карточке Иви («Семейные», «веры в чудо»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/478492"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 12,
+      "turns": [
+        {
+          "query": "экзамены всё!",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "экзамены всё!"
+            ]
+          },
+          "total": 3,
+          "occasion": null,
+          "plan": {
+            "raw": "экзамены всё!",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: tone_profile"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Подборка с разным настроением",
+          "suggestions": [
+            {
+              "label": "Спокойное",
+              "query": "Спокойное"
+            },
+            {
+              "label": "Смешное",
+              "query": "Смешное"
+            },
+            {
+              "label": "Напряжённое",
+              "query": "Напряжённое"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · уютное",
+              "Настроение · весёлое",
+              "Настроение · напряжённое"
+            ],
+            "situation": [
+              "экзамены всё"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "open_tone_selection",
+          "top": [
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: уютное (жанры: Комедии, Драмы, Биография; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Комедии, Драмы, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            },
+            {
+              "uid": "m:109726",
+              "title": "1+1",
+              "genres": [
+                "Драмы",
+                "Комедии",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: весёлое (жанры: Драмы, Комедии, Биография; есть признаки в описании; теги и плашки Иви: комедии). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/109726"
+                }
+              ]
+            },
+            {
+              "uid": "m:112399",
+              "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+              "genres": [
+                "Духовные",
+                "Драмы"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "mood",
+                  "text": "Текстовые признаки: напряжённое (жанры: Духовные, Драмы; есть признаки в описании). Интерпретация каталога.",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/112399"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 13,
+      "turns": [
+        {
+          "query": "под пиво что то",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "под пиво что то"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "local",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Пустой запрос: условий нет, нечего ни фильтровать, ни искать по смыслу"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "local",
+          "strategy": "filter",
+          "top": [
+            {
+              "uid": "m:622541",
+              "title": "Не одна дома 3. Выпускной",
+              "genres": [
+                "Комедии",
+                "Приключения",
+                "Семейные"
+              ],
+              "categories": [
+                "Фильмы",
+                "Для детей"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/622541"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 107 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/622541"
+                },
+                {
+                  "kind": "rating",
+                  "text": "рейтинг Иви 8.9",
+                  "source": "catalog:ivi_rating",
+                  "url": "https://www.ivi.ru/watch/622541"
+                }
+              ]
+            },
+            {
+              "uid": "m:630133",
+              "title": "Мечтать не вредно",
+              "genres": [
+                "Комедии",
+                "Спорт",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/630133"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 120 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/630133"
+                },
+                {
+                  "kind": "rating",
+                  "text": "рейтинг Иви 8.9",
+                  "source": "catalog:ivi_rating",
+                  "url": "https://www.ivi.ru/watch/630133"
+                }
+              ]
+            },
+            {
+              "uid": "m:645292",
+              "title": "Космическая Машка",
+              "genres": [
+                "Комедии",
+                "Семейные"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/645292"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 98 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/645292"
+                },
+                {
+                  "kind": "rating",
+                  "text": "рейтинг Иви 8.9",
+                  "source": "catalog:ivi_rating",
+                  "url": "https://www.ivi.ru/watch/645292"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": 14,
+      "turns": [
+        {
+          "query": "под пиво что то",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "под пиво что то"
+            ]
+          },
+          "total": 4999,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Боевики",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "под пиво что то",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, боевики, приключения. В подборке: 4999. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Боевики, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:495676",
+              "title": "Мама мафия",
+              "genres": [
+                "Комедии",
+                "Криминал",
+                "Боевики"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 96 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/495676"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/495676"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "query": "только не боевики",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "под пиво что то",
+              "только не боевики"
+            ]
+          },
+          "total": 4291,
+          "occasion": {
+            "id": "beer_snacks",
+            "source": "под пиво",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Документальные",
+                "Военные",
+                "Биография",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "low",
+              "company": "unknown"
+            }
+          },
+          "plan": {
+            "raw": "только не боевики",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [
+                "Боевики"
+              ],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как запрос на расслабленный просмотр за закусками. В приоритете смешное, спокойное или комедии, приключения. В подборке: 4291. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            },
+            {
+              "label": "С компанией",
+              "query": "С друзьями"
+            },
+            {
+              "label": "Классика",
+              "query": "Желательно мировая классика"
+            }
+          ],
+          "interpretation": {
+            "strict": [
+              "Исключить жанр · Боевики"
+            ],
+            "preferences": [
+              "Настроение · смешное, спокойное",
+              "Жанры · Комедии, Приключения",
+              "Желательно до 130 минут",
+              "Можно отвлекаться от просмотра"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Боевики",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:439400",
+              "title": "Зеленая книга",
+              "genres": [
+                "Комедии",
+                "Драмы",
+                "Биография"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 124 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/439400"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Боевики",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/439400"
+                }
+              ]
+            },
+            {
+              "uid": "m:482279",
+              "title": "Лулу и Бриггс",
+              "genres": [
+                "Комедии",
+                "Семейные",
+                "Драмы",
+                "Приключения"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/482279"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 100 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/482279"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/482279"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Боевики",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/482279"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "query": "с друзьями",
+          "status": "ok",
+          "context": {
+            "turns": [
+              "под пиво что то",
+              "только не боевики",
+              "с друзьями"
+            ]
+          },
+          "total": 4291,
+          "occasion": {
+            "id": "friends_group",
+            "source": "с друзьями",
+            "custom": null,
+            "version": "viewing-occasions-v1",
+            "path": "llm",
+            "matches": [
+              {
+                "id": "beer_snacks",
+                "source": "под пиво",
+                "custom": null
+              },
+              {
+                "id": "friends_group",
+                "source": "с друзьями",
+                "custom": null
+              }
+            ],
+            "derived": {
+              "required": false,
+              "tones": [
+                "funny",
+                "tense",
+                "cozy"
+              ],
+              "genres_any": [
+                "Комедии",
+                "Ужасы",
+                "Приключения"
+              ],
+              "tags_any": [],
+              "kinds_any": [],
+              "avoid_genres": [
+                "Артхаус",
+                "Биография",
+                "Документальные",
+                "Военные",
+                "Драмы"
+              ],
+              "avoid_tones": [
+                "heavy",
+                "dark"
+              ],
+              "prefer_max_minutes": 130,
+              "prefer_min_age": 12,
+              "prefer_max_age": null,
+              "attention": "normal",
+              "company": "group"
+            }
+          },
+          "plan": {
+            "raw": "с друзьями",
+            "constraints": {
+              "kinds": [],
+              "genres_all": [],
+              "genres_any": [],
+              "genres_not": [
+                "Боевики"
+              ],
+              "tags_all": [],
+              "tags_not": [],
+              "countries_any": [],
+              "countries_not": [],
+              "categories_any": [],
+              "year_min": null,
+              "year_max": null,
+              "age_max": null,
+              "rating_min": null,
+              "rating_max": null,
+              "sort": null,
+              "year_ranges_not": []
+            },
+            "semantic_text": "",
+            "must_terms": [],
+            "not_terms": [],
+            "strategy": "filter",
+            "reasons": [
+              "Планировщик LLM: catalog_filter"
+            ],
+            "unparsed": [],
+            "top_n": null
+          },
+          "warnings": [],
+          "message": "Понял как подборку для просмотра в компании. В приоритете смешное, напряжённое, спокойное или комедии, ужасы, приключения. В подборке: 4291. Можно уточнить выбор кнопкой ниже.",
+          "suggestions": [
+            {
+              "label": "Посмеяться",
+              "query": "Хочу посмеяться"
+            },
+            {
+              "label": "Пощекотать нервы",
+              "query": "Хочу страшное"
+            },
+            {
+              "label": "Боевик",
+              "query": "Желательно боевик"
+            }
+          ],
+          "interpretation": {
+            "strict": [
+              "Исключить жанр · Боевики"
+            ],
+            "preferences": [
+              "Настроение · смешное, напряжённое, спокойное",
+              "Жанры · Комедии, Ужасы, Приключения",
+              "Желательно до 130 минут"
+            ],
+            "occasion": [
+              "«под пиво» · Лёгкое кино под закуски",
+              "«с друзьями» · Кино для компании"
+            ]
+          },
+          "planner": "llm",
+          "strategy": "planner",
+          "top": [
+            {
+              "uid": "m:146600",
+              "title": "Кухня. Последняя битва",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 114 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки юмора и смеха по карточке Иви («Комедии», «комедия»).",
+                  "source": "mood:catalog",
+                  "url": "https://www.ivi.ru/watch/146600"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Боевики",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/146600"
+                }
+              ]
+            },
+            {
+              "uid": "m:98614",
+              "title": "Кадры",
+              "genres": [
+                "Комедии"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/98614"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 112 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/98614"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки угрозы в репликах: 3 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+                  "source": "mood:subtitles",
+                  "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1953762997"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Боевики",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/98614"
+                }
+              ]
+            },
+            {
+              "uid": "m:123948",
+              "title": "Бедная LIZ",
+              "genres": [
+                "Комедии",
+                "Мелодрамы"
+              ],
+              "categories": [
+                "Фильмы"
+              ],
+              "reasons": [
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по жанру Иви · Комедии",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/123948"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Подходит по хронометражу Иви · 94 мин",
+                  "source": "ivi:duration",
+                  "url": "https://www.ivi.ru/watch/123948"
+                },
+                {
+                  "kind": "occasion",
+                  "text": "Признаки угрозы в репликах: 3 разнесённых частей дорожки. Интерпретация текста субтитров, не оценка всего фильма.",
+                  "source": "mood:subtitles",
+                  "url": "https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1956422438"
+                },
+                {
+                  "kind": "filter",
+                  "text": "нет жанра: Боевики",
+                  "source": "catalog:genres",
+                  "url": "https://www.ivi.ru/watch/123948"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "browser": {
+    "conditions_visible": true,
+    "chat_reply_visible": true,
+    "followup_button": "С компанией",
+    "active_occasion_after_click": "friends_group"
+  }
+}

@@ -1,0 +1,2906 @@
+{
+  "task": "T-0043",
+  "protocol": "eval/results/t0043-protocol.json",
+  "corpus": {
+    "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+    "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+    "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+    "scenes": {
+      "version": "scene-fts5-v1",
+      "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+      "windows": 837980
+    }
+  },
+  "base_revision": "e7907a76bf9373498090df48a939185e62fd8e5f",
+  "planner_versions_A": {
+    "planner_contract_version": "b5e5eb9b0e18dc3c1d246a28fff4c0c64603e591c0cd1b447439d75375eb3633",
+    "planner_prompt_version": "aa00fa5a865a8e7061897adcfbfa376202396ac675d55dbaecd4c8c01c9d1f78"
+  },
+  "provider": {
+    "gateway": "routerai",
+    "route": "baidu",
+    "model": "deepseek/deepseek-v4-flash",
+    "temperature": 0,
+    "same_model_for_both_phases": true,
+    "reasoning_enabled": false,
+    "gateway_fallback_allowed": false,
+    "intent_timeout_s": 5,
+    "intent_max_output_tokens": 600,
+    "planner_timeout_s": 8,
+    "wall_budget_s": 20,
+    "holdout_workers": 8,
+    "top_k": 10
+  },
+  "holdout": {
+    "gold": "eval/intent_holdout.jsonl",
+    "sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+    "single_turn_sessions": 60,
+    "dialogue_sessions": 40,
+    "turns": 171,
+    "dialogue_lengths": {
+      "2": 11,
+      "3": 27,
+      "4": 2
+    },
+    "relevance_method": "P@3 и nDCG@10 оценены на 87 репликах с непустым золотом, вычислимым по каталогу или точному названию. Для сюжетных, цитатных и других реплик без размеченных UID проверены разбор, операции и применимые условия.",
+    "parse_legacy_method": "parse_f1 сопоставляет проверяемые атомы условий прежнего eval. Violations добавляет верхнюю границу оценки Иви, исключённые годы и названия, форматы и длительность там, где есть данные.",
+    "arms": {
+      "A": {
+        "summary": {
+          "turns": 171,
+          "relevance_turns": 87,
+          "p@3": 0.831418,
+          "ndcg@10": 0.775726,
+          "parse_f1": 0.828451,
+          "violations": {
+            "cards": 67,
+            "turns": 10,
+            "cards_when_legacy_parse_exact": 0,
+            "legacy_cards": 67,
+            "legacy_turns": 10
+          }
+        },
+        "by_type": {
+          "boundary": {
+            "turns": 1,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 1.0,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "clarify": {
+            "turns": 1,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 1.0,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "dialog": {
+            "turns": 111,
+            "relevance_turns": 65,
+            "p@3": 0.805128,
+            "ndcg@10": 0.742402,
+            "parse_f1": 0.802174,
+            "violations": {
+              "cards": 44,
+              "turns": 7,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 44,
+              "legacy_turns": 7
+            }
+          },
+          "filter": {
+            "turns": 10,
+            "relevance_turns": 7,
+            "p@3": 0.857143,
+            "ndcg@10": 0.857143,
+            "parse_f1": 0.885714,
+            "violations": {
+              "cards": 10,
+              "turns": 1,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 10,
+              "legacy_turns": 1
+            }
+          },
+          "mood": {
+            "turns": 10,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 0.966667,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "negation": {
+            "turns": 10,
+            "relevance_turns": 7,
+            "p@3": 0.857143,
+            "ndcg@10": 0.857143,
+            "parse_f1": 0.746667,
+            "violations": {
+              "cards": 10,
+              "turns": 1,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 10,
+              "legacy_turns": 1
+            }
+          },
+          "numeric": {
+            "turns": 10,
+            "relevance_turns": 8,
+            "p@3": 1.0,
+            "ndcg@10": 0.904012,
+            "parse_f1": 0.98,
+            "violations": {
+              "cards": 3,
+              "turns": 1,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 3,
+              "legacy_turns": 1
+            }
+          },
+          "quote": {
+            "turns": 4,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 0.75,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "ratings": {
+            "turns": 3,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 1.0,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "semantic": {
+            "turns": 6,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 0.833333,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "unsupported": {
+            "turns": 5,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 0.766667,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          }
+        },
+        "status_counts": {
+          "ok": 127,
+          "no_results": 35,
+          "needs_clarification": 2,
+          "out_of_scope": 3,
+          "explanation": 3,
+          "comparison": 1
+        },
+        "stages": {
+          "agent_step": {
+            "calls": 200,
+            "cached": 0,
+            "usage": {
+              "prompt_tokens": 2013087,
+              "completion_tokens": 27385,
+              "total_tokens": 2040472,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 3.389129,
+            "cost_known_calls": 200,
+            "errors": {},
+            "latency_ms": {
+              "p50": 2506.95,
+              "p95": 4614.59,
+              "max": 5766.4,
+              "mean": 2724.271
+            }
+          }
+        },
+        "operations": {
+          "turns": 171,
+          "sessions": 100,
+          "intent_skipped": 0,
+          "intent_skipped_rate": null,
+          "intent_skip_reasons": {},
+          "fallback_total": 6,
+          "plan_repairs": 0,
+          "intent_repairs": 0,
+          "hard_coverage": null,
+          "plan_calls_without_intent": 0,
+          "plan_checked_calls": 0,
+          "plan_dropped_fields": 12,
+          "raw_source_not_found": null,
+          "latency_wall_ms": {
+            "p50": 2675.132375,
+            "p95": 6498.630188,
+            "max": 10002.783542,
+            "mean": 3206.572602
+          },
+          "latency_without_cache_ms": {
+            "p50": 2674.798041,
+            "p95": 6497.743876,
+            "max": 10001.758708,
+            "mean": 3202.284245
+          },
+          "calls_per_turn_including_retries": 1.169591,
+          "fallback_reasons": {
+            "empty_plan": 5,
+            "plan_rejected": 1
+          },
+          "covered_required_intents": 0,
+          "total_required_intents_in_checked_plans": 0
+        },
+        "intent": null,
+        "cache": {
+          "hits": 0,
+          "returned_live": 200
+        },
+        "comparison_configuration": {
+          "variant": "A",
+          "suite": "holdout",
+          "neutral": false,
+          "model": "deepseek/deepseek-v4-flash",
+          "provider": "routerai",
+          "route": "baidu",
+          "workers": 8,
+          "timeout_s": 8,
+          "gold_sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+          "request_signatures": {
+            "agent_step": [
+              {
+                "prompt_sha256": "3aba26680e3eb25e4f5852580ad0c6f2a4baa199d79a1341f2b6f74e819ce733",
+                "schema_sha256": "5e53a9ff8d07b39523a28235dc5d17ddee45a35cbb16796979280c8dc496ed6b"
+              }
+            ]
+          },
+          "intent_versions": [],
+          "context_dialogs": 40
+        }
+      },
+      "B3": {
+        "summary": {
+          "turns": 171,
+          "relevance_turns": 87,
+          "p@3": 0.628352,
+          "ndcg@10": 0.629899,
+          "parse_f1": 0.741929,
+          "violations": {
+            "cards": 262,
+            "turns": 33,
+            "cards_when_legacy_parse_exact": 10,
+            "legacy_cards": 252,
+            "legacy_turns": 32
+          }
+        },
+        "by_type": {
+          "boundary": {
+            "turns": 1,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 1.0,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "clarify": {
+            "turns": 1,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 1.0,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "dialog": {
+            "turns": 111,
+            "relevance_turns": 65,
+            "p@3": 0.605128,
+            "ndcg@10": 0.605955,
+            "parse_f1": 0.691406,
+            "violations": {
+              "cards": 227,
+              "turns": 28,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 227,
+              "legacy_turns": 28
+            }
+          },
+          "filter": {
+            "turns": 10,
+            "relevance_turns": 7,
+            "p@3": 0.809524,
+            "ndcg@10": 0.813983,
+            "parse_f1": 0.86,
+            "violations": {
+              "cards": 23,
+              "turns": 3,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 23,
+              "legacy_turns": 3
+            }
+          },
+          "mood": {
+            "turns": 10,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 1.0,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "negation": {
+            "turns": 10,
+            "relevance_turns": 7,
+            "p@3": 0.952381,
+            "ndcg@10": 0.95947,
+            "parse_f1": 0.916667,
+            "violations": {
+              "cards": 2,
+              "turns": 1,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 2,
+              "legacy_turns": 1
+            }
+          },
+          "numeric": {
+            "turns": 10,
+            "relevance_turns": 8,
+            "p@3": 0.375,
+            "ndcg@10": 0.375,
+            "parse_f1": 0.835714,
+            "violations": {
+              "cards": 10,
+              "turns": 1,
+              "cards_when_legacy_parse_exact": 10,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "quote": {
+            "turns": 4,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 0.75,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "ratings": {
+            "turns": 3,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 0.666667,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "semantic": {
+            "turns": 6,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 0.333333,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          },
+          "unsupported": {
+            "turns": 5,
+            "relevance_turns": 0,
+            "p@3": null,
+            "ndcg@10": null,
+            "parse_f1": 1.0,
+            "violations": {
+              "cards": 0,
+              "turns": 0,
+              "cards_when_legacy_parse_exact": 0,
+              "legacy_cards": 0,
+              "legacy_turns": 0
+            }
+          }
+        },
+        "status_counts": {
+          "ok": 119,
+          "no_results": 43,
+          "needs_clarification": 2,
+          "out_of_scope": 4,
+          "explanation": 3
+        },
+        "stages": {
+          "intent_frame": {
+            "calls": 189,
+            "cached": 0,
+            "usage": {
+              "prompt_tokens": 396236,
+              "completion_tokens": 37870,
+              "total_tokens": 434106,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 1.463391,
+            "cost_known_calls": 189,
+            "errors": {},
+            "latency_ms": {
+              "p50": 2693.3,
+              "p95": 3703.64,
+              "max": 5038.8,
+              "mean": 2716.680423
+            }
+          },
+          "agent_step": {
+            "calls": 220,
+            "cached": 3,
+            "usage": {
+              "prompt_tokens": 1885177,
+              "completion_tokens": 33800,
+              "total_tokens": 1918977,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 3.534744,
+            "cost_known_calls": 220,
+            "errors": {},
+            "latency_ms": {
+              "p50": 2504.1,
+              "p95": 3783.55,
+              "max": 5945.9,
+              "mean": 2648.047273
+            }
+          }
+        },
+        "operations": {
+          "turns": 171,
+          "sessions": 100,
+          "intent_skipped": 21,
+          "intent_skipped_rate": 0.122807,
+          "intent_skip_reasons": {
+            "no_intents": 13,
+            "rejected": 8
+          },
+          "fallback_total": 35,
+          "plan_repairs": 30,
+          "intent_repairs": 18,
+          "hard_coverage": 0.836066,
+          "plan_calls_without_intent": 0,
+          "plan_checked_calls": 154,
+          "plan_dropped_fields": 9,
+          "raw_source_not_found": 0.003049,
+          "latency_wall_ms": {
+            "p50": 5744.390417,
+            "p95": 11003.888605,
+            "max": 14936.588958,
+            "mean": 6401.331259
+          },
+          "latency_without_cache_ms": {
+            "p50": 5744.075126,
+            "p95": 11003.128188,
+            "max": 14935.508542,
+            "mean": 6444.329446
+          },
+          "calls_per_turn_including_retries": 2.391813,
+          "fallback_reasons": {
+            "plan_rejected": 3,
+            "intent_uncovered": 27,
+            "empty_plan": 5
+          },
+          "covered_required_intents": 204,
+          "total_required_intents_in_checked_plans": 244
+        },
+        "intent": {
+          "counts": {
+            "gold": 309,
+            "predicted": 328,
+            "matched": 226,
+            "must_total": 275,
+            "must_uncovered": 54,
+            "invalid_source": 1,
+            "quote_total": 6,
+            "quote_correct": 6,
+            "relation_total": 187,
+            "relation_correct": 130
+          },
+          "precision": 0.689024,
+          "recall": 0.731392,
+          "f1": 0.709576,
+          "required_uncovered_rate": 0.196364,
+          "invalid_source_rate": 0.003049,
+          "quote_subject_accuracy": 1.0,
+          "dialogue_relation_accuracy": 0.695187
+        },
+        "cache": {
+          "hits": 3,
+          "returned_live": 406
+        },
+        "comparison_configuration": {
+          "variant": "B3",
+          "suite": "holdout",
+          "neutral": false,
+          "model": "deepseek/deepseek-v4-flash",
+          "provider": "routerai",
+          "route": "baidu",
+          "workers": 8,
+          "timeout_s": 8,
+          "gold_sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+          "request_signatures": {
+            "intent_frame": [
+              {
+                "prompt_sha256": "7157a69d88a2b5e8a2e644e8168cb5ad312a5553ce8e66f113a35dc1b043fcf0",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              },
+              {
+                "prompt_sha256": "bb4c16583cd97dcb00490ec17a75dbff2a24bdf8ba6e47d03e9e73a6ec971201",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              },
+              {
+                "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              },
+              {
+                "prompt_sha256": "e61ba0efd8ad34f46cc139d53f5297eae5b33ad3700deafd7a103ba0b7676a7d",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              }
+            ],
+            "agent_step": [
+              {
+                "prompt_sha256": "3aba26680e3eb25e4f5852580ad0c6f2a4baa199d79a1341f2b6f74e819ce733",
+                "schema_sha256": "5e53a9ff8d07b39523a28235dc5d17ddee45a35cbb16796979280c8dc496ed6b"
+              },
+              {
+                "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+                "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+              }
+            ]
+          },
+          "intent_versions": [
+            [
+              "intent_contract_version",
+              "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+            ],
+            [
+              "intent_plan_prompt_version",
+              "ee75ef6650c6a19a4959c849a501234b3cecafc71b0948693be3affdb39c34e9"
+            ],
+            [
+              "intent_plan_schema_version",
+              "e37623931dfd23df308fcaaef5e1c7ebe55a00887edff66af03bc094ceb65665"
+            ],
+            [
+              "intent_prompt_version",
+              "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+            ],
+            [
+              "intent_schema_version",
+              "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+            ]
+          ],
+          "context_dialogs": 40
+        }
+      }
+    },
+    "paired": {
+      "turns_with_more_violations_in_B3": 30,
+      "turns_with_fewer_violations_in_B3": 6,
+      "turns_status_or_top3_changed": 94,
+      "B3_violations_when_A_parse_exact_and_none": {
+        "turns": 17,
+        "cards": 121,
+        "turns_with_missing_required_intent": 9,
+        "turns_with_intent_stage_skipped": 3,
+        "ids": [
+          "H-S03",
+          "H-S05",
+          "H-S06",
+          "H-S13",
+          "H-S23",
+          "H-D01/3",
+          "H-D14/2",
+          "H-D15/2",
+          "H-D15/3",
+          "H-D21/2",
+          "H-D28/1",
+          "H-D34/1",
+          "H-D34/2",
+          "H-D35/2",
+          "H-D37/2",
+          "H-D37/3",
+          "H-D40/4"
+        ]
+      }
+    },
+    "B3_dialog_act_exact": 152,
+    "B3_skip_by_action_and_reason": [
+      {
+        "expected_action": "discuss",
+        "reason": "no_intents",
+        "turns": 2
+      },
+      {
+        "expected_action": "new_search",
+        "reason": "no_intents",
+        "turns": 2
+      },
+      {
+        "expected_action": "refine",
+        "reason": "no_intents",
+        "turns": 9
+      },
+      {
+        "expected_action": "refine",
+        "reason": "rejected",
+        "turns": 8
+      }
+    ]
+  },
+  "annotation_agreement": {
+    "turns": 39,
+    "positions": 80,
+    "matched_spans": 78,
+    "kind_agreement": 0.974359,
+    "strength_agreement": 0.987179,
+    "kind_with_unmatched": 0.95,
+    "strength_with_unmatched": 0.9625,
+    "annotators": "Два независимых агента на слепой разметке dev",
+    "decisions": "eval/intent_adjudication.json",
+    "second_labels": "eval/intent_second_labels.jsonl"
+  },
+  "stability": {
+    "neutral_prompt": {
+      "A": {
+        "variant": "A",
+        "turns": 20,
+        "changed": 2,
+        "changed_rate": 0.1,
+        "changed_ids": [
+          "M01",
+          "M05"
+        ]
+      },
+      "B3": {
+        "variant": "B3",
+        "turns": 20,
+        "changed": 0,
+        "changed_rate": 0.0,
+        "changed_ids": []
+      }
+    },
+    "B3_minus_A_neutral_change_pp": -10.0,
+    "neutral_request_signatures": {
+      "A": {
+        "base": null,
+        "neutral": null
+      },
+      "B3": {
+        "base": {
+          "intent_frame": [
+            {
+              "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            },
+            {
+              "prompt_sha256": "e61ba0efd8ad34f46cc139d53f5297eae5b33ad3700deafd7a103ba0b7676a7d",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            }
+          ],
+          "agent_step": [
+            {
+              "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+              "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+            }
+          ]
+        },
+        "neutral": {
+          "intent_frame": [
+            {
+              "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            },
+            {
+              "prompt_sha256": "e61ba0efd8ad34f46cc139d53f5297eae5b33ad3700deafd7a103ba0b7676a7d",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            }
+          ],
+          "agent_step": [
+            {
+              "prompt_sha256": "edf973c256b016316bbcc3398ae1e449c7a4ca6cf29ed9c8f245814092543ec0",
+              "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+            }
+          ]
+        }
+      }
+    },
+    "paraphrases": {
+      "A": {
+        "groups": 20,
+        "groups_with_frames": 0,
+        "matched": {
+          "labels": 0,
+          "labels_and_values": 0,
+          "shown_top3": 16,
+          "plan_shape": 16
+        },
+        "label_stability": null,
+        "value_stability": null,
+        "top3_stability": 0.8,
+        "plan_shape_stability": 0.8
+      },
+      "B3": {
+        "groups": 20,
+        "groups_with_frames": 20,
+        "matched": {
+          "labels": 10,
+          "labels_and_values": 5,
+          "shown_top3": 8,
+          "plan_shape": 13
+        },
+        "label_stability": 0.5,
+        "value_stability": 0.25,
+        "top3_stability": 0.4,
+        "plan_shape_stability": 0.65
+      }
+    },
+    "paraphrase_turns_per_arm": {
+      "A": 80,
+      "B3": 80
+    },
+    "paraphrase_plan_shape_method": "Статус, действие последнего проверенного шага и отсортированный список троек инструмент, required, excluded. У A наблюдается итоговый план, у B3 дополнительно самостоятельный список намерений."
+  },
+  "timeout_injected": {
+    "queries": 20,
+    "valid_responses": 20,
+    "same_as_a": 20,
+    "new_paid_calls": 0,
+    "reason": "llm_timeout",
+    "ids": [
+      "F01",
+      "F03",
+      "F05",
+      "F06",
+      "F08",
+      "F10",
+      "F11",
+      "F13",
+      "F15",
+      "F16",
+      "F18",
+      "F20",
+      "F21",
+      "N01",
+      "N03",
+      "N05",
+      "N06",
+      "N08",
+      "N10",
+      "N11"
+    ],
+    "command": "python -m eval.planner_eval intent-run --variant B3 --suite dev-single --inject-intent-timeout --cache-only --ids ... --out ..."
+  },
+  "controls": {
+    "A_dev_legacy_119_cache": {
+      "summary": {
+        "turns": 119,
+        "relevance_turns": 91,
+        "p@3": 0.857143,
+        "ndcg@10": 0.778135,
+        "parse_f1": 0.806949,
+        "violations": {
+          "cards": 7,
+          "turns": 2,
+          "cards_when_legacy_parse_exact": 1,
+          "legacy_cards": 7,
+          "legacy_turns": 2
+        }
+      },
+      "status_counts": {
+        "ok": 110,
+        "no_results": 7,
+        "out_of_scope": 1,
+        "needs_clarification": 1
+      },
+      "stages": {
+        "agent_step": {
+          "calls": 132,
+          "cached": 132,
+          "usage": {
+            "prompt_tokens": 1315611,
+            "completion_tokens": 20190,
+            "total_tokens": 1335801,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 2.285236,
+          "cost_known_calls": 132,
+          "errors": {},
+          "latency_ms": {
+            "p50": 2730.15,
+            "p95": 3987.345,
+            "max": 6189.0,
+            "mean": 2895.924242
+          }
+        }
+      },
+      "operations": {
+        "turns": 119,
+        "sessions": 119,
+        "intent_skipped": 0,
+        "intent_skipped_rate": null,
+        "intent_skip_reasons": {},
+        "fallback_total": 3,
+        "plan_repairs": 0,
+        "intent_repairs": 0,
+        "hard_coverage": null,
+        "plan_calls_without_intent": 0,
+        "plan_checked_calls": 0,
+        "plan_dropped_fields": 14,
+        "raw_source_not_found": null,
+        "latency_wall_ms": {
+          "p50": 34.026541,
+          "p95": 243.070621,
+          "max": 1404.635958,
+          "mean": 74.90546
+        },
+        "latency_without_cache_ms": {
+          "p50": 2838.549333,
+          "p95": 6269.925832,
+          "max": 9332.002458,
+          "mean": 3275.224668
+        },
+        "calls_per_turn_including_retries": 1.109244,
+        "fallback_reasons": {
+          "plan_rejected": 3
+        },
+        "covered_required_intents": 0,
+        "total_required_intents_in_checked_plans": 0
+      },
+      "intent": null,
+      "cache": {
+        "hits": 132,
+        "returned_live": 0
+      },
+      "comparison_configuration": {
+        "variant": "A",
+        "suite": "dev-single",
+        "neutral": false,
+        "model": "deepseek/deepseek-v4-flash",
+        "provider": "routerai",
+        "route": "baidu",
+        "workers": 4,
+        "timeout_s": 8,
+        "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+        "intent_versions": [],
+        "context_dialogs": 0
+      }
+    },
+    "A_dev_dialog_34_live": {
+      "summary": {
+        "turns": 34,
+        "relevance_turns": 11,
+        "p@3": 0.818182,
+        "ndcg@10": 0.818182,
+        "parse_f1": 0.79972,
+        "violations": {
+          "cards": 40,
+          "turns": 4,
+          "cards_when_legacy_parse_exact": 10,
+          "legacy_cards": 40,
+          "legacy_turns": 4
+        }
+      },
+      "status_counts": {
+        "ok": 27,
+        "no_results": 3,
+        "comparison": 1,
+        "out_of_scope": 2,
+        "explanation": 1
+      },
+      "stages": {
+        "agent_step": {
+          "calls": 37,
+          "cached": 0,
+          "usage": {
+            "prompt_tokens": 373988,
+            "completion_tokens": 5284,
+            "total_tokens": 379272,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 0.721387,
+          "cost_known_calls": 37,
+          "errors": {},
+          "latency_ms": {
+            "p50": 2408.1,
+            "p95": 3558.4,
+            "max": 6353.7,
+            "mean": 2559.1
+          }
+        }
+      },
+      "operations": {
+        "turns": 34,
+        "sessions": 13,
+        "intent_skipped": 0,
+        "intent_skipped_rate": null,
+        "intent_skip_reasons": {},
+        "fallback_total": 0,
+        "plan_repairs": 0,
+        "intent_repairs": 0,
+        "hard_coverage": null,
+        "plan_calls_without_intent": 0,
+        "plan_checked_calls": 0,
+        "plan_dropped_fields": 1,
+        "raw_source_not_found": null,
+        "latency_wall_ms": {
+          "p50": 2407.638228,
+          "p95": 6569.203183,
+          "max": 8064.477583,
+          "mean": 2802.557524
+        },
+        "latency_without_cache_ms": {
+          "p50": 2407.165624,
+          "p95": 6568.74845,
+          "max": 8063.040917,
+          "mean": 2801.197168
+        },
+        "calls_per_turn_including_retries": 1.088235,
+        "fallback_reasons": {},
+        "covered_required_intents": 0,
+        "total_required_intents_in_checked_plans": 0
+      },
+      "intent": null,
+      "cache": {
+        "hits": 0,
+        "returned_live": 37
+      },
+      "comparison_configuration": {
+        "variant": "A",
+        "suite": "dev-dialog",
+        "neutral": false,
+        "model": "deepseek/deepseek-v4-flash",
+        "provider": "routerai",
+        "route": "baidu",
+        "workers": 4,
+        "timeout_s": 8,
+        "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+        "intent_versions": [],
+        "context_dialogs": 13
+      }
+    },
+    "A_legacy_test_62_cache": {
+      "summary": {
+        "turns": 62,
+        "relevance_turns": 54,
+        "p@3": 0.845679,
+        "ndcg@10": 0.756117,
+        "parse_f1": 0.745164,
+        "violations": {
+          "cards": 8,
+          "turns": 4,
+          "cards_when_legacy_parse_exact": 0,
+          "legacy_cards": 8,
+          "legacy_turns": 4
+        }
+      },
+      "status_counts": {
+        "ok": 53,
+        "no_results": 9
+      },
+      "stages": {
+        "agent_step": {
+          "calls": 71,
+          "cached": 71,
+          "usage": {
+            "prompt_tokens": 708641,
+            "completion_tokens": 11352,
+            "total_tokens": 719993,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 1.240665,
+          "cost_known_calls": 71,
+          "errors": {},
+          "latency_ms": {
+            "p50": 2825.2,
+            "p95": 4806.45,
+            "max": 6797.5,
+            "mean": 3015.329577
+          }
+        }
+      },
+      "operations": {
+        "turns": 62,
+        "sessions": 62,
+        "intent_skipped": 0,
+        "intent_skipped_rate": null,
+        "intent_skip_reasons": {},
+        "fallback_total": 1,
+        "plan_repairs": 0,
+        "intent_repairs": 0,
+        "hard_coverage": null,
+        "plan_calls_without_intent": 0,
+        "plan_checked_calls": 0,
+        "plan_dropped_fields": 17,
+        "raw_source_not_found": null,
+        "latency_wall_ms": {
+          "p50": 40.771479,
+          "p95": 210.733925,
+          "max": 481.468958,
+          "mean": 63.913477
+        },
+        "latency_without_cache_ms": {
+          "p50": 2841.472917,
+          "p95": 7806.745017,
+          "max": 16929.827501,
+          "mean": 3503.744376
+        },
+        "calls_per_turn_including_retries": 1.145161,
+        "fallback_reasons": {
+          "plan_rejected": 1
+        },
+        "covered_required_intents": 0,
+        "total_required_intents_in_checked_plans": 0
+      },
+      "intent": null,
+      "cache": {
+        "hits": 71,
+        "returned_live": 0
+      },
+      "comparison_configuration": {
+        "variant": "A",
+        "suite": "legacy-test",
+        "neutral": false,
+        "model": "deepseek/deepseek-v4-flash",
+        "provider": "routerai",
+        "route": "baidu",
+        "workers": 4,
+        "timeout_s": 8,
+        "gold_sha256": null,
+        "intent_versions": [],
+        "context_dialogs": 0
+      }
+    },
+    "B3_dev_20_stability_seeds": {
+      "summary": {
+        "turns": 20,
+        "relevance_turns": 18,
+        "p@3": 0.907407,
+        "ndcg@10": 0.842068,
+        "parse_f1": 1.0,
+        "violations": {
+          "cards": 11,
+          "turns": 2,
+          "cards_when_legacy_parse_exact": 11,
+          "legacy_cards": 1,
+          "legacy_turns": 1
+        }
+      },
+      "status_counts": {
+        "ok": 19,
+        "needs_clarification": 1
+      },
+      "stages": {
+        "intent_frame": {
+          "calls": 21,
+          "cached": 0,
+          "usage": {
+            "prompt_tokens": 40568,
+            "completion_tokens": 3959,
+            "total_tokens": 44527,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 0.161287,
+          "cost_known_calls": 21,
+          "errors": {},
+          "latency_ms": {
+            "p50": 3257.7,
+            "p95": 4163.7,
+            "max": 4215.0,
+            "mean": 3220.095238
+          }
+        },
+        "agent_step": {
+          "calls": 20,
+          "cached": 3,
+          "usage": {
+            "prompt_tokens": 165281,
+            "completion_tokens": 2856,
+            "total_tokens": 168137,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 0.368844,
+          "cost_known_calls": 20,
+          "errors": {},
+          "latency_ms": {
+            "p50": 2491.4,
+            "p95": 3441.065,
+            "max": 3624.7,
+            "mean": 2532.28
+          }
+        }
+      },
+      "operations": {
+        "turns": 20,
+        "sessions": 20,
+        "intent_skipped": 0,
+        "intent_skipped_rate": 0.0,
+        "intent_skip_reasons": {},
+        "fallback_total": 2,
+        "plan_repairs": 1,
+        "intent_repairs": 1,
+        "hard_coverage": 0.972222,
+        "plan_calls_without_intent": 0,
+        "plan_checked_calls": 26,
+        "plan_dropped_fields": 4,
+        "raw_source_not_found": 0.0,
+        "latency_wall_ms": {
+          "p50": 5758.420604,
+          "p95": 8042.914136,
+          "max": 8994.694,
+          "mean": 5707.117927
+        },
+        "latency_without_cache_ms": {
+          "p50": 5859.8995,
+          "p95": 8038.696757,
+          "max": 8994.197375,
+          "mean": 6043.551593
+        },
+        "calls_per_turn_including_retries": 2.05,
+        "fallback_reasons": {
+          "intent_uncovered": 1,
+          "empty_plan": 1
+        },
+        "covered_required_intents": 35,
+        "total_required_intents_in_checked_plans": 36
+      },
+      "intent": {
+        "counts": {
+          "gold": 41,
+          "predicted": 39,
+          "matched": 36,
+          "must_total": 37,
+          "must_uncovered": 1,
+          "invalid_source": 0,
+          "quote_total": 0,
+          "quote_correct": 0,
+          "relation_total": 0,
+          "relation_correct": 0
+        },
+        "precision": 0.923077,
+        "recall": 0.878049,
+        "f1": 0.9,
+        "required_uncovered_rate": 0.027027,
+        "invalid_source_rate": 0.0,
+        "quote_subject_accuracy": null,
+        "dialogue_relation_accuracy": null
+      },
+      "cache": {
+        "hits": 3,
+        "returned_live": 38
+      },
+      "comparison_configuration": {
+        "variant": "B3",
+        "suite": "stability-seeds",
+        "neutral": false,
+        "model": "deepseek/deepseek-v4-flash",
+        "provider": "routerai",
+        "route": "baidu",
+        "workers": 8,
+        "timeout_s": 8,
+        "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+        "request_signatures": {
+          "intent_frame": [
+            {
+              "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            },
+            {
+              "prompt_sha256": "e61ba0efd8ad34f46cc139d53f5297eae5b33ad3700deafd7a103ba0b7676a7d",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            }
+          ],
+          "agent_step": [
+            {
+              "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+              "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+            }
+          ]
+        },
+        "intent_versions": [
+          [
+            "intent_contract_version",
+            "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+          ],
+          [
+            "intent_plan_prompt_version",
+            "ee75ef6650c6a19a4959c849a501234b3cecafc71b0948693be3affdb39c34e9"
+          ],
+          [
+            "intent_plan_schema_version",
+            "e37623931dfd23df308fcaaef5e1c7ebe55a00887edff66af03bc094ceb65665"
+          ],
+          [
+            "intent_prompt_version",
+            "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+          ],
+          [
+            "intent_schema_version",
+            "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+          ]
+        ],
+        "context_dialogs": 0
+      }
+    },
+    "A_dev_20_stability_seeds": {
+      "summary": {
+        "turns": 20,
+        "relevance_turns": 18,
+        "p@3": 0.907407,
+        "ndcg@10": 0.84312,
+        "parse_f1": 0.96619,
+        "violations": {
+          "cards": 1,
+          "turns": 1,
+          "cards_when_legacy_parse_exact": 1,
+          "legacy_cards": 1,
+          "legacy_turns": 1
+        }
+      },
+      "status_counts": {
+        "ok": 20
+      },
+      "stages": {
+        "agent_step": {
+          "calls": 20,
+          "cached": 20,
+          "usage": {
+            "prompt_tokens": 198561,
+            "completion_tokens": 2516,
+            "total_tokens": 201077,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 0.318816,
+          "cost_known_calls": 20,
+          "errors": {},
+          "latency_ms": {
+            "p50": 2685.0,
+            "p95": 3544.59,
+            "max": 4437.4,
+            "mean": 2798.255
+          }
+        }
+      },
+      "operations": {
+        "turns": 20,
+        "sessions": 20,
+        "intent_skipped": 0,
+        "intent_skipped_rate": null,
+        "intent_skip_reasons": {},
+        "fallback_total": 0,
+        "plan_repairs": 0,
+        "intent_repairs": 0,
+        "hard_coverage": null,
+        "plan_calls_without_intent": 0,
+        "plan_checked_calls": 0,
+        "plan_dropped_fields": 0,
+        "raw_source_not_found": null,
+        "latency_wall_ms": {
+          "p50": 37.096354,
+          "p95": 245.193162,
+          "max": 256.905792,
+          "mean": 84.350762
+        },
+        "latency_without_cache_ms": {
+          "p50": 2698.411104,
+          "p95": 3674.537345,
+          "max": 4636.564583,
+          "mean": 2871.994062
+        },
+        "calls_per_turn_including_retries": 1.0,
+        "fallback_reasons": {},
+        "covered_required_intents": 0,
+        "total_required_intents_in_checked_plans": 0
+      },
+      "intent": null,
+      "cache": {
+        "hits": 20,
+        "returned_live": 0
+      },
+      "comparison_configuration": {
+        "variant": "A",
+        "suite": "stability-seeds",
+        "neutral": false,
+        "model": "deepseek/deepseek-v4-flash",
+        "provider": "routerai",
+        "route": "baidu",
+        "workers": 4,
+        "timeout_s": 8,
+        "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+        "intent_versions": [],
+        "context_dialogs": 0
+      }
+    },
+    "historical_r5": {
+      "dev_violating_cards": 9,
+      "test_violating_cards": 13,
+      "dev_turns": 119,
+      "test_turns": 62,
+      "source": "eval/results/t0040-planner-dev.json, eval/results/t0040-planner-test.json"
+    },
+    "T0042_full_A_control": "eval/results/t0042-planner-contract.json"
+  },
+  "acceptance": {
+    "p@3_B3_at_least_A_holdout": false,
+    "ndcg@10_B3_at_least_A_holdout": false,
+    "hard_violations_B3_at_most_A_holdout": false,
+    "neutral_change_improvement_meets_pp": true,
+    "intent_skip_within_limit": false,
+    "live_latency_p50_within_limit": false,
+    "live_latency_p95_within_limit": false,
+    "artificial_timeout_all_responses": true,
+    "decision": "IVI_INTENT=off"
+  },
+  "budget": {
+    "authorised_rub": 15,
+    "local_admission_limit_rub": 14.5,
+    "all": {
+      "paid_requests_attempted": 981,
+      "reported_cost_count": 980,
+      "reported_cost_rub": "14.100326238447014461",
+      "debited_rub_with_unknown_reservations": "14.1938284214430202450",
+      "status_counts": {
+        "ok": 980,
+        "error": 1
+      }
+    },
+    "by_run": {
+      "pilot-b3": {
+        "paid_requests_attempted": 18,
+        "reported_cost_count": 18,
+        "reported_cost_rub": "0.303411135998446143",
+        "debited_rub_with_unknown_reservations": "0.303411135998446143",
+        "status_counts": {
+          "ok": 18
+        }
+      },
+      "a-dev-dialog": {
+        "paid_requests_attempted": 37,
+        "reported_cost_count": 37,
+        "reported_cost_rub": "0.72138709960184948",
+        "debited_rub_with_unknown_reservations": "0.72138709960184948",
+        "status_counts": {
+          "ok": 37
+        }
+      },
+      "a-stability-neutral": {
+        "paid_requests_attempted": 20,
+        "reported_cost_count": 20,
+        "reported_cost_rub": "0.48185080230416588",
+        "debited_rub_with_unknown_reservations": "0.48185080230416588",
+        "status_counts": {
+          "ok": 20
+        }
+      },
+      "a-holdout": {
+        "paid_requests_attempted": 200,
+        "reported_cost_count": 200,
+        "reported_cost_rub": "3.38912945144957008",
+        "debited_rub_with_unknown_reservations": "3.38912945144957008",
+        "status_counts": {
+          "ok": 200
+        }
+      },
+      "b3-holdout": {
+        "paid_requests_attempted": 406,
+        "reported_cost_count": 406,
+        "reported_cost_rub": "4.948974689236120912",
+        "debited_rub_with_unknown_reservations": "4.948974689236120912",
+        "status_counts": {
+          "ok": 406
+        }
+      },
+      "b3-stability-base": {
+        "paid_requests_attempted": 38,
+        "reported_cost_count": 38,
+        "reported_cost_rub": "0.445917610124009320",
+        "debited_rub_with_unknown_reservations": "0.445917610124009320",
+        "status_counts": {
+          "ok": 38
+        }
+      },
+      "b3-stability-neutral": {
+        "paid_requests_attempted": 22,
+        "reported_cost_count": 22,
+        "reported_cost_rub": "0.55424257820973786",
+        "debited_rub_with_unknown_reservations": "0.55424257820973786",
+        "status_counts": {
+          "ok": 22
+        }
+      },
+      "a-paraphrases": {
+        "paid_requests_attempted": 61,
+        "reported_cost_count": 61,
+        "reported_cost_rub": "0.98638150910478952",
+        "debited_rub_with_unknown_reservations": "0.98638150910478952",
+        "status_counts": {
+          "ok": 61
+        }
+      },
+      "b3-paraphrases": {
+        "paid_requests_attempted": 132,
+        "reported_cost_count": 132,
+        "reported_cost_rub": "1.537164742685615664",
+        "debited_rub_with_unknown_reservations": "1.537164742685615664",
+        "status_counts": {
+          "ok": 132
+        }
+      },
+      "pilot-arm-B1": {
+        "paid_requests_attempted": 5,
+        "reported_cost_count": 5,
+        "reported_cost_rub": "0.14143397463589430",
+        "debited_rub_with_unknown_reservations": "0.14143397463589430",
+        "status_counts": {
+          "ok": 5
+        }
+      },
+      "pilot-arm-F": {
+        "paid_requests_attempted": 10,
+        "reported_cost_count": 10,
+        "reported_cost_rub": "0.17148279170663807",
+        "debited_rub_with_unknown_reservations": "0.17148279170663807",
+        "status_counts": {
+          "ok": 10
+        }
+      },
+      "b3-legacy-test-sample": {
+        "paid_requests_attempted": 18,
+        "reported_cost_count": 18,
+        "reported_cost_rub": "0.223117293136066801",
+        "debited_rub_with_unknown_reservations": "0.223117293136066801",
+        "status_counts": {
+          "ok": 18
+        }
+      },
+      "b3-dev-targets": {
+        "paid_requests_attempted": 14,
+        "reported_cost_count": 13,
+        "reported_cost_rub": "0.195832560254110431",
+        "debited_rub_with_unknown_reservations": "0.2893347432501162150",
+        "status_counts": {
+          "ok": 13,
+          "error": 1
+        }
+      }
+    },
+    "guard_refused_requests_before_provider": {
+      "b3-dev-targets": 4
+    }
+  },
+  "auxiliary_dev_pilot": {
+    "ids": [
+      "F01",
+      "N01",
+      "G01",
+      "S06",
+      "Y01"
+    ],
+    "arms": {
+      "A": {
+        "summary": {
+          "turns": 5,
+          "relevance_turns": 5,
+          "p@3": 0.933333,
+          "ndcg@10": 0.983944,
+          "parse_f1": 1.0,
+          "violations": {
+            "cards": 0,
+            "turns": 0,
+            "cards_when_legacy_parse_exact": 0,
+            "legacy_cards": 0,
+            "legacy_turns": 0
+          }
+        },
+        "status_counts": {
+          "ok": 5
+        },
+        "stages": {
+          "agent_step": {
+            "calls": 5,
+            "cached": 5,
+            "usage": {
+              "prompt_tokens": 49637,
+              "completion_tokens": 644,
+              "total_tokens": 50281,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.079882,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 2479.9,
+              "p95": 4243.74,
+              "max": 4437.4,
+              "mean": 3025.68
+            }
+          }
+        },
+        "operations": {
+          "turns": 5,
+          "sessions": 5,
+          "intent_skipped": 0,
+          "intent_skipped_rate": null,
+          "intent_skip_reasons": {},
+          "fallback_total": 0,
+          "plan_repairs": 0,
+          "intent_repairs": 0,
+          "hard_coverage": null,
+          "plan_calls_without_intent": 0,
+          "plan_checked_calls": 0,
+          "plan_dropped_fields": 0,
+          "raw_source_not_found": null,
+          "latency_wall_ms": {
+            "p50": 232.793834,
+            "p95": 292.9296,
+            "max": 294.733417,
+            "mean": 255.070334
+          },
+          "latency_without_cache_ms": {
+            "p50": 2710.940375,
+            "p95": 4484.380392,
+            "max": 4664.937084,
+            "mean": 3277.951275
+          },
+          "calls_per_turn_including_retries": 1.0,
+          "fallback_reasons": {},
+          "covered_required_intents": 0,
+          "total_required_intents_in_checked_plans": 0
+        },
+        "intent": null,
+        "cache": {
+          "hits": 5,
+          "returned_live": 0
+        },
+        "comparison_configuration": {
+          "variant": "A",
+          "suite": "dev-single",
+          "neutral": false,
+          "model": "deepseek/deepseek-v4-flash",
+          "provider": "routerai",
+          "route": "baidu",
+          "workers": 8,
+          "timeout_s": 8,
+          "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+          "request_signatures": {
+            "agent_step": [
+              {
+                "prompt_sha256": "3aba26680e3eb25e4f5852580ad0c6f2a4baa199d79a1341f2b6f74e819ce733",
+                "schema_sha256": "5e53a9ff8d07b39523a28235dc5d17ddee45a35cbb16796979280c8dc496ed6b"
+              }
+            ]
+          },
+          "intent_versions": [],
+          "context_dialogs": 0
+        }
+      },
+      "B1": {
+        "summary": {
+          "turns": 5,
+          "relevance_turns": 5,
+          "p@3": 0.933333,
+          "ndcg@10": 0.983944,
+          "parse_f1": 1.0,
+          "violations": {
+            "cards": 0,
+            "turns": 0,
+            "cards_when_legacy_parse_exact": 0,
+            "legacy_cards": 0,
+            "legacy_turns": 0
+          }
+        },
+        "status_counts": {
+          "ok": 5
+        },
+        "stages": {
+          "intent_frame": {
+            "calls": 5,
+            "cached": 5,
+            "usage": {
+              "prompt_tokens": 9647,
+              "completion_tokens": 800,
+              "total_tokens": 10447,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.026604,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 3257.7,
+              "p95": 3348.24,
+              "max": 3360.7,
+              "mean": 3000.7
+            }
+          },
+          "agent_step": {
+            "calls": 5,
+            "cached": 0,
+            "usage": {
+              "prompt_tokens": 50486,
+              "completion_tokens": 550,
+              "total_tokens": 51036,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.141434,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 2702.9,
+              "p95": 4568.08,
+              "max": 4607.8,
+              "mean": 3269.62
+            }
+          }
+        },
+        "operations": {
+          "turns": 5,
+          "sessions": 5,
+          "intent_skipped": 0,
+          "intent_skipped_rate": 0.0,
+          "intent_skip_reasons": {},
+          "fallback_total": 0,
+          "plan_repairs": 0,
+          "intent_repairs": 0,
+          "hard_coverage": null,
+          "plan_calls_without_intent": 0,
+          "plan_checked_calls": 0,
+          "plan_dropped_fields": 0,
+          "raw_source_not_found": 0.0,
+          "latency_wall_ms": {
+            "p50": 2921.15,
+            "p95": 4796.317034,
+            "max": 4836.807042,
+            "mean": 3497.333267
+          },
+          "latency_without_cache_ms": {
+            "p50": 5788.218751,
+            "p95": 8039.711333,
+            "max": 8117.543375,
+            "mean": 6424.917967
+          },
+          "calls_per_turn_including_retries": 2.0,
+          "fallback_reasons": {},
+          "covered_required_intents": 0,
+          "total_required_intents_in_checked_plans": 0
+        },
+        "intent": {
+          "counts": {
+            "gold": 10,
+            "predicted": 10,
+            "matched": 10,
+            "must_total": 10,
+            "must_uncovered": 0,
+            "invalid_source": 0,
+            "quote_total": 0,
+            "quote_correct": 0,
+            "relation_total": 0,
+            "relation_correct": 0
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "required_uncovered_rate": 0.0,
+          "invalid_source_rate": 0.0,
+          "quote_subject_accuracy": null,
+          "dialogue_relation_accuracy": null
+        },
+        "cache": {
+          "hits": 5,
+          "returned_live": 5
+        },
+        "comparison_configuration": {
+          "variant": "B1",
+          "suite": "dev-single",
+          "neutral": false,
+          "model": "deepseek/deepseek-v4-flash",
+          "provider": "routerai",
+          "route": "baidu",
+          "workers": 8,
+          "timeout_s": 8,
+          "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+          "request_signatures": {
+            "intent_frame": [
+              {
+                "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              }
+            ],
+            "agent_step": [
+              {
+                "prompt_sha256": "02fca0b4d5be8b50317b88341a87ebd5bffe6f7d41dc6deebde8a4a748d65900",
+                "schema_sha256": "5e53a9ff8d07b39523a28235dc5d17ddee45a35cbb16796979280c8dc496ed6b"
+              }
+            ]
+          },
+          "intent_versions": [
+            [
+              "intent_contract_version",
+              "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+            ],
+            [
+              "intent_plan_prompt_version",
+              "b3fda7eb6f4b7f071bdf8b9e19d6478d98dfdfe18799278d1161851d1e2eedd5"
+            ],
+            [
+              "intent_plan_schema_version",
+              "2168856bd5582b1aa1f3611593f068703adb06666fe37b69e2b39c474eb5b1af"
+            ],
+            [
+              "intent_prompt_version",
+              "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+            ],
+            [
+              "intent_schema_version",
+              "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+            ]
+          ],
+          "context_dialogs": 0
+        }
+      },
+      "B2": {
+        "summary": {
+          "turns": 5,
+          "relevance_turns": 5,
+          "p@3": 0.933333,
+          "ndcg@10": 0.983944,
+          "parse_f1": 0.893333,
+          "violations": {
+            "cards": 0,
+            "turns": 0,
+            "cards_when_legacy_parse_exact": 0,
+            "legacy_cards": 0,
+            "legacy_turns": 0
+          }
+        },
+        "status_counts": {
+          "ok": 5
+        },
+        "stages": {
+          "intent_frame": {
+            "calls": 5,
+            "cached": 5,
+            "usage": {
+              "prompt_tokens": 9647,
+              "completion_tokens": 800,
+              "total_tokens": 10447,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.026604,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 3257.7,
+              "p95": 3348.24,
+              "max": 3360.7,
+              "mean": 3000.7
+            }
+          },
+          "agent_step": {
+            "calls": 5,
+            "cached": 5,
+            "usage": {
+              "prompt_tokens": 41311,
+              "completion_tokens": 606,
+              "total_tokens": 41917,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.113324,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 2165.6,
+              "p95": 2936.34,
+              "max": 3003.8,
+              "mean": 2354.08
+            }
+          }
+        },
+        "operations": {
+          "turns": 5,
+          "sessions": 5,
+          "intent_skipped": 0,
+          "intent_skipped_rate": 0.0,
+          "intent_skip_reasons": {},
+          "fallback_total": 0,
+          "plan_repairs": 0,
+          "intent_repairs": 0,
+          "hard_coverage": null,
+          "plan_calls_without_intent": 0,
+          "plan_checked_calls": 0,
+          "plan_dropped_fields": 0,
+          "raw_source_not_found": 0.0,
+          "latency_wall_ms": {
+            "p50": 282.608584,
+            "p95": 319.068983,
+            "max": 328.083125,
+            "mean": 288.584367
+          },
+          "latency_without_cache_ms": {
+            "p50": 5523.040249,
+            "p95": 6119.375776,
+            "max": 6202.438626,
+            "mean": 5631.775108
+          },
+          "calls_per_turn_including_retries": 2.0,
+          "fallback_reasons": {},
+          "covered_required_intents": 0,
+          "total_required_intents_in_checked_plans": 0
+        },
+        "intent": {
+          "counts": {
+            "gold": 10,
+            "predicted": 10,
+            "matched": 10,
+            "must_total": 10,
+            "must_uncovered": 0,
+            "invalid_source": 0,
+            "quote_total": 0,
+            "quote_correct": 0,
+            "relation_total": 0,
+            "relation_correct": 0
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "required_uncovered_rate": 0.0,
+          "invalid_source_rate": 0.0,
+          "quote_subject_accuracy": null,
+          "dialogue_relation_accuracy": null
+        },
+        "cache": {
+          "hits": 10,
+          "returned_live": 0
+        },
+        "comparison_configuration": {
+          "variant": "B2",
+          "suite": "dev-single",
+          "neutral": false,
+          "model": "deepseek/deepseek-v4-flash",
+          "provider": "routerai",
+          "route": "baidu",
+          "workers": 8,
+          "timeout_s": 8,
+          "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+          "request_signatures": {
+            "intent_frame": [
+              {
+                "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              }
+            ],
+            "agent_step": [
+              {
+                "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+                "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+              }
+            ]
+          },
+          "intent_versions": [
+            [
+              "intent_contract_version",
+              "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+            ],
+            [
+              "intent_plan_prompt_version",
+              "ee75ef6650c6a19a4959c849a501234b3cecafc71b0948693be3affdb39c34e9"
+            ],
+            [
+              "intent_plan_schema_version",
+              "e37623931dfd23df308fcaaef5e1c7ebe55a00887edff66af03bc094ceb65665"
+            ],
+            [
+              "intent_prompt_version",
+              "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+            ],
+            [
+              "intent_schema_version",
+              "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+            ]
+          ],
+          "context_dialogs": 0
+        }
+      },
+      "B3": {
+        "summary": {
+          "turns": 5,
+          "relevance_turns": 5,
+          "p@3": 0.933333,
+          "ndcg@10": 0.983944,
+          "parse_f1": 1.0,
+          "violations": {
+            "cards": 0,
+            "turns": 0,
+            "cards_when_legacy_parse_exact": 0,
+            "legacy_cards": 0,
+            "legacy_turns": 0
+          }
+        },
+        "status_counts": {
+          "ok": 5
+        },
+        "stages": {
+          "intent_frame": {
+            "calls": 5,
+            "cached": 5,
+            "usage": {
+              "prompt_tokens": 9647,
+              "completion_tokens": 800,
+              "total_tokens": 10447,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.026604,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 3257.7,
+              "p95": 3348.24,
+              "max": 3360.7,
+              "mean": 3000.7
+            }
+          },
+          "agent_step": {
+            "calls": 5,
+            "cached": 5,
+            "usage": {
+              "prompt_tokens": 41311,
+              "completion_tokens": 606,
+              "total_tokens": 41917,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.113324,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 2165.6,
+              "p95": 2936.34,
+              "max": 3003.8,
+              "mean": 2354.08
+            }
+          }
+        },
+        "operations": {
+          "turns": 5,
+          "sessions": 5,
+          "intent_skipped": 0,
+          "intent_skipped_rate": 0.0,
+          "intent_skip_reasons": {},
+          "fallback_total": 0,
+          "plan_repairs": 0,
+          "intent_repairs": 0,
+          "hard_coverage": 1.0,
+          "plan_calls_without_intent": 0,
+          "plan_checked_calls": 7,
+          "plan_dropped_fields": 0,
+          "raw_source_not_found": 0.0,
+          "latency_wall_ms": {
+            "p50": 318.283833,
+            "p95": 349.37685,
+            "max": 350.656625,
+            "mean": 323.546134
+          },
+          "latency_without_cache_ms": {
+            "p50": 5540.216041,
+            "p95": 6157.649508,
+            "max": 6233.754458,
+            "mean": 5664.53895
+          },
+          "calls_per_turn_including_retries": 2.0,
+          "fallback_reasons": {},
+          "covered_required_intents": 10,
+          "total_required_intents_in_checked_plans": 10
+        },
+        "intent": {
+          "counts": {
+            "gold": 10,
+            "predicted": 10,
+            "matched": 10,
+            "must_total": 10,
+            "must_uncovered": 0,
+            "invalid_source": 0,
+            "quote_total": 0,
+            "quote_correct": 0,
+            "relation_total": 0,
+            "relation_correct": 0
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "required_uncovered_rate": 0.0,
+          "invalid_source_rate": 0.0,
+          "quote_subject_accuracy": null,
+          "dialogue_relation_accuracy": null
+        },
+        "cache": {
+          "hits": 10,
+          "returned_live": 0
+        },
+        "comparison_configuration": {
+          "variant": "B3",
+          "suite": "dev-single",
+          "neutral": false,
+          "model": "deepseek/deepseek-v4-flash",
+          "provider": "routerai",
+          "route": "baidu",
+          "workers": 8,
+          "timeout_s": 8,
+          "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+          "request_signatures": {
+            "intent_frame": [
+              {
+                "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              }
+            ],
+            "agent_step": [
+              {
+                "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+                "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+              }
+            ]
+          },
+          "intent_versions": [
+            [
+              "intent_contract_version",
+              "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+            ],
+            [
+              "intent_plan_prompt_version",
+              "ee75ef6650c6a19a4959c849a501234b3cecafc71b0948693be3affdb39c34e9"
+            ],
+            [
+              "intent_plan_schema_version",
+              "e37623931dfd23df308fcaaef5e1c7ebe55a00887edff66af03bc094ceb65665"
+            ],
+            [
+              "intent_prompt_version",
+              "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+            ],
+            [
+              "intent_schema_version",
+              "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+            ]
+          ],
+          "context_dialogs": 0
+        }
+      },
+      "E": {
+        "summary": {
+          "turns": 5,
+          "relevance_turns": 5,
+          "p@3": 0.933333,
+          "ndcg@10": 0.983944,
+          "parse_f1": 1.0,
+          "violations": {
+            "cards": 0,
+            "turns": 0,
+            "cards_when_legacy_parse_exact": 0,
+            "legacy_cards": 0,
+            "legacy_turns": 0
+          }
+        },
+        "status_counts": {
+          "ok": 5
+        },
+        "stages": {
+          "intent_frame": {
+            "calls": 5,
+            "cached": 5,
+            "usage": {
+              "prompt_tokens": 9647,
+              "completion_tokens": 800,
+              "total_tokens": 10447,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.026604,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 3257.7,
+              "p95": 3348.24,
+              "max": 3360.7,
+              "mean": 3000.7
+            }
+          },
+          "agent_step": {
+            "calls": 1,
+            "cached": 1,
+            "usage": {
+              "prompt_tokens": 8265,
+              "completion_tokens": 209,
+              "total_tokens": 8474,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.015224,
+            "cost_known_calls": 1,
+            "errors": {},
+            "latency_ms": {
+              "p50": 3003.8,
+              "p95": 3003.8,
+              "max": 3003.8,
+              "mean": 3003.8
+            }
+          }
+        },
+        "operations": {
+          "turns": 5,
+          "sessions": 5,
+          "intent_skipped": 0,
+          "intent_skipped_rate": 0.0,
+          "intent_skip_reasons": {},
+          "fallback_total": 0,
+          "plan_repairs": 0,
+          "intent_repairs": 0,
+          "hard_coverage": 1.0,
+          "plan_calls_without_intent": 0,
+          "plan_checked_calls": 7,
+          "plan_dropped_fields": 0,
+          "raw_source_not_found": 0.0,
+          "latency_wall_ms": {
+            "p50": 283.710292,
+            "p95": 327.905817,
+            "max": 334.281792,
+            "mean": 294.2189
+          },
+          "latency_without_cache_ms": {
+            "p50": 3575.602417,
+            "p95": 5146.035984,
+            "max": 5524.863834,
+            "mean": 3886.793325
+          },
+          "calls_per_turn_including_retries": 1.2,
+          "fallback_reasons": {},
+          "covered_required_intents": 10,
+          "total_required_intents_in_checked_plans": 10
+        },
+        "intent": {
+          "counts": {
+            "gold": 10,
+            "predicted": 10,
+            "matched": 10,
+            "must_total": 10,
+            "must_uncovered": 0,
+            "invalid_source": 0,
+            "quote_total": 0,
+            "quote_correct": 0,
+            "relation_total": 0,
+            "relation_correct": 0
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "required_uncovered_rate": 0.0,
+          "invalid_source_rate": 0.0,
+          "quote_subject_accuracy": null,
+          "dialogue_relation_accuracy": null
+        },
+        "cache": {
+          "hits": 6,
+          "returned_live": 0
+        },
+        "comparison_configuration": {
+          "variant": "E",
+          "suite": "dev-single",
+          "neutral": false,
+          "model": "deepseek/deepseek-v4-flash",
+          "provider": "routerai",
+          "route": "baidu",
+          "workers": 8,
+          "timeout_s": 8,
+          "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+          "request_signatures": {
+            "intent_frame": [
+              {
+                "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              }
+            ],
+            "agent_step": [
+              {
+                "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+                "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+              }
+            ]
+          },
+          "intent_versions": [
+            [
+              "intent_contract_version",
+              "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+            ],
+            [
+              "intent_plan_prompt_version",
+              "ee75ef6650c6a19a4959c849a501234b3cecafc71b0948693be3affdb39c34e9"
+            ],
+            [
+              "intent_plan_schema_version",
+              "e37623931dfd23df308fcaaef5e1c7ebe55a00887edff66af03bc094ceb65665"
+            ],
+            [
+              "intent_prompt_version",
+              "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+            ],
+            [
+              "intent_schema_version",
+              "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+            ]
+          ],
+          "context_dialogs": 0
+        }
+      },
+      "F": {
+        "summary": {
+          "turns": 5,
+          "relevance_turns": 5,
+          "p@3": 0.933333,
+          "ndcg@10": 0.983944,
+          "parse_f1": 1.0,
+          "violations": {
+            "cards": 0,
+            "turns": 0,
+            "cards_when_legacy_parse_exact": 0,
+            "legacy_cards": 0,
+            "legacy_turns": 0
+          }
+        },
+        "status_counts": {
+          "ok": 5
+        },
+        "stages": {
+          "intent_frame": {
+            "calls": 5,
+            "cached": 0,
+            "usage": {
+              "prompt_tokens": 13932,
+              "completion_tokens": 1027,
+              "total_tokens": 14959,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.061519,
+            "cost_known_calls": 5,
+            "errors": {},
+            "latency_ms": {
+              "p50": 2846.3,
+              "p95": 2982.6,
+              "max": 2992.4,
+              "mean": 2712.54
+            }
+          },
+          "agent_step": {
+            "calls": 6,
+            "cached": 1,
+            "usage": {
+              "prompt_tokens": 49609,
+              "completion_tokens": 767,
+              "total_tokens": 50376,
+              "reasoning_tokens": 0
+            },
+            "cost_rub_reported": 0.125187,
+            "cost_known_calls": 6,
+            "errors": {},
+            "latency_ms": {
+              "p50": 3455.15,
+              "p95": 4356.475,
+              "max": 4421.9,
+              "mean": 3372.966667
+            }
+          }
+        },
+        "operations": {
+          "turns": 5,
+          "sessions": 5,
+          "intent_skipped": 0,
+          "intent_skipped_rate": 0.0,
+          "intent_skip_reasons": {},
+          "fallback_total": 0,
+          "plan_repairs": 1,
+          "intent_repairs": 0,
+          "hard_coverage": 1.0,
+          "plan_calls_without_intent": 0,
+          "plan_checked_calls": 7,
+          "plan_dropped_fields": 0,
+          "raw_source_not_found": 0.0,
+          "latency_wall_ms": {
+            "p50": 7175.221833,
+            "p95": 8809.766326,
+            "max": 9090.025959,
+            "mean": 6455.617517
+          },
+          "latency_without_cache_ms": {
+            "p50": 7174.30075,
+            "p95": 8807.838784,
+            "max": 9088.129251,
+            "mean": 7053.641358
+          },
+          "calls_per_turn_including_retries": 2.2,
+          "fallback_reasons": {},
+          "covered_required_intents": 10,
+          "total_required_intents_in_checked_plans": 10
+        },
+        "intent": {
+          "counts": {
+            "gold": 10,
+            "predicted": 10,
+            "matched": 10,
+            "must_total": 10,
+            "must_uncovered": 0,
+            "invalid_source": 0,
+            "quote_total": 0,
+            "quote_correct": 0,
+            "relation_total": 0,
+            "relation_correct": 0
+          },
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "required_uncovered_rate": 0.0,
+          "invalid_source_rate": 0.0,
+          "quote_subject_accuracy": null,
+          "dialogue_relation_accuracy": null
+        },
+        "cache": {
+          "hits": 1,
+          "returned_live": 10
+        },
+        "comparison_configuration": {
+          "variant": "F",
+          "suite": "dev-single",
+          "neutral": false,
+          "model": "deepseek/deepseek-v4-flash",
+          "provider": "routerai",
+          "route": "baidu",
+          "workers": 8,
+          "timeout_s": 8,
+          "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+          "request_signatures": {
+            "intent_frame": [
+              {
+                "prompt_sha256": "a0956e14238fab4aebf25cbce7b70b11ae2156d05567e8310568a3ed26cfd9a6",
+                "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+              }
+            ],
+            "agent_step": [
+              {
+                "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+                "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+              }
+            ]
+          },
+          "intent_versions": [
+            [
+              "intent_contract_version",
+              "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+            ],
+            [
+              "intent_plan_prompt_version",
+              "ee75ef6650c6a19a4959c849a501234b3cecafc71b0948693be3affdb39c34e9"
+            ],
+            [
+              "intent_plan_schema_version",
+              "e37623931dfd23df308fcaaef5e1c7ebe55a00887edff66af03bc094ceb65665"
+            ],
+            [
+              "intent_prompt_version",
+              "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+            ],
+            [
+              "intent_schema_version",
+              "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+            ]
+          ],
+          "context_dialogs": 0
+        }
+      }
+    }
+  },
+  "seen_legacy_test_subset": {
+    "ids": [
+      "F04",
+      "F07",
+      "F09",
+      "N04",
+      "N07",
+      "N14",
+      "G07",
+      "H17"
+    ],
+    "B3": {
+      "summary": {
+        "turns": 8,
+        "relevance_turns": 8,
+        "p@3": 1.0,
+        "ndcg@10": 0.886291,
+        "parse_f1": 0.975,
+        "violations": {
+          "cards": 0,
+          "turns": 0,
+          "cards_when_legacy_parse_exact": 0,
+          "legacy_cards": 0,
+          "legacy_turns": 0
+        }
+      },
+      "status_counts": {
+        "ok": 8
+      },
+      "stages": {
+        "intent_frame": {
+          "calls": 8,
+          "cached": 0,
+          "usage": {
+            "prompt_tokens": 15464,
+            "completion_tokens": 1828,
+            "total_tokens": 17292,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 0.077953,
+          "cost_known_calls": 8,
+          "errors": {},
+          "latency_ms": {
+            "p50": 2916.7,
+            "p95": 4040.33,
+            "max": 4153.8,
+            "mean": 3157.55
+          }
+        },
+        "agent_step": {
+          "calls": 10,
+          "cached": 0,
+          "usage": {
+            "prompt_tokens": 83230,
+            "completion_tokens": 1360,
+            "total_tokens": 84590,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 0.145165,
+          "cost_known_calls": 10,
+          "errors": {},
+          "latency_ms": {
+            "p50": 6967.4,
+            "p95": 19277.355,
+            "max": 21492.3,
+            "mean": 9600.29
+          }
+        }
+      },
+      "operations": {
+        "turns": 8,
+        "sessions": 8,
+        "intent_skipped": 0,
+        "intent_skipped_rate": 0.0,
+        "intent_skip_reasons": {},
+        "fallback_total": 4,
+        "plan_repairs": 2,
+        "intent_repairs": 0,
+        "hard_coverage": 0.863636,
+        "plan_calls_without_intent": 0,
+        "plan_checked_calls": 4,
+        "plan_dropped_fields": 0,
+        "raw_source_not_found": 0.0,
+        "latency_wall_ms": {
+          "p50": 13049.890438,
+          "p95": 24733.145981,
+          "max": 25863.964292,
+          "mean": 15465.810276
+        },
+        "latency_without_cache_ms": {
+          "p50": 13047.583667,
+          "p95": 24731.061029,
+          "max": 25862.44475,
+          "mean": 15463.8865
+        },
+        "calls_per_turn_including_retries": 2.25,
+        "fallback_reasons": {
+          "budget_exceeded": 3,
+          "intent_uncovered": 1
+        },
+        "covered_required_intents": 19,
+        "total_required_intents_in_checked_plans": 22
+      },
+      "intent": null,
+      "cache": {
+        "hits": 0,
+        "returned_live": 18
+      },
+      "comparison_configuration": {
+        "variant": "B3",
+        "suite": "legacy-test",
+        "neutral": false,
+        "model": "deepseek/deepseek-v4-flash",
+        "provider": "routerai",
+        "route": "baidu",
+        "workers": 8,
+        "timeout_s": 8,
+        "gold_sha256": null,
+        "request_signatures": {
+          "intent_frame": [
+            {
+              "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            }
+          ],
+          "agent_step": [
+            {
+              "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+              "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+            }
+          ]
+        },
+        "intent_versions": [
+          [
+            "intent_contract_version",
+            "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+          ],
+          [
+            "intent_plan_prompt_version",
+            "ee75ef6650c6a19a4959c849a501234b3cecafc71b0948693be3affdb39c34e9"
+          ],
+          [
+            "intent_plan_schema_version",
+            "e37623931dfd23df308fcaaef5e1c7ebe55a00887edff66af03bc094ceb65665"
+          ],
+          [
+            "intent_prompt_version",
+            "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+          ],
+          [
+            "intent_schema_version",
+            "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+          ]
+        ],
+        "context_dialogs": 0
+      }
+    },
+    "A": {
+      "turns": 8,
+      "relevance_turns": 8,
+      "p@3": 0.958333,
+      "ndcg@10": 0.906474,
+      "parse_f1": 0.857143,
+      "violations": {
+        "cards": 3,
+        "turns": 1,
+        "cards_when_legacy_parse_exact": 0,
+        "legacy_cards": 3,
+        "legacy_turns": 1
+      }
+    }
+  },
+  "seen_dev_targets": {
+    "ids": [
+      "F21",
+      "H11",
+      "T03",
+      "T11",
+      "Y08",
+      "human:H01",
+      "human:H09",
+      "human:H10"
+    ],
+    "B3": {
+      "summary": {
+        "turns": 8,
+        "relevance_turns": 6,
+        "p@3": 1.0,
+        "ndcg@10": 0.949067,
+        "parse_f1": 0.958333,
+        "violations": {
+          "cards": 0,
+          "turns": 0,
+          "cards_when_legacy_parse_exact": 0,
+          "legacy_cards": 0,
+          "legacy_turns": 0
+        }
+      },
+      "status_counts": {
+        "ok": 6,
+        "no_results": 2
+      },
+      "stages": {
+        "intent_frame": {
+          "calls": 9,
+          "cached": 0,
+          "usage": {
+            "prompt_tokens": 15532,
+            "completion_tokens": 2254,
+            "total_tokens": 17786,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 0.07861,
+          "cost_known_calls": 8,
+          "errors": {
+            "timeout": 1
+          },
+          "latency_ms": {
+            "p50": 2908.8,
+            "p95": 10742.84,
+            "max": 11421.4,
+            "mean": 4525.07337
+          }
+        },
+        "agent_step": {
+          "calls": 9,
+          "cached": 0,
+          "usage": {
+            "prompt_tokens": 41625,
+            "completion_tokens": 974,
+            "total_tokens": 42599,
+            "reasoning_tokens": 0
+          },
+          "cost_rub_reported": 0.117222,
+          "cost_known_calls": 5,
+          "errors": {
+            "no_key": 4
+          },
+          "latency_ms": {
+            "p50": 14878.0,
+            "p95": 22428.898675,
+            "max": 22622.964459,
+            "mean": 16334.667972
+          }
+        }
+      },
+      "operations": {
+        "turns": 8,
+        "sessions": 8,
+        "intent_skipped": 0,
+        "intent_skipped_rate": 0.0,
+        "intent_skip_reasons": {},
+        "fallback_total": 6,
+        "plan_repairs": 0,
+        "intent_repairs": 1,
+        "hard_coverage": 0.857143,
+        "plan_calls_without_intent": 0,
+        "plan_checked_calls": 3,
+        "plan_dropped_fields": 2,
+        "raw_source_not_found": 0.0,
+        "latency_wall_ms": {
+          "p50": 25800.234583,
+          "p95": 25883.778291,
+          "max": 25890.081208,
+          "mean": 23802.674719
+        },
+        "latency_without_cache_ms": {
+          "p50": 25798.499438,
+          "p95": 25883.032727,
+          "max": 25889.579083,
+          "mean": 23799.799911
+        },
+        "calls_per_turn_including_retries": 2.25,
+        "fallback_reasons": {
+          "budget_exceeded": 3,
+          "llm_no_key": 3
+        },
+        "covered_required_intents": 12,
+        "total_required_intents_in_checked_plans": 14
+      },
+      "intent": {
+        "counts": {
+          "gold": 24,
+          "predicted": 23,
+          "matched": 15,
+          "must_total": 18,
+          "must_uncovered": 3,
+          "invalid_source": 0,
+          "quote_total": 0,
+          "quote_correct": 0,
+          "relation_total": 0,
+          "relation_correct": 0
+        },
+        "precision": 0.652174,
+        "recall": 0.625,
+        "f1": 0.638298,
+        "required_uncovered_rate": 0.166667,
+        "invalid_source_rate": 0.0,
+        "quote_subject_accuracy": null,
+        "dialogue_relation_accuracy": null
+      },
+      "cache": {
+        "hits": 0,
+        "returned_live": 13
+      },
+      "comparison_configuration": {
+        "variant": "B3",
+        "suite": "dev-single",
+        "neutral": false,
+        "model": "deepseek/deepseek-v4-flash",
+        "provider": "routerai",
+        "route": "baidu",
+        "workers": 8,
+        "timeout_s": 8,
+        "gold_sha256": "8fe5e70e263fb73ddef392dfa7134a28adf550903f068d0c4b41469504540d0b",
+        "request_signatures": {
+          "intent_frame": [
+            {
+              "prompt_sha256": "ddc236e428742c006134532685f5a1e45ec6d71e389065ae568ee89d5ca9e20e",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            },
+            {
+              "prompt_sha256": "e61ba0efd8ad34f46cc139d53f5297eae5b33ad3700deafd7a103ba0b7676a7d",
+              "schema_sha256": "125b3d65530b3c153a816f44c6b7f3e9b9df2579c4f55a8681e45fa08400b10a"
+            }
+          ],
+          "agent_step": [
+            {
+              "prompt_sha256": "a164d318763bb6b8b3a4fe2eac62a495921efd4b00e072740011d0c3e4abbca7",
+              "schema_sha256": "7b36f4d8d39a53493a9d45650cf13a3019f0d8e274b049551cf2080563bfc5a3"
+            }
+          ]
+        },
+        "intent_versions": [
+          [
+            "intent_contract_version",
+            "feb3b214e2f0c7c13eca1a4367aa83d30a0d18b013ccf778cf53f314d488fdfb"
+          ],
+          [
+            "intent_plan_prompt_version",
+            "ee75ef6650c6a19a4959c849a501234b3cecafc71b0948693be3affdb39c34e9"
+          ],
+          [
+            "intent_plan_schema_version",
+            "e37623931dfd23df308fcaaef5e1c7ebe55a00887edff66af03bc094ceb65665"
+          ],
+          [
+            "intent_prompt_version",
+            "75b8375e67d8ead9c095c9260c88b5a61901ecfb04ea27c4d8f6021c169cb4f5"
+          ],
+          [
+            "intent_schema_version",
+            "c346401f56986c45ddb944cf277f0cb93e32306737a3af57dcb2df21b9eb30f3"
+          ]
+        ],
+        "context_dialogs": 0
+      }
+    },
+    "A": {
+      "turns": 8,
+      "relevance_turns": 6,
+      "p@3": 0.722222,
+      "ndcg@10": 0.710279,
+      "parse_f1": 0.915476,
+      "violations": {
+        "cards": 0,
+        "turns": 0,
+        "cards_when_legacy_parse_exact": 0,
+        "legacy_cards": 0,
+        "legacy_turns": 0
+      }
+    },
+    "guard_rejected_requests": 4,
+    "provider_timeout_with_unknown_cost": 1,
+    "interpretation": "Диагностика отдельных условий. Задержка сдерживалась бюджетным резервированием, а часть планов использовала резервный путь."
+  },
+  "legacy_residual_controls_B3": {
+    "Y08_format": {
+      "status": "ok",
+      "intent_mode": "llm",
+      "observed_catalog_fields": {
+        "kinds": [
+          "movie"
+        ]
+      },
+      "planner": "llm",
+      "fallback_reason": null,
+      "completion_errors": {
+        "no_key": 1
+      },
+      "violating_cards": 0,
+      "cards_shown": 10
+    },
+    "F09_age_and_animation_live": {
+      "status": "ok",
+      "intent_mode": "llm",
+      "observed_catalog_fields": {
+        "categories_any": [
+          "Мультфильмы"
+        ],
+        "age_max": 6
+      },
+      "planner": "fallback",
+      "fallback_reason": "budget_exceeded",
+      "completion_errors": {},
+      "violating_cards": 0,
+      "cards_shown": 10
+    },
+    "F09_age_and_animation_cache_only": {
+      "status": "ok",
+      "intent_mode": "llm",
+      "observed_catalog_fields": {
+        "categories_any": [
+          "Мультфильмы"
+        ],
+        "age_max": 6
+      },
+      "planner": "llm",
+      "fallback_reason": null,
+      "completion_errors": {},
+      "violating_cards": 0,
+      "cards_shown": 10
+    }
+  },
+  "scope": {
+    "gold": "Золото синтетическое. Вторую метку на 39 dev-репликах дал независимый агент.",
+    "B1_B2_E_F": "Мини-пилот на общем dev-подмножестве; вывод о релизе использует полный holdout A/B3.",
+    "C1_C2": "Руки с сужением схемы описаны в карточке. Измеренные варианты использовали полную схему.",
+    "legacy_B3": "На dev и ранее просмотренном legacy test доступны явно указанные подмножества B3. Исторический r5 — отдельный референс. Бюджетная очередь повлияла на вспомогательные срезы и оставила основной holdout и наборы устойчивости полностью измеренными.",
+    "cost": "Бюджет суммирует только чеки RouterAI от этого эксперимента. Стоимость старых кэшированных результатов доступна в статистике этапов."
+  }
+}

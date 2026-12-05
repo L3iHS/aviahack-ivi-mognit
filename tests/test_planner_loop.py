@@ -159,10 +159,34 @@ def test_search_retry_can_switch_from_catalog_text_to_plot(planner_session, monk
     assert not result.response.trace["relaxed"]
 
 
+def test_search_retry_keeps_viewing_occasion(planner_session, monkeypatch):
+    monkeypatch.setenv("IVI_OCCASION", "on")
+    plot = "лётчики преследуют угнанный Mirage"
+    query = f"Хочу с друзьями фильм, где {plot}"
+    plan = json.loads(step("new_search", {"tool": "catalog_text", "source": plot, "query": plot}))
+    plan["occasions"] = [{"occasion_id": "friends_group", "source": "с друзьями"}]
+    monkeypatch.setattr(Tools, "_catalog_text", lambda self, call, ctx: ToolResult(call.tool, call.id, status="empty"))
+
+    result, _ = run(planner_session, [json.dumps(plan, ensure_ascii=False)], query)
+
+    assert "m:573916" in uids(result)
+    assert result.response.trace["search_retry"]["tool"] == "plot_dense"
+    assert result.response.trace["occasion"]["id"] == "friends_group"
+    assert "occasion_pref" in result.response.trace["fusion"]["lists"]
+
+
 def test_search_retry_labels_similar_subtitle_matches(planner_session, monkeypatch):
     quote = "немцы сбросили на Брестскую крепость"
     query = f"В каком фильме звучит реплика «{quote}»?"
     monkeypatch.setattr(Tools, "_scene_exact", lambda self, call, ctx: ToolResult(call.tool, call.id, status="empty"))
+
+    class ActiveStills:
+        status = "active"
+
+        def query_vector(self, *args):
+            pytest.fail("Запасной поиск по реплике не должен запрашивать кадры")
+
+    monkeypatch.setattr(planner_session, "stills", ActiveStills())
 
     result, _ = run(planner_session, [step("new_search", {
         "tool": "scene_exact", "source": quote, "quote": quote})], query)
@@ -170,6 +194,20 @@ def test_search_retry_labels_similar_subtitle_matches(planner_session, monkeypat
     assert "m:39492" in uids(result)
     assert result.response.trace["search_retry"]["tool"] == "scene_dense"
     assert result.response.message == "Найдены похожие фрагменты в субтитрах."
+
+
+@pytest.mark.parametrize("cue", ["дословно", "слово в слово", "точную цитату"])
+def test_verbatim_quote_disallows_approximate_recovery_and_retry(planner_session, monkeypatch, cue):
+    quote = "немцы сбросили на Брестскую крепосте"
+    query = f"Найдите {cue} реплику «{quote}»"
+    monkeypatch.setattr(planner_session.scene, "recover_quote", lambda text: "немцы сбросили на Брестскую крепость")
+
+    result, _ = run(planner_session, [step("new_search", {
+        "tool": "scene_exact", "source": quote, "quote": quote})], query)
+
+    assert not result.response.hits
+    assert result.response.trace["planner"] == "llm"
+    assert "search_retry" not in result.response.trace
 
 
 def test_explicit_missing_title_can_be_clarified_after_failed_search(planner_session):
@@ -367,7 +405,7 @@ def test_tools_run_in_parallel(planner_session):
             time.sleep(0.4)
             result = super().run(call, ctx)
             with lock:
-                spans.append((started, time.perf_counter()))
+                spans.append((call.tool, started, time.perf_counter()))
             return result
 
     query = "фильм про врача и про космос"
@@ -378,8 +416,21 @@ def test_tools_run_in_parallel(planner_session):
     loop = AgentLoop(planner_session, client, tools=SlowTools(planner_session))
     router = PlannerRouter(planner_session, client=client, mode="on", loop=loop)
     result = router.search(query)
-    assert result.response.trace["planner"] == "llm" and len(spans) == 3
-    assert max(start for start, _ in spans) < min(end for _, end in spans)   # все три шли одновременно
+    assert result.response.trace["planner"] == "llm"
+    (first, _, filtered), *searches = spans
+    assert first == "catalog_filter" and len(searches) == 3
+    assert filtered <= min(start for _, start, _ in searches)
+    assert max(start for _, start, _ in searches) < min(end for _, _, end in searches)
+
+
+def test_empty_search_plan_uses_local_parser_without_model_retry(planner_session):
+    query = "французские комедии до 2010 года"
+    result, client = run(planner_session, [step("new_search", done=False)], query)
+    trace = result.response.trace
+    assert trace["planner"] == "fallback" and trace["fallback_reason"] == "empty_plan"
+    assert len(client.calls) == 1
+    assert result.response.hits and all(hit.item.country == "Франция" and "Комедии" in hit.item.genres
+                                        and hit.item.year_from < 2010 for hit in result.response.hits)
 
 
 def _tones(source, *tones, situation="выходной"):

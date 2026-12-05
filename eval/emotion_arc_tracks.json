@@ -1,0 +1,42 @@
+{
+  "base": "f8ceced15dcc29a62936fb0812eb9f1782398276",
+  "source": "subtitles/manifest.csv",
+  "tracks": [
+    {
+      "uid": "m:109726",
+      "file": "109726.ru.srt",
+      "release": "Intouchables",
+      "sha256": "4d365922758572bc628dc2e18790597b6f68509288798c4f7ed0fe5d11e9852e",
+      "imdb_id": "tt1675434",
+      "match": "manually_verified",
+      "reference_runtime_minutes": 112,
+      "manifest_cues": 1496,
+      "non_dialogue_cue_ids": ["1493", "1494", "1495"],
+      "review": "Начало совпадает с погоней и остановкой полицией, конец — со встречей в ресторане. Три следующие записи — экранный эпилог, последняя запись — титр переводчика. Проверена дорожка, синхронизация с видео Иви не установлена."
+    },
+    {
+      "uid": "m:439400",
+      "file": "439400.ru.srt",
+      "release": "Green.Book.2018.1080p.WEB-DL.DD5.1.H264-FGT",
+      "sha256": "2f8d9782bf7a05e6c06e451a8652db4981aaa7a5dde73e5686210c96d1cd80a3",
+      "imdb_id": "tt6966692",
+      "match": "manually_verified",
+      "reference_runtime_minutes": 130,
+      "manifest_cues": 1413,
+      "non_dialogue_cue_ids": [],
+      "review": "Начало совпадает с клубом, конец — с рождественским ужином. Проверена дорожка, синхронизация с видео Иви не установлена."
+    },
+    {
+      "uid": "m:33531",
+      "file": "33531.ru.srt",
+      "release": "Brat_RUS_1997",
+      "sha256": "e145b3f1752e46155da6749ac0ee5f0318c022212984e35e566c74ea423cc8f3",
+      "imdb_id": "tt0118767",
+      "match": "title_and_year",
+      "reference_runtime_minutes": 99,
+      "manifest_cues": 657,
+      "non_dialogue_cue_ids": [],
+      "review": "Первая реплика на съёмке клипа, последняя в разговоре с водителем соответствует финальной поездке. Последняя реплика заканчивается около 93:19 при справочных 99 минутах. Начало и окончание сюжета представлены; точный видеомонтаж, титры и синхронизация с Иви не подтверждены."
+    }
+  ]
+}
