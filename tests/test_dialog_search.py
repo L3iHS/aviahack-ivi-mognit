@@ -23,7 +23,7 @@ def trace_file(tmp_path_factory):
 def search(tmp_path_factory, trace_file):
     directory = tmp_path_factory.mktemp("dialog-scene")
     subtitles = Path(__file__).resolve().parents[1] / "subtitles"
-    for filename in ("39492.ru.srt", "33531.ru.srt", "115686.ru.srt"):
+    for filename in ("39492.ru.srt", "33531.ru.srt", "33560.ru.srt", "115686.ru.srt"):
         shutil.copyfile(subtitles / filename, directory / filename)
     index = directory / "scenes.db"
     build_scene_index(subtitles / "manifest.csv", directory, index)
@@ -332,8 +332,55 @@ def test_direct_address_to_the_agent_is_not_a_literal_quote(search, query):
 def test_standalone_title_does_not_require_a_quote(search, query):
     status, result = search(query, "fresh-title")
     assert status == 200 and result["status"] == "ok"
-    assert result["interpretation"]["strict"] == ["Название · Брат"]
-    assert [(hit["item"]["uid"], hit["reasons"][0]["kind"]) for hit in result["hits"]] == [("m:33531", "title")]
+    assert result["interpretation"]["strict"] == ["Название или другая часть · Брат"]
+    assert [(hit["item"]["uid"], hit["reasons"][0]["kind"]) for hit in result["hits"]] == [
+        ("m:33531", "title"), ("m:33560", "franchise"),
+    ]
+    evidence = result["hits"][1]["reasons"][0]
+    assert evidence["source"] == "wikidata:P161" and evidence["url"].endswith("Q1528731#P161")
+    assert "Другая часть" in evidence["text"] and "Бодров" in evidence["text"]
+
+
+def test_title_selection_replaces_the_anchor_and_pages_the_collection(search):
+    _, first = search("Брат", "pick-part")
+    _, selected = search("Брат 2", "pick-part", k=1, context={**first["context"], "refine": True})
+    _, standalone = search("Брат 2", "independent")
+    assert selected["hits"] == standalone["hits"][:1]
+    assert selected["hits"][0]["item"]["uid"] == "m:33560"
+    assert selected["interpretation"]["strict"] == ["Название или другая часть · Брат 2"]
+    _, next_page = search("Брат 2", "pick-part", k=1, context=selected["context"], cursor=selected["next_cursor"])
+    assert next_page["hits"] == standalone["hits"][1:] and next_page["next_cursor"] is None
+    assert next_page["hits"][0]["item"]["uid"] == "m:33531"
+
+
+@pytest.mark.parametrize(("query", "expected"), [
+    ("Найди только фильм «Брат 2»", ["m:33560"]),
+    ("Брат, 1997", ["m:33531"]),
+    ("Брат, 2000", []),
+    ("Брат, без «Брат 2»", ["m:33531"]),
+])
+def test_exact_title_and_exclusion_scopes(search, query, expected):
+    _, result = search(query, "scoped-title")
+    assert [hit["item"]["uid"] for hit in result["hits"]] == expected
+
+
+def test_refined_title_keeps_other_hard_constraints(search):
+    _, first = search("Французские фильмы", "country-title")
+    _, taxi = search("Такси 2", "country-title", k=10, context={**first["context"], "refine": True})
+    assert [hit["item"]["uid"] for hit in taxi["hits"]] == [
+        "m:114984", "m:100104", "m:112168", "m:105724", "m:209293",
+    ]
+    assert all(hit["item"]["country"] == "Франция" for hit in taxi["hits"])
+    _, excluded = search("Брат", "country-title", context={**taxi["context"], "refine": True})
+    assert excluded["status"] == "no_results"
+
+
+def test_sequel_needs_its_own_track_when_refining_a_literal_quote(search):
+    _, quote = search("не брат ты мне", "quote-second")
+    _, first = search("Брат", "quote-second", context={**quote["context"], "refine": True})
+    _, second = search("Брат 2", "quote-second", context={**first["context"], "refine": True})
+    assert second["hits"] == []
+    assert second["interpretation"]["strict"] == ["Название · Брат 2", "Дословная реплика"]
 
 
 @pytest.mark.parametrize(("title", "uid"), [("брат", "m:33531"), ("горько! 2", "m:115686")])

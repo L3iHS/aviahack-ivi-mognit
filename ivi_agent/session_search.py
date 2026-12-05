@@ -18,6 +18,7 @@ from .query import parse_query
 from .scene_search import SceneIndex
 from .scene_vectors import SceneVectorIndex
 from .text import normalize, stems, tokens
+from .title_parts import verified_parts
 from .types import Constraints, Hit, Item, QueryPlan, Reason, Response
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -66,8 +67,10 @@ SCENE_FILTER_TAIL = re.compile(
     r"[.,;]\s*(?=(?:только|без|обязательно|желательно|предпочтительно|до\s+\d|не\s+(?:выше|дольше))\b)",
     re.I,
 )
-TITLE_PREFIX = re.compile(r"^(?:хочу посмотреть|посоветуй|покажи|найди|ищу)\s+(?:(?:фильм|сериал)\s+)?", re.I)
+TITLE_PREFIX = re.compile(r"^(?:(?:хочу посмотреть|посоветуй|покажи|найди|ищу)\s+)?"
+                          r"(?:(только)\s+)?(?:(фильм|сериал)\s+)?", re.I)
 TITLE_YEAR = re.compile(r"^(.*?)\s*[, (]\s*((?:19|20)\d\d)(?:\s*года?)?\s*\)?$")
+TITLE_EXCLUSION = re.compile(r"^(?:без|кроме|исключи(?:ть)?|не)\s+(.+)$", re.I)
 YEAR_PREPOSITIONS = {"в", "до", "от", "по", "после", "с"}
 AGE_BOUND = re.compile(r"\bне\s+(?:выше|старше|больше)\s+(\d{1,2})\s*\+", re.I)
 RELEASE_YEAR_MARKER = re.compile(
@@ -272,6 +275,7 @@ class SessionSearch:
         self.movie_ids = {item.id for item in base.items if item.kind == "movie"}
         for item in base.items:
             self.by_title.setdefault(normalize(item.title), []).append(item)
+        self.related_parts = verified_parts(base.items, self.credit)
         stories_path = DATA_DIR / "story_facts.jsonl"
         self.story_facts = []
         if stories_path.is_file():
@@ -288,18 +292,20 @@ class SessionSearch:
         if self.vectors is not None:
             self.vectors.close()
 
-    def _title(self, query: str) -> tuple[list[Item], str]:
-        candidate = TITLE_PREFIX.sub("", query)
-        for value in (query, candidate):
-            items = self.by_title.get(normalize(value), [])
-            if items:
-                return items, ""
+    def _title(self, query: str) -> tuple[list[Item], str, bool]:
+        if items := self.by_title.get(normalize(query)):
+            return items, "", False
+        prefix = TITLE_PREFIX.match(query)
+        only, kind = prefix.groups()
+        candidate = query[prefix.end():]
+        if items := self.by_title.get(normalize(candidate)):
+            return items, kind or "", bool(only)
         year = TITLE_YEAR.fullmatch(candidate)
         if year and year[1].casefold() not in YEAR_PREPOSITIONS:
             items = self.by_title.get(normalize(year[1]), [])
             if items:
-                return items, f"{year[2]} года"
-        return [], query
+                return items, f"{kind or ''} {year[2]} года".strip(), True
+        return [], query, False
 
     def _bare_quote(self, query: str) -> bool:
         """Recognize short dialogue without taking over a catalogue or mood request."""
@@ -354,16 +360,35 @@ class SessionSearch:
     def search(self, query: str, context: dict | None = None) -> ConversationResult:
         turns = continuation(query, context)
         full_query = ". ".join(turns)
-        direct, first = self._title(turns[0])
+        direct = []
+        exact_only = False
         search_turns = []
         literal_quote = ""
-        for text in (first, *turns[1:]):
+        excluded_titles = {}
+        for index, text in enumerate(turns):
+            titles, remainder, only = self._title(text)
+            if not titles and "," in text:
+                head, tail = text.split(",", 1)
+                if FOLLOW_UP.match(tail.strip()):
+                    titles, remainder, only = self._title(head)
+                    if titles:
+                        remainder = " ".join(filter(None, (remainder, tail.strip())))
+            if titles:
+                direct, exact_only = titles, only
+                if not remainder:
+                    continue
+                text = remainder
+            negative = TITLE_EXCLUSION.fullmatch(text)
+            if direct and negative:
+                omitted = self.by_title.get(normalize(negative[1]), ())
+                scoped = {part for item in direct for part in self.related_parts.get(item.uid, {})}
+                if omitted and (QUOTED_TEXT.fullmatch(negative[1]) or
+                                any(item in direct or item.uid in scoped for item in omitted)):
+                    excluded_titles.update((item.uid, item.title) for item in omitted)
+                    continue
             filters, quote = split_literal_quote(text)
-            if not quote and not direct:
-                if literal_quote:
-                    direct, filters = self._title(filters)
-                elif not search_turns and self._bare_quote(text):
-                    filters, quote = "", text
+            if not quote and index == 0 and self._bare_quote(text):
+                filters, quote = "", text
             if quote:
                 literal_quote = quote
             if filters:
@@ -407,8 +432,14 @@ class SessionSearch:
             interpretation["preferences"].append(f"Сюжет · {story}")
         if strict_quote:
             interpretation["strict"].append("Дословная реплика")
+        title_reasons = {item.uid: Reason("title", "Совпадает название", "catalog:title", item.url) for item in direct}
+        if len(direct) == 1 and not (exact_only or story):
+            title_reasons.update(self.related_parts.get(direct[0].uid, {}))
         if direct:
-            interpretation["strict"].insert(0, f"Название · {direct[0].title}")
+            scope = "Название или другая часть" if len(title_reasons) > len(direct) else "Название"
+            interpretation["strict"].insert(0, f"{scope} · {direct[0].title}")
+        for title in dict.fromkeys(excluded_titles.values()):
+            interpretation["strict"].append(f"Исключить название · {title}")
         next_context = {"turns": turns}
 
         def reply(hits=None, clarification=None, trace=None, warnings=None, suggestions=()):
@@ -445,7 +476,8 @@ class SessionSearch:
             })
         eligible = self._eligible(plan, credit.matches)
         if direct:
-            eligible.intersection_update(item.uid for item in direct)
+            eligible.intersection_update(title_reasons)
+            eligible.difference_update(excluded_titles)
         if duration and not duration.preferred and eligible:
             with_runtime = {uid: value for uid in eligible if (value := self.credit.runtime(uid))}
             if not with_runtime:
@@ -459,7 +491,8 @@ class SessionSearch:
                 relaxed = replace(plan, constraints=replace(plan.constraints, year_max=None))
                 options = self._eligible(relaxed, credit.matches)
                 if direct:
-                    options.intersection_update(item.uid for item in direct)
+                    options.intersection_update(title_reasons)
+                    options.difference_update(excluded_titles)
                 if options:
                     suggestions = ({"label": f"С {year} года", "query": f"Только с {year} года"},)
             return reply(trace={"why_empty": "no_catalogue_candidates"}, suggestions=suggestions)
@@ -478,9 +511,11 @@ class SessionSearch:
             hits, trace = self._retrieve_story([], story, eligible, explicit_scene, recall, strict_quote)
             trace["n_after_filters"] = len(eligible)
         elif direct and not story:
-            matching_titles = [item for item in direct if item.uid in eligible]
+            matching_titles = sorted((self.items[uid] for uid in eligible),
+                                     key=lambda item: (title_reasons[item.uid].kind != "title",
+                                                       item.year_from or 9999, item.uid))
             hits = [
-                Hit(item, 1.0, index, [Reason("title", "Совпадает название", "catalog:title", item.url)])
+                Hit(item, 1.0 if title_reasons[item.uid].kind == "title" else 0.5, index, [title_reasons[item.uid]])
                 for index, item in enumerate(matching_titles, 1)
             ]
             trace = {"strategy": "title", "n_after_filters": len(eligible)}
