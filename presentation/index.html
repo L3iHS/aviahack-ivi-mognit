@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Сеанс — презентация кейса Иви</title>
+  <meta name="description" content="Сеанс помогает найти фильм или сериал по сюжету, реплике или настроению." />
+  <meta name="theme-color" content="#100E18" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="deck" aria-live="polite"></main>
+
+  <aside id="presenter" hidden></aside>
+
+  <nav id="controls" aria-label="Управление презентацией">
+    <button type="button" id="prev" aria-label="Предыдущий слайд" title="← Назад">‹</button>
+    <button type="button" id="goto" aria-haspopup="dialog" title="Перейти к слайду (G)"><span id="counter">1 / 11</span></button>
+    <button type="button" id="next" aria-label="Следующий слайд" title="→ / Пробел">›</button>
+    <button type="button" id="notes-btn" title="Режим докладчика (P)">Заметки</button>
+    <button type="button" id="fs" title="Полный экран (F)">⛶</button>
+  </nav>
+
+  <dialog id="jump" aria-label="Перейти к слайду">
+    <ol id="jump-list"></ol>
+    <p class="hint">← → пробел · G — список · F — экран · P — докладчик · Ctrl+P — PDF</p>
+  </dialog>
+
+  <script src="slides.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
