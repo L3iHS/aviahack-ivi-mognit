@@ -43,6 +43,7 @@ COPY --from=scene-index /app/data/scenes.db.gz data/
 COPY ivi_agent/ ivi_agent/
 COPY web/ web/
 COPY --from=frontend-build /app/frontend/dist frontend/dist/
+COPY data/viewing-occasions-v1.json data/
 COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/film_tone_profiles.jsonl data/story_facts.jsonl data/
 COPY data/ivi_rating_votes.csv data/ivi_original_titles.csv data/mood_ivi_inputs.jsonl.gz data/cast_runtime.ivi.jsonl.gz data/
 COPY data/emotion_arcs.jsonl data/

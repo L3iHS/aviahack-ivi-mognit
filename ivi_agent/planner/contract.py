@@ -101,17 +101,22 @@ def _digest(value: object) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-@lru_cache(maxsize=1)
-def versions() -> tuple[str, str]:
+@lru_cache(maxsize=3)
+def versions(occasion_mode: str = "off") -> tuple[str, str]:
+    from .occasion_plan import occasion_rule
     from .prompts import build_system
 
     # Справочники зависят от снимка корпуса и версионируются вместе с ним.
-    prompt = _digest(build_system({}))
-    return _digest({"prompt": prompt, "schema": json_schema(), "reference": render_reference()}), prompt
+    system = build_system({})
+    if occasion_mode != "off":
+        system += "\n\n" + occasion_rule(occasion_mode)
+    prompt = _digest(system)
+    schema = json_schema(occasions=occasion_mode == "on")
+    return _digest({"prompt": prompt, "schema": schema, "reference": render_reference()}), prompt
 
 
-def version_fields() -> dict[str, str]:
-    contract, prompt = versions()
+def version_fields(occasion_mode: str = "off") -> dict[str, str]:
+    contract, prompt = versions(occasion_mode)
     return {"planner_contract_version": contract, "planner_prompt_version": prompt}
 
 

@@ -226,7 +226,7 @@ function App() {
     </div></main>}
   {showResults && <div className={'workspace' + (canChat && chatOpen ? ' with-chat' : '')}><main className="results wrap">
     {showSnapshot && <header className="collection-head"><div className="collection-meta"><span>Ваша подборка</span>
-      {(chips.length > 0 || activeIntents?.length > 0 || groups.intents_removed?.length > 0 || groups.uncovered?.length > 0) &&
+      {(chips.length > 0 || groups.occasion?.length > 0 || activeIntents?.length > 0 || groups.intents_removed?.length > 0 || groups.uncovered?.length > 0) &&
         <button className="conditions-link" onClick={e => openPanel('conditions', e.currentTarget)} aria-label="Как я понял запрос">Условия поиска ↗</button>}</div>
       <h1>{collectionTitle}</h1>
       {snapshot.query !== collectionTitle && <p className="last-query">Уточнение · {snapshot.query}</p>}
@@ -269,6 +269,10 @@ function App() {
         requestAnimationFrame(() => document.querySelector('dialog.drawer .close')?.focus());
       }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></svg></button></div></div>)}</div></Modal>}
   {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>
+    {groups.occasion?.length > 0 && <section>
+      <h3>Повод просмотра</h3>
+      <div className="chips">{groups.occasion.map((label, index) => <span className="chip" key={index}>{label}</span>)}</div>
+    </section>}
     {intentGroups ? <>{intentGroups.map(([label, items]) => items.length > 0 && <section key={label}>
       <h3>{label}</h3><ul className="intent-conditions">{items.map((intent, i) => <li key={i}>
         <span>{intent.polarity === 'exclude' ? 'Исключить ' : ''}{String(intent.value ?? intent.source)}</span>
@@ -280,7 +284,11 @@ function App() {
       ([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3>
         <div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div>
       </section>)}
-    {!intentGroups && response?.trace?.planner && <p className="parse-method">{response.trace.planner === 'llm' ? 'Запрос разобрала модель, условия проверены по каталогу.' : 'Запрос разобран правилами: модель сейчас недоступна.'}</p>}
+    {!intentGroups && (response?.trace?.planner || response?.trace?.occasion?.path === 'local') && <p className="parse-method">
+      {response.trace.planner === 'llm' ? 'Запрос разобрала модель, условия проверены по каталогу.' :
+        response.trace.planner === 'fallback' ? 'Запрос разобран правилами: модель сейчас недоступна.' :
+          'Запрос разобран правилами.'}
+    </p>}
   </Modal>}
   {panel?.item && <Details hit={panel} close={closePanel}/>}
   </>;

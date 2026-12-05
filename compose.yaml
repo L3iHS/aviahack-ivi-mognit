@@ -8,6 +8,7 @@ services:
       IVI_LANGFUSE_PUBLIC_KEY: ${IVI_LANGFUSE_PUBLIC_KEY:-}
       IVI_LANGFUSE_SECRET_KEY: ${IVI_LANGFUSE_SECRET_KEY:-}
       # Планировщик LLM (T-0040). Ключи только из окружения или локального .env; без ключа — локальный разбор.
+      IVI_OCCASION: ${IVI_OCCASION:-off}
       IVI_PLANNER: ${IVI_PLANNER:-auto}
       IVI_PLANNER_PROVIDER: ${IVI_PLANNER_PROVIDER:-}
       IVI_PLANNER_MODEL: ${IVI_PLANNER_MODEL:-}

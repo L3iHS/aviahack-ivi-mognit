@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 
 DATA_FILES = {
+    "viewing_occasions": "viewing-occasions-v1.json",
     "catalog": "ivi.db", "enrichment": "enriched.jsonl", "cast_wikidata": "cast.wikidata.jsonl",
     "credits_ivi": "credits.ivi.jsonl", "cast_runtime_ivi": "cast_runtime.ivi.jsonl.gz",
     "rotten_tomatoes_ratings": "rotten_tomatoes/ratings.csv",

@@ -80,6 +80,8 @@ class ToolResult:
         for key in ("sublists", "note", "recovered_quote", "constraints", "stills_bge"):
             if key in self.extra:
                 data[key] = self.extra[key]
+        if "derived_from" in self.extra:
+            data.update(derived_from=self.extra["derived_from"], preferences=self.extra.get("preferences", {}))
         return data
 
 

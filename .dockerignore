@@ -14,6 +14,7 @@
 !frontend/src/
 !frontend/src/**
 !data/
+!data/viewing-occasions-v1.json
 !data/ivi.db
 !data/ivi_rating_votes.csv
 !data/ivi_original_titles.csv

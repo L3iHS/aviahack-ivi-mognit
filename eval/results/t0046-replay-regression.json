@@ -1,0 +1,927 @@
+{
+  "task": "T-0046",
+  "protocol": "t0046-offline-replay-v1",
+  "corpus": {
+    "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+    "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+    "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+    "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+    "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+    "scenes": {
+      "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+      "version": "scene-fts5-v1",
+      "windows": 837980
+    }
+  },
+  "working_tree_revision": "619cb6d93d5f83164ac2cbe047edf737a52a851d",
+  "runtime_file_sha256": {
+    "data/viewing-occasions-v1.json": "7236a5792da932b6237b46df682ec46587c93499277f68bfa998f44e0d7105f9",
+    "ivi_agent/occasions.py": "633027136c78a74446cec6262ffa23e643b62a80b7a7e67afab82cd6f4739d2e",
+    "ivi_agent/planner/loop.py": "5c1a72d1d86ca6b01528fd52663510d48513eb244d8ea331b89b188e712692b4",
+    "ivi_agent/planner/occasion_plan.py": "d14e78d7403e127350398052fd19b6422819c124a22072f38ca68901483c5d09",
+    "ivi_agent/planner/router.py": "c02ed111bb4e35c5fa9107a34beb48da1b02f0f821c4ae30f52c813bf490912a",
+    "ivi_agent/planner/schema.py": "ca1da75532f87c6914b17bdbe810c0411e981ae993a59d6520105de0d5e4bcc9",
+    "ivi_agent/planner/tools.py": "eda84ee165fb281c7143e322bb850da81a74e796f798e1c0940e5a52fbdaa788",
+    "ivi_agent/planner/validate.py": "cd1b2aad853677144ea9c51fb1c15186fff54f2cc348845d255c9236312bff95",
+    "ivi_agent/session_search.py": "7580c6dff397202c1e035f131aba9843bd4c006768818f8d3c22c54bf38a7a92"
+  },
+  "network_model_calls": 0,
+  "method": {
+    "plans": "В каждом запросе и режиме воспроизведены одинаковые сохранённые сырые ответы модели по порядку. Они приняты действующей схемой, затем прошли текущую проверку и исполнение. Этот эксперимент измеряет эффект исполнения и разбора на фиксированных планах.",
+    "context": "Для T-0043 каждый диалог начинается с пустой истории. Следующей паре off/on передаются копии контекста и подборки предыдущего хода off. Каждая рука хранит собственный проверенный план. В обсуждении учитывается видимая прежняя подборка.",
+    "constraints": "Ошибки карточек в топ‑10 считаются по историческому gold T‑0040 и независимым проверкам из gold T‑0043. Дополнительно сравниваются эффективные поля условий ответов и проверенные жёсткие вызовы.",
+    "comparison": "Включение поводов может изменить ранжирование с тем же планом. Сравнение чувствительности модели к промпту и задержек модели относится к отдельным живым прогонам."
+  },
+  "replays": {
+    "t0040_r5_dev": {
+      "by_suite": {
+        "bench": {
+          "n": 82,
+          "top10_uid_changed": 2,
+          "violating_cards": {
+            "off": 9,
+            "on": 9
+          }
+        },
+        "human": {
+          "n": 10,
+          "top10_uid_changed": 0,
+          "violating_cards": {
+            "off": 0,
+            "on": 0
+          }
+        },
+        "mvp": {
+          "n": 12,
+          "top10_uid_changed": 0,
+          "violating_cards": {
+            "off": 0,
+            "on": 0
+          }
+        },
+        "tone": {
+          "n": 15,
+          "top10_uid_changed": 1,
+          "violating_cards": {
+            "off": 0,
+            "on": 0
+          }
+        }
+      },
+      "changed_cases": [
+        {
+          "differences": [
+            "visible",
+            "occasion_id"
+          ],
+          "id": "M03",
+          "off": {
+            "fallback_reason": null,
+            "occasion_id": null,
+            "status": "ok",
+            "top3": [
+              "m:100105",
+              "m:109726",
+              "m:439400"
+            ],
+            "violating_cards": 0
+          },
+          "on": {
+            "fallback_reason": null,
+            "occasion_id": "friends_group",
+            "status": "ok",
+            "top3": [
+              "m:523260",
+              "m:216926",
+              "m:505880"
+            ],
+            "violating_cards": 0
+          }
+        },
+        {
+          "differences": [
+            "visible",
+            "occasion_id"
+          ],
+          "id": "M08",
+          "off": {
+            "fallback_reason": null,
+            "occasion_id": null,
+            "status": "ok",
+            "top3": [
+              "c:12424",
+              "m:105914",
+              "m:100075"
+            ],
+            "violating_cards": 0
+          },
+          "on": {
+            "fallback_reason": null,
+            "occasion_id": "family_elders",
+            "status": "ok",
+            "top3": [
+              "m:105914",
+              "m:549648",
+              "m:335890"
+            ],
+            "violating_cards": 0
+          }
+        },
+        {
+          "differences": [
+            "visible",
+            "occasion_id"
+          ],
+          "id": "tone:V05",
+          "off": {
+            "fallback_reason": null,
+            "occasion_id": null,
+            "status": "ok",
+            "top3": [
+              "m:100072",
+              "m:100108",
+              "m:100075"
+            ],
+            "violating_cards": 0
+          },
+          "on": {
+            "fallback_reason": null,
+            "occasion_id": "brain_off",
+            "status": "ok",
+            "top3": [
+              "m:131520",
+              "m:51629",
+              "m:647781"
+            ],
+            "violating_cards": 0
+          }
+        }
+      ],
+      "changes": {
+        "checked_hard_calls_changed": 0,
+        "effective_hard_constraints_changed": 0,
+        "off_matches_recorded_status": null,
+        "off_matches_recorded_top10": 119,
+        "ordered_top10_uid_changed": 3,
+        "ordered_top3_uid_changed": 3,
+        "planner_path_changed": 0,
+        "prior_context_turns_changed_after_step": 0,
+        "rows_with_fewer_violating_cards_on": 0,
+        "rows_with_more_violating_cards_on": 0,
+        "status_changed": 0,
+        "top10_uid_set_changed": 3
+      },
+      "modes": {
+        "off": {
+          "error_rate": 0.0,
+          "fallback_reasons": {
+            "empty_plan": 1
+          },
+          "fallback_total": 1,
+          "n": 119,
+          "n_relevance": 91,
+          "ndcg@10": 0.83392427,
+          "p@3": 0.88278388,
+          "parse_f1": 0.88828198,
+          "replay": {
+            "available_turns": 131,
+            "consumed_recorded_turns": 131,
+            "recorded_non_responses": 0,
+            "unavailable_replay_calls": 0
+          },
+          "seen_occasions": 0,
+          "statuses": {
+            "needs_clarification": 1,
+            "no_results": 9,
+            "ok": 109
+          },
+          "viol_hits": 9,
+          "viol_hits_parse_ok": 0,
+          "viol_queries": 2
+        },
+        "on": {
+          "error_rate": 0.0,
+          "fallback_reasons": {
+            "empty_plan": 1
+          },
+          "fallback_total": 1,
+          "n": 119,
+          "n_relevance": 91,
+          "ndcg@10": 0.83502649,
+          "p@3": 0.89010989,
+          "parse_f1": 0.88828198,
+          "replay": {
+            "available_turns": 131,
+            "consumed_recorded_turns": 131,
+            "recorded_non_responses": 0,
+            "unavailable_replay_calls": 0
+          },
+          "seen_occasions": 3,
+          "statuses": {
+            "needs_clarification": 1,
+            "no_results": 9,
+            "ok": 109
+          },
+          "viol_hits": 9,
+          "viol_hits_parse_ok": 0,
+          "viol_queries": 2
+        }
+      },
+      "paired_turns": 119,
+      "sessions": 119,
+      "source_reference": {
+        "input": "eval/results/t0040-planner-dev.json",
+        "model": "deepseek-flash",
+        "provider": "deepseek",
+        "revision": "5f3463b042f6b8c9e9833e0d4341d799cf99f7fd",
+        "sha256": "a5726c0894f8ad00cac6e40852fcbb7da34aff0973327fcb9afdc34fb368c17c"
+      },
+      "turns_with_incoming_history": 0,
+      "turns_with_incoming_selection": 0
+    },
+    "t0040_r5_test": {
+      "by_suite": {
+        "bench": {
+          "n": 53,
+          "top10_uid_changed": 1,
+          "violating_cards": {
+            "off": 11,
+            "on": 11
+          }
+        },
+        "mvp": {
+          "n": 9,
+          "top10_uid_changed": 0,
+          "violating_cards": {
+            "off": 2,
+            "on": 2
+          }
+        }
+      },
+      "changed_cases": [
+        {
+          "differences": [
+            "visible",
+            "occasion_id"
+          ],
+          "id": "M02",
+          "off": {
+            "fallback_reason": null,
+            "occasion_id": null,
+            "status": "ok",
+            "top3": [
+              "m:482279",
+              "m:495676",
+              "m:547455"
+            ],
+            "violating_cards": 0
+          },
+          "on": {
+            "fallback_reason": null,
+            "occasion_id": "cry",
+            "status": "ok",
+            "top3": [
+              "c:17621",
+              "c:17470",
+              "m:482279"
+            ],
+            "violating_cards": 0
+          }
+        }
+      ],
+      "changes": {
+        "checked_hard_calls_changed": 0,
+        "effective_hard_constraints_changed": 0,
+        "off_matches_recorded_status": null,
+        "off_matches_recorded_top10": 62,
+        "ordered_top10_uid_changed": 1,
+        "ordered_top3_uid_changed": 1,
+        "planner_path_changed": 0,
+        "prior_context_turns_changed_after_step": 0,
+        "rows_with_fewer_violating_cards_on": 0,
+        "rows_with_more_violating_cards_on": 0,
+        "status_changed": 0,
+        "top10_uid_set_changed": 1
+      },
+      "modes": {
+        "off": {
+          "error_rate": 0.0,
+          "fallback_reasons": {},
+          "fallback_total": 0,
+          "n": 62,
+          "n_relevance": 54,
+          "ndcg@10": 0.82584101,
+          "p@3": 0.88271605,
+          "parse_f1": 0.90752688,
+          "replay": {
+            "available_turns": 68,
+            "consumed_recorded_turns": 68,
+            "recorded_non_responses": 0,
+            "unavailable_replay_calls": 0
+          },
+          "seen_occasions": 0,
+          "statuses": {
+            "no_results": 8,
+            "ok": 54
+          },
+          "viol_hits": 13,
+          "viol_hits_parse_ok": 0,
+          "viol_queries": 5
+        },
+        "on": {
+          "error_rate": 0.0,
+          "fallback_reasons": {},
+          "fallback_total": 0,
+          "n": 62,
+          "n_relevance": 54,
+          "ndcg@10": 0.82991678,
+          "p@3": 0.88888889,
+          "parse_f1": 0.90752688,
+          "replay": {
+            "available_turns": 68,
+            "consumed_recorded_turns": 68,
+            "recorded_non_responses": 0,
+            "unavailable_replay_calls": 0
+          },
+          "seen_occasions": 1,
+          "statuses": {
+            "no_results": 8,
+            "ok": 54
+          },
+          "viol_hits": 13,
+          "viol_hits_parse_ok": 0,
+          "viol_queries": 5
+        }
+      },
+      "paired_turns": 62,
+      "sessions": 62,
+      "source_reference": {
+        "input": "eval/results/t0040-planner-test.json",
+        "model": "deepseek-flash",
+        "provider": "deepseek",
+        "revision": "5f3463b042f6b8c9e9833e0d4341d799cf99f7fd",
+        "sha256": "8fadd4110e3630ba3bc9446db4312a53594b3f44b29d13e6a2aff98175ca99f8"
+      },
+      "turns_with_incoming_history": 0,
+      "turns_with_incoming_selection": 0
+    },
+    "t0043_a_holdout": {
+      "by_suite": {
+        "intent": {
+          "n": 171,
+          "top10_uid_changed": 2,
+          "violating_cards": {
+            "off": 67,
+            "on": 67
+          }
+        }
+      },
+      "changed_cases": [
+        {
+          "differences": [
+            "visible",
+            "occasion_id"
+          ],
+          "id": "H-S47",
+          "off": {
+            "fallback_reason": null,
+            "occasion_id": null,
+            "status": "ok",
+            "top3": [
+              "m:100108",
+              "m:51629",
+              "m:131487"
+            ],
+            "violating_cards": 0
+          },
+          "on": {
+            "fallback_reason": null,
+            "occasion_id": "travel",
+            "status": "ok",
+            "top3": [
+              "m:51629",
+              "m:647781",
+              "m:647269"
+            ],
+            "violating_cards": 0
+          }
+        },
+        {
+          "differences": [
+            "visible",
+            "occasion_id"
+          ],
+          "id": "H-S48",
+          "off": {
+            "fallback_reason": null,
+            "occasion_id": null,
+            "status": "ok",
+            "top3": [
+              "m:439400",
+              "m:100108"
+            ],
+            "violating_cards": 0
+          },
+          "on": {
+            "fallback_reason": null,
+            "occasion_id": "date",
+            "status": "ok",
+            "top3": [
+              "m:439400",
+              "m:131520",
+              "m:51629"
+            ],
+            "violating_cards": 0
+          }
+        }
+      ],
+      "changes": {
+        "checked_hard_calls_changed": 0,
+        "effective_hard_constraints_changed": 0,
+        "off_matches_recorded_status": 171,
+        "off_matches_recorded_top10": 168,
+        "ordered_top10_uid_changed": 2,
+        "ordered_top3_uid_changed": 2,
+        "planner_path_changed": 0,
+        "prior_context_turns_changed_after_step": 0,
+        "rows_with_fewer_violating_cards_on": 0,
+        "rows_with_more_violating_cards_on": 0,
+        "status_changed": 0,
+        "top10_uid_set_changed": 2
+      },
+      "modes": {
+        "off": {
+          "error_rate": 0.0,
+          "fallback_reasons": {
+            "empty_plan": 5,
+            "plan_rejected": 1
+          },
+          "fallback_total": 6,
+          "n": 171,
+          "n_relevance": 87,
+          "ndcg@10": 0.77572639,
+          "p@3": 0.83141762,
+          "parse_f1": 0.79921099,
+          "replay": {
+            "available_turns": 200,
+            "consumed_recorded_turns": 200,
+            "recorded_non_responses": 0,
+            "unavailable_replay_calls": 0
+          },
+          "seen_occasions": 0,
+          "statuses": {
+            "comparison": 1,
+            "explanation": 3,
+            "needs_clarification": 2,
+            "no_results": 35,
+            "ok": 127,
+            "out_of_scope": 3
+          },
+          "viol_hits": 67,
+          "viol_hits_parse_ok": 0,
+          "viol_queries": 10
+        },
+        "on": {
+          "error_rate": 0.0,
+          "fallback_reasons": {
+            "empty_plan": 5,
+            "plan_rejected": 1
+          },
+          "fallback_total": 6,
+          "n": 171,
+          "n_relevance": 87,
+          "ndcg@10": 0.77572639,
+          "p@3": 0.83141762,
+          "parse_f1": 0.79921099,
+          "replay": {
+            "available_turns": 200,
+            "consumed_recorded_turns": 200,
+            "recorded_non_responses": 0,
+            "unavailable_replay_calls": 0
+          },
+          "seen_occasions": 2,
+          "statuses": {
+            "comparison": 1,
+            "explanation": 3,
+            "needs_clarification": 2,
+            "no_results": 35,
+            "ok": 127,
+            "out_of_scope": 3
+          },
+          "viol_hits": 67,
+          "viol_hits_parse_ok": 0,
+          "viol_queries": 10
+        }
+      },
+      "paired_turns": 171,
+      "sessions": 100,
+      "source_reference": {
+        "gold_code_sha256": "58fa5a11af49cd9489a559b559494481820824b6e51486808d6262eefe24195e",
+        "gold_sha256": "a781db6f16d111f94344ebf69b86d0c6a7e10806b975e031e58a4a719d9249aa",
+        "input": "a-holdout.json",
+        "model": "deepseek/deepseek-v4-flash",
+        "provider": "routerai",
+        "revision": "e7907a76bf9373498090df48a939185e62fd8e5f",
+        "sha256": "39796aeb9deb950401184e39db5bc1d169c40d48bc13d724cd8b84ccd09c6f1f"
+      },
+      "source_top10_divergence_ids": [
+        "H-S45",
+        "H-S48",
+        "H-D07/1"
+      ],
+      "turns_with_incoming_history": 71,
+      "turns_with_incoming_selection": 59
+    }
+  },
+  "local_controls": {
+    "mvp_search": {
+      "transport": "локальный SessionSearch с IVI_PLANNER=off",
+      "cases": 21,
+      "cases_sha256": "5c093fd5c2908d7b9b646dbc8189f352f11602c42727d19177bd93b6bcace8e3",
+      "status_equal": 21,
+      "total_equal": 21,
+      "ordered_top10_equal": 21,
+      "visible_card_fields_and_evidence_equal": 21,
+      "changed_ids": [],
+      "metrics": {
+        "off": {
+          "dev": {
+            "queries": 12,
+            "identification_hit_at_3": {
+              "count": 5,
+              "total": 6,
+              "rate": 0.8333
+            },
+            "identification_grounded_hit_at_3": {
+              "count": 5,
+              "total": 6,
+              "rate": 0.8333
+            },
+            "discovery_known_hit_at_3": {
+              "count": 3,
+              "total": 3,
+              "rate": 1.0
+            },
+            "discovery_known_grounded_hit_at_3": {
+              "count": 3,
+              "total": 3,
+              "rate": 1.0
+            },
+            "direct_control_hit_at_3": {
+              "count": 1,
+              "total": 1,
+              "rate": 1.0
+            },
+            "shown_cards": 15,
+            "required_pass_all": {
+              "count": 7,
+              "total": 7,
+              "rate": 1.0
+            },
+            "condition_checks": {
+              "pass": 15,
+              "violated": 0,
+              "unverified": 0
+            },
+            "negative_false_show": {
+              "count": 0,
+              "total": 2,
+              "rate": 0.0
+            },
+            "negative_false_cards": 0,
+            "negative_empty": {
+              "count": 2,
+              "total": 2,
+              "rate": 1.0
+            },
+            "unexpected_clarifications": 0
+          },
+          "heldout": {
+            "queries": 9,
+            "identification_hit_at_3": {
+              "count": 3,
+              "total": 6,
+              "rate": 0.5
+            },
+            "identification_grounded_hit_at_3": {
+              "count": 3,
+              "total": 6,
+              "rate": 0.5
+            },
+            "discovery_known_hit_at_3": {
+              "count": 1,
+              "total": 1,
+              "rate": 1.0
+            },
+            "discovery_known_grounded_hit_at_3": {
+              "count": 1,
+              "total": 1,
+              "rate": 1.0
+            },
+            "direct_control_hit_at_3": {
+              "count": 0,
+              "total": 0,
+              "rate": null
+            },
+            "shown_cards": 4,
+            "required_pass_all": {
+              "count": 4,
+              "total": 4,
+              "rate": 1.0
+            },
+            "condition_checks": {
+              "pass": 11,
+              "violated": 0,
+              "unverified": 0
+            },
+            "negative_false_show": {
+              "count": 0,
+              "total": 2,
+              "rate": 0.0
+            },
+            "negative_false_cards": 0,
+            "negative_empty": {
+              "count": 2,
+              "total": 2,
+              "rate": 1.0
+            },
+            "unexpected_clarifications": 0
+          }
+        },
+        "on": {
+          "dev": {
+            "queries": 12,
+            "identification_hit_at_3": {
+              "count": 5,
+              "total": 6,
+              "rate": 0.8333
+            },
+            "identification_grounded_hit_at_3": {
+              "count": 5,
+              "total": 6,
+              "rate": 0.8333
+            },
+            "discovery_known_hit_at_3": {
+              "count": 3,
+              "total": 3,
+              "rate": 1.0
+            },
+            "discovery_known_grounded_hit_at_3": {
+              "count": 3,
+              "total": 3,
+              "rate": 1.0
+            },
+            "direct_control_hit_at_3": {
+              "count": 1,
+              "total": 1,
+              "rate": 1.0
+            },
+            "shown_cards": 15,
+            "required_pass_all": {
+              "count": 7,
+              "total": 7,
+              "rate": 1.0
+            },
+            "condition_checks": {
+              "pass": 15,
+              "violated": 0,
+              "unverified": 0
+            },
+            "negative_false_show": {
+              "count": 0,
+              "total": 2,
+              "rate": 0.0
+            },
+            "negative_false_cards": 0,
+            "negative_empty": {
+              "count": 2,
+              "total": 2,
+              "rate": 1.0
+            },
+            "unexpected_clarifications": 0
+          },
+          "heldout": {
+            "queries": 9,
+            "identification_hit_at_3": {
+              "count": 3,
+              "total": 6,
+              "rate": 0.5
+            },
+            "identification_grounded_hit_at_3": {
+              "count": 3,
+              "total": 6,
+              "rate": 0.5
+            },
+            "discovery_known_hit_at_3": {
+              "count": 1,
+              "total": 1,
+              "rate": 1.0
+            },
+            "discovery_known_grounded_hit_at_3": {
+              "count": 1,
+              "total": 1,
+              "rate": 1.0
+            },
+            "direct_control_hit_at_3": {
+              "count": 0,
+              "total": 0,
+              "rate": null
+            },
+            "shown_cards": 4,
+            "required_pass_all": {
+              "count": 4,
+              "total": 4,
+              "rate": 1.0
+            },
+            "condition_checks": {
+              "pass": 11,
+              "violated": 0,
+              "unverified": 0
+            },
+            "negative_false_show": {
+              "count": 0,
+              "total": 2,
+              "rate": 0.0
+            },
+            "negative_false_cards": 0,
+            "negative_empty": {
+              "count": 2,
+              "total": 2,
+              "rate": 1.0
+            },
+            "unexpected_clarifications": 0
+          }
+        }
+      }
+    },
+    "viewer_tone": {
+      "transport": "локальный viewer_tone.run с IVI_PLANNER=off",
+      "cases": 15,
+      "dataset": {
+        "catalog_items": 5000,
+        "catalog_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+        "legacy_profiles_sha256": "2fb5e9fcc0a793380e7bf0f33017249ef3d7d27c86c75206ac169a8804b234c3",
+        "cases_sha256": "0ad6eeb6d4ae2739fa10ea4c970a1b87428b297010eb411a1bd6bd9af3f300bb",
+        "film_tone_profiles_sha256": "06f4d1f26bc1fb26630f106f913c48a75dd250beac5c1012aa4847e188ac9f73",
+        "scene_index_present": true
+      },
+      "methods": {
+        "legacy": {
+          "off": {
+            "queries": 15,
+            "viewer_situation_leaks": 10,
+            "plot_words_lost": 1,
+            "exclusions_lost": 1,
+            "tone_or_scope_errors": 6,
+            "top3_exclusion_marker_hits": 6,
+            "unnecessary_clarifications": 0,
+            "open_screens_passed": 0,
+            "open_screen_cases": 3,
+            "with_cards": 12
+          },
+          "on": {
+            "queries": 15,
+            "viewer_situation_leaks": 10,
+            "plot_words_lost": 1,
+            "exclusions_lost": 1,
+            "tone_or_scope_errors": 6,
+            "top3_exclusion_marker_hits": 6,
+            "unnecessary_clarifications": 0,
+            "open_screens_passed": 0,
+            "open_screen_cases": 3,
+            "with_cards": 12
+          },
+          "changed_cases": []
+        },
+        "raw_lsa": {
+          "off": {
+            "queries": 15,
+            "viewer_situation_leaks": 10,
+            "plot_words_lost": 0,
+            "exclusions_lost": 2,
+            "tone_or_scope_errors": 10,
+            "top3_exclusion_marker_hits": 2,
+            "unnecessary_clarifications": 0,
+            "open_screens_passed": 0,
+            "open_screen_cases": 3,
+            "with_cards": 15
+          },
+          "on": {
+            "queries": 15,
+            "viewer_situation_leaks": 10,
+            "plot_words_lost": 0,
+            "exclusions_lost": 2,
+            "tone_or_scope_errors": 10,
+            "top3_exclusion_marker_hits": 2,
+            "unnecessary_clarifications": 0,
+            "open_screens_passed": 0,
+            "open_screen_cases": 3,
+            "with_cards": 15
+          },
+          "changed_cases": []
+        },
+        "structured_legacy": {
+          "off": {
+            "queries": 15,
+            "viewer_situation_leaks": 0,
+            "plot_words_lost": 0,
+            "exclusions_lost": 0,
+            "tone_or_scope_errors": 0,
+            "top3_exclusion_marker_hits": 0,
+            "unnecessary_clarifications": 0,
+            "open_screens_passed": 3,
+            "open_screen_cases": 3,
+            "with_cards": 12
+          },
+          "on": {
+            "queries": 15,
+            "viewer_situation_leaks": 0,
+            "plot_words_lost": 0,
+            "exclusions_lost": 0,
+            "tone_or_scope_errors": 1,
+            "top3_exclusion_marker_hits": 0,
+            "unnecessary_clarifications": 0,
+            "open_screens_passed": 3,
+            "open_screen_cases": 3,
+            "with_cards": 12
+          },
+          "changed_cases": [
+            {
+              "id": "V05",
+              "off_status": "ok",
+              "on_status": "ok",
+              "off_uids": [
+                "m:628764",
+                "m:691949",
+                "m:631088"
+              ],
+              "on_uids": [
+                "m:631088",
+                "m:584066",
+                "m:622541"
+              ],
+              "gold_tone": [
+                "cozy:whole"
+              ],
+              "off_tone": [
+                "cozy:whole"
+              ],
+              "on_tone": []
+            }
+          ]
+        },
+        "profile": {
+          "off": {
+            "queries": 15,
+            "viewer_situation_leaks": 0,
+            "plot_words_lost": 0,
+            "exclusions_lost": 0,
+            "tone_or_scope_errors": 0,
+            "top3_exclusion_marker_hits": 0,
+            "unnecessary_clarifications": 0,
+            "open_screens_passed": 3,
+            "open_screen_cases": 3,
+            "with_cards": 15
+          },
+          "on": {
+            "queries": 15,
+            "viewer_situation_leaks": 0,
+            "plot_words_lost": 0,
+            "exclusions_lost": 0,
+            "tone_or_scope_errors": 1,
+            "top3_exclusion_marker_hits": 0,
+            "unnecessary_clarifications": 0,
+            "open_screens_passed": 3,
+            "open_screen_cases": 3,
+            "with_cards": 15
+          },
+          "changed_cases": [
+            {
+              "id": "V05",
+              "off_status": "ok",
+              "on_status": "ok",
+              "off_uids": [
+                "m:628764",
+                "m:691949",
+                "m:631088"
+              ],
+              "on_uids": [
+                "m:631088",
+                "m:584066",
+                "m:622541"
+              ],
+              "gold_tone": [
+                "cozy:whole"
+              ],
+              "off_tone": [
+                "cozy:whole"
+              ],
+              "on_tone": []
+            }
+          ]
+        }
+      },
+      "v05_observation": "Локальный разбор «После смены хочется выключить голову» при on относит «выключить голову» к brain_off. Производные пожелания включают спокойное и смешное. В метрике viewer_tone исчезает явный cozy:whole и меняется тройка."
+    }
+  }
+}

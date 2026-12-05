@@ -287,6 +287,9 @@ class State:
                                             "stills": self._prepare_demo()}
         if self._bge_mode != "off":
             self.deployment["configuration"]["bge_device"] = self._bge_device
+        from .occasions import VERSION as OCCASION_VERSION, occasion_mode
+
+        self.deployment["configuration"]["occasion"] = {"mode": occasion_mode(), "version": OCCASION_VERSION}
         self.deployment["configuration"]["rerank"] = self._reranker.settings.manifest(getattr(self._agent, "cfg", None))
         self.deployment["snapshot_id"] = digest(self.deployment)
         if not self._startup_error:
@@ -459,9 +462,10 @@ class State:
                               trace: dict | None = None, debug: DialogTrace | None = None,
                               *, start_ns: int) -> None:
         if self._langfuse is not None:
-            if trace is not None and "rerank" in trace:
+            extensions = {key: trace[key] for key in ("rerank", "occasion") if trace is not None and key in trace}
+            if extensions:
                 retrieval = trace.get("retrieval")
-                retrieval = {**(retrieval if isinstance(retrieval, dict) else {}), "rerank": trace["rerank"]}
+                retrieval = {**(retrieval if isinstance(retrieval, dict) else {}), **extensions}
                 trace = {**trace, "retrieval": retrieval}
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None

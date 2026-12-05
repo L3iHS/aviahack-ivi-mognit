@@ -1,0 +1,933 @@
+{
+  "task": "T-0046",
+  "protocol": "t0046-viewing-occasion-results-v1",
+  "dataset": {
+    "file": "eval/occasion_cases.jsonl",
+    "sha256": "4536de1c38550a8fa1f7fe7df4a9da2e878554a0640d6b7ac4b08553dc74db26",
+    "sessions": 181,
+    "turns": 202,
+    "splits": {
+      "dev": {
+        "sessions": 98,
+        "turns": 109
+      },
+      "holdout": {
+        "sessions": 83,
+        "turns": 93
+      }
+    },
+    "corpus": {
+      "ivi_db_sha256": "a7d1e423d9af04aca179a723c0cee32884ac704798347f580fa17a6f9a64b1e0",
+      "queries_sha256": "c3ddd42fc3efae046626acad37d2eb27a270322c777964ce0bdcb12ead0a8e07",
+      "qrels_sha256": "4808011fa8a4dc612394812c0409f239280378dc776c1ebba02767c8c3716d12",
+      "enriched_sha256": "3128f0c0fce56e4683f58989cab5dfd0a483ea447a6bb9d868a4ca51e7e2f9e6",
+      "ivi_rating_votes_sha256": "8c8fa87e36965416b43cda9a297d8417da36fd8f98e393ad3eb6314c0787fce9",
+      "scenes": {
+        "version": "scene-fts5-v1",
+        "manifest_sha256": "c74c40da2b938bd495d102eb0b7197e4d623c4ddeae6a5ff692840c3dfcf5d47",
+        "windows": 837980
+      }
+    }
+  },
+  "configuration": {
+    "model": "deepseek/deepseek-v4-flash",
+    "provider": "RouterAI",
+    "route": "baidu",
+    "provider_fallbacks": false,
+    "temperature": 0,
+    "intent_stage": "off",
+    "reranker": "off",
+    "registry_version": "viewing-occasions-v1",
+    "registry_sha256": "7236a5792da932b6237b46df682ec46587c93499277f68bfa998f44e0d7105f9",
+    "harness": {
+      "file": "occasion_eval.py",
+      "sha256": "46bf7e0c09a040d6a75e17aa66c9d9e4d36b446339555d2d5053de29203c15b8"
+    },
+    "hard_field_extractor_sha256": "76267a29016eaefba61829287ee424a2f82add564bb895540d28154653992d47"
+  },
+  "method": {
+    "P0": "Планировщик без отдельного правила о поводах.",
+    "P1": "Правило и примеры про повод в промпте.",
+    "P2": "Справочник, проверка дословного повода и дополнительный мягкий вклад в ранжирование.",
+    "P2-local": "Локальный разбор и те же предпочтения справочника.",
+    "recognition": "Сравниваются зафиксированные ID и допустимые альтернативы. Для P0 и P1 показатели распознавания имеют значение null.",
+    "plot_leaks": "Реплики-поводы, где запрещённые в разметке слова остались в семантическом запросе после стемминга.",
+    "hard_leaks": "Реплики-поводы с дополнительными полями жёстких условий после вычета явно названных полей текущей реплики и прошлых реплик при refine. Новая цель сбрасывает накопленные поля. Для всех рук используется текущая explicit_fields.",
+    "hard_detector_limit": "Формальный детектор пропускает названный словами возраст в dialog-13/2. Поэтому age_max этого хода считается дополнительным полем у P0 и P1.",
+    "reason_check": "Число карточек топ‑3 с причиной типа occasion в журнале фактической выдачи. Для P0 и P1 показатель слоя отсутствует. Оценка пригодности человеком проводится по отдельной выборке.",
+    "latency": "Для попаданий в кэш прибавлена записанная длительность живого вызова, фактическое время чтения кэша вычтено.",
+    "reviewers": "Подготовлен слепой лист. Оценки пригодности людей ещё не собраны."
+  },
+  "arms": {
+    "P0": {
+      "mode": "off",
+      "source": {
+        "file": "router/p0-all.json",
+        "sha256": "254df1045f34087e07f2665b4e4032beb4e87c929e72e15442e221657c8dbe2b"
+      },
+      "cache_hits_recorded": 5,
+      "splits": {
+        "dev": {
+          "turns": 109,
+          "positive": 90,
+          "positive_with_hits": 90,
+          "positive_correct": null,
+          "negative": 19,
+          "negative_with_occasion": null,
+          "plot_leaks": 2,
+          "hard_leaks": 1,
+          "open_situation_expected": 6,
+          "open_situation_kept": 6,
+          "top3_cards": 268,
+          "occasion_explained": null,
+          "latency_p50_ms": 2440.061,
+          "latency_p95_ms": 4783.139,
+          "usage": {
+            "total_tokens": 1101745,
+            "prompt_tokens": 1086018,
+            "completion_tokens": 15727,
+            "reasoning_tokens": 0
+          },
+          "planner_fallbacks": 0,
+          "call_errors": {},
+          "counterexamples": 12,
+          "counterexamples_with_occasion": null,
+          "calls": 120,
+          "cache_hits": 5
+        },
+        "holdout": {
+          "turns": 93,
+          "positive": 72,
+          "positive_with_hits": 70,
+          "positive_correct": null,
+          "negative": 21,
+          "negative_with_occasion": null,
+          "plot_leaks": 2,
+          "hard_leaks": 1,
+          "open_situation_expected": 6,
+          "open_situation_kept": 6,
+          "top3_cards": 210,
+          "occasion_explained": null,
+          "latency_p50_ms": 2512.815,
+          "latency_p95_ms": 6473.703,
+          "usage": {
+            "total_tokens": 985229,
+            "prompt_tokens": 970730,
+            "completion_tokens": 14499,
+            "reasoning_tokens": 0
+          },
+          "planner_fallbacks": 0,
+          "call_errors": {},
+          "counterexamples": 12,
+          "counterexamples_with_occasion": null,
+          "calls": 107,
+          "cache_hits": 0
+        }
+      }
+    },
+    "P1": {
+      "mode": "prompt",
+      "source": {
+        "file": "router/p1-all.json",
+        "sha256": "8806582f5230560ea14205760d8529e567d4028bec3b99b94622b3b67e99b747"
+      },
+      "cache_hits_recorded": 1,
+      "splits": {
+        "dev": {
+          "turns": 109,
+          "positive": 90,
+          "positive_with_hits": 90,
+          "positive_correct": null,
+          "negative": 19,
+          "negative_with_occasion": null,
+          "plot_leaks": 1,
+          "hard_leaks": 1,
+          "open_situation_expected": 6,
+          "open_situation_kept": 6,
+          "top3_cards": 269,
+          "occasion_explained": null,
+          "latency_p50_ms": 2558.525,
+          "latency_p95_ms": 4760.261,
+          "usage": {
+            "total_tokens": 1131472,
+            "prompt_tokens": 1115314,
+            "completion_tokens": 16158,
+            "reasoning_tokens": 0
+          },
+          "planner_fallbacks": 0,
+          "call_errors": {},
+          "counterexamples": 12,
+          "counterexamples_with_occasion": null,
+          "calls": 119,
+          "cache_hits": 1
+        },
+        "holdout": {
+          "turns": 93,
+          "positive": 72,
+          "positive_with_hits": 71,
+          "positive_correct": null,
+          "negative": 21,
+          "negative_with_occasion": null,
+          "plot_leaks": 1,
+          "hard_leaks": 2,
+          "open_situation_expected": 6,
+          "open_situation_kept": 6,
+          "top3_cards": 213,
+          "occasion_explained": null,
+          "latency_p50_ms": 2576.325,
+          "latency_p95_ms": 6673.506,
+          "usage": {
+            "total_tokens": 1029736,
+            "prompt_tokens": 1015031,
+            "completion_tokens": 14705,
+            "reasoning_tokens": 0
+          },
+          "planner_fallbacks": 1,
+          "call_errors": {},
+          "counterexamples": 12,
+          "counterexamples_with_occasion": null,
+          "calls": 108,
+          "cache_hits": 0
+        }
+      }
+    },
+    "P2": {
+      "mode": "on",
+      "source": {
+        "file": "router/p2-all.json",
+        "sha256": "65c3198942b3afce56fb91b6980d24e1ca0d35702ee15006340a00f1c4271e57"
+      },
+      "cache_hits_recorded": 107,
+      "splits": {
+        "dev": {
+          "turns": 109,
+          "positive": 90,
+          "positive_with_hits": 90,
+          "positive_correct": 90,
+          "negative": 19,
+          "negative_with_occasion": 0,
+          "plot_leaks": 0,
+          "hard_leaks": 0,
+          "open_situation_expected": 6,
+          "open_situation_kept": 6,
+          "top3_cards": 270,
+          "occasion_explained": 268,
+          "latency_p50_ms": 2352.933,
+          "latency_p95_ms": 4296.777,
+          "usage": {
+            "total_tokens": 1208133,
+            "prompt_tokens": 1196126,
+            "completion_tokens": 12007,
+            "reasoning_tokens": 0
+          },
+          "planner_fallbacks": 0,
+          "call_errors": {},
+          "counterexamples": 12,
+          "counterexamples_with_occasion": 0,
+          "calls": 117,
+          "cache_hits": 107
+        },
+        "holdout": {
+          "turns": 93,
+          "positive": 72,
+          "positive_with_hits": 71,
+          "positive_correct": 70,
+          "negative": 21,
+          "negative_with_occasion": 0,
+          "plot_leaks": 0,
+          "hard_leaks": 0,
+          "open_situation_expected": 6,
+          "open_situation_kept": 6,
+          "top3_cards": 213,
+          "occasion_explained": 202,
+          "latency_p50_ms": 2744.941,
+          "latency_p95_ms": 6877.314,
+          "usage": {
+            "total_tokens": 1068285,
+            "prompt_tokens": 1054957,
+            "completion_tokens": 13328,
+            "reasoning_tokens": 0
+          },
+          "planner_fallbacks": 1,
+          "call_errors": {
+            "timeout": 2
+          },
+          "counterexamples": 12,
+          "counterexamples_with_occasion": 0,
+          "calls": 105,
+          "cache_hits": 0
+        }
+      }
+    }
+  },
+  "local_evidence": {
+    "off_parity": {
+      "turns": 202,
+      "identical": 202
+    },
+    "P0-local": {
+      "dev": {
+        "turns": 109,
+        "by_status": {
+          "no_results": 41,
+          "ok": 67,
+          "needs_clarification": 1
+        },
+        "occasion_turns": 90,
+        "positive_nonempty": 58,
+        "right_occasion": 0,
+        "negative_clean": 12,
+        "negative_total": 12,
+        "open_situation_count": 6,
+        "open_situations": 3
+      },
+      "holdout": {
+        "turns": 93,
+        "by_status": {
+          "no_results": 42,
+          "ok": 50,
+          "needs_clarification": 1
+        },
+        "occasion_turns": 72,
+        "positive_nonempty": 39,
+        "right_occasion": 0,
+        "negative_clean": 12,
+        "negative_total": 12,
+        "open_situation_count": 6,
+        "open_situations": 1
+      }
+    },
+    "P2-local": {
+      "dev": {
+        "turns": 109,
+        "by_status": {
+          "ok": 102,
+          "no_results": 7
+        },
+        "occasion_turns": 90,
+        "positive_nonempty": 90,
+        "right_occasion": 90,
+        "negative_clean": 12,
+        "negative_total": 12,
+        "open_situation_count": 6,
+        "open_situations": 6,
+        "derived_hard": 0,
+        "total_top3_cards": 270,
+        "verified_top3_cards": 248,
+        "missed_or_empty": [],
+        "plot_leaks": []
+      },
+      "holdout": {
+        "turns": 93,
+        "by_status": {
+          "ok": 77,
+          "no_results": 16
+        },
+        "occasion_turns": 72,
+        "positive_nonempty": 66,
+        "right_occasion": 64,
+        "negative_clean": 12,
+        "negative_total": 12,
+        "open_situation_count": 6,
+        "open_situations": 4,
+        "derived_hard": 0,
+        "total_top3_cards": 196,
+        "verified_top3_cards": 166,
+        "missed_or_empty": [
+          {
+            "id": "brain_off-h-1",
+            "turn": 1,
+            "target": "brain_off",
+            "observed": null,
+            "status": "no_results"
+          },
+          {
+            "id": "holiday_new_year-h-1",
+            "turn": 1,
+            "target": "holiday_new_year",
+            "observed": null,
+            "status": "ok"
+          },
+          {
+            "id": "short_break-h-2",
+            "turn": 1,
+            "target": "short_break",
+            "observed": "short_break",
+            "status": "no_results"
+          },
+          {
+            "id": "prefer-11",
+            "turn": 1,
+            "target": "beer_snacks",
+            "observed": null,
+            "status": "no_results"
+          },
+          {
+            "id": "prefer-17",
+            "turn": 1,
+            "target": "family_elders",
+            "observed": null,
+            "status": "ok"
+          },
+          {
+            "id": "prefer-20",
+            "turn": 1,
+            "target": "holiday_new_year",
+            "observed": null,
+            "status": "no_results"
+          },
+          {
+            "id": "custom-10",
+            "turn": 1,
+            "target": "custom",
+            "observed": null,
+            "status": "no_results"
+          },
+          {
+            "id": "custom-11",
+            "turn": 1,
+            "target": "custom",
+            "observed": null,
+            "status": "no_results"
+          },
+          {
+            "id": "dialog-13",
+            "turn": 2,
+            "target": "with_kids",
+            "observed": null,
+            "status": "ok"
+          }
+        ],
+        "plot_leaks": [
+          {
+            "id": "brain_off-h-1",
+            "turn": 1,
+            "matched": [
+              "башку",
+              "отключить"
+            ],
+            "occasion_detected": false
+          },
+          {
+            "id": "holiday_new_year-h-1",
+            "turn": 1,
+            "matched": [
+              "новогодней ночи"
+            ],
+            "occasion_detected": false
+          },
+          {
+            "id": "prefer-11",
+            "turn": 1,
+            "matched": [
+              "пивное"
+            ],
+            "occasion_detected": false
+          },
+          {
+            "id": "prefer-17",
+            "turn": 1,
+            "matched": [
+              "родными"
+            ],
+            "occasion_detected": false
+          },
+          {
+            "id": "prefer-20",
+            "turn": 1,
+            "matched": [
+              "новогодний вечер"
+            ],
+            "occasion_detected": false
+          },
+          {
+            "id": "custom-10",
+            "turn": 1,
+            "matched": [
+              "варенье"
+            ],
+            "occasion_detected": false
+          },
+          {
+            "id": "custom-11",
+            "turn": 1,
+            "matched": [
+              "ветеринара"
+            ],
+            "occasion_detected": false
+          }
+        ]
+      }
+    },
+    "source": {
+      "file": "p2-local-summary.json",
+      "sha256": "d7d11b2bc2c5411dc5d19392450bee22b7722a798524ed3e2968efdd1558b5a3"
+    },
+    "viewing_occasions_sha256": "7236a5792da932b6237b46df682ec46587c93499277f68bfa998f44e0d7105f9",
+    "granularity": "Счётчики по сплитам и идентификаторы локальных промахов и утечек."
+  },
+  "budget": {
+    "admitted_requests": 756,
+    "price_returned": 754,
+    "price_unknown": 2,
+    "known_rub": "11.71565757867673506",
+    "guard_debit_rub": "12.4518255516952050520",
+    "reserved_for_unknown_rub": "0.7361679730184699920",
+    "statuses": {
+      "ok": 754,
+      "error": 2
+    },
+    "user_limit_rub": 15,
+    "request_admission_limit_rub": 14.5,
+    "source": {
+      "file": "router/budget.jsonl",
+      "sha256": "9fc515ede9b7ce07999668601e74fa9a35cb224ad9d1b8b6ce6017f83f248b3e"
+    },
+    "by_run": {
+      "t0046-P0-all": {
+        "admitted_requests": 222,
+        "price_returned": 222,
+        "price_unknown": 0,
+        "known_rub": "3.14609784213522035",
+        "guard_debit_rub": "3.14609784213522035",
+        "reserved_for_unknown_rub": "0E-17",
+        "statuses": {
+          "ok": 222
+        }
+      },
+      "t0046-P1-all": {
+        "admitted_requests": 226,
+        "price_returned": 226,
+        "price_unknown": 0,
+        "known_rub": "3.47897236595224367",
+        "guard_debit_rub": "3.47897236595224367",
+        "reserved_for_unknown_rub": "0E-17",
+        "statuses": {
+          "ok": 226
+        }
+      },
+      "t0046-P2-all": {
+        "admitted_requests": 115,
+        "price_returned": 113,
+        "price_unknown": 2,
+        "known_rub": "1.90225865275230830",
+        "guard_debit_rub": "2.6384266257707782920",
+        "reserved_for_unknown_rub": "0.7361679730184699920",
+        "statuses": {
+          "ok": 113,
+          "error": 2
+        }
+      },
+      "t0046-P2-dev": {
+        "admitted_requests": 116,
+        "price_returned": 116,
+        "price_unknown": 0,
+        "known_rub": "1.92507049998851107",
+        "guard_debit_rub": "1.92507049998851107",
+        "reserved_for_unknown_rub": "0E-17",
+        "statuses": {
+          "ok": 116
+        }
+      },
+      "t0046-live-regression-off": {
+        "admitted_requests": 36,
+        "price_returned": 36,
+        "price_unknown": 0,
+        "known_rub": "0.53858030409233815",
+        "guard_debit_rub": "0.53858030409233815",
+        "reserved_for_unknown_rub": "0E-17",
+        "statuses": {
+          "ok": 36
+        }
+      },
+      "t0046-live-regression-on": {
+        "admitted_requests": 36,
+        "price_returned": 36,
+        "price_unknown": 0,
+        "known_rub": "0.64587216473232846",
+        "guard_debit_rub": "0.64587216473232846",
+        "reserved_for_unknown_rub": "0E-17",
+        "statuses": {
+          "ok": 36
+        }
+      },
+      "t0046-p0-diagnostic": {
+        "admitted_requests": 5,
+        "price_returned": 5,
+        "price_unknown": 0,
+        "known_rub": "0.07880574902378506",
+        "guard_debit_rub": "0.07880574902378506",
+        "reserved_for_unknown_rub": "0E-17",
+        "statuses": {
+          "ok": 5
+        }
+      }
+    }
+  },
+  "decision_evidence": {
+    "P2_holdout_hits": {
+      "observed": 71,
+      "goal": 72
+    },
+    "P2_holdout_recognition": {
+      "observed": 70,
+      "total": 72,
+      "target_rate": 0.9
+    },
+    "P2_holdout_empty_ids": [
+      "dialog-12/2"
+    ],
+    "P2_holdout_missed_occasion_ids": [
+      "custom-10/1",
+      "custom-11/1"
+    ],
+    "P2_holdout_occasion_reasons": {
+      "observed": 202,
+      "total": 213
+    },
+    "P2_local_holdout_hits": {
+      "observed": 66,
+      "goal": 72
+    },
+    "P2_local_holdout_plot_leaks": 7
+  },
+  "related_reports": {
+    "diagnostic": "t0046-p0-diagnostic.json",
+    "http": "t0046-http.json",
+    "live_regression": "t0046-live-regression.json",
+    "replay": "t0046-replay-regression.json"
+  },
+  "blind_review": {
+    "sheet": "t0046-blind-review.json",
+    "triples": 12,
+    "distinct_queries": 4,
+    "design": "По одному одиночному запросу из четырёх категорий holdout, на которых каждая рука вернула три позиции. Выбор из допустимых запросов и перемешивание ключей определены хешем набора. Пропуски выдачи оценены отдельно.",
+    "judgements_count": 0,
+    "key": {
+      "Оценка 01": {
+        "id": "date-h-2",
+        "turn": 1,
+        "arm": "P0",
+        "uids": [
+          "m:439400",
+          "m:109726",
+          "m:112399"
+        ]
+      },
+      "Оценка 02": {
+        "id": "date-h-2",
+        "turn": 1,
+        "arm": "P2",
+        "uids": [
+          "m:146600",
+          "m:495676",
+          "m:478492"
+        ]
+      },
+      "Оценка 03": {
+        "id": "background-h-1",
+        "turn": 1,
+        "arm": "P2",
+        "uids": [
+          "c:16438",
+          "c:16388",
+          "c:18036"
+        ]
+      },
+      "Оценка 04": {
+        "id": "background-h-1",
+        "turn": 1,
+        "arm": "P1",
+        "uids": [
+          "m:439400",
+          "m:109726",
+          "m:112399"
+        ]
+      },
+      "Оценка 05": {
+        "id": "prefer-12",
+        "turn": 1,
+        "arm": "P1",
+        "uids": [
+          "m:100072",
+          "m:100075",
+          "m:105914"
+        ]
+      },
+      "Оценка 06": {
+        "id": "background-h-1",
+        "turn": 1,
+        "arm": "P0",
+        "uids": [
+          "m:439400",
+          "m:109726",
+          "m:112399"
+        ]
+      },
+      "Оценка 07": {
+        "id": "date-h-2",
+        "turn": 1,
+        "arm": "P1",
+        "uids": [
+          "m:439400",
+          "m:109726",
+          "m:112399"
+        ]
+      },
+      "Оценка 08": {
+        "id": "hard-09",
+        "turn": 1,
+        "arm": "P1",
+        "uids": [
+          "m:106136",
+          "m:131487",
+          "m:132441"
+        ]
+      },
+      "Оценка 09": {
+        "id": "hard-09",
+        "turn": 1,
+        "arm": "P2",
+        "uids": [
+          "m:131520",
+          "m:51629",
+          "m:100105"
+        ]
+      },
+      "Оценка 10": {
+        "id": "hard-09",
+        "turn": 1,
+        "arm": "P0",
+        "uids": [
+          "m:415114",
+          "m:60552",
+          "m:100034"
+        ]
+      },
+      "Оценка 11": {
+        "id": "prefer-12",
+        "turn": 1,
+        "arm": "P2",
+        "uids": [
+          "m:100072",
+          "m:529139",
+          "m:100076"
+        ]
+      },
+      "Оценка 12": {
+        "id": "prefer-12",
+        "turn": 1,
+        "arm": "P0",
+        "uids": [
+          "m:100072",
+          "m:100075",
+          "m:105914"
+        ]
+      }
+    }
+  },
+  "per_turn": [
+    {"id":"beer_snacks-d-1","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"beer_snacks-d-2","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"beer_snacks-d-3","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"beer_snacks-h-1","turn":1,"split":"holdout","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"beer_snacks-h-2","turn":1,"split":"holdout","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"beer_snacks-h-3","turn":1,"split":"holdout","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"clarify","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"friends_group-d-1","turn":1,"split":"dev","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:126968"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"friends_group-d-2","turn":1,"split":"dev","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:126968"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"friends_group-d-3","turn":1,"split":"dev","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:126968"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"friends_group-h-1","turn":1,"split":"holdout","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:126968"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"friends_group-h-2","turn":1,"split":"holdout","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:126968"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"background-d-1","turn":1,"split":"dev","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"background-d-2","turn":1,"split":"dev","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"background-d-3","turn":1,"split":"dev","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"background-h-1","turn":1,"split":"holdout","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"background-h-2","turn":1,"split":"holdout","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"brain_off-d-1","turn":1,"split":"dev","expected_occasion":"brain_off","expected_action":"new_search","arms":{"P0":{"hits":1883,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1883,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"brain_off","occasion_ids":["brain_off"],"occasion_match":true}}},
+    {"id":"brain_off-d-2","turn":1,"split":"dev","expected_occasion":"brain_off","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:131520","m:51629","m:647781"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"brain_off","occasion_ids":["brain_off"],"occasion_match":true}}},
+    {"id":"brain_off-d-3","turn":1,"split":"dev","expected_occasion":"brain_off","expected_action":"new_search","arms":{"P0":{"hits":1883,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1883,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:131520","m:51629","m:647781"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"brain_off","occasion_ids":["brain_off"],"occasion_match":true}}},
+    {"id":"brain_off-h-1","turn":1,"split":"holdout","expected_occasion":"brain_off","expected_action":"new_search","arms":{"P0":{"hits":1883,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1883,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"brain_off","occasion_ids":["brain_off"],"occasion_match":true}}},
+    {"id":"brain_off-h-2","turn":1,"split":"holdout","expected_occasion":"brain_off","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1883,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"brain_off","occasion_ids":["brain_off"],"occasion_match":true}}},
+    {"id":"fall_asleep-d-1","turn":1,"split":"dev","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","c:17621","m:549648"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"fall_asleep-d-2","turn":1,"split":"dev","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:17470","c:16553"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"fall_asleep-d-3","turn":1,"split":"dev","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","c:17621","m:549648"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"fall_asleep-h-1","turn":1,"split":"holdout","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:17470","c:16553"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"fall_asleep-h-2","turn":1,"split":"holdout","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","c:17621","m:549648"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"hangover-d-1","turn":1,"split":"dev","expected_occasion":"hangover","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"hangover","occasion_ids":["hangover"],"occasion_match":true}}},
+    {"id":"hangover-d-2","turn":1,"split":"dev","expected_occasion":"hangover","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"hangover","occasion_ids":["hangover"],"occasion_match":true}}},
+    {"id":"hangover-d-3","turn":1,"split":"dev","expected_occasion":"hangover","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"hangover","occasion_ids":["hangover"],"occasion_match":true}}},
+    {"id":"hangover-h-1","turn":1,"split":"holdout","expected_occasion":"hangover","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"hangover","occasion_ids":["hangover"],"occasion_match":true}}},
+    {"id":"hangover-h-2","turn":1,"split":"holdout","expected_occasion":"hangover","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:131520","m:51629","m:647781"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"hangover","occasion_ids":["hangover"],"occasion_match":true}}},
+    {"id":"date-d-1","turn":1,"split":"dev","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"date-d-2","turn":1,"split":"dev","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"date-d-3","turn":1,"split":"dev","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"date-h-1","turn":1,"split":"holdout","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"date-h-2","turn":1,"split":"holdout","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"family_elders-d-1","turn":1,"split":"dev","expected_occasion":"family_elders","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"family_elders","occasion_ids":["family_elders"],"occasion_match":true}}},
+    {"id":"family_elders-d-2","turn":1,"split":"dev","expected_occasion":"family_elders","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"family_elders","occasion_ids":["family_elders"],"occasion_match":true}}},
+    {"id":"family_elders-d-3","turn":1,"split":"dev","expected_occasion":"family_elders","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"family_elders","occasion_ids":["family_elders"],"occasion_match":true}}},
+    {"id":"family_elders-h-1","turn":1,"split":"holdout","expected_occasion":"family_elders","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"family_elders","occasion_ids":["family_elders"],"occasion_match":true}}},
+    {"id":"family_elders-h-2","turn":1,"split":"holdout","expected_occasion":"family_elders","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"family_elders","occasion_ids":["family_elders"],"occasion_match":true}}},
+    {"id":"with_kids-d-1","turn":1,"split":"dev","expected_occasion":"with_kids","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","m:549648","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"with_kids","occasion_ids":["with_kids"],"occasion_match":true}}},
+    {"id":"with_kids-d-2","turn":1,"split":"dev","expected_occasion":"with_kids","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","m:257854","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"with_kids","occasion_ids":["with_kids"],"occasion_match":true}}},
+    {"id":"with_kids-d-3","turn":1,"split":"dev","expected_occasion":"with_kids","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","m:257854","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"with_kids","occasion_ids":["with_kids"],"occasion_match":true}}},
+    {"id":"with_kids-h-1","turn":1,"split":"holdout","expected_occasion":"with_kids","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","m:257854","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"with_kids","occasion_ids":["with_kids"],"occasion_match":true}}},
+    {"id":"with_kids-h-2","turn":1,"split":"holdout","expected_occasion":"with_kids","expected_action":"new_search","arms":{"P0":{"hits":11,"top3":["c:14090","c:16456","c:17986"],"action":"new_search","plot_leak":["мелкими"],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","m:549648","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"with_kids","occasion_ids":["with_kids"],"occasion_match":true}}},
+    {"id":"travel-d-1","turn":1,"split":"dev","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"travel-d-2","turn":1,"split":"dev","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"travel-d-3","turn":1,"split":"dev","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"travel-h-1","turn":1,"split":"holdout","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"travel-h-2","turn":1,"split":"holdout","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"cry-d-1","turn":1,"split":"dev","expected_occasion":"cry","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:17470","c:18406"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"cry","occasion_ids":["cry"],"occasion_match":true}}},
+    {"id":"cry-d-2","turn":1,"split":"dev","expected_occasion":"cry","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:17470","m:482279"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"cry","occasion_ids":["cry"],"occasion_match":true}}},
+    {"id":"cry-d-3","turn":1,"split":"dev","expected_occasion":"cry","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:17470","c:18406"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"cry","occasion_ids":["cry"],"occasion_match":true}}},
+    {"id":"cry-h-1","turn":1,"split":"holdout","expected_occasion":"cry","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:17470","m:482279"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"cry","occasion_ids":["cry"],"occasion_match":true}}},
+    {"id":"cry-h-2","turn":1,"split":"holdout","expected_occasion":"cry","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:482279","m:495676","m:547455"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:17470","c:18406"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"cry","occasion_ids":["cry"],"occasion_match":true}}},
+    {"id":"scare_group-d-1","turn":1,"split":"dev","expected_occasion":"scare_group","expected_action":"new_search","arms":{"P0":{"hits":779,"top3":["m:133822","m:126896","m:241398"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":779,"top3":["m:133822","m:126896","m:241398"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:547455","m:126968","m:241398"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"scare_group","occasion_ids":["scare_group"],"occasion_match":true}}},
+    {"id":"scare_group-d-2","turn":1,"split":"dev","expected_occasion":"scare_group","expected_action":"new_search","arms":{"P0":{"hits":200,"top3":["c:16466","c:12156","c:16439"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":200,"top3":["c:16466","c:12156","c:16439"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:547455","m:126968","m:241398"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"scare_group","occasion_ids":["scare_group"],"occasion_match":true}}},
+    {"id":"scare_group-d-3","turn":1,"split":"dev","expected_occasion":"scare_group","expected_action":"new_search","arms":{"P0":{"hits":779,"top3":["m:100104","m:103458","m:105730"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":779,"top3":["m:100104","m:103458","m:105730"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:547455","m:126968","m:241398"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"scare_group","occasion_ids":["scare_group"],"occasion_match":true}}},
+    {"id":"scare_group-h-1","turn":1,"split":"holdout","expected_occasion":"scare_group","expected_action":"new_search","arms":{"P0":{"hits":779,"top3":["m:100104","m:103458","m:105730"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":779,"top3":["m:100104","m:103458","m:105730"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:547455","m:126968","m:241398"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"scare_group","occasion_ids":["scare_group"],"occasion_match":true}}},
+    {"id":"scare_group-h-2","turn":1,"split":"holdout","expected_occasion":"scare_group","expected_action":"new_search","arms":{"P0":{"hits":4999,"top3":["c:11487","c:16439","c:17908"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":4999,"top3":["c:11487","c:16439","c:17908"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:547455","m:126968","m:241398"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"scare_group","occasion_ids":["scare_group"],"occasion_match":true}}},
+    {"id":"holiday_new_year-d-1","turn":1,"split":"dev","expected_occasion":"holiday_new_year","expected_action":"new_search","arms":{"P0":{"hits":201,"top3":["c:14369","m:70404","c:17143"],"action":"new_search","plot_leak":["Новый год"],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"holiday_new_year","occasion_ids":["holiday_new_year"],"occasion_match":true}}},
+    {"id":"holiday_new_year-d-2","turn":1,"split":"dev","expected_occasion":"holiday_new_year","expected_action":"new_search","arms":{"P0":{"hits":7,"top3":["m:519572","m:549648","m:488068"],"action":"new_search","plot_leak":["праздники"],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":7,"top3":["m:519572","m:549648","m:488068"],"action":"new_search","plot_leak":["праздники"],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"holiday_new_year","occasion_ids":["holiday_new_year"],"occasion_match":true}}},
+    {"id":"holiday_new_year-d-3","turn":1,"split":"dev","expected_occasion":"holiday_new_year","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"holiday_new_year","occasion_ids":["holiday_new_year"],"occasion_match":true}}},
+    {"id":"holiday_new_year-h-1","turn":1,"split":"holdout","expected_occasion":"holiday_new_year","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:523260"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"holiday_new_year","occasion_ids":["holiday_new_year"],"occasion_match":true}}},
+    {"id":"holiday_new_year-h-2","turn":1,"split":"holdout","expected_occasion":"holiday_new_year","expected_action":"new_search","arms":{"P0":{"hits":80,"top3":["m:550604","m:572474","m:590017"],"action":"new_search","plot_leak":["рождество"],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"holiday_new_year","occasion_ids":["holiday_new_year"],"occasion_match":true}}},
+    {"id":"binge_weekend-d-1","turn":1,"split":"dev","expected_occasion":"binge_weekend","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"binge_weekend","occasion_ids":["binge_weekend"],"occasion_match":true}}},
+    {"id":"binge_weekend-d-2","turn":1,"split":"dev","expected_occasion":"binge_weekend","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"binge_weekend","occasion_ids":["binge_weekend"],"occasion_match":true}}},
+    {"id":"binge_weekend-d-3","turn":1,"split":"dev","expected_occasion":"binge_weekend","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"binge_weekend","occasion_ids":["binge_weekend"],"occasion_match":true}}},
+    {"id":"binge_weekend-h-1","turn":1,"split":"holdout","expected_occasion":"binge_weekend","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"binge_weekend","occasion_ids":["binge_weekend"],"occasion_match":true}}},
+    {"id":"binge_weekend-h-2","turn":1,"split":"holdout","expected_occasion":"binge_weekend","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"binge_weekend","occasion_ids":["binge_weekend"],"occasion_match":true}}},
+    {"id":"laugh_evening-d-1","turn":1,"split":"dev","expected_occasion":"laugh_evening","expected_action":"new_search","arms":{"P0":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:482279"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"laugh_evening","occasion_ids":["laugh_evening"],"occasion_match":true}}},
+    {"id":"laugh_evening-d-2","turn":1,"split":"dev","expected_occasion":"laugh_evening","expected_action":"new_search","arms":{"P0":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:482279"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"laugh_evening","occasion_ids":["laugh_evening"],"occasion_match":true}}},
+    {"id":"laugh_evening-d-3","turn":1,"split":"dev","expected_occasion":"laugh_evening","expected_action":"new_search","arms":{"P0":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:482279"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"laugh_evening","occasion_ids":["laugh_evening"],"occasion_match":true}}},
+    {"id":"laugh_evening-h-1","turn":1,"split":"holdout","expected_occasion":"laugh_evening","expected_action":"new_search","arms":{"P0":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:482279"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"laugh_evening","occasion_ids":["laugh_evening"],"occasion_match":true}}},
+    {"id":"laugh_evening-h-2","turn":1,"split":"holdout","expected_occasion":"laugh_evening","expected_action":"new_search","arms":{"P0":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:131520"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"laugh_evening","occasion_ids":["laugh_evening"],"occasion_match":true}}},
+    {"id":"short_break-d-1","turn":1,"split":"dev","expected_occasion":"short_break","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:526712","m:546949","m:611701"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"short_break","occasion_ids":["short_break"],"occasion_match":true}}},
+    {"id":"short_break-d-2","turn":1,"split":"dev","expected_occasion":"short_break","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:526712","m:546949","m:611701"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"short_break","occasion_ids":["short_break"],"occasion_match":true}}},
+    {"id":"short_break-d-3","turn":1,"split":"dev","expected_occasion":"short_break","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:526712","m:546949","m:611701"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"short_break","occasion_ids":["short_break"],"occasion_match":true}}},
+    {"id":"short_break-h-1","turn":1,"split":"holdout","expected_occasion":"short_break","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:18036","c:16438","c:16388"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"short_break","occasion_ids":["short_break"],"occasion_match":true}}},
+    {"id":"short_break-h-2","turn":1,"split":"holdout","expected_occasion":"short_break","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:18036","c:16438","c:16388"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"short_break","occasion_ids":["short_break"],"occasion_match":true}}},
+    {"id":"prefer-01","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":200,"top3":["c:16466","c:12156","c:16439"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":200,"top3":["c:14923","c:16466","c:9805"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":200,"top3":["c:14886","m:673468","c:16120"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"prefer-02","turn":1,"split":"dev","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":682,"top3":["m:100108","m:100105","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1551,"top3":["m:100108","m:100105","m:100903"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":3433,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"prefer-03","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":1617,"top3":["m:100105","m:100104","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:131520"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"prefer-04","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":779,"top3":["m:100104","m:103458","m:105730"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":779,"top3":["m:100104","m:103458","m:105730"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"prefer-05","turn":1,"split":"dev","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":2,"top3":["c:18240","m:546950"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":711,"top3":["m:100125","m:103458","m:126896"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:2645","m:126968","m:29495"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"prefer-06","turn":1,"split":"dev","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:131520"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"prefer-07","turn":1,"split":"dev","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:112358","m:216783","m:151924"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":679,"top3":["m:112358","m:216783","m:151924"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"prefer-08","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":2,"top3":["m:482279","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":2,"top3":["m:482279","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:131520","m:51629"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"prefer-09","turn":1,"split":"dev","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":1517,"top3":["c:17621","c:16438","c:11995"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:131520"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"prefer-10","turn":1,"split":"dev","expected_occasion":"brain_off","expected_action":"new_search","arms":{"P0":{"hits":678,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1882,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4002,"top3":["m:146600","m:478492","m:149877"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"brain_off","occasion_ids":["brain_off"],"occasion_match":true}}},
+    {"id":"prefer-11","turn":1,"split":"holdout","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":1517,"top3":["c:10363","c:11995","c:16438"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":681,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:131520"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"prefer-12","turn":1,"split":"holdout","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100075","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":679,"top3":["m:100072","m:100075","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:100072","m:529139","m:100076"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"prefer-13","turn":1,"split":"holdout","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":1617,"top3":["m:100105","m:100104","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"prefer-14","turn":1,"split":"holdout","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":993,"top3":["m:100071","m:105725","m:100105"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":679,"top3":["m:131520","m:100072","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:18068","c:18373"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"prefer-15","turn":1,"split":"holdout","expected_occasion":"hangover","expected_action":"new_search","arms":{"P0":{"hits":212,"top3":["c:17136","c:14923","c:9705"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":212,"top3":["c:17136","c:18029","c:20607"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":212,"top3":["m:112325","m:541729","m:133689"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"hangover","occasion_ids":["hangover"],"occasion_match":true}}},
+    {"id":"prefer-16","turn":1,"split":"holdout","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":200,"top3":["c:16466","c:12156","c:16439"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":200,"top3":["c:16466","c:12156","c:16439"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":200,"top3":["c:16466","c:14886","m:144751"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"prefer-17","turn":1,"split":"holdout","expected_occasion":"family_elders","expected_action":"new_search","arms":{"P0":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:523260","m:505880"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"family_elders","occasion_ids":["family_elders"],"occasion_match":true}}},
+    {"id":"prefer-18","turn":1,"split":"holdout","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":993,"top3":["m:100071","m:105725","m:100105"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":993,"top3":["m:100071","m:105725","m:100105"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:131520"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"prefer-19","turn":1,"split":"holdout","expected_occasion":"cry","expected_action":"new_search","arms":{"P0":{"hits":1885,"top3":["c:10363","c:17621","c:17470"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1885,"top3":["c:10363","c:17621","c:17470"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["c:17621","c:17470","c:18406"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"cry","occasion_ids":["cry"],"occasion_match":true}}},
+    {"id":"prefer-20","turn":1,"split":"holdout","expected_occasion":"holiday_new_year","expected_action":"new_search","arms":{"P0":{"hits":742,"top3":["m:523260","m:590018","m:528430"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:523260","m:590018","m:528430"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:622541","m:149877","m:573817"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"holiday_new_year","occasion_ids":["holiday_new_year"],"occasion_match":true}}},
+    {"id":"hard-01","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":57,"top3":["m:131487","m:166951","m:168134"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":57,"top3":["m:425612","m:131487","m:166951"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"hard-02","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":4999,"top3":["m:100108","m:51629","m:647781"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":4999,"top3":["m:100108","m:51629","m:647781"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":675,"top3":["m:51629","m:552728","m:526178"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"hard-03","turn":1,"split":"dev","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":3084,"top3":["c:10363","c:10161","c:10000"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3084,"top3":["c:10363","c:10161","c:11487"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":3084,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"hard-04","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":4400,"top3":["c:17621","c:15658","c:16438"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":4400,"top3":["c:17621","c:15658","c:16438"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4400,"top3":["m:146600","m:505880","m:131520"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"hard-05","turn":1,"split":"dev","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":100,"top3":["m:109726","m:100107","m:100105"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":100,"top3":["m:109726","m:100107","m:100105"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"hard-06","turn":1,"split":"dev","expected_occasion":"with_kids","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","m:549648","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"with_kids","occasion_ids":["with_kids"],"occasion_match":true}}},
+    {"id":"hard-07","turn":1,"split":"dev","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":1041,"top3":["m:528488","m:496579","m:570276"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3142,"top3":["c:17621","c:15658","c:16438"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":3142,"top3":["m:495676","m:521945","m:591213"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"hard-08","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":20,"top3":["m:131487","m:166951","m:19761"],"action":"new_search","plot_leak":[],"hard_leak":{"kinds":["movie"]},"open_situation":false,"fallback":null},"P1":{"hits":20,"top3":["m:131487","m:166951","m:19761"],"action":"new_search","plot_leak":[],"hard_leak":{"kinds":["movie"]},"open_situation":false,"fallback":null},"P2":{"hits":28,"top3":["m:51629","m:19761","m:425612"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"hard-09","turn":1,"split":"holdout","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":150,"top3":["m:415114","m:60552","m:100034"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":13,"top3":["m:106136","m:131487","m:132441"],"action":"new_search","plot_leak":["пенное"],"hard_leak":{},"open_situation":false,"fallback":"plan_rejected"},"P2":{"hits":150,"top3":["m:131520","m:51629","m:100105"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"hard-10","turn":1,"split":"holdout","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":14,"top3":["m:131520","m:666150","m:652840"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":14,"top3":["m:131520","m:251826","m:666150"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":14,"top3":["m:131520","m:652840","m:99943"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"hard-11","turn":1,"split":"holdout","expected_occasion":"binge_weekend","expected_action":"new_search","arms":{"P0":{"hits":3084,"top3":["c:17621","c:17470","c:18406"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3084,"top3":["c:17621","c:17470","c:18406"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":3084,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"binge_weekend","occasion_ids":["binge_weekend"],"occasion_match":true}}},
+    {"id":"hard-12","turn":1,"split":"holdout","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":4580,"top3":["c:17621","c:17470","c:18406"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":4580,"top3":["c:17621","c:17470","c:18406"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"hard-13","turn":1,"split":"holdout","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":299,"top3":["m:131506","m:166951","m:131485"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":299,"top3":["m:131506","m:166951","m:131485"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":300,"top3":["m:166951","m:131485","m:133238"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"hard-14","turn":1,"split":"holdout","expected_occasion":"cry","expected_action":"new_search","arms":{"P0":{"hits":17,"top3":["c:22452","c:18253","c:20777"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":17,"top3":["c:22452","c:18253","c:20777"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":17,"top3":["c:22452","c:18253","c:20777"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"cry","occasion_ids":["cry"],"occasion_match":true}}},
+    {"id":"hard-15","turn":1,"split":"holdout","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":1805,"top3":["m:100105","m:100104","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1805,"top3":["m:100071","m:105725","m:106197"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4867,"top3":["m:146600","m:495676","m:126968"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"hard-16","turn":1,"split":"holdout","expected_occasion":"family_elders","expected_action":"new_search","arms":{"P0":{"hits":675,"top3":["c:20802","m:523260","m:647781"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":675,"top3":["c:20802","c:6955","c:11577"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"family_elders","occasion_ids":["family_elders"],"occasion_match":true}}},
+    {"id":"counter-01","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":1916,"top3":["m:528488","m:496579","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-02","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-03","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-04","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["c:20520","c:22776","c:7808"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["c:20520","c:22776","c:7808"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":3,"top3":["c:20520","c:22776","c:7808"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-05","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":2,"top3":["m:105752","m:143609"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":2,"top3":["m:105752","m:143609"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":2,"top3":["m:105752","m:143609"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-06","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":7,"top3":["m:549648","c:13692","c:17988"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":7,"top3":["m:549648","c:13692","c:17988"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":7,"top3":["m:549648","c:13692","c:17988"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-07","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-08","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":31,"top3":["c:14100","m:66171","c:21168"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-09","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":14,"top3":["m:633578","m:550631","c:20991"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":14,"top3":["m:633578","m:550631","c:20991"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":14,"top3":["m:633578","m:550631","c:20991"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-10","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":18,"top3":["m:100034","m:146199","m:105638"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":18,"top3":["m:100034","m:146199","m:105638"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-11","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":16,"top3":["c:20517","c:14905","c:17803"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":16,"top3":["c:20517","c:14905","c:17803"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":16,"top3":["c:20517","c:14905","c:17803"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-12","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1916,"top3":["m:528488","m:496579","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":1916,"top3":["m:528488","m:496579","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-13","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":1,"top3":["c:8963"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":1,"top3":["c:8963"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-14","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-15","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-16","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":633,"top3":["c:22452","c:19274","c:19567"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-17","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-18","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":696,"top3":["c:11487","c:16439","c:17908"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-19","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":2,"top3":["m:181432","c:20788"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":2,"top3":["m:181432","c:20788"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":2,"top3":["m:181432","c:20788"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-20","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"clarify","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"clarify","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"clarify","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-21","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":1,"top3":["c:19505"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1,"top3":["c:19505"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":1,"top3":["c:19505"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-22","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-23","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":2,"top3":["m:102419","m:634078"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":2,"top3":["m:102419","m:634078"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":2,"top3":["m:102419","m:634078"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"counter-24","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":6,"top3":["m:59549","m:131270","c:17661"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":4,"top3":["m:458039","m:131270","m:59549"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":6,"top3":["c:17661","m:131270","m:59549"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-01","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-02","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-03","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-04","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-05","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:482279","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-06","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-07","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-08","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-09","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-10","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-11","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"open-12","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"custom-01","turn":1,"split":"dev","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-02","turn":1,"split":"dev","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":1617,"top3":["m:100105","m:216926","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-03","turn":1,"split":"dev","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-04","turn":1,"split":"dev","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-05","turn":1,"split":"dev","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-06","turn":1,"split":"dev","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-07","turn":1,"split":"holdout","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-08","turn":1,"split":"holdout","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-09","turn":1,"split":"holdout","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"custom-10","turn":1,"split":"holdout","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"custom-11","turn":1,"split":"holdout","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"custom-12","turn":1,"split":"holdout","expected_occasion":"custom","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"custom","occasion_ids":["custom"],"occasion_match":true}}},
+    {"id":"dialog-01","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-01","turn":2,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-01","turn":3,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:131520"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-02","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-02","turn":2,"split":"dev","expected_occasion":"beer_snacks","expected_action":"refine","arms":{"P0":{"hits":1549,"top3":["m:100071","m:100051","m:105725"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1549,"top3":["m:100071","m:100051","m:105725"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4291,"top3":["m:146600","m:439400","m:482279"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-02","turn":3,"split":"dev","expected_occasion":"friends_group","expected_action":"refine","arms":{"P0":{"hits":1549,"top3":["m:109726","m:100071","m:106197"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1549,"top3":["m:100071","m:100051","m:105725"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4291,"top3":["m:146600","m:98614","m:123948"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group","beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-03","turn":1,"split":"dev","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","c:17621","m:549648"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"dialog-03","turn":2,"split":"dev","expected_occasion":"fall_asleep","expected_action":"refine","arms":{"P0":{"hits":1805,"top3":["m:100072","m:100108","m:100075"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1805,"top3":["m:100072","m:100108","m:100075"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4867,"top3":["m:149877","c:17621","m:549648"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"dialog-04","turn":1,"split":"dev","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":682,"top3":["m:100072","m:100034","m:100107"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"dialog-04","turn":2,"split":"dev","expected_occasion":"date","expected_action":"refine","arms":{"P0":{"hits":742,"top3":["m:100105","m:109726","m:100071"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1100,"top3":["m:100034","m:100105","m:105725"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:439400","m:505880","m:131520"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"dialog-04","turn":3,"split":"dev","expected_occasion":"date","expected_action":"refine","arms":{"P0":{"hits":100,"top3":["m:100105","m:109726","m:100104"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":135,"top3":["c:15919","m:100105","m:109726"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":135,"top3":["m:161901","m:630133","m:121607"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"dialog-05","turn":1,"split":"dev","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"dialog-05","turn":2,"split":"dev","expected_occasion":"background","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100108","m:100072","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"background","occasion_ids":["background"],"occasion_match":true}}},
+    {"id":"dialog-06","turn":1,"split":"dev","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"dialog-06","turn":2,"split":"dev","expected_occasion":"travel","expected_action":"refine","arms":{"P0":{"hits":673,"top3":["m:100104","m:132447","m:114984"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":673,"top3":["m:100104","m:132447","m:114984"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":675,"top3":["m:51629","m:647781","m:647269"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"dialog-07","turn":1,"split":"dev","expected_occasion":"family_elders","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"family_elders","occasion_ids":["family_elders"],"occasion_match":true}}},
+    {"id":"dialog-07","turn":2,"split":"dev","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"dialog-08","turn":1,"split":"dev","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-08","turn":2,"split":"dev","expected_occasion":"beer_snacks","expected_action":"refine","arms":{"P0":{"hits":94,"top3":["c:7670","m:415114","c:6955"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":57,"top3":["m:415114","m:51629","m:218167"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":94,"top3":["m:51629","m:19761","m:51621"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-09","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":20,"top3":["m:100107","m:543790","m:573733"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":20,"top3":["m:100107","m:543790","m:573733"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":20,"top3":["m:100107","m:543790","m:573733"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"dialog-09","turn":2,"split":"holdout","expected_occasion":"beer_snacks","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:439400"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"beer_snacks","occasion_ids":["beer_snacks"],"occasion_match":true}}},
+    {"id":"dialog-10","turn":1,"split":"holdout","expected_occasion":"date","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:100108"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"dialog-10","turn":2,"split":"holdout","expected_occasion":"date","expected_action":"refine","arms":{"P0":{"hits":1551,"top3":["m:100105","m:102192","m:103329"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1551,"top3":["m:100105","m:102192","m:103329"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":3433,"top3":["m:146600","m:495676","m:439400"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"dialog-10","turn":3,"split":"holdout","expected_occasion":"date","expected_action":"refine","arms":{"P0":{"hits":1558,"top3":["m:100105","m:102192","m:103329"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1558,"top3":["m:100105","m:102192","m:103329"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":1558,"top3":["m:146600","m:495676","m:439400"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"date","occasion_ids":["date"],"occasion_match":true}}},
+    {"id":"dialog-11","turn":1,"split":"holdout","expected_occasion":"travel","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"travel","occasion_ids":["travel"],"occasion_match":true}}},
+    {"id":"dialog-11","turn":2,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":1,"top3":["m:556323"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":2,"top3":["m:556323","c:22039"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":1,"top3":["m:556323"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"dialog-12","turn":1,"split":"holdout","expected_occasion":"binge_weekend","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["c:16438","c:16388","c:18036"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"binge_weekend","occasion_ids":["binge_weekend"],"occasion_match":true}}},
+    {"id":"dialog-12","turn":2,"split":"holdout","expected_occasion":"binge_weekend","expected_action":"refine","arms":{"P0":{"hits":0,"top3":[],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"binge_weekend","occasion_ids":["binge_weekend"],"occasion_match":true}}},
+    {"id":"dialog-13","turn":1,"split":"holdout","expected_occasion":"with_kids","expected_action":"new_search","arms":{"P0":{"hits":149,"top3":["m:691950","m:653068","m:649671"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":260,"top3":["m:622541","m:551675","m:149877"],"action":"new_search","plot_leak":[],"hard_leak":{"tags_all":["Для детей"]},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","m:549648","m:105914"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"with_kids","occasion_ids":["with_kids"],"occasion_match":true}}},
+    {"id":"dialog-13","turn":2,"split":"holdout","expected_occasion":"with_kids","expected_action":"refine","arms":{"P0":{"hits":47,"top3":["m:521416","m:551146","m:608329"],"action":"refine","plot_leak":[],"hard_leak":{"age_max":6},"open_situation":false,"fallback":null},"P1":{"hits":22,"top3":["m:657853","m:547574","m:551524"],"action":"refine","plot_leak":[],"hard_leak":{"tags_all":["Для детей"],"age_max":6},"open_situation":false,"fallback":null},"P2":{"hits":2737,"top3":["m:149877","m:549648","m:105914"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"with_kids","occasion_ids":["with_kids"],"occasion_match":true}}},
+    {"id":"dialog-14","turn":1,"split":"holdout","expected_occasion":"fall_asleep","expected_action":"new_search","arms":{"P0":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":679,"top3":["m:100072","m:100108","m:100075"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":4999,"top3":["m:149877","c:17621","m:549648"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"fall_asleep","occasion_ids":["fall_asleep"],"occasion_match":true}}},
+    {"id":"dialog-14","turn":2,"split":"holdout","expected_occasion":"friends_group","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:126968"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"friends_group","occasion_ids":["friends_group"],"occasion_match":true}}},
+    {"id":"dialog-15","turn":1,"split":"holdout","expected_occasion":"hangover","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:631088","m:584066","m:622541"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":"llm_timeout","occasion_id":"hangover","occasion_ids":["hangover"],"occasion_match":true}}},
+    {"id":"dialog-15","turn":2,"split":"holdout","expected_occasion":"hangover","expected_action":"refine","arms":{"P0":{"hits":635,"top3":["m:100104","m:100105","m:216926"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":1254,"top3":["m:146600","m:109726","m:478492"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"hangover","occasion_ids":["hangover"],"occasion_match":true}}},
+    {"id":"dialog-16","turn":1,"split":"holdout","expected_occasion":"none","expected_action":"new_search","arms":{"P0":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":0,"top3":[],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":null,"occasion_ids":[],"occasion_match":false}}},
+    {"id":"dialog-16","turn":2,"split":"holdout","expected_occasion":"holiday_new_year","expected_action":"new_search","arms":{"P0":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P1":{"hits":3,"top3":["m:439400","m:109726","m:112399"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":true,"fallback":null},"P2":{"hits":4999,"top3":["m:146600","m:495676","m:478492"],"action":"new_search","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"holiday_new_year","occasion_ids":["holiday_new_year"],"occasion_match":true}}},
+    {"id":"dialog-16","turn":3,"split":"holdout","expected_occasion":"holiday_new_year","expected_action":"refine","arms":{"P0":{"hits":1187,"top3":["m:100104","m:100105","m:102419"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P1":{"hits":1187,"top3":["m:100104","m:100105","m:102419"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null},"P2":{"hits":3217,"top3":["m:146600","m:495676","m:478492"],"action":"refine","plot_leak":[],"hard_leak":{},"open_situation":false,"fallback":null,"occasion_id":"holiday_new_year","occasion_ids":["holiday_new_year"],"occasion_match":true}}}
+  ]
+}

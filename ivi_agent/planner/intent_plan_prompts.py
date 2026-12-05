@@ -6,6 +6,7 @@ import re
 from functools import lru_cache
 
 from .contract import _digest, render_tool_guidance
+from .occasion_plan import occasion_rule
 from .prompts import ACTIONS, ROLE, RULES, build_system, render_dictionary
 from .schema import json_schema
 
@@ -42,7 +43,10 @@ def build_intent_plan_messages(query: str, history: list[str], selection: list[d
             {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]
 
 
-@lru_cache(maxsize=8)
-def intent_plan_version_fields(variant: str) -> dict:
-    return {"intent_plan_schema_version": _digest(json_schema(include_intents=variant != "B1")),
-            "intent_plan_prompt_version": _digest(build_intent_plan_system({}, variant))}
+@lru_cache(maxsize=15)
+def intent_plan_version_fields(variant: str, occasion_mode: str = "off") -> dict:
+    system = build_intent_plan_system({}, variant)
+    if occasion_mode != "off":
+        system += "\n\n" + occasion_rule(occasion_mode)
+    schema = json_schema(include_intents=variant != "B1", occasions=occasion_mode == "on")
+    return {"intent_plan_schema_version": _digest(schema), "intent_plan_prompt_version": _digest(system)}

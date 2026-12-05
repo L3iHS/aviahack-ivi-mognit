@@ -149,6 +149,10 @@ IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build -
 
 Быстрая проверка настройки — поле `intent` в `/api/health`. Переменные передаются через `compose.yaml`. [Устройство двух стадий](docs/PLANNER.md#стадия-намерений-t-0043) · [Результаты оценки](docs/EXPERIMENTS.md#разбор-намерений-перед-планированием-t-0043)
 
+### Повод просмотра
+
+`IVI_OCCASION=on` включает экспериментальный подбор по контексту просмотра. Например, «что под пиво» добавляет мягкие предпочтения к выдаче, а «советское под пиво» сохраняет жёсткое условие СССР. Агент объясняет трактовку в чате и предлагает кнопки уточнения. При `IVI_PLANNER=off` работает локальный разбор по справочнику. В `compose.yaml` и `.env.example` по умолчанию действует `IVI_OCCASION=off`. [Разбор](docs/QUERY.md#повод-просмотра-t-0046) · [Сравнение режимов](docs/EXPERIMENTS.md#поводы-просмотра-t-0046)
+
 ## Карта репозитория
 
 | Путь | Что |
@@ -162,6 +166,7 @@ IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build -
 | `ivi_agent/enrich.py`, `enrich_external.py` | обогащение каталога, выключенный внешний коннектор → `docs/ENRICHMENT.md` |
 | `ivi_agent/session_search.py` | диалог, строгие условия, поиск по нескольким источникам |
 | `ivi_agent/viewer_intent.py`, `discussion.py` | ситуация зрителя и пожелания к тону; реплики чата, не меняющие подборку → `docs/VIEWER_TONE.md` |
+| `ivi_agent/occasions.py`, `data/viewing-occasions-v1.json` | справочник поводов, мягкие предпочтения и объяснения → `docs/QUERY.md` |
 | `ivi_agent/mood.py`, `film_tone.py`, `emotion_model.py` | профили тона `mood-text-v2` для 5 000 позиций, подробные профили 14 фильмов, необязательная модель RuBERT-tiny2 |
 | `ivi_agent/credits.py`, `cast_runtime.py` | индекс актёров и длительности, сборка `data/cast_runtime.ivi.jsonl.gz` → `docs/CAST_ENRICHMENT.md` |
 | `ivi_agent/scene_search.py`, `scene_vectors.py`, `plot_search.py` | FTS5 по репликам, необязательные индексы E5 для сцен и синопсисов |
