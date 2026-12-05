@@ -132,3 +132,13 @@ def test_server_dialog_records_planner_trace_and_health(planner_session, tmp_pat
         assert first["hits"][0]["item"]["title"] in second["message"]
     finally:
         planner_session.planner = None
+
+
+def test_langfuse_exports_only_planner_mode_and_reason_code():
+    from ivi_agent.langfuse_local import _planner_attributes
+
+    values = {a["key"].rsplit(".", 1)[1]: a["value"]["stringValue"] for a in _planner_attributes(
+        {"planner": "fallback", "fallback_reason": "tool_error:catalog_text", "query": "секретная реплика"})}
+    assert values == {"planner": "fallback", "planner_fallback_reason": "tool_error:catalog_text"}
+    assert _planner_attributes({"planner": "llm", "fallback_reason": "текст запроса"}) == [
+        {"key": "langfuse.observation.metadata.planner", "value": {"stringValue": "llm"}}]

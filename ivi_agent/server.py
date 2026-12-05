@@ -516,9 +516,14 @@ class State:
         selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
-            selection = self._open_selection(conversation_id, context)
             with self._search_scope():
-                result = self._dialog_agent().search(query, context, selection=selection)
+                dialog = self._dialog_agent()
+                if getattr(dialog, "planner", None) is not None:
+                    # Планировщику нужна открытая подборка: обсуждение и контекст для модели.
+                    selection = self._open_selection(conversation_id, context)
+                    result = dialog.search(query, context, selection=selection)
+                else:
+                    result = dialog.search(query, context)
             self._record_trace(trace_id, result, (time.perf_counter() - t0) * 1000)
             snapshot = SearchSnapshot(conversation_id, result, k)
             if kind := result.discussion_kind:
