@@ -6,6 +6,7 @@ import http.client
 import json
 import logging
 import os
+import re
 import secrets
 import threading
 from enum import Enum
@@ -25,6 +26,8 @@ _STAGE_STATUSES = {
     "bge_m3": {"used", "disabled", "no_story", "exact_quote_only", "short_query", "unavailable"},
 }
 _INT64_MAX = (1 << 63) - 1
+_PLANNER_MODES = {"llm", "fallback"}
+_FALLBACK_REASON = re.compile(r"[a-z_]{1,32}(?::[A-Za-z_]{1,40})?")
 
 
 class Operation(str, Enum):
@@ -59,6 +62,21 @@ def _retrieval_attributes(retrieval: object) -> list[dict]:
         duration = stage.get("ms")
         if type(duration) in (float, int) and 0 <= duration <= _INT64_MAX:
             attributes.append({"key": prefix + "_duration_ms", "value": {"doubleValue": duration}})
+    return attributes
+
+
+def _planner_attributes(planner: object) -> list[dict]:
+    """Метод разбора (T-0040): llm | fallback и короткий код причины отказа. Текст запроса не отправляется."""
+    attributes = []
+    if not isinstance(planner, dict):
+        return attributes
+    if planner.get("planner") in _PLANNER_MODES:
+        attributes.append({"key": "langfuse.observation.metadata.planner",
+                           "value": {"stringValue": planner["planner"]}})
+    reason = planner.get("fallback_reason")
+    if type(reason) is str and _FALLBACK_REASON.fullmatch(reason):
+        attributes.append({"key": "langfuse.observation.metadata.planner_fallback_reason",
+                           "value": {"stringValue": reason}})
     return attributes
 
 
@@ -98,11 +116,12 @@ class LocalLangfuse:
             return None
 
     def record(self, operation: Operation, channel: Channel, start_ns: int, elapsed_ns: int,
-               result_count: int, retrieval: object = None) -> None:
+               result_count: int, retrieval: object = None, *, planner: object = None) -> None:
         attributes = [
             {"key": "langfuse.observation.metadata.channel", "value": {"stringValue": channel.value}},
             {"key": "langfuse.observation.metadata.result_count", "value": {"intValue": str(result_count)}},
             *_retrieval_attributes(retrieval),
+            *_planner_attributes(planner),
         ]
         span = {"traceId": secrets.token_hex(16), "spanId": secrets.token_hex(8), "name": operation.value,
                 "startTimeUnixNano": str(start_ns), "endTimeUnixNano": str(start_ns + elapsed_ns),

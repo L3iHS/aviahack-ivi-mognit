@@ -305,7 +305,14 @@ class State:
                 "build": self.deployment["code_sha256"][:12], "snapshot_id": self.deployment["snapshot_id"],
                 "deployment": self.deployment, "readiness": self.readiness(), "ui": ui, "modes": self.modes(),
                 "stub": self._stub if self._agent is not None else None, "dialog_loaded": self._dialog is not None,
-                "scene_index": self.modes()["scene_fts"] == "active"}
+                "scene_index": self.modes()["scene_fts"] == "active", **self.planner()}
+
+    def planner(self) -> dict:
+        """Метод разбора диалога: llm | fallback | off и модель планировщика (ключ не раскрывается)."""
+        from .planner.router import planner_status
+
+        dialog = self._dialog
+        return planner_status(dialog.planner if dialog is not None else None)
 
     def modes(self) -> dict[str, str]:
         dialog = self._dialog
@@ -403,7 +410,9 @@ class State:
         if self._langfuse is not None:
             elapsed_ns = round(elapsed * 1_000_000_000)
             retrieval = trace.get("retrieval") if trace is not None else None
-            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval)
+            planner = {key: trace.get(key) for key in ("planner", "fallback_reason")} if trace is not None else None
+            self._langfuse.record(operation, channel, time.time_ns() - elapsed_ns, elapsed_ns, count, retrieval,
+                                  planner=planner)
 
     def _dialog_agent(self) -> SessionSearch:
         from .session_search import SessionSearch
@@ -427,6 +436,8 @@ class State:
         data = {"trace_id": trace_id, "snapshot_id": self.deployment["snapshot_id"],
                 "status": result.status, "strategy": plan.strategy,
                 "constraints": to_jsonable(plan.constraints), "took_ms": round(took_ms, 1),
+                "planner": result.response.trace.get("planner", "off"),
+                "fallback_reason": result.response.trace.get("fallback_reason"),
                 "trace": to_jsonable(result.response.trace)}
         try:
             with self._lock, self._trace_log.open("a", encoding="utf-8") as handle:
@@ -458,6 +469,15 @@ class State:
     def _selection_key(conversation_id: str, context: dict) -> tuple[str, tuple[str, ...], bool]:
         return conversation_id, tuple(context["turns"]), context.get("awaiting") is True
 
+    def _open_selection(self, conversation_id: str, context: dict | None) -> list[Hit] | None:
+        """Карточки подборки, к которой относится реплика (для планировщика); None — подборки нет."""
+        if not isinstance(context, dict) or not isinstance(context.get("turns"), list) or not all(
+                isinstance(turn, str) for turn in context["turns"]):
+            return None
+        with self._lock:
+            previous = self._selections.get(self._selection_key(conversation_id, context))
+        return list(previous[1].result.response.hits) if previous else None
+
     def _discuss_selection(
         self, conversation_id: str, result: ConversationResult, kind: str,
     ) -> tuple[str, SearchSnapshot, str, bool] | None:
@@ -479,7 +499,9 @@ class State:
         if kind == "out_of_scope":
             message += " Подборка осталась прежней."
         else:
-            message = answer_discussion(query, kind, original.response.hits)
+            # Ответ планировщика уже построен по тем же карточкам подборки (discussion.answer_discussion).
+            message = (result.response.trace.get("discussion_answer")
+                       or answer_discussion(query, kind, original.response.hits))
         response = dataclasses.replace(original.response, query=query, message=message, trace=result.response.trace)
         discussion = dataclasses.replace(original, response=response, discussion_kind=kind)
         return trace_id, dataclasses.replace(snapshot, result=discussion), original.response.query, has_cursor
@@ -494,8 +516,9 @@ class State:
         selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
+            selection = self._open_selection(conversation_id, context)
             with self._search_scope():
-                result = self._dialog_agent().search(query, context)
+                result = self._dialog_agent().search(query, context, selection=selection)
             self._record_trace(trace_id, result, (time.perf_counter() - t0) * 1000)
             snapshot = SearchSnapshot(conversation_id, result, k)
             if kind := result.discussion_kind:
