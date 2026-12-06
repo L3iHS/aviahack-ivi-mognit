@@ -51,6 +51,32 @@ POSITIVE = [
     ("рыжий кот гуляет по корнизу ночью", "syn-zhmurki-kot", ZHMURKI),
 ]
 
+# Без кавычек, пунктуации, с другим регистром, ё/е и лишними словами вокруг цитаты.
+PLAIN = [
+    ("ветер над невой качает старые мосты я иду домой", "syn-brat-veter"),
+    ("не помню фильм но там пелось я иду домой и не боюсь своей судьбы", "syn-brat-veter"),
+    ("в каком фильме пели серые дворы хранят чужие голоса", "syn-brat-veter"),
+    ("что за фильм где в конце поют самолет уносит нас над облаками", "syn-brat2-proshchai"),
+    ("фильм про данилу песня про ветер над невой", "syn-brat-veter"),
+    ("прощай далекий берег о о мне туда не плыть что за фильм", "syn-brat2-proshchai"),
+    ("рыжий кот гуляет по корнизу ночью", "syn-zhmurki-kot"),
+    ("лунный свет рисует на стене узоры из какого фильма песня", "syn-zhmurki-kot"),
+    ("серые дворы хранят чужие голоса где то за рекой горит последняя звезда", "syn-brat-veter"),
+    ("там пели что то типа утром снова спит и видит сны о море", "syn-zhmurki-kot"),
+    ("ветер над рекой качает старые мосты", "syn-brat-veter"),
+    ("чужие небоскрёбы не умеют говорить", "syn-brat2-proshchai"),
+    ("НИКОМУ НЕ СКАЖЕТ КОТ О ЧЕМ ХОХОЧЕТ", "syn-zhmurki-kot"),
+    ("кажется там была песня где по старой крыше барабанит дождь", "syn-brat2-proshchai"),
+    ("помню только слова горит последняя звезда где то за рекой", "syn-brat-veter"),
+    ("мне туда не плыть чужие небоскребы", "syn-brat2-proshchai"),
+    ("вроде так пели самолет уносит нас над облаками в дом а что за кино", "syn-brat2-proshchai"),
+    ("утром снова спит и видит сны про море", "syn-zhmurki-kot"),
+    ("песня лунный свет рисует узоры на стене", "syn-zhmurki-kot"),
+    ("ветер над невой", "syn-brat-veter"),
+    ("а помнишь там играло серые дворы хранят чужие голоса", "syn-brat-veter"),
+    ("какой то фильм девяностых и там поют прощай далекий берег", "syn-brat2-proshchai"),
+]
+
 # Обычные запросы каталога и реплики из диалогов: песенный поиск не должен их перехватывать.
 NEGATIVE = [
     "хочу комедию про любовь",
@@ -74,6 +100,17 @@ NEGATIVE = [
     "песни Цоя",
     "фильм про музыкантов",
     "ночью в городе идёт дождь",
+    "советские комедии",
+    "фильмы с рейтингом выше 8",
+    "что-то лёгкое на вечер после работы",
+    "сериал про любовь и предательство",
+    "детектив в старом доме",
+    "кот в сапогах",
+    "фильм про море и рыбаков",
+    "кино про звёзды и космос",
+    "история о мальчике и его собаке",
+    "хочу посмотреть про бандитов в Петербурге",
+    "я иду домой",
 ]
 
 
@@ -204,10 +241,33 @@ def test_full_text_tolerates_misheard_words_and_shows_the_line(full_text, hashed
     assert hashed.search(query).matches[0].covered < full.covered
 
 
-def test_two_word_quote_with_song_cue_asks_for_more_words(hashed):
-    result = hashed.search("песня там пели: кот гуляет")
-    assert result.status == "ambiguous" and result.matches[0].song.id == "syn-zhmurki-kot"
+def test_short_or_partial_quotes_are_weak_and_do_not_take_over(hashed):
+    assert hashed.search("песня там пели: кот гуляет").status == "none"
     assert hashed.search("кот гуляет").status == "none"
+    weak = hashed.search("иду домой и не боюсь судьбы")
+    assert weak.status == "weak" and weak.matches[0].song.id == "syn-brat-veter"
+
+
+@pytest.mark.parametrize("mode", ["hashed", "full_text"])
+def test_precision_and_recall_on_plain_quotes_and_catalogue_requests(mode, request, capsys):
+    """Отчёт качества на синтетических песнях: перехват запроса (status=match)."""
+    index = request.getfixturevalue(mode)
+    found = [index.search(query) for query, _ in PLAIN]
+    true_positive = sum(result.status == "match" and result.matches[0].song.id == song
+                        for result, (_, song) in zip(found, PLAIN))
+    false_positive = sum(index.search(query).status == "match" for query in NEGATIVE)
+    precision = true_positive / max(1, true_positive + false_positive)
+    recall = true_positive / len(PLAIN)
+    with capsys.disabled():
+        print(f"\n[{mode}] positives={len(PLAIN)} negatives={len(NEGATIVE)} "
+              f"tp={true_positive} fp={false_positive} precision={precision:.3f} recall={recall:.3f}")
+    assert len(PLAIN) >= 20 and len(NEGATIVE) >= 30
+    assert precision == 1.0 and recall == 1.0
+
+
+def test_rest_of_a_plain_query_keeps_only_the_frame(hashed):
+    result = hashed.search("а помнишь там играло серые дворы хранят чужие голоса снят до 2000 года")
+    assert result.status == "match" and "2000" in result.rest and "дворы" not in result.rest
 
 
 def test_reason_names_song_artist_quote_scene_and_source(hashed, full_text):
@@ -255,9 +315,12 @@ def test_follow_up_condition_keeps_the_song_turn(session):
     assert refined.response.trace["why_empty"] == "song_filtered_out"
 
 
-def test_session_asks_for_more_words_on_a_short_sung_fragment(session):
-    result = session.search("песня там пели: кот гуляет")
-    assert result.status == "needs_clarification" and "несколько слов" in result.clarification["question"]
+def test_weak_song_is_one_source_of_the_regular_selection(session):
+    result = session.search("иду домой и не боюсь судьбы")
+    assert result.response.trace.get("strategy") != "song"
+    assert result.response.trace["song"]["mode"] == "weak_source"
+    brat = next(hit for hit in result.response.hits if hit.item.uid == BRAT)
+    assert brat.reasons[0].kind == "song" and "fusion.song_weak" in brat.score_parts
 
 
 @pytest.mark.parametrize("query", ["Брат", "не брат ты мне", "хочу комедию про любовь", "фильм про рыжего кота"])

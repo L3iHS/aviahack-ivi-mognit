@@ -13,13 +13,16 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Iterable
 
 from .text import STOPWORDS, bounded_osa_distance, normalize as text_normalize
+
+normalize_text = text_normalize
 from .types import Reason
 
 try:  # модуль хэшей пишет сборка данных; без него работает только поиск по названиям песен
@@ -38,14 +41,20 @@ VECTORS_ENV = "IVI_SONG_VECTORS"
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,120}")
 
 # Пороги подобраны на тестовых формулировках (tests/test_songs.py), см. docs/ARCHITECTURE.md#поиск-по-песням.
-STRONG_TOKENS = 4          # без слова «песня» нужно не меньше 4 совпавших слов подряд (с допуском ослышки)
-CUE_TOKENS = 3             # с явным признаком песни достаточно трёх
-MIN_CONTENT = 2            # из них значимых (не служебных) слов
-CUE_MIN_CONTENT = 1
-MIN_SPAN_COVERAGE = 0.6    # доля совпавших слов внутри найденного отрезка цитаты
-MIN_FRAGMENT_COVERAGE = 0.6  # без признака песни отрезок должен занимать большую часть цитаты
-STRONG_CONFIDENCE = 0.55
+# Решение опирается на покрытие запроса n-граммами песни и редкость совпавших слов в каталоге: обычные слова
+# запросов («фильм», «любовь», «дом») весят мало, поэтому общие фразы не перехватываются.
+MIN_SPAN_COVERAGE = 0.6    # доля совпавших слов внутри найденного окна запроса
+STRONG_TOKENS = 4          # без признака песни: не меньше 4 совпавших слов…
+RARE_TOKENS = 3            # …или 3, если слова редкие (сумма редкости не ниже RARE_INFO)
+STRONG_INFO = 2.0          # сумма редкости совпавших слов без признака песни
+RARE_INFO = 2.4
+CUE_TOKENS = 3             # с явным признаком песни («пели», «песня») достаточно трёх слов
+CUE_INFO = 1.3
+WEAK_INFO = 1.2            # слабое совпадение: песня идёт в обычную выдачу как один из источников
+STRONG_CONFIDENCE = 0.5
 CUE_CONFIDENCE = 0.4
+STOP_RARITY = 0.1          # служебные слова почти не добавляют уверенности
+DEFAULT_RARITY = 0.6       # без каталога
 STRENGTH_SCALE = 7.0
 MAX_GAP = 2                # пропущенных биграмм подряд внутри отрезка (одно ослышанное слово рвёт две)
 # Необязательный слой BGE-M3: только когда хэши дали слабое совпадение или есть явный признак песни.
@@ -62,10 +71,11 @@ SONG_CUE = re.compile(
     r"напева\w*|припев\w*|куплет\w*|саундтрек\w*|трек\w*|композици\w*)\b", re.I)
 # Начало цитаты после разговорной рамки: «там пелось …», «играла песня …», «песня про …».
 ANCHOR = re.compile(
-    r"\b(?:песн\w*|песенк\w*|пел(?:ось|ась|и|а)?|спел\w*|поют|по[её]т(?:ся)?|звуч\w*|игра(?:ла|л|ет|ли)|"
+    r"\b(?:песн\w*|песенк\w*|пел(?:ось|ась|и|а)?|спел\w*|поют|по[её]т(?:ся)?|звуч\w*|игра(?:ла|ло|ли|ет|ют|л)\b|"
     r"припев\w*|строчк\w*|строк\w*)"
     r"(?:\s+(?:песн\w*|про|о|об|что(?:-|\s)?то|что|где|такие|такая|такое|так|там|типа|вроде|как|со\s+словами|словами|слова|"
     r"в\s+конце|в\s+начале|в\s+финале|за\s+кадром|из\s+(?:этого\s+)?(?:фильм|кино|сериал)\w*))*\s*[:—–-]?\s*", re.I)
+QUOTE_MARKS = re.compile(r'[«»„“”"]')
 QUOTED = re.compile(r'«([^»]+)»|„([^“]+)“|“([^”]+)”|"([^"]+)"')
 SUFFIX = re.compile(
     r"[\s,.;:!?—–-]*(?:(?:а\s+)?что\s+за\s+(?:фильм|кино|сериал)\w*|из\s+какого\s+(?:фильма|кино|сериала)|"
@@ -81,7 +91,7 @@ TAIL = re.compile(
     r"сериал\w*)\b)", re.I)
 FRAME_NOISE = re.compile(
     r"\b(?:не\s+помню(?:\s+как\s+называ\w+)?|забыл[аи]?|но\s+там|там|что\s+за|в\s+каком|из\s+какого|"
-    r"как\s+называ\w+|откуда)\b|" + SONG_CUE.pattern + r"|\b(?:звуч\w*|игра(?:ла|л|ет|ли)|слова\w*|строчк\w*)\b",
+    r"как\s+называ\w+|откуда)\b|" + SONG_CUE.pattern + r"|\b(?:звуч\w*|игра(?:ла|ло|ли|ет|ют|л)\b|слова\w*|строчк\w*)\b",
     re.I)
 _FOLD = (("ться", "тся"), ("ъ", ""), ("ь", ""), ("о", "а"), ("е", "и"), ("ё", "и"))
 _DOUBLE = re.compile(r"(.)\1+")
@@ -125,12 +135,15 @@ class SongMatch:
     content: int = 0        # из них значимых
     span: int = 0           # длина отрезка цитаты
     line: str = ""          # совпавшая строка (только при полном тексте)
-    method: str = "hash"    # "hash" | "lyrics" | "title"
+    method: str = "hash"    # "hash" | "lyrics" | "title" | "vector"
+    info: float = 0.0       # сумма редкости совпавших слов
+    window: tuple[int, int] = (0, 0)  # номера слов окна в исходном тексте
+    text: str = ""          # текст, в котором искали (выделенная цитата или весь запрос)
 
     def trace(self) -> dict:
         return {"song_id": self.song.id, "uid": self.song.uid, "kind": self.kind, "method": self.method,
                 "confidence": round(self.confidence, 3), "covered": self.covered, "content": self.content,
-                "span": self.span}
+                "span": self.span, "info": round(self.info, 3)}
 
 
 @dataclass(frozen=True)
@@ -144,11 +157,12 @@ class SongQuery:
 class SongSearch:
     query: SongQuery
     matches: list[SongMatch] = field(default_factory=list)
-    status: str = "none"    # "match" | "ambiguous" | "none"
+    status: str = "none"    # "match" — уверенно; "weak" — только как источник обычной выдачи; "none"
     candidates: list[dict] = field(default_factory=list)
+    rest: str = ""          # текст вне найденного окна: условия каталога
 
     def trace(self) -> dict:
-        return {"status": self.status, "fragment": self.query.fragment, "cue": self.query.cue,
+        return {"status": self.status, "fragment": self.query.fragment, "cue": self.query.cue, "rest": self.rest,
                 "matches": [match.trace() for match in self.matches[:5]], "candidates": self.candidates[:5]}
 
 
@@ -273,9 +287,10 @@ class SongIndex:
 
     def __init__(self, songs: Iterable[Song] = (), *, status: str = "empty", path: Path | None = None,
                  skipped: list[tuple[str, str]] | None = None, version: str | None = None,
-                 vectors: "SongVectors | None" = None):
+                 vectors: "SongVectors | None" = None, rarity: dict[str, float] | None = None):
         self.songs = list(songs)
         self.vectors = vectors
+        self.rarity = rarity or {}
         self.status = status
         self.path = path
         self.skipped = skipped or []
@@ -350,8 +365,9 @@ class SongIndex:
         vectors = SongVectors.load(vectors_path, {song.id for song in songs}) if songs else None
         if vectors is not None:
             version += f"+vectors:{vectors.version}"
+        rarity = _catalogue_rarity(items) if songs and items is not None else {}
         return cls(songs, status="ok" if songs else "empty", path=path, skipped=skipped, version=version,
-                   vectors=vectors)
+                   vectors=vectors, rarity=rarity)
 
     def health(self) -> dict:
         return {"status": self.status, "songs": len(self.songs),
@@ -362,28 +378,38 @@ class SongIndex:
 
     # -------------------------------------------------------------- поиск
     def search(self, query: str, *, cue: bool | None = None, encoder=None) -> SongSearch:
-        """encoder — объект с `encode_query(text)` (BgeIndex сервера); без него слой векторов не используется."""
+        """Ищет песню в запросе: в выделенной цитате и в окне максимального покрытия всего запроса.
+
+        encoder — объект с `encode_query(text)` (BgeIndex сервера); без него слой векторов не используется."""
         parsed = split_song_query(query)
         if cue is not None:
             parsed = SongQuery(parsed.fragment, parsed.rest, cue or parsed.cue)
-        result = SongSearch(parsed)
+        result = SongSearch(parsed, rest=parsed.rest)
         if not self.songs or not parsed.fragment:
             return result
-        words = _words(parsed.fragment)
+        # Рамку отделяет само покрытие: окно ищется и во всём запросе, не только в выделенной правилами цитате.
+        flat = " ".join(QUOTE_MARKS.sub(" ", query).split())
+        texts = [(parsed.fragment, _words(parsed.fragment))]
+        if normalize_text(flat) != normalize_text(parsed.fragment):
+            texts.append((flat, _words(flat)))
+        words = texts[0][1]
         if not words:
             return result
         accepted, weak = [], []
         for song in self.songs:
             best = self._title_match(song, parsed, words)
-            for match in (self._lyric_match(song, words, parsed.fragment),
-                          self._full_text_match(song, words, parsed.fragment)):
-                # Полный текст при равной уверенности предпочтительнее: он показывает совпавшую строку.
-                if match is not None and (best is None or match.confidence >= best.confidence
-                                          and (match.method == "lyrics" or match.confidence > best.confidence)):
-                    best = match
+            for text, text_words in texts:
+                for match in (self._lyric_match(song, text_words, text), self._full_text_match(song, text_words, text)):
+                    if match is None:
+                        continue
+                    # Полный текст при равной уверенности предпочтительнее: он показывает совпавшую строку.
+                    if best is None or _rank(match, parsed.cue) > _rank(best, parsed.cue) or (
+                            _rank(match, parsed.cue) == _rank(best, parsed.cue) and match.method == "lyrics"
+                            and best.method != "title" and match.confidence >= best.confidence):
+                        best = match
             if best is None:
                 continue
-            verdict = _verdict(best, parsed.cue, len(words))
+            verdict = _verdict(best, parsed.cue)
             result.candidates.append({**best.trace(), "verdict": verdict})
             if verdict == "accept":
                 accepted.append(best)
@@ -396,15 +422,22 @@ class SongIndex:
                 match = self._vector_match(parsed, words, encoder, hashed, result)
                 if match is not None:
                     accepted.append(match)
-        accepted.sort(key=lambda match: (-match.confidence, match.song.popularity_rank, match.song.id))
+        order = lambda match: (-match.confidence, match.song.popularity_rank, match.song.id)  # noqa: E731
         if accepted:
+            accepted.sort(key=order)
             top = accepted[0].confidence
             # Близкие по силе совпадения разных песен остаются, слабые на фоне явного — нет.
             result.matches = [match for match in accepted if match.confidence >= top - 0.25]
             result.status = "match"
-        elif weak and parsed.cue:
-            result.status = "ambiguous"
-            result.matches = sorted(weak, key=lambda match: (-match.confidence, match.song.popularity_rank))
+        elif weak:
+            result.matches = sorted(weak, key=order)
+            result.status = "weak"
+        top = result.matches[0] if result.matches else None
+        if top is not None and top.kind == "lyric" and top.text:
+            # Всё вне окна совпадения — рамка вопроса и условия каталога.
+            first, last = top.window
+            outside = " ".join(top.text.split()[:first] + top.text.split()[last + 1:])
+            result.rest = _clean_rest(outside if top.text == flat else f"{parsed.rest} {outside}")
         return result
 
     def _vector_match(self, parsed: SongQuery, words, encoder, hashed: dict, result: SongSearch) -> SongMatch | None:
@@ -457,8 +490,7 @@ class SongIndex:
             return SongMatch(song, "title", confidence, quote, covered=len(name), span=len(name), method="title")
         return None
 
-    @staticmethod
-    def _lyric_match(song: Song, words, fragment: str) -> SongMatch | None:
+    def _lyric_match(self, song: Song, words, fragment: str) -> SongMatch | None:
         if songs_hash is None or not (song.n_tokens and song.bigrams) or len(words) < 2:
             return None
         stems = [stem for stem, _, _ in words]
@@ -469,18 +501,17 @@ class SongIndex:
         if len(runs) > 1:
             # Несколько отрезков одной песни (например, «где то» против «где-то») складываются.
             covered = {i for pos, hit in enumerate(bigram_hits) if hit for i in (pos, pos + 1)}
-            best = _scored(song, words, fragment, covered, min(covered), max(covered), sum(trigram_hits), "hash")
+            best = _scored(self.rarity, song, words, fragment, covered, min(covered), max(covered), sum(trigram_hits), "hash")
         for start, end in runs:
             covered = {i for pos in range(start, end + 1) if bigram_hits[pos] for i in (pos, pos + 1)}
             span = end - start + 2
             triples = sum(trigram_hits[pos] for pos in range(start, end))
-            candidate = _scored(song, words, fragment, covered, start, start + span - 1, triples, "hash")
+            candidate = _scored(self.rarity, song, words, fragment, covered, start, start + span - 1, triples, "hash")
             if best is None or (candidate.covered, candidate.confidence) > (best.covered, best.confidence):
                 best = candidate
         return best
 
-    @staticmethod
-    def _full_text_match(song: Song, words, fragment: str) -> SongMatch | None:
+    def _full_text_match(self, song: Song, words, fragment: str) -> SongMatch | None:
         """Локальное выравнивание цитаты по полному тексту: допускает ослышки, пропуски и лишние слова."""
         if not song.words or len(words) < 2:
             return None
@@ -523,11 +554,10 @@ class SongIndex:
             i, j = pi, pj
         if len(covered) < 2:
             return None
-        match = _scored(song, words, fragment, covered, min(covered), max(covered), max(0, longest - 2), "lyrics")
+        match = _scored(self.rarity, song, words, fragment, covered, min(covered), max(covered), max(0, longest - 2), "lyrics")
         lines = sorted(matched_lines)
         shown = " / ".join(song.lyrics[n].strip() for n in lines[:2] if 0 <= n < len(song.lyrics))
-        return SongMatch(song, match.kind, match.confidence, match.quote, match.covered, match.content,
-                         match.span, shown, "lyrics")
+        return replace(match, line=shown, method="lyrics")
 
 
 class SongVectors:
@@ -601,31 +631,59 @@ def _runs(hits: list[bool]) -> list[tuple[int, int]]:
     return runs
 
 
-def _scored(song: Song, words, fragment: str, covered: set[int], first: int, last: int, bonus: int,
-            method: str) -> SongMatch:
+def _scored(rarity: dict[str, float], song: Song, words, fragment: str, covered: set[int], first: int, last: int,
+            bonus: int, method: str) -> SongMatch:
     span = last - first + 1
     content = sum(1 for i in covered if _content(words[i][1]))
     coverage = len(covered) / span if span else 0.0
     confidence = coverage * min(1.0, (len(covered) + bonus) / STRENGTH_SCALE)
-    quote = " ".join(fragment.split()[words[first][2]:words[last][2] + 1]).strip(" ,.;:!?—–-")
-    return SongMatch(song, "lyric", confidence, quote, len(covered), content, span, method=method)
+    info = sum(_rarity(rarity, *words[i][:2]) for i in covered)
+    window = (words[first][2], words[last][2])
+    quote = " ".join(fragment.split()[window[0]:window[1] + 1]).strip(" ,.;:!?—–-")
+    return SongMatch(song, "lyric", confidence, quote, len(covered), content, span, method=method, info=info,
+                     window=window, text=fragment)
 
 
-def _verdict(match: SongMatch, cue: bool, n_words: int) -> str:
+def _rarity(rarity: dict[str, float], stem: str, surface: str) -> float:
+    if not _content(surface):
+        return STOP_RARITY
+    return rarity.get(stem, 1.0) if rarity else DEFAULT_RARITY
+
+
+def _catalogue_rarity(items) -> dict[str, float]:
+    """Нормированный IDF стемов по названиям и описаниям каталога: 1 — слова нет в каталоге, ~0,3 — частое слово."""
+    from collections import Counter
+
+    documents = Counter()
+    count = 0
+    for item in items:
+        count += 1
+        documents.update({stem for word in f"{item.title} {item.synopsis}".split() for stem in _stems(word)})
+    scale = math.log(count + 1) or 1.0
+    return {stem: math.log((count + 1) / (df + 1)) / scale for stem, df in documents.items()}
+
+
+def _rank(match: SongMatch, cue: bool) -> tuple[int, float, int]:
+    return ({"accept": 2, "weak": 1}.get(_verdict(match, cue), 0), match.confidence, match.covered)
+
+
+def _verdict(match: SongMatch, cue: bool) -> str:
+    """accept — уверенное совпадение; weak — песня только дополняет обычную выдачу; reject — не песня."""
     if match.kind == "title":
         return "accept"
-    strong = (match.covered >= STRONG_TOKENS and match.content >= MIN_CONTENT
-              and match.span and match.covered / match.span >= MIN_SPAN_COVERAGE
-              and match.confidence >= STRONG_CONFIDENCE and match.span / n_words >= MIN_FRAGMENT_COVERAGE)
+    if match.method == "vector":
+        return "accept"
+    coverage = match.covered / match.span if match.span else 0.0
+    if coverage < MIN_SPAN_COVERAGE or match.covered < 2:
+        return "reject"
+    if cue:
+        strong = match.covered >= CUE_TOKENS and match.info >= CUE_INFO and match.confidence >= CUE_CONFIDENCE
+    else:
+        strong = (match.confidence >= STRONG_CONFIDENCE and match.info >= STRONG_INFO
+                  and (match.covered >= STRONG_TOKENS or (match.covered >= RARE_TOKENS and match.info >= RARE_INFO)))
     if strong:
         return "accept"
-    if cue and (match.covered >= CUE_TOKENS and match.content >= CUE_MIN_CONTENT
-                and match.covered / match.span >= MIN_SPAN_COVERAGE and match.confidence >= CUE_CONFIDENCE):
-        return "accept"
-    # Короткая цитата целиком из двух-трёх слов: просим вспомнить ещё слова, а не угадываем.
-    if cue and match.covered >= 2 and match.content >= 1 and match.covered == n_words:
-        return "weak"
-    return "reject"
+    return "weak" if match.covered >= 3 and match.info >= WEAK_INFO and match.content >= 1 else "reject"
 
 
 def _read_lyrics(directory: Path, song_id: str) -> tuple[tuple[str, ...], tuple[tuple[str, str, int], ...], str]:

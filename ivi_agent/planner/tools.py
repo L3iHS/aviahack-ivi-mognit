@@ -338,7 +338,8 @@ class Tools:
         found = songs.search(call.quote, cue=True, encoder=getattr(self.session, "bge_index", None))
         universe = self._universe(ctx)
         uids, reasons = [], {}
-        for match in found.matches if found.status == "match" else ():
+        # Модель уже сочла фрагмент песней, поэтому и слабое совпадение идёт кандидатом в общий RRF.
+        for match in found.matches if found.status in ("match", "weak") else ():
             uid = match.song.uid
             if uid not in self.session.items or uid not in universe:
                 continue
@@ -352,7 +353,7 @@ class Tools:
                                 if first.verified else
                                 f"Песня «{first.song_title}» связана с фильмом «{self.session.items[uids[0]].title}», "
                                 "но эта связь пока не подтверждена источниками.")
-        status = "ok" if uids else ("ambiguous" if found.status == "ambiguous" else "not_found")
+        status = "ok" if uids else "not_found"
         return ToolResult(call.tool, call.id, uids, reasons, status=status, extra=extra)
 
     def _scene_exact(self, call: SceneExact, ctx: ToolContext) -> ToolResult:

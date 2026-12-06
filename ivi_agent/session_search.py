@@ -52,6 +52,8 @@ EMPTY = "В текущей подборке ничего не нашли"
 SHORT_QUERY_QUESTION = "Какую деталь вы помните — часть названия, актёра или сцену?"
 SCENES_UNAVAILABLE = "Поиск по субтитрам сейчас недоступен. Совпадения в репликах и сценах не проверены."
 MAX_TURNS = 8
+# T-0048: вес слабого совпадения с песней в общем RRF (как у сценового источника); уверенное отвечает само.
+WEAK_SONG_WEIGHT = 0.8
 # РЕЗЕРВНЫЙ ПУТЬ (T-0040): используется, если планировщик LLM недоступен
 FOLLOW_UP = re.compile(
     r"^(?:(?:а\s+|давай\s+|и\s+|можно\s+)?(?:только|без|желательно|обязательно|"
@@ -785,9 +787,21 @@ class SessionSearch:
                previous_intents: tuple[SearchIntent | None, ...] = (), retry_focus: str = "",
                use_planner: bool = True, selection: list[Hit] | None = None) -> ConversationResult:
         """intent — шаг, уже выбранный агентским циклом (agent_loop); тогда планировщик T-0040 не вызывается.
-        selection — карточки открытой подборки (для планировщика: обсуждение и контекст модели)."""
-        if not retry_focus and (song := self.song_search(query, context, intent)) is not None:
-            return song
+        selection — карточки открытой подборки (для планировщика: обсуждение и контекст модели).
+
+        T-0048: уверенно узнанная строка песни отвечает сама, слабое совпадение добавляется в обычную выдачу."""
+        lookup = None if retry_focus else self.song_lookup(query, context, intent)
+        if lookup is not None and lookup[0].status == "match":
+            return self.song_search(query, context, intent, lookup=lookup)
+        result = self._search(query, context, intent=intent, previous_intents=previous_intents,
+                              retry_focus=retry_focus, use_planner=use_planner, selection=selection)
+        if lookup is not None and lookup[0].status == "weak":
+            self._add_weak_song(result, lookup[0])
+        return result
+
+    def _search(self, query: str, context: dict | None = None, *, intent: SearchIntent | None = None,
+                previous_intents: tuple[SearchIntent | None, ...] = (), retry_focus: str = "",
+                use_planner: bool = True, selection: list[Hit] | None = None) -> ConversationResult:
         if (use_planner and self.planner is not None and intent is None and not retry_focus
                 and not any(previous_intents)):
             return self.planner.search(query, context, selection)
@@ -1560,29 +1574,25 @@ class SessionSearch:
             return found, [turn for i, turn in enumerate(turns) if i != index]
         return None
 
-    def song_search(self, query: str, context: dict | None = None,
-                    intent: SearchIntent | None = None) -> ConversationResult | None:
+    def song_search(self, query: str, context: dict | None = None, intent: SearchIntent | None = None, *,
+                    lookup: tuple[SongSearch, list[str]] | None = None) -> ConversationResult | None:
+        """Ответ по уверенно узнанной песне или None, если песни в реплике нет."""
         started = perf_counter()
-        lookup = self.song_lookup(query, context, intent)
-        if lookup is None:
+        lookup = lookup or self.song_lookup(query, context, intent)
+        if lookup is None or lookup[0].status != "match":
             return None
         found, others = lookup
         parsed = found.query
-        filter_text = ". ".join(text for text in (parsed.rest, *others) if text)
+        filter_text = ". ".join(text for text in (found.rest, *others) if text)
         parsed_filters = parse_query(AGE_BOUND.sub(r"до \1+", filter_text)) if filter_text else None
         constraints = parsed_filters.constraints if parsed_filters else Constraints()
         plan = QueryPlan(query, constraints, parsed.fragment, strategy="song",
                          reasons=list(parsed_filters.reasons) if parsed_filters else [])
         interpretation = _interpretation(plan, (), None, None, ())
-        interpretation["preferences"].append(f"Песня · {parsed.fragment}")
+        interpretation["preferences"].append(f"Песня · {found.matches[0].quote or parsed.fragment}")
         turns = continuation(query, context)
         trace = {"strategy": "song", "song": found.trace(),
                  "indexes": {"songs": self.songs.version, "scenes": self.scene.metadata["version"] if self.scene else None}}
-        if found.status == "ambiguous":
-            question = "Похоже на строку песни, но слов мало. Напишите ещё несколько слов подряд из куплета или припева?"
-            response = Response(query, plan, [], True, question, [], {**trace, "why_empty": "song_needs_more_words"})
-            return ConversationResult(response, {"turns": []}, interpretation,
-                                      {"question": question, "options": []})
         eligible = self._eligible(plan, ())
         by_uid: dict[str, list] = {}
         for match in found.matches:
@@ -1626,6 +1636,40 @@ class SessionSearch:
             trace["why_empty"] = "song_not_in_catalog"
         response = Response(query, plan, hits, not hits, message, warnings, trace)
         return ConversationResult(response, {"turns": turns}, interpretation, search_intents=(None,) * len(turns))
+
+    def _add_weak_song(self, result: ConversationResult, found: SongSearch) -> None:
+        """Слабое совпадение с песней — ещё один источник обычной выдачи (взвешенный RRF, как у соседних
+        инструментов), а не перехват запроса. Условия каталога этой выдачи сохраняются."""
+        response = result.response
+        if result.clarification or result.discussion_kind:
+            return
+        allowed = self._eligible(QueryPlan(response.query, response.plan.constraints, ""), ())
+        songs = [match for match in found.matches if match.song.uid in allowed and match.song.uid in self.items]
+        if not songs:
+            return
+        k = self.cfg.rrf_k
+        scores = {hit.item.uid: 1.0 / (k + rank) for rank, hit in enumerate(response.hits, 1)}
+        by_uid = {hit.item.uid: hit for hit in response.hits}
+        for rank, match in enumerate(songs, 1):
+            uid = match.song.uid
+            hit = by_uid.get(uid)
+            if hit is None:
+                hit = by_uid[uid] = Hit(self.items[uid], 0.0, 0)
+            hit.reasons.insert(0, song_reason(match))
+            part = WEAK_SONG_WEIGHT * match.confidence / (k + rank)
+            hit.score_parts["fusion.song_weak"] = round(part, 6)
+            scores[uid] = scores.get(uid, 0.0) + part
+        if not response.hits:
+            response.message = (f"Похоже на песню «{songs[0].song.title}» из фильма «{self.items[songs[0].song.uid].title}». "
+                                "Совпала только часть слов.")
+        order = sorted(by_uid.values(), key=lambda hit: -scores[hit.item.uid])
+        for position, hit in enumerate(order, 1):
+            hit.rank = position
+        response.hits = order
+        response.empty = not order
+        if order and response.trace.get("why_empty"):
+            response.trace.pop("why_empty")
+        response.trace["song"] = {**found.trace(), "mode": "weak_source", "weight": WEAK_SONG_WEIGHT}
 
     def _attach_song_scenes(self, hits: list[Hit], found: SongSearch, eligible: set[str]) -> list[str]:
         """Если строка песни есть и в субтитрах, добавляет фрагмент дорожки к той же карточке."""
