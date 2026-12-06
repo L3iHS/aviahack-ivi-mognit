@@ -14,7 +14,6 @@
 """
 from __future__ import annotations
 
-import math
 import threading
 from dataclasses import dataclass, field, replace
 from time import perf_counter
@@ -23,7 +22,6 @@ from typing import TYPE_CHECKING, Any
 from .. import bge_retrieval
 from ..discussion import answer_discussion, discussion_kind
 from ..query import _MOODS
-from ..scene_search import _terms as scene_terms
 from ..session_search import requires_verbatim_quote
 from ..songs import song_reason
 from ..text import stems
@@ -34,22 +32,6 @@ from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRatin
 
 if TYPE_CHECKING:
     from ..session_search import SessionSearch
-
-
-def scene_supports_words(description: str, scene) -> bool:
-    """Лексическое попадание в субтитры подтверждает запрос, только если в реплике есть сами слова запроса.
-
-    FTS расширяет слова понятиями лексикона («гонки», «такси» → «водитель», «автомобиль»), и такая реплика не
-    содержит ни одного слова зрителя. Для короткого запроса (до двух слов) нужны все слова, для длинного —
-    не меньше двух третей. Цитаты, числа и смысловые попадания (E5, BGE) проверяются своими путями."""
-    if scene.match_kind != "lexical":
-        return True
-    wanted = set(scene_terms(description).split())
-    if not wanted:
-        return True
-    need = len(wanted) if len(wanted) <= 2 else math.ceil(len(wanted) * 2 / 3)
-    return len(wanted & set(scene_terms(scene.text).split())) >= need
-
 
 # Инструменты, которые ищут кандидатов по тексту реплики (определяют пул кандидатов).
 RETRIEVAL_TOOLS = frozenset({"title_lookup", "catalog_text", "plot_dense", "scene_exact", "scene_dense", "song_lyric"})
@@ -401,8 +383,7 @@ class Tools:
         lexical, vectors = [], []
         with self._scene_lock:
             if session.scene is not None:
-                lexical = [scene for scene in session.scene.search(call.description, ctx.allowed, limit=30)
-                           if scene_supports_words(call.description, scene)]
+                lexical = session.scene.search(call.description, ctx.allowed, limit=30)
             if session.vectors is not None and len(set(stems(call.description))) >= 2:
                 with self._model_lock:
                     try:

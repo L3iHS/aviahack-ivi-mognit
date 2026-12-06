@@ -45,7 +45,7 @@ _TONE = _object(tone=_enum(TONES), part=_enum(PARTS), excluded=_BOOLEAN, source=
 SOURCE_ABOUT = ("film", "viewer", "none")
 PLAN_SCHEMA = _object(
     operation=_enum(OPERATIONS), route=_enum(ROUTES), source=_STRING, source_about=_enum(SOURCE_ABOUT),
-    title=_STRING, situation=_STRING, goal=_STRING, tones=_array(_TONE), ranks=_array(_INTEGER), question=_STRING,
+    topics=_array(_STRING), title=_STRING, situation=_STRING, goal=_STRING, tones=_array(_TONE), ranks=_array(_INTEGER), question=_STRING,
 )
 REVIEW_SCHEMA = _object(
     status=_enum(("supported", "retry", "unknown")),
@@ -62,40 +62,45 @@ operation=clarification. Не задавай вопрос, если можно �
 Если зритель только выражает непонимание предыдущего ответа, уточни, что пояснить. Не пересчитывай подборку.
 Выбирай out_of_scope только при явно выраженной цели вне поиска и обсуждения кино.
 Короткие обрывки разговорной речи могут быть словами персонажа даже без кавычек, вводной фразы и точного порядка слов.
-Но короткая фраза о том, кто пишущий и что он делает («я …», «мы …»), без пожелания остаётся обстановкой зрителя: это
+Но короткое сообщение, в котором пишущий рассказывает о себе, а не приводит чужие слова, остаётся обстановкой зрителя: это
 operation=search, route=mood и situation, а не реплика и не вопрос зрителю.
 Если после вопроса о реплике зритель приводит новые слова, ищи по этому фрагменту и сохраняй прежние условия о фильме.
 Одно обычное слово как ответ без контекста может быть неоднозначным: спроси, что зритель хочет добавить.
-Для operation=search разложи сообщение на непересекающиеся части и выбери route.
-Обстановка зрителя (situation): что он сам делает, где он, с кем, когда, чем занят, кто он по профессии, что ест и пьёт,
-как едет или ждёт; чаще всего это первое лицо («я», «мы», «сидим», «едем», «жду») и описание быта. Это не сюжет фильма,
-даже если слова похожи на тему кино: фильм не пересказывает то, как зритель проводит вечер. Желание (goal): какое впечатление
-или повод нужен («расслабиться», «что-нибудь интересное», «на двоих»). Тема или событие фильма (source): о чём должен быть фильм
-или что в нём происходит. Эти части не смешивай: «еду в такси, хочу про гонки» — situation «еду в такси», source «про гонки».
-Перед выбором route реши, о чём source: source_about=film, если source описывает фильм (тему, событие, героев, реплику);
-viewer — если описывает самого зрителя; none — если source пуст.
-catalogue для жанров, персон, года и числовых условий; title для названия;
-plot для темы или сюжета всего произведения («про гонки», «про любовь и предательство»); scene для описания события или фрагмента,
-которое происходит в фильме; quote для точных слов, по которым ищут реплику или источник диалога;
+Для operation=search разложи сообщение на непересекающиеся части и заполни поля по смыслу, а не по словам.
+situation — обстановка зрителя: что он сам делает, где он, с кем, когда, чем занят, кто он по роли или профессии, что с ним
+происходит. Это рассказ зрителя о себе, а не фильм: даже если слова похожи на тему кино, фильм не пересказывает то, как зритель
+проводит время. goal — какое впечатление или повод нужен («что-нибудь лёгкое», «на двоих», «чтобы отвлечься»).
+source — о чём должен быть фильм: тема, событие, герои или слова реплики. source_about говорит, о ком source:
+film — о фильме; viewer — о самом зрителе (тогда это situation, а не source); none — source пуст.
+topics — отдельные темы или предметы внутри source, каждая дословным фрагментом сообщения. Когда зритель перечисляет
+несколько тем («X и Y», «X, Y и Z», «X или Y»), это одно условие: source содержит все темы подряд, topics перечисляет каждую,
+ни одну нельзя отбрасывать, заменять общим словом или соединять в придуманный сюжет. Если тема одна, topics из одного элемента;
+без темы — пустой список.
+route: catalogue для жанров, персон, года и числовых условий; title для названия; plot для темы или сюжета всего
+произведения; scene для описания события, которое происходит в фильме; quote для точных слов реплики или источника диалога;
+episode для вопроса в какой серии что происходит; mood, когда зритель описывает обстановку или желаемое впечатление и не
+описывает фильм, а также когда есть и обстановка, и тема: тогда situation — обстановка, source — только тема.
+Если зритель называет только обстановку и открытое желание, выбери mood, source пуст, tones пусты: подборка предложит
+варианты разных тонов. Не выбирай plot и scene, если source описывает действия, обстановку или профессию самого зрителя.
 Если фраза в кавычках — часть описанного события, выбери scene и сохрани действие вместе с этой фразой.
-episode для вопроса в какой серии что происходит;
-mood для желаемого впечатления или обстоятельств зрителя, если он ищет что посмотреть. Выбирай mood, когда в сообщении
-нет описания фильма: только обстановка и открытое желание («интересное», «что-нибудь посмотреть»). Тогда source пуст,
-source_about=none, situation и goal скопированы, tones пусты, если тон не назван.
-Не используй plot и scene, если source описывает действия, обстановку или профессию самого зрителя.
-Если зритель называет и обстановку, и тему фильма, выбери mood: situation — обстановка, source — только тема
-(без обстановки и без слов о впечатлении), source_about=film.
-Несколько тем («X и Y», «X, Y и Z», «X или Y») — это одно условие: source содержит все названные темы целиком,
-ни одну не отбрасывай, не заменяй обобщением и не придумывай между ними связный сюжет.
-Поле source содержит текст для поиска по plot, scene, episode, quote или mood с темой фильма.
-Копируй точный фрагмент нового сообщения, без обрамления вопроса и внешних условий. Цифры, отрицания и имена внутри цитаты сохраняй.
+Копируй точные фрагменты нового сообщения: source, situation, goal и tones.source не пересекаются, кроме темы,
+названной внутри пожелания («хочу …»), она остаётся в source. Цифры, отрицания и имена внутри цитаты сохраняй.
 title — точное название, если пользователь его назвал для title, episode, scene или quote. Год, страну, жанр, актёров, длительность,
 запреты и пожелания сортировки не включай в source, title, situation, goal или tones: сервер прочитает их из оставшегося текста.
-Для situation и goal дословно скопируй точные подстроки message, как для цитаты. Пересказ этих полей не нужен.
-tones — подтверждённые желаемые впечатления и исключения, в том числе неявно выраженные в goal. Описание собственных
-переживаний и телесных ощущений тоже выражает ситуацию зрителя. Не считай настроение героя желаемым настроением зрителя
-и не выдумывай эффект из одной ситуации. Если желаемый эффект открыт, передай situation и пустые tones.
-Подборка предложит варианты разных тонов и даст уточнить.
+tones — подтверждённые желаемые впечатления и исключения, в том числе неявно выраженные в goal. Не считай настроение героя
+желаемым настроением зрителя и не выдумывай эффект из одной ситуации.
+Примеры (сообщение → поля; пустые поля опущены):
+«жду рейс в аэропорту, а до посадки три часа» → route=mood, situation=«жду рейс в аэропорту, а до посадки три часа», source_about=none.
+«красим забор на даче, хочется под фон что-нибудь доброе» → mood, situation=«красим забор на даче», goal=«что-нибудь доброе»,
+tones=[cozy, source=«доброе»].
+«хочу фильм про море и одиночество» → plot, source=«про море и одиночество», source_about=film, topics=[«море»,«одиночество»].
+«иду пешком под дождём, хочу посмотреть про шпионов» → mood, situation=«иду пешком под дождём», goal=«хочу посмотреть про шпионов»,
+source=«про шпионов», source_about=film, topics=[«шпионов»].
+«что-нибудь про шахматы, войну и предательство, советское» → plot, source=«про шахматы, войну и предательство»,
+source_about=film, topics=[«шахматы»,«войну»,«предательство»].
+«дома одна с котом, нечего делать» → mood, situation=«дома одна с котом, нечего делать», source_about=none.
+«где герой выносит ребёнка из горящего дома» → scene, source=«герой выносит ребёнка из горящего дома», source_about=film.
+«готовлю борщ и слушаю подкаст» → mood, situation целиком, source_about=none; это не рецепт и не сюжет.
 Тоны: cozy спокойный/уютный, tense напряжённый, funny смешной, romantic романтичный, dynamic динамичный, dark мрачный,
 touching трогательный, thoughtful вдумчивый, heavy эмоционально тяжёлый. whole означает весь фильм.
 Строковые поля, которые не относятся к действию, оставь пустыми; списки — пустыми."""
@@ -129,32 +134,8 @@ def _overlap(first: str, second: str) -> bool:
     return bool(first and second and (first in second or second in first))
 
 
-_TOPIC_INTRO = re.compile(r"^(?:про|о|об|обо)\s+", re.IGNORECASE)
-
-
-def _topic_in(text: str) -> str:
-    """The subject the viewer names inside a wish («хочу про гонки» → «гонки»), by the grammar of the request."""
-    for span in detect_viewer_intent(text).spans:
-        if span.role == "plot_property":
-            return _TOPIC_INTRO.sub("", span.text.strip(), count=1).strip(" ,;")
-    return ""
-
-
-_LIST_TAIL = re.compile(r"^(?:\s*,\s*[^,\d]+?)*\s+(?:и|или)\s+[^\s,\d]+(?:\s+[^\s,\d]+)?$", re.IGNORECASE)
-
-
-def _whole_enumeration(query: str, focus: str, others) -> str:
-    """Widen a topic to the whole list the viewer named, so no coordinated theme is lost.
-
-    A model may copy «гонки» out of «про гонки и такси». The request grammar knows the extent of the subject,
-    so the focus grows by a trailing «, Y и Z» tail; anything that could be another condition keeps the focus."""
-    topic = _topic_in(query)
-    if not topic.startswith(focus) or topic == focus or topic not in query:
-        return focus
-    tail = topic[len(focus):]
-    if _LIST_TAIL.match(tail) and not any(_overlap(tail, other) for other in others if other):
-        return topic
-    return focus
+class PlanConflict(ModelUnavailable):
+    """The model's fields contradict each other. The message is written for the model, as a remark."""
 
 
 @dataclass(frozen=True)
@@ -165,7 +146,34 @@ class Plan:
     question: str = ""
 
 
-def parse_plan(data, query, count):
+def _reconcile(route, focus, about, situation, goal, topics, data, query, degrade):
+    """Check that source, source_about, topics, situation and goal agree. A conflict is returned to the model once;
+    after that the unreliable source is dropped and the viewer's own fields still drive a mood search."""
+    problem = ""
+    if focus:
+        if about == "viewer":
+            # The model itself says that source describes the viewer: a deterministic move to the mood route.
+            return "", "mood", "none", situation or focus
+        if about != "film":
+            problem = "source не пуст, но source_about не film: если source описывает фильм, поставь film, иначе оставь source пустым."
+        elif route != "mood" and _overlap(focus, situation):
+            problem = "source совпадает с situation: это обстановка зрителя. Перенеси её в situation, а в source оставь тему фильма или пустую строку."
+        elif route == "mood" and any(part and normalize(part) in normalize(focus) for part in (situation, goal)):
+            problem = "source содержит situation или goal целиком. В source оставь только тему фильма, а обстановку и желание — в своих полях."
+    if not problem and topics:
+        if not focus:
+            problem = "topics не пуст, а source пуст: темы фильма должны входить в source."
+        elif any(normalize(topic) not in normalize(focus) for topic in topics):
+            problem = "каждая тема из topics должна входить в source целиком: source потерял тему."
+    if not problem:
+        return focus, route, about, situation
+    if not degrade:
+        raise PlanConflict(problem)
+    focus = " ".join(topics)
+    return focus, "plot" if focus else "mood", "film" if focus else "none", situation
+
+
+def parse_plan(data, query, count, *, degrade=False):
     operation, route = data.get("operation"), data.get("route", "catalogue")
     if operation not in OPERATIONS or route not in ROUTES:
         raise ModelUnavailable("invalid_plan")
@@ -182,12 +190,12 @@ def parse_plan(data, query, count):
         return Plan(operation, SearchIntent("catalogue"), tuple(dict.fromkeys(ranks)), question)
     focus, title, situation, goal = (_span(query, data.get(field, "")) for field in ("source", "title", "situation", "goal"))
     about = data.get("source_about", "film" if focus else "none")
-    if about not in SOURCE_ABOUT:
+    topics = data.get("topics", [])
+    if (about not in SOURCE_ABOUT or not isinstance(topics, list) or len(topics) > 6):
         raise ModelUnavailable("invalid_plan")
-    # A description of what the viewer is doing is not a film's plot. Search the catalogue for the viewer's
-    # wish instead of matching their own words against synopses and dialogue.
-    if route in {"plot", "scene", "episode"} and focus and (about == "viewer" or _overlap(focus, situation)):
-        route, situation, focus = "mood", situation or (focus if about == "viewer" else ""), ""
+    topics = [_span(query, topic, 120) for topic in topics]
+    if route in {"plot", "scene", "episode", "mood"}:
+        focus, route, about, situation = _reconcile(route, focus, about, situation, goal, topics, data, query, degrade)
     anchored = {"plot", "scene", "quote", "episode"}
     if ((route in anchored and len(normalize(focus)) < 2)
             or (route == "title" and not normalize(title))
@@ -212,19 +220,12 @@ def parse_plan(data, query, count):
         if goal and not preferences:
             preferences = [pref for pref in detect_viewer_intent(query).preferences
                            if normalize(pref.text) in normalize(goal)]
-        # The viewer's circumstances and wish for an impression are not a subject. A subject named inside the
-        # wish («хочу про гонки») is kept as the film's theme, since no other field carries it.
-        if about == "viewer" and not situation:
-            situation = focus
-        covered = (situation, *(tone.text for tone in preferences))
-        topic = _topic_in(goal) if goal else ""
-        if any(_overlap(focus, span) for span in covered) or about == "viewer":
+        # The impression the viewer wants is carried by tones and goal, not by the plot lookup. A subject named
+        # inside the wish stays in source (it lies inside goal), and a source that repeats a tone is a conflict.
+        if focus and any(_overlap(focus, tone.text) for tone in preferences):
+            if not degrade:
+                raise PlanConflict("source повторяет тон из tones; в source оставь только тему фильма без желаемого впечатления.")
             focus = ""
-        elif goal and _overlap(focus, goal):
-            focus = topic
-        focus = focus or topic
-    if route in {"plot", "mood"} and focus:
-        focus = _whole_enumeration(query, focus, (situation, *(tone.text for tone in preferences)))
     if route == "quote":
         quoted = [next(group for group in match.groups() if group is not None).strip()
                   for match in QUOTED_TEXT.finditer(query)]
@@ -232,6 +233,8 @@ def parse_plan(data, query, count):
             raise ModelUnavailable("partial_quote")
         if any(part and part in focus for part in (title, situation, goal)):
             raise ModelUnavailable("overlapping_quote")
+    if degrade and route == "mood" and not (focus or situation or goal or preferences):
+        raise ModelUnavailable("conflicting_plan")
     return Plan(operation, SearchIntent(route, focus, title, situation, goal, tuple(preferences)))
 
 
@@ -339,7 +342,14 @@ class AgentLoop:
         trace = {"mode": "llm", "model": self.client.model, "provider": self.client.provider, "calls": calls}
         try:
             data = self._call("plan", PLAN_SCHEMA, PLAN_PROMPT, payload, deadline, calls)
-            plan = parse_plan(data, query, len(cards))
+            try:
+                plan = parse_plan(data, query, len(cards))
+            except PlanConflict as conflict:
+                # The fields contradict each other: the model gets one remark and answers again.
+                trace["plan_remark"] = str(conflict)
+                data = self._call("plan", PLAN_SCHEMA, PLAN_PROMPT,
+                                  {**payload, "previous_plan": data, "remark": str(conflict)}, deadline, calls)
+                plan = parse_plan(data, query, len(cards), degrade=True)
             if plan.operation == "search" and not search.preserves_conditions(query, plan.intent):
                 raise ModelUnavailable("condition_lost")
         except ModelUnavailable as exc:

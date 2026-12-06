@@ -18,8 +18,9 @@ from ivi_agent.types import SearchIntent
 
 def plan(operation="search", route="catalogue", **fields):
     source = fields.pop("focus", "")
-    return {"operation": operation, "route": route, "source": source, "title": "", "situation": "", "goal": "",
-            "tones": [], "ranks": [], "question": "", **fields}
+    about = fields.pop("source_about", "film" if source else "none")
+    return {"operation": operation, "route": route, "source": source, "source_about": about, "topics": [],
+            "title": "", "situation": "", "goal": "", "tones": [], "ranks": [], "question": "", **fields}
 
 
 class Planner:
@@ -200,7 +201,7 @@ def test_strict_rating_comparator_survives_dialog_context(engine):
 def test_model_interprets_desired_effect_and_open_situation(engine):
     situation = "Отстояла полдня в очередях."
     goal = "Хочется чего-нибудь, от чего можно наконец выдохнуть."
-    client = Planner(plan(route="mood", focus=goal, situation=situation, goal=goal, tones=[
+    client = Planner(plan(route="mood", situation=situation, goal=goal, tones=[
         {"tone": "cozy", "part": "whole", "excluded": False, "source": "можно наконец выдохнуть"},
     ]), cite_first)
     turn = AgentLoop(client).run(engine, f"{situation} {goal}", None)
@@ -210,13 +211,13 @@ def test_model_interprets_desired_effect_and_open_situation(engine):
     assert turn.response.trace["viewer_intent"]["preferences"][0]["tone"] == "cozy"
     assert not turn.response.trace["viewer_intent"]["open_situation"]
 
-    client = Planner(plan(route="mood", focus=goal, situation=situation, goal="наконец выдохнуть"), cite_first)
+    client = Planner(plan(route="mood", situation=situation, goal="наконец выдохнуть"), cite_first)
     corrected = AgentLoop(client).run(engine, f"{situation} {goal}", None)
     assert corrected.response.hits and not corrected.response.plan.semantic_text
     assert corrected.response.trace["viewer_intent"]["preferences"][0]["tone"] == "cozy"
 
     open_query = "Наконец сдал последний экзамен, уже дома"
-    client = Planner(plan(route="mood", focus=open_query, situation=open_query, tones=[
+    client = Planner(plan(route="mood", situation=open_query, tones=[
         {"tone": "cozy", "part": "whole", "excluded": False, "source": "уже дома"},
     ]), cite_first)
     turn = AgentLoop(client).run(engine, open_query, None)
