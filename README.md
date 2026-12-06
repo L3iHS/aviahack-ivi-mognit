@@ -25,9 +25,9 @@ python3 -m eval.bge_http --url http://127.0.0.1:8765
 
 Запись `COMPOSE_FILE=compose.yaml:compose.bge.yaml` в локальном `.env` выбирает этот профиль для следующих обычных `docker compose up`. Готовность подтверждает `modes.bge_m3=active` в `/api/health`. Команды подготовки и проверки корпуса приведены в описании пилота. [Полный индекс и измерения](tasks/T-0023-semantic-retrieval-comparison.md) · [Поиск в браузере](http://127.0.0.1:8765/)
 
-Чтобы включить планировщик и ответы по источникам, создайте локальный `.env` по [примеру](.env.example). Укажите `ROUTERAI_API_KEY` и `IVI_LLM_ENABLED=1`, затем пересоздайте контейнер командой выше. По умолчанию используется DeepSeek V4.1 Flash 1017 на BytePlus через RouterAI. `IVI_LLM_MODEL` и `IVI_LLM_PROVIDER` задают другой маршрут с поддержкой JSON Schema. Режим и маршрут видны в поле `assistant` ответа `/api/health`. В каждом ответе `/api/search` поле `assistant_mode` показывает фактически использованный режим.
+LLM-провайдер проекта — официальный API DeepSeek (`https://api.deepseek.com`, решение [D15](docs/DECISIONS.md#d15-llm-провайдер--официальный-deepseek-api)). Чтобы включить планировщик, создайте локальный `.env` по [примеру](.env.example) и укажите `DEEPSEEK_API_KEY`. В среде, где ключ подставляет прокси, вместо ключа задайте `IVI_PLANNER_KEY_PROXY=1`. Затем пересоздайте контейнер командой выше. Агентский цикл с ответами по источникам (`IVI_LLM_ENABLED=1`) в текущем коде ещё вызывает RouterAI и требует `ROUTERAI_API_KEY`. Перенос цикла на DeepSeek — [T-0049](tasks/T-0049-agent-loop-deepseek-official.md). `IVI_LLM_MODEL` и `IVI_LLM_PROVIDER` задают маршрут цикла. Режим и маршрут видны в поле `assistant` ответа `/api/health`. В каждом ответе `/api/search` поле `assistant_mode` показывает фактически использованный режим.
 
-Ключ читает только сервер. В режиме модели RouterAI получает текущий запрос, недавние реплики той же подборки и короткие фрагменты выбранных источников. Поиск по каталогу, векторам и дорожкам выполняется локально. При `IVI_LLM_ENABLED=0` или недоступности модели работают локальный поиск и ответы по карточкам. Обычный запуск и тесты не требуют ключа. [Агентский цикл](docs/ARCHITECTURE.md#агентский-цикл-и-ответы-по-источникам)
+Ключ читает только сервер. В режиме модели провайдер получает текущий запрос, недавние реплики той же подборки и короткие фрагменты выбранных источников. Поиск по каталогу, векторам и дорожкам выполняется локально. При `IVI_LLM_ENABLED=0` или недоступности модели работают локальный поиск и ответы по карточкам. Обычный запуск и тесты не требуют ключа. [Агентский цикл](docs/ARCHITECTURE.md#агентский-цикл-и-ответы-по-источникам)
 
 Для дополнительной переоценки верхних результатов установите локальные веса кросс-энкодера. Загрузчик проверяет SHA‑256 каждого файла закреплённой ревизии. Профиль монтирует готовую модель только для чтения и использует тот же Python-образ, что и BGE-M3. В профиле по умолчанию действует `IVI_RERANK=off`.
 
@@ -76,11 +76,12 @@ python -m ivi_agent.server --port 8765
 | `IVI_LANGFUSE_ENABLED`, `IVI_LANGFUSE_HOST`, `IVI_LANGFUSE_PUBLIC_KEY`, `IVI_LANGFUSE_SECRET_KEY` | Необязательные метрики в локальном Langfuse. [Подробности](docs/LANGFUSE_LOCAL.md) |
 | `IVI_LANGFUSE_CONTENT=1` | Содержательная трасса планировщика на локальном стенде. По умолчанию выключена. [Режим разработки](docs/LANGFUSE_LOCAL.md#содержательные-трассы-планировщика) |
 | `IVI_RATING_PRIOR` | `catalog` (по умолчанию) или `bayes`. Режим сглаженного рейтинга. [Подробности](docs/SEARCH.md) |
-| `IVI_LLM_ENABLED`, `IVI_LLM_MODEL`, `IVI_LLM_PROVIDER` | Агентский цикл через RouterAI, по умолчанию выключен (`0`). [Агентский цикл](docs/ARCHITECTURE.md#агентский-цикл-и-ответы-по-источникам) |
-| `IVI_PLANNER`, `IVI_PLANNER_*`, `DEEPSEEK_API_KEY`, `ROUTERAI_API_KEY` | Планировщик на LLM. [Подробности](docs/PLANNER.md) |
+| `IVI_LLM_ENABLED`, `IVI_LLM_MODEL`, `IVI_LLM_PROVIDER` | Агентский цикл, по умолчанию выключен (`0`). Пока работает через RouterAI, перенос на DeepSeek — T-0049. [Агентский цикл](docs/ARCHITECTURE.md#агентский-цикл-и-ответы-по-источникам) |
+| `IVI_PLANNER`, `IVI_PLANNER_*`, `DEEPSEEK_API_KEY` | Планировщик на LLM, провайдер DeepSeek (`IVI_PLANNER_KEY_PROXY=1` при подстановке ключа прокси). [Подробности](docs/PLANNER.md) |
+| `IVI_SONGS_PATH`, `IVI_SONG_LYRICS_DIR`, `IVI_SONG_VECTORS` | Индекс песен (`data/film_songs.jsonl`), тексты `<id>.md` или `<id>.txt` (`data/song_lyrics/`) и векторы BGE-M3 (`data/film_songs.vectors.npz`). Без файлов поиск по песням не срабатывает. [Поиск по песням](docs/ARCHITECTURE.md#поиск-по-песням) |
 | `IVI_EVAL_SCENES` | Путь к индексу FTS5 для прогона `eval.seans:SeansAgent`, по умолчанию `data/scenes.db` |
 | `IVI_ENRICH_EXTERNAL` | Разрешает сеть внешнему коннектору обогащения. По умолчанию выключен |
-| `ROUTERAI_API_KEY` | Агентский цикл, планировщик и профили `research` в `compose.yaml` (`embedding-probe`, `router-pilot`). Шаблон — `.env.example` |
+| `ROUTERAI_API_KEY` | Запасной провайдер: агентский цикл до T-0049, планировщик только при `IVI_PLANNER_PROVIDER=routerai`, профили `research` в `compose.yaml` (`embedding-probe`, `router-pilot`). Шаблон — `.env.example` |
 
 Проверки.
 
@@ -91,7 +92,7 @@ python -m eval.run_eval --split dev --out eval/results/my-exp.json
 python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/results/my-seans.json
 ```
 
-`pytest` собирает 1 213 тестов. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
+`pytest` собирает 1 458 тестов. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
 
 ### Кадры и эмоциональная дуга
 
@@ -105,14 +106,14 @@ IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build -
 
 ### Планировщик LLM
 
-В репозитории два независимо включаемых LLM-слоя. Агентский цикл (`IVI_LLM_ENABLED=1`, раздел «Запуск») выбирает действие и источник и проверяет ответ по найденным фактам. Когда он выключен, не дал плана или передаёт ход локальному поиску, реплика попадает в `SessionSearch.search`, где её разбирает планировщик T-0040 (`IVI_PLANNER`). Чтобы оставить только агентский цикл при общем ключе RouterAI, задайте `IVI_PLANNER=off`.
+В репозитории два независимо включаемых LLM-слоя. Агентский цикл (`IVI_LLM_ENABLED=1`, раздел «Запуск») выбирает действие и источник и проверяет ответ по найденным фактам. Когда он выключен, не дал плана или передаёт ход локальному поиску, реплика попадает в `SessionSearch.search`, где её разбирает планировщик T-0040 (`IVI_PLANNER`). Чтобы оставить только агентский цикл, задайте `IVI_PLANNER=off`.
 
-Диалоговый поиск разбирает реплику моделью DeepSeek напрямую или через RouterAI: модель составляет план (до трёх ходов), код проверяет его по справочникам каталога, исполняет инструменты и ранжирует взвешенным RRF. Без ключа, при отказе или таймауте модели сервер использует прежний локальный разбор. Ключ берётся только из окружения или локального `.env`, который исключён из Git. Критерий приёмки T-0040 достигнут частично ([результаты](docs/EXPERIMENTS.md#планировщик-llm-против-локального-разбора-t-0040)). [Маршрут запроса](docs/ARCHITECTURE.md#маршрут-запроса-через-планировщик-llm-t-0040) · [Схема, проверка и ограничения](docs/PLANNER.md)
+Диалоговый поиск разбирает реплику моделью DeepSeek через официальный API (RouterAI — запасной клиент): модель составляет план (до трёх ходов), код проверяет его по справочникам каталога, исполняет инструменты и ранжирует взвешенным RRF. Без ключа, при отказе или таймауте модели сервер использует прежний локальный разбор. Ключ берётся только из окружения или локального `.env`, который исключён из Git. Критерий приёмки T-0040 достигнут частично ([результаты](docs/EXPERIMENTS.md#планировщик-llm-против-локального-разбора-t-0040)). [Маршрут запроса](docs/ARCHITECTURE.md#маршрут-запроса-через-планировщик-llm-t-0040) · [Схема, проверка и ограничения](docs/PLANNER.md)
 
 | Переменная | Значение |
 |---|---|
 | `IVI_PLANNER` | `auto` по умолчанию: LLM при наличии ключа. `off` — только локальный разбор. `on` — без ключа каждый запрос уходит в локальный разбор с причиной `no_api_key` |
-| `DEEPSEEK_API_KEY` или `ROUTERAI_API_KEY` | ключ провайдера; `IVI_PLANNER_PROVIDER=deepseek\|routerai` выбирает провайдера явно (по умолчанию DeepSeek при наличии его ключа) |
+| `DEEPSEEK_API_KEY` | ключ DeepSeek, основного провайдера. `ROUTERAI_API_KEY` с `IVI_PLANNER_PROVIDER=routerai` включает запасной клиент; без явного выбора DeepSeek берётся при наличии его ключа или `IVI_PLANNER_KEY_PROXY=1` |
 | `IVI_PLANNER_KEY_PROXY=1` | ключ DeepSeek подставляет прокси среды; клиент шлёт заглушку `proxy-injected` |
 | `IVI_PLANNER_MODEL` | модель, по умолчанию `deepseek-flash` для DeepSeek и `deepseek/deepseek-v4-flash` для RouterAI |
 | `IVI_PLANNER_EFFORT`, `IVI_PLANNER_MAX_TOKENS` | `reasoning_effort` DeepSeek (`low` по умолчанию) и лимит токенов ответа (1500) |
@@ -158,10 +159,11 @@ IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build -
 | `ivi_agent/mood.py`, `film_tone.py`, `emotion_model.py` | профили тона `mood-text-v2` для 5 000 позиций, подробные профили 14 фильмов, необязательная модель RuBERT-tiny2 |
 | `ivi_agent/credits.py`, `cast_runtime.py` | индекс актёров и длительности, сборка `data/cast_runtime.ivi.jsonl.gz` → `docs/CAST_ENRICHMENT.md` |
 | `ivi_agent/scene_search.py`, `scene_vectors.py`, `plot_search.py` | FTS5 по репликам, необязательные индексы E5 для сцен и синопсисов |
+| `ivi_agent/songs.py`, `songs_hash.py` | поиск фильма по строке песни: полный текст `data/song_lyrics/`, хэши `data/film_songs.jsonl`, необязательные векторы → `docs/ARCHITECTURE.md#поиск-по-песням` |
 | `ivi_agent/bge_retrieval.py` | кандидаты BGE-M3 с источником и пометкой «по смыслу» (индекс — `eval/bge_index.py`) |
 | `ivi_agent/rating_prior.py`, `rotten_tomatoes.py` | сглаженный рейтинг Иви, оценки Rotten Tomatoes → `docs/SEARCH.md` |
 | `ivi_agent/ivi_scrape.py`, `validate_data.py`, `validate_records.py` | чтение снимка Иви, аудит локальных данных, схемы runtime-файлов |
-| `ivi_agent/agent_loop.py`, `router_client.py` | агентский цикл: план действия, проверка источников, один повтор поиска, клиент RouterAI (`IVI_LLM_ENABLED`) |
+| `ivi_agent/agent_loop.py`, `router_client.py` | агентский цикл: план действия, проверка источников, один повтор поиска, клиент RouterAI (`IVI_LLM_ENABLED`, перенос на DeepSeek — T-0049) |
 | `ivi_agent/planner/` | LLM-планировщик: `schema`, `prompts`, `llm`, `validate`, `tools`, `loop` (цикл до трёх ходов), `router` (резервный путь), `fusion` и `ranking` (взвешенный RRF), `testing` → `docs/PLANNER.md` |
 | `ivi_agent/server.py`, `deployment.py`, `langfuse_local.py` | HTTP API, отпечаток сборки и готовность, локальные метрики → `docs/LANGFUSE_LOCAL.md` |
 | `frontend/` | витрина «Сеанс» (React 19, Vite 7), браузерные проверки в `frontend/tests/` |
@@ -171,7 +173,7 @@ IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build -
 | `data/` | каталог `ivi.db`, обогащение, составы, профили тона, снимок Иви `ivi_scrape/`, Rotten Tomatoes, демовыборка кадров → `docs/DATA.md` |
 | `subtitles/` | манифест и 712 SRT |
 | `scripts/ivi_scrape/`, `scripts/rt_ratings/` | сборщики данных Иви и Rotten Tomatoes (с сетью) |
-| `tests/` | тесты Python (1 213) |
+| `tests/` | тесты Python (1 458) |
 | `tasks/` | реестр задач → `tasks/README.md` |
 | `Dockerfile`, `compose.yaml`, `compose.bge.yaml`, `compose.langfuse-local.yaml` | сборка и профили запуска |
 | `docs/DECISIONS.md` | **журнал выбранных решений и почему** |

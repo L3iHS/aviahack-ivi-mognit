@@ -6,12 +6,12 @@
 
 | Файл | Назначение |
 |---|---|
-| `schema.py` | Pydantic-схема `AgentStep`, типы и описания аргументов десяти инструментов. `json_schema()` помечает поля, которые модель указывает явно |
+| `schema.py` | Pydantic-схема `AgentStep`, типы и описания аргументов одиннадцати инструментов. `json_schema()` помечает поля, которые модель указывает явно |
 | `contract.py` | Правила применения инструментов, отказы, справка и версии контракта и промпта |
 | `prompts.py` | Системный промпт (роль, описания из контракта, справочники каталога, примеры `EXAMPLES`) и `build_messages(...)` |
 | `llm.py` | Клиенты `DeepSeekClient` (основной) и `RouterAIClient`, `LLMResult`, `LLMError`, `client_from_env()`, `planner_mode_from_env()` |
 | `validate.py` | `parse_step`, `CatalogDictionary`, `validate_step` → `ValidatedStep`, `infer_kinds` |
-| `tools.py` | `Tools`: исполнители десяти инструментов поверх индексов `SessionSearch`, `ToolResult` |
+| `tools.py` | `Tools`: исполнители одиннадцати инструментов поверх индексов `SessionSearch`, `ToolResult` |
 | `loop.py` | `AgentLoop`: цикл до трёх ходов, наблюдения, слияние, открытая подборка, ответ и трасса; `PlannerFailure` |
 | `router.py` | `PlannerRouter`: цикл или резервный `SessionSearch.search(..., use_planner=False)`; `planner_settings()`, `router_from_env()`, `planner_status()` |
 | `fusion.py` | `rrf_fuse` — взвешенный RRF (`k = 60`) |
@@ -148,6 +148,17 @@
 | `tool` | `scene_exact` | явно, значение по умолчанию `"scene_exact"` | Имя инструмента |
 | `quote` | `string` | явно | Дословная подстрока реплики зрителя с цитатой из фильма |
 
+### `song_lyric`
+Строка или название песни, которая звучит в фильме. Ищет по индексу песен из фильмов каталога (T-0048). Выбирай, когда зритель цитирует песню или говорит, что в фильме пели или звучала песня. Можно вызвать вместе со scene_exact для той же строки. Слова песни не переносятся в условия каталога.
+Проверка. empty_query / quote_not_in_utterance — убрать неподтверждённую цитату.
+
+| Поле | Тип и значения | Обязательность для модели | Назначение |
+|---|---|---|---|
+| `id` | `string` | явно | Короткий идентификатор вызова в пределах хода: c1, c2, … |
+| `source` | `string` | явно | Дословный фрагмент реплики или истории. При refine и discuss допустима пустая строка для условий из контекста. |
+| `tool` | `song_lyric` | явно, значение по умолчанию `"song_lyric"` | Имя инструмента |
+| `quote` | `string` | явно | Дословная подстрока реплики зрителя: слова или название песни без рамки вопроса |
+
 ### `title_lookup`
 Названный зрителем фильм или сериал. Ищет конкретное произведение и тёзок. Используй при названном произведении или исключении конкретного названия. При восстановлении названия по сюжету выбирай сюжетные инструменты.
 Проверка. empty_query / out_of_range — убрать вызов с пустым или слишком длинным названием. Для одноимённых работ используется год.
@@ -199,8 +210,8 @@ validated = validate_step(step, query, dictionary, selection_uids=uids, history=
 
 ### Провайдеры
 
-- **DeepSeek** (по умолчанию): `POST https://api.deepseek.com/chat/completions`, модель `deepseek-flash`, `response_format={"type":"json_object"}`. Строгий `json_schema` не поддержан, поэтому JSON Schema плана добавляется в системное сообщение (копия, входной список не меняется), а ответ проверяет Pydantic. `temperature=0`, `max_tokens=1500`, `reasoning_effort=low`. `reasoning_content` игнорируется. DeepSeek не возвращает стоимость, поэтому `cost_rub=None`. Вызов занимает около 9 тыс. входных токенов (справочники и схема в системном сообщении) и около 1,5 с (прогоны eval).
-- **RouterAI**: `https://routerai.ru/api/v1`, `response_format=json_schema` strict, `reasoning` отключён. Стоимость берётся из `usage.cost` или эндпоинта `generation` (не дольше 1 с, при сбое `None`). В сравнении T-0040 этот клиент не использовался.
+- **DeepSeek** (основной провайдер проекта, [D15](DECISIONS.md#d15-llm-провайдер--официальный-deepseek-api)): `POST https://api.deepseek.com/chat/completions`, модель `deepseek-flash`, `response_format={"type":"json_object"}`. Строгий `json_schema` не поддержан, поэтому JSON Schema плана добавляется в системное сообщение (копия, входной список не меняется), а ответ проверяет Pydantic. `temperature=0`, `max_tokens=1500`, `reasoning_effort=low`. `reasoning_content` игнорируется. DeepSeek не возвращает стоимость, поэтому `cost_rub=None`. Вызов занимает около 9 тыс. входных токенов (справочники и схема в системном сообщении) и около 1,5 с (прогоны eval).
+- **RouterAI** (запасной клиент, только при `IVI_PLANNER_PROVIDER=routerai`): `https://routerai.ru/api/v1`, `response_format=json_schema` strict, `reasoning` отключён. Стоимость берётся из `usage.cost` или эндпоинта `generation` (не дольше 1 с, при сбое `None`). В сравнении T-0040 этот клиент не использовался.
 
 ## Проверка плана
 

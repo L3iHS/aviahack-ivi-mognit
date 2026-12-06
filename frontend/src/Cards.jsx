@@ -42,6 +42,7 @@ function Meta({ item, compact = false }) {
 
 function summary(hit) {
   const reason = hit.reasons?.find(r => r.kind === 'still') || hit.reasons?.find(r => r.kind !== 'caveat') || hit.reasons?.[0];
+  if (reason?.kind === 'song') return 'Песня «' + reason.song_title + '»' + (reason.artist ? ' · ' + reason.artist : '');
   if (reason?.kind === 'scene') return reason.match_kind === 'semantic'
     ? 'Похожий по смыслу фрагмент субтитров' : 'Найден фрагмент субтитров по запросу';
   return reason?.text;

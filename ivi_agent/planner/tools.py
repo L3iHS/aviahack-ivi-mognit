@@ -23,17 +23,18 @@ from .. import bge_retrieval
 from ..discussion import answer_discussion, discussion_kind
 from ..query import _MOODS
 from ..session_search import requires_verbatim_quote
+from ..songs import song_reason
 from ..text import stems
 from ..types import Constraints, Hit, QueryPlan, Reason
 from .fusion import rrf_fuse
 from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
-                     SceneDense, SceneExact, TitleLookup, ToneProfile)
+                     SceneDense, SceneExact, SongLyric, TitleLookup, ToneProfile)
 
 if TYPE_CHECKING:
     from ..session_search import SessionSearch
 
 # Инструменты, которые ищут кандидатов по тексту реплики (определяют пул кандидатов).
-RETRIEVAL_TOOLS = frozenset({"title_lookup", "catalog_text", "plot_dense", "scene_exact", "scene_dense"})
+RETRIEVAL_TOOLS = frozenset({"title_lookup", "catalog_text", "plot_dense", "scene_exact", "scene_dense", "song_lyric"})
 # Жанры, которые локальный разбор связывает с настроением (`query._MOODS`, мягкое предпочтение `soft_genres`).
 _TONE_MOODS = {"cozy": "уютное", "funny": "смешное", "tense": "захватывающее", "heavy": "трогательное",
                "romantic": "романтичное"}
@@ -109,7 +110,7 @@ def duration_reason(runtime: dict) -> Reason:
 
 
 class Tools:
-    """Исполнители десяти инструментов `schema.ToolCall` поверх одного `SessionSearch`."""
+    """Исполнители одиннадцати инструментов `schema.ToolCall` поверх одного `SessionSearch`."""
 
     def __init__(self, session: SessionSearch):
         self.session = session
@@ -327,6 +328,33 @@ class Tools:
         return SceneReason("scene", text, f"subtitles:{scene.source}", scene.source_url,
                            scene.start_ms, scene.end_ms, scene.time_label, scene.release,
                            scene.manifest_ref, scene.match_kind, scene.uid, scene.srt_file, scene.sha256)
+
+    def _song_lyric(self, call: SongLyric, ctx: ToolContext) -> ToolResult:
+        """Песня из фильма по цитате или названию (T-0048). Модель уже решила, что это песня, поэтому
+        действуют пороги для явного признака песни."""
+        songs = getattr(self.session, "songs", None)
+        if not songs:
+            raise ToolUnavailable("Индекс песен недоступен.")
+        found = songs.search(call.quote, cue=True, encoder=getattr(self.session, "bge_index", None))
+        universe = self._universe(ctx)
+        uids, reasons = [], {}
+        # Модель уже сочла фрагмент песней, поэтому и слабое совпадение идёт кандидатом в общий RRF.
+        for match in found.matches if found.status in ("match", "weak") else ():
+            uid = match.song.uid
+            if uid not in self.session.items or uid not in universe:
+                continue
+            if uid not in reasons:
+                uids.append(uid)
+            reasons.setdefault(uid, []).append(song_reason(match))
+        extra = {"note": found.status}
+        if uids:
+            first = reasons[uids[0]][0]
+            extra["message"] = (f"Песня «{first.song_title}» звучит в фильме «{self.session.items[uids[0]].title}»."
+                                if first.verified else
+                                f"Песня «{first.song_title}» связана с фильмом «{self.session.items[uids[0]].title}», "
+                                "но эта связь пока не подтверждена источниками.")
+        status = "ok" if uids else "not_found"
+        return ToolResult(call.tool, call.id, uids, reasons, status=status, extra=extra)
 
     def _scene_exact(self, call: SceneExact, ctx: ToolContext) -> ToolResult:
         scene_index = self.session.scene

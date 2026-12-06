@@ -319,6 +319,8 @@ dialog.discussion:not([open]) { display: none; }
 .src a { color: inherit; text-decoration: none; }
 .src a:focus-visible { color: var(--accent-text); text-decoration: underline; text-underline-offset: .15em; }
 @media (hover: hover) { .src a:hover { color: var(--accent-text); text-decoration: underline; text-underline-offset: .15em; } }
+.song-badge { display: inline-block; margin-bottom: .2rem; padding: .05rem .45rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .74rem; letter-spacing: .02em; }
+.song-line { margin: .3rem 0 0; padding-left: .6rem; border-left: 2px solid var(--line); font-style: italic; }
 .src small, .tile-still small { display: block; margin-top: .12rem; color: var(--muted); font-size: .8rem; line-height: 1.4; }
 .film-assistant, .film-discussion { --assistant-size: 2.75rem; --assistant-glyph: 1.6rem; }
 .film-assistant { align-self: flex-start; }
