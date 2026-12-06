@@ -1,13 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { safeUrl } from './search';
 import { ArcDisclosure, ArcPreview, Reason, StillImage, stillUrl } from './Evidence';
 import Discussion, { aboutItem, BotIcon } from './Discussion';
 
 export function Modal({ title, drawer, children, close, cancel = close, className = '' }) {
   const ref = useRef(null);
-  useEffect(() => {
+  const heading = useRef(null);
+  useLayoutEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
+    heading.current.autofocus = true;
     dialog.showModal();
     return () => {
       dialog.close();
@@ -16,7 +18,7 @@ export function Modal({ title, drawer, children, close, cancel = close, classNam
   }, []);
   return <dialog ref={ref} className={[drawer ? 'drawer' : 'sheet', className].join(' ')} aria-label={title}
     onCancel={e => { e.preventDefault(); cancel(); }} onClick={e => { if (e.target === ref.current) close(); }}>
-    <div className="sheet-in"><header className="sheet-top"><span className="sheet-label">{title}</span>
+    <div className="sheet-in"><header className="sheet-top"><h2 className="sheet-label" tabIndex={-1} ref={heading}>{title}</h2>
       <button className="close" type="button" aria-label="Закрыть" onClick={close}>×</button></header>{children}</div>
   </dialog>;
 }
