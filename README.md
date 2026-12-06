@@ -25,6 +25,14 @@ python3 -m eval.bge_http --url http://127.0.0.1:8765
 
 Запись `COMPOSE_FILE=compose.yaml:compose.bge.yaml` в локальном `.env` выбирает этот профиль для следующих обычных `docker compose up`. Готовность подтверждает `modes.bge_m3=active` в `/api/health`. Команды подготовки и проверки корпуса приведены в описании пилота. [Полный индекс и измерения](tasks/T-0023-semantic-retrieval-comparison.md) · [Поиск в браузере](http://127.0.0.1:8765/)
 
+Базовый образ включает `data/film_songs.jsonl`: заполненные хэши доступны общему поиску без текстов песен. Чтобы подключить локальный индекс из `build/song-index/` (или `IVI_SONGS_DIR`) без пересборки образа, добавьте профиль песен:
+
+```bash
+docker compose -f compose.yaml -f compose.songs.yaml up -d --wait seans
+```
+
+Каталог должен уже существовать и содержать `film_songs.jsonl`; необязательные `song_lyrics/` и `film_songs.vectors.npz` лежат рядом. Он монтируется только для чтения. Для векторного поиска добавьте также `-f compose.bge.yaml`. [Подготовка данных песен](docs/SONGS_DATA.md#подключение-к-docker)
+
 LLM-провайдер проекта — официальный API DeepSeek (`https://api.deepseek.com`, решение [D15](docs/DECISIONS.md#d15-llm-провайдер--официальный-deepseek-api)). Чтобы включить планировщик, создайте локальный `.env` по [примеру](.env.example) и укажите `DEEPSEEK_API_KEY`. В среде, где ключ подставляет прокси, вместо ключа задайте `IVI_PLANNER_KEY_PROXY=1`. Затем пересоздайте контейнер командой выше. Агентский цикл с ответами по источникам (`IVI_LLM_ENABLED=1`) в текущем коде ещё вызывает RouterAI и требует `ROUTERAI_API_KEY`. Перенос цикла на DeepSeek — [T-0049](tasks/T-0049-agent-loop-deepseek-official.md). `IVI_LLM_MODEL` и `IVI_LLM_PROVIDER` задают маршрут цикла. Режим и маршрут видны в поле `assistant` ответа `/api/health`. В каждом ответе `/api/search` поле `assistant_mode` показывает фактически использованный режим.
 
 Ключ читает только сервер. В режиме модели провайдер получает текущий запрос, недавние реплики той же подборки и короткие фрагменты выбранных источников. Поиск по каталогу, векторам и дорожкам выполняется локально. При `IVI_LLM_ENABLED=0` или недоступности модели работают локальный поиск и ответы по карточкам. Обычный запуск и тесты не требуют ключа. [Агентский цикл](docs/ARCHITECTURE.md#агентский-цикл-и-ответы-по-источникам)
@@ -78,6 +86,7 @@ python -m ivi_agent.server --port 8765
 | `IVI_RATING_PRIOR` | `catalog` (по умолчанию) или `bayes`. Режим сглаженного рейтинга. [Подробности](docs/SEARCH.md) |
 | `IVI_LLM_ENABLED`, `IVI_LLM_MODEL`, `IVI_LLM_PROVIDER` | Агентский цикл, по умолчанию выключен (`0`). Пока работает через RouterAI, перенос на DeepSeek — T-0049. [Агентский цикл](docs/ARCHITECTURE.md#агентский-цикл-и-ответы-по-источникам) |
 | `IVI_PLANNER`, `IVI_PLANNER_*`, `DEEPSEEK_API_KEY` | Планировщик на LLM, провайдер DeepSeek (`IVI_PLANNER_KEY_PROXY=1` при подстановке ключа прокси). [Подробности](docs/PLANNER.md) |
+| `IVI_SONGS_DIR` | Каталог хоста для `compose.songs.yaml`, по умолчанию `./build/song-index`; должен содержать `film_songs.jsonl` |
 | `IVI_SONGS_PATH`, `IVI_SONG_LYRICS_DIR`, `IVI_SONG_VECTORS` | Индекс песен (`data/film_songs.jsonl`), тексты `<id>.md` или `<id>.txt` (`data/song_lyrics/`) и векторы BGE-M3 (`data/film_songs.vectors.npz`). Без файлов поиск по песням не срабатывает. [Поиск по песням](docs/ARCHITECTURE.md#поиск-по-песням) |
 | `IVI_EVAL_SCENES` | Путь к индексу FTS5 для прогона `eval.seans:SeansAgent`, по умолчанию `data/scenes.db` |
 | `IVI_ENRICH_EXTERNAL` | Разрешает сеть внешнему коннектору обогащения. По умолчанию выключен |

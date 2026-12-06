@@ -58,6 +58,8 @@ from .schema import (LOOP_TURNS, AgentStep, CatalogFilter, CatalogText, DiscussS
                      SceneDense, SceneExact, TitleLookup, ToneProfile, ToolCall, json_schema)
 from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContext, ToolResult, Tools, constraints_of
 
+MARKUP_HINT = ("План противоречит разметке situation и topics. Верни полный исправленный план: обстановка зрителя — "
+               "в tone_profile, темы фильма — в catalog_text и plot_dense, у каждой темы свой вызов.")
 DEFAULT_BUDGET_S = 20.0
 DEFAULT_TIMEOUT_S = 8.0
 PLAN_CACHE = 256
@@ -355,6 +357,8 @@ class AgentLoop:
 
             direct_step = plan_catalog_only(frame.intents, api.dictionary)
         plan_repaired = False
+        markup_repaired = False
+        first_topics: list[str] = []
         carried_hard: list = []
         first: tuple | None = None       # (calls, execution, outcome) первого исполненного хода
         best: tuple | None = None
@@ -456,6 +460,20 @@ class AgentLoop:
                           error=None if validated.usable else "empty_plan")
             record["llm_ms"] = round((perf_counter() - turn_started) * 1000, 1)
             step = validated.step
+            if step.action in ("new_search", "refine"):
+                problems = list(validated.contradictions)
+                kept_topics = {norm(t) for t in step.topics}
+                if first_topics and step.topics:
+                    problems += [f"тема «{t}» из прошлого хода пропала из topics: после нулевой выдачи ослабляют "
+                                 "мягкие условия, а не темы зрителя" for t in first_topics if norm(t) not in kept_topics]
+                if problems:
+                    record["markup_problems"] = problems
+                    if not markup_repaired and turn < turn_limit and perf_counter() < deadline:
+                        markup_repaired = True
+                        record["markup_repair"] = True
+                        observations = [*(observations or []), {"contradictions": problems, "hint": MARKUP_HINT}]
+                        continue
+                first_topics = first_topics or list(step.topics)
             if occasion_enabled:
                 if remembered_occasions and selection and step.action == "new_search":
                     suggestions = {text for match in remembered_occasions if match.id in OCCASIONS
@@ -1058,7 +1076,11 @@ class AgentLoop:
                                 else "Помните ещё несколько слов реплики?")
                 else:
                     question = "Какую ещё деталь сюжета вы помните?"
-            if question:
+            if not question and execution.allowed:
+                question, options = self._dead_end_question(pairs)
+                if question:
+                    clarification = {"question": question, "options": options}
+            elif question:
                 clarification = {"question": question, "options": []}
         message, why_empty = self._message(hits, pairs, execution, clarification)
         if hits and retry and retry["tool"] == "scene_dense" and retry["results"]:
@@ -1114,6 +1136,20 @@ class AgentLoop:
         if outcome.open_selection:
             response_trace["strategy_detail"] = "open_tone_selection"
         return ConversationResult(response, context, interpretation, clarification, suggestions)
+
+    @staticmethod
+    def _dead_end_question(pairs) -> tuple[str, list[str]]:
+        """Пустая выдача по теме, которую каталог не подтвердил, не должна быть тупиком: спрашиваем, что важнее."""
+        topics = []
+        for call, _ in pairs:
+            text = call.query if call.tool in ("catalog_text", "plot_dense") else ""
+            if text.strip() and not (call.tool == "catalog_text" and call.exclude_terms and not call.query.strip()):
+                topics.append(text.strip())
+        if not topics:
+            return "", []
+        topic = " · ".join(dict.fromkeys(topics))[:80]
+        return (f"По запросу «{topic}» в каталоге ничего не нашли. Опишите сюжет другими словами или выберите "
+                "настроение — подберу по нему.", [label for _, label in OPEN_TONES])
 
     def _message(self, hits, pairs, execution, clarification) -> tuple[str, str | None]:
         if clarification:
