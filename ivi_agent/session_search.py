@@ -1319,7 +1319,7 @@ class SessionSearch:
             hits, extra_trace, sources = self._retrieve_story(
                 base.hits, story, eligible, explicit_scene, recall, strict_quote, episode_question, topic=topic,
                 catalogue_source=catalogue_source, route=search_route, retry_focus=retry_focus,
-                stills_allowed=not direct and (scene_intent or visual_request(cleaned)))
+                scene_cue=scene_intent, stills_allowed=not direct and (scene_intent or visual_request(cleaned)))
             stages.update(extra_trace.pop("retrieval"))
             trace = {**base.trace, **extra_trace, "n_after_filters": len(eligible), "retrieval": stages}
 
@@ -1727,7 +1727,7 @@ class SessionSearch:
 
     def _retrieve_story(self, catalogue_hits, story, eligible, explicit_scene, recall, strict_quote,
                         episode_question=False, *, recovered_quote="", topic=None, catalogue_source="catalog_text",
-                        route="", retry_focus="", stills_allowed=False):
+                        route="", retry_focus="", scene_cue=False, stills_allowed=False):
         lookup = retry_focus or story
         requested = set(stems(lookup))
         started = perf_counter()
@@ -1776,7 +1776,7 @@ class SessionSearch:
             self.bge_index, lookup, eligible, self.items, self.movie_ids, strict_quote=strict_quote,
             episode_only=episode_question, topic=topic, synopsis_only=route == "plot", query_vector=query_vector)
         hits, sources = self._combine(catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic,
-                                      catalogue_source=catalogue_source)
+                                      catalogue_source=catalogue_source, scene_cue=scene_cue)
         if check_stills:
             frames, stages["stills_bge"] = self.stills.search(self.bge_index, lookup, eligible, query_vector=query_vector)
             by_uid = {hit.item.uid: hit for hit in hits}
@@ -1791,7 +1791,7 @@ class SessionSearch:
                       "scene_vector_search": vector_status, "retrieval": stages}, sources
 
     def _combine(self, catalogue_hits, plots, scenes, dense, facts, recall, explicit_scene, semantic=(), *,
-                 catalogue_source="catalog_text"):
+                 catalogue_source="catalog_text", scene_cue=False):
         """Attach the evidence of every retriever and return its ranked candidate list.
 
         Returns the hits (catalogue order, then new candidates) and ``{source: [uid, …]}``; each
@@ -1809,8 +1809,10 @@ class SessionSearch:
                                          "catalog:synopsis", item.url))
             sources.setdefault("plot_lexical" if match.match_kind == "lexical" else "plot_dense", []).append(match.uid)
 
-        # Without an explicit scene request, subtitles only explain titles found elsewhere.
-        attach_only = not explicit_scene and bool(hits or facts)
+        # Subtitles are evidence for a quote or a described scene. A bare list of themes («X и Y») or a
+        # story without such a cue matches common words in unrelated dialogue, so subtitles only explain
+        # titles that the catalogue, synopses or facts already found, and never become candidates alone.
+        attach_only = not (explicit_scene or scene_cue)
         for stream, dense_stream in ((scenes, False), (dense, True)):
             seen = set()
             for scene in stream:

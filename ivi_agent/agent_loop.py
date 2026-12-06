@@ -23,6 +23,7 @@ MAX_FACTS = 12
 MAX_TURNS_FOR_MODEL = 3
 MAX_CARDS_FOR_MODEL = 8
 MODEL_BUDGET_SECONDS = 16
+EMPTY_QUESTION = "Какие слова в реплике идут подряд? Можно прислать короткий фрагмент."
 
 
 def _object(**fields):
@@ -41,9 +42,10 @@ _STRING = {"type": "string"}
 _INTEGER = {"type": "integer"}
 _BOOLEAN = {"type": "boolean"}
 _TONE = _object(tone=_enum(TONES), part=_enum(PARTS), excluded=_BOOLEAN, source=_STRING)
+SOURCE_ABOUT = ("film", "viewer", "none")
 PLAN_SCHEMA = _object(
-    operation=_enum(OPERATIONS), route=_enum(ROUTES), source=_STRING, title=_STRING,
-    situation=_STRING, goal=_STRING, tones=_array(_TONE), ranks=_array(_INTEGER), question=_STRING,
+    operation=_enum(OPERATIONS), route=_enum(ROUTES), source=_STRING, source_about=_enum(SOURCE_ABOUT),
+    title=_STRING, situation=_STRING, goal=_STRING, tones=_array(_TONE), ranks=_array(_INTEGER), question=_STRING,
 )
 REVIEW_SCHEMA = _object(
     status=_enum(("supported", "retry", "unknown")),
@@ -60,24 +62,40 @@ operation=clarification. Не задавай вопрос, если можно �
 Если зритель только выражает непонимание предыдущего ответа, уточни, что пояснить. Не пересчитывай подборку.
 Выбирай out_of_scope только при явно выраженной цели вне поиска и обсуждения кино.
 Короткие обрывки разговорной речи могут быть словами персонажа даже без кавычек, вводной фразы и точного порядка слов.
+Но короткая фраза о том, кто пишущий и что он делает («я …», «мы …»), без пожелания остаётся обстановкой зрителя: это
+operation=search, route=mood и situation, а не реплика и не вопрос зрителю.
 Если после вопроса о реплике зритель приводит новые слова, ищи по этому фрагменту и сохраняй прежние условия о фильме.
 Одно обычное слово как ответ без контекста может быть неоднозначным: спроси, что зритель хочет добавить.
-Для operation=search выбери route:
-catalogue для жанров, персон, года и числовых условий; title для названия; plot для сюжета и тем всего произведения;
-scene для описания фрагмента; quote для точных слов, по которым ищут реплику или источник диалога;
+Для operation=search разложи сообщение на непересекающиеся части и выбери route.
+Обстановка зрителя (situation): что он сам делает, где он, с кем, когда, чем занят, кто он по профессии, что ест и пьёт,
+как едет или ждёт; чаще всего это первое лицо («я», «мы», «сидим», «едем», «жду») и описание быта. Это не сюжет фильма,
+даже если слова похожи на тему кино: фильм не пересказывает то, как зритель проводит вечер. Желание (goal): какое впечатление
+или повод нужен («расслабиться», «что-нибудь интересное», «на двоих»). Тема или событие фильма (source): о чём должен быть фильм
+или что в нём происходит. Эти части не смешивай: «еду в такси, хочу про гонки» — situation «еду в такси», source «про гонки».
+Перед выбором route реши, о чём source: source_about=film, если source описывает фильм (тему, событие, героев, реплику);
+viewer — если описывает самого зрителя; none — если source пуст.
+catalogue для жанров, персон, года и числовых условий; title для названия;
+plot для темы или сюжета всего произведения («про гонки», «про любовь и предательство»); scene для описания события или фрагмента,
+которое происходит в фильме; quote для точных слов, по которым ищут реплику или источник диалога;
 Если фраза в кавычках — часть описанного события, выбери scene и сохрани действие вместе с этой фразой.
 episode для вопроса в какой серии что происходит;
-mood для желаемого впечатления или обстоятельств зрителя, если он ищет что посмотреть.
-Описание собственных переживаний и телесных ощущений может выражать ситуацию зрителя без явной просьбы или названия эмоции.
-Поле source содержит текст для поиска по plot, scene, episode, quote или смешанному mood с сюжетным пожеланием.
+mood для желаемого впечатления или обстоятельств зрителя, если он ищет что посмотреть. Выбирай mood, когда в сообщении
+нет описания фильма: только обстановка и открытое желание («интересное», «что-нибудь посмотреть»). Тогда source пуст,
+source_about=none, situation и goal скопированы, tones пусты, если тон не назван.
+Не используй plot и scene, если source описывает действия, обстановку или профессию самого зрителя.
+Если зритель называет и обстановку, и тему фильма, выбери mood: situation — обстановка, source — только тема
+(без обстановки и без слов о впечатлении), source_about=film.
+Несколько тем («X и Y», «X, Y и Z», «X или Y») — это одно условие: source содержит все названные темы целиком,
+ни одну не отбрасывай, не заменяй обобщением и не придумывай между ними связный сюжет.
+Поле source содержит текст для поиска по plot, scene, episode, quote или mood с темой фильма.
 Копируй точный фрагмент нового сообщения, без обрамления вопроса и внешних условий. Цифры, отрицания и имена внутри цитаты сохраняй.
 title — точное название, если пользователь его назвал для title, episode, scene или quote. Год, страну, жанр, актёров, длительность,
 запреты и пожелания сортировки не включай в source, title, situation, goal или tones: сервер прочитает их из оставшегося текста.
-situation — обстоятельства зрителя, включая косвенные или разговорные. goal — что зритель хочет получить от просмотра.
 Для situation и goal дословно скопируй точные подстроки message, как для цитаты. Пересказ этих полей не нужен.
-tones — подтверждённые желаемые впечатления и исключения, в том числе неявно выраженные в goal. source — точный фрагмент нового сообщения,
-включая его отрицание. Не считай настроение героя желаемым настроением зрителя и не выдумывай эффект из одной ситуации.
-Если желаемый эффект открыт, передай situation и пустые tones. Подборка предложит варианты разных тонов и даст уточнить.
+tones — подтверждённые желаемые впечатления и исключения, в том числе неявно выраженные в goal. Описание собственных
+переживаний и телесных ощущений тоже выражает ситуацию зрителя. Не считай настроение героя желаемым настроением зрителя
+и не выдумывай эффект из одной ситуации. Если желаемый эффект открыт, передай situation и пустые tones.
+Подборка предложит варианты разных тонов и даст уточнить.
 Тоны: cozy спокойный/уютный, tense напряжённый, funny смешной, romantic романтичный, dynamic динамичный, dark мрачный,
 touching трогательный, thoughtful вдумчивый, heavy эмоционально тяжёлый. whole означает весь фильм.
 Строковые поля, которые не относятся к действию, оставь пустыми; списки — пустыми."""
@@ -111,6 +129,34 @@ def _overlap(first: str, second: str) -> bool:
     return bool(first and second and (first in second or second in first))
 
 
+_TOPIC_INTRO = re.compile(r"^(?:про|о|об|обо)\s+", re.IGNORECASE)
+
+
+def _topic_in(text: str) -> str:
+    """The subject the viewer names inside a wish («хочу про гонки» → «гонки»), by the grammar of the request."""
+    for span in detect_viewer_intent(text).spans:
+        if span.role == "plot_property":
+            return _TOPIC_INTRO.sub("", span.text.strip(), count=1).strip(" ,;")
+    return ""
+
+
+_LIST_TAIL = re.compile(r"^(?:\s*,\s*[^,\d]+?)*\s+(?:и|или)\s+[^\s,\d]+(?:\s+[^\s,\d]+)?$", re.IGNORECASE)
+
+
+def _whole_enumeration(query: str, focus: str, others) -> str:
+    """Widen a topic to the whole list the viewer named, so no coordinated theme is lost.
+
+    A model may copy «гонки» out of «про гонки и такси». The request grammar knows the extent of the subject,
+    so the focus grows by a trailing «, Y и Z» tail; anything that could be another condition keeps the focus."""
+    topic = _topic_in(query)
+    if not topic.startswith(focus) or topic == focus or topic not in query:
+        return focus
+    tail = topic[len(focus):]
+    if _LIST_TAIL.match(tail) and not any(_overlap(tail, other) for other in others if other):
+        return topic
+    return focus
+
+
 @dataclass(frozen=True)
 class Plan:
     operation: str
@@ -135,6 +181,13 @@ def parse_plan(data, query, count):
     if operation != "search":
         return Plan(operation, SearchIntent("catalogue"), tuple(dict.fromkeys(ranks)), question)
     focus, title, situation, goal = (_span(query, data.get(field, "")) for field in ("source", "title", "situation", "goal"))
+    about = data.get("source_about", "film" if focus else "none")
+    if about not in SOURCE_ABOUT:
+        raise ModelUnavailable("invalid_plan")
+    # A description of what the viewer is doing is not a film's plot. Search the catalogue for the viewer's
+    # wish instead of matching their own words against synopses and dialogue.
+    if route in {"plot", "scene", "episode"} and focus and (about == "viewer" or _overlap(focus, situation)):
+        route, situation, focus = "mood", situation or (focus if about == "viewer" else ""), ""
     anchored = {"plot", "scene", "quote", "episode"}
     if ((route in anchored and len(normalize(focus)) < 2)
             or (route == "title" and not normalize(title))
@@ -159,8 +212,19 @@ def parse_plan(data, query, count):
         if goal and not preferences:
             preferences = [pref for pref in detect_viewer_intent(query).preferences
                            if normalize(pref.text) in normalize(goal)]
-        if any(_overlap(focus, span) for span in (situation, goal, *(tone.text for tone in preferences))):
+        # The viewer's circumstances and wish for an impression are not a subject. A subject named inside the
+        # wish («хочу про гонки») is kept as the film's theme, since no other field carries it.
+        if about == "viewer" and not situation:
+            situation = focus
+        covered = (situation, *(tone.text for tone in preferences))
+        topic = _topic_in(goal) if goal else ""
+        if any(_overlap(focus, span) for span in covered) or about == "viewer":
             focus = ""
+        elif goal and _overlap(focus, goal):
+            focus = topic
+        focus = focus or topic
+    if route in {"plot", "mood"} and focus:
+        focus = _whole_enumeration(query, focus, (situation, *(tone.text for tone in preferences)))
     if route == "quote":
         quoted = [next(group for group in match.groups() if group is not None).strip()
                   for match in QUOTED_TEXT.finditer(query)]
@@ -293,7 +357,8 @@ class AgentLoop:
             else:
                 result = self._discuss(query, context, plan, cards, deadline, trace)
         result.response.trace["agent"] = trace
-        return self._ask_after_empty_quote(replace(result, assistant_mode=trace["mode"]))
+        result = self._ask_after_empty_quote(replace(result, assistant_mode=trace["mode"]))
+        return self._ask_after_empty_story(result, trace)
 
     @staticmethod
     def _ask_after_empty_quote(result):
@@ -301,12 +366,32 @@ class AgentLoop:
         exact = trace.get("retrieval", {}).get("synopses", {}).get("status") == "exact_quote_only"
         bare = normalize(result.response.plan.semantic_text) == normalize(result.response.query)
         if bare and exact and trace.get("why_empty") == "no_supported_match":
-            question = "Какие слова в реплике идут подряд? Можно прислать короткий фрагмент."
+            question = EMPTY_QUESTION
             trace["awaiting_detail"] = "quote"
             return replace(result, response=replace(result.response, message=question),
                            context={**result.context, "awaiting": True},
                            clarification={"question": question, "options": []})
         return result
+
+    @staticmethod
+    def _ask_after_empty_story(result, trace):
+        """A story search that found nothing supported is not a dead end.
+
+        The text may describe the viewer rather than a film, or name a theme the catalogue does not hold.
+        With no catalogue filter to blame, ask which of the two it is, so the next message can carry a theme or a mood."""
+        response = result.response
+        plan = response.plan
+        searched = trace.get("operation") != "clarification" and plan.semantic_text and not response.hits
+        if (not searched or result.clarification or result.discussion_kind or response.message == EMPTY_QUESTION
+                or response.trace.get("why_empty") != "no_supported_match" or plan.top_n is not None
+                or not replace(plan.constraints, kinds=set()).is_empty()):
+            return result
+        question = ("По этому описанию ничего не нашлось. Вы описываете фильм или своё настроение и обстановку? "
+                    "Напишите тему или желаемое настроение, и я подберу варианты.")
+        response.trace["asked_after_empty"] = "story"
+        return replace(result, response=replace(response, message=question),
+                       context={**result.context, "turns": [], "awaiting": True},
+                       clarification={"question": question, "options": []})
 
     @staticmethod
     def _resume_quote(search, query, context, previous):

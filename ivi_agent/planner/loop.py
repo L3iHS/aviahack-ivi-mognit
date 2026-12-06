@@ -54,7 +54,8 @@ from .intent_stage import IntentStage, add_intent_interpretation
 from .llm import LLMError
 from .occasion_plan import OCCASION_CALL_ID, add_prompt, make_vote, merge_occasions
 from .rerank import planner_texts, scene_document
-from .schema import (LOOP_TURNS, AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
+from .situation import is_vague_wish, lost_topic_words
+from .schema import (LOOP_TURNS, MAX_CALLS, AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
                      SceneDense, SceneExact, TitleLookup, ToneProfile, ToolCall, json_schema)
 from .tools import NO_SELECTION, RETRIEVAL_TOOLS, SCENES_UNAVAILABLE, ToolContext, ToolResult, Tools, constraints_of
 
@@ -201,6 +202,38 @@ def merge_constraints(items: list[Constraints]) -> Constraints:
             setattr(merged, name, pick(values) if values else None)
         merged.sort = merged.sort or c.sort
     return merged
+
+
+def _topic_text(call) -> str:
+    if call.tool in ("catalog_text", "plot_dense"):
+        return call.query
+    return call.description if call.tool == "scene_dense" else ""
+
+
+def restore_topics(previous: list, calls: list) -> tuple[list, list[str]]:
+    """Нулевая выдача — повод сузить запрос, но не терять тему зрителя: «гонки и такси» нельзя свести к «такси».
+
+    Только частичная потеря: если текстовых вызовов не осталось совсем, модель сняла тему целиком, и это её право
+    (правило 8). Слово темы, которое было в текстовых вызовах прошлого хода и пропало из всех текстовых вызовов нового, возвращается
+    отдельным лексическим вызовом catalog_text. Объединение списков в RRF поднимает фильмы, где совпали обе темы,
+    но не прячет те, где совпала одна."""
+    old = [(c, _topic_text(c)) for c in previous if _topic_text(c).strip()]
+    kept = [text for c in calls if (text := _topic_text(c)).strip()]
+    lost = [w for w in lost_topic_words([text for _, text in old], kept) if not is_vague_wish(w)]
+    if not kept or not lost:      # тему целиком модель вправе снять (мягкое условие), сужать её по словам — нет
+        return calls, []
+    used = {c.id for c in calls}
+    restored, out = [], list(calls)
+    for number, word in enumerate(lost):
+        if len(out) >= MAX_CALLS:
+            break
+        source = next((c.source for c, text in old if word in text.casefold().replace("ё", "е") and c.source.strip()),
+                      next((c.source for c, _ in old if c.source.strip()), ""))
+        call_id = next(f"t{n}" for n in range(number + 1, number + 20) if f"t{n}" not in used)
+        used.add(call_id)
+        out.append(CatalogText(id=call_id, source=source, query=word, derived=True))
+        restored.append(word)
+    return out, restored
 
 
 def soft_label(call) -> str:
@@ -506,6 +539,10 @@ class AgentLoop:
                     break
                 raise PlannerFailure("empty_plan", trace)
             calls = list(step.calls)
+            if best is not None and not best[2].hits and step.action in ("new_search", "refine"):
+                calls, restored = restore_topics(best[0], calls)
+                if restored:
+                    record["restored_topics"] = restored
             if bound_plan and previous and step.action == "refine":
                 if len(previous) >= MAX_TURNS:
                     raise InvalidContext("Для новой подборки начните новый поиск.")
@@ -1058,7 +1095,11 @@ class AgentLoop:
                                 else "Помните ещё несколько слов реплики?")
                 else:
                     question = "Какую ещё деталь сюжета вы помните?"
-            if question:
+            if not question and execution.allowed:
+                question, options = self._dead_end_question(pairs)
+                if question:
+                    clarification = {"question": question, "options": options}
+            elif question:
                 clarification = {"question": question, "options": []}
         message, why_empty = self._message(hits, pairs, execution, clarification)
         if hits and retry and retry["tool"] == "scene_dense" and retry["results"]:
@@ -1114,6 +1155,16 @@ class AgentLoop:
         if outcome.open_selection:
             response_trace["strategy_detail"] = "open_tone_selection"
         return ConversationResult(response, context, interpretation, clarification, suggestions)
+
+    @staticmethod
+    def _dead_end_question(pairs) -> tuple[str, list[str]]:
+        """Пустая выдача по теме, которую каталог не подтвердил, не должна быть тупиком: спрашиваем, что важнее."""
+        topics = [text.strip() for c, _ in pairs if (text := _topic_text(c)).strip()]
+        if not topics or any(is_hard(c) and c.tool == "title_lookup" for c, _ in pairs):
+            return "", []
+        topic = " · ".join(dict.fromkeys(topics))[:80]
+        return (f"По теме «{topic}» в каталоге ничего не нашли. Опишите сюжет другими словами или выберите настроение — "
+                "подберу по нему.", [label for _, label in OPEN_TONES])
 
     def _message(self, hits, pairs, execution, clarification) -> tuple[str, str | None]:
         if clarification:

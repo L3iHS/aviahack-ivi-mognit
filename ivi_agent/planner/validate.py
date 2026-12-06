@@ -9,7 +9,7 @@
 Коды причин в `Dropped.reason`: source_not_in_utterance, empty_source, not_in_catalog, wrong_field:<поле>,
 out_of_range, year_min_gt_year_max, rating_min_gt_rating_max, minutes_min_gt_max, empty_after_validation,
 quote_not_in_utterance, unknown_uid, no_open_selection, name_is_catalog_value, person_without_cue,
-empty_query, duplicate, over_limit.
+empty_query, duplicate, over_limit, situation_as_plot, vague_wish, thematic_scene_dense.
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from ..occasions import clean_occasion_query, clean_tool_query
 from ..query import parse_query
 from ..session_search import (LONG_EVENING, OCCASION_CHILD_AGE, QUOTED_TEXT, SCENE_SUFFIX, TIME, TIME_POSTFIX,
                               _explicit_child_age, parse_duration, split_literal_quote, split_story)
+from .situation import is_thematic_scene, is_vague_wish, is_viewer_situation
 from .schema import (MAX_CALLS, MAX_EXCLUDE_TERMS, MAX_TEXT, MINUTES_MAX, STANDARD_AGES, TOP_N_MAX, YEAR_CEIL,
                      YEAR_FLOOR, AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, OccasionStep,
                      PersonSearch, PlotDense, SceneDense, SceneExact, SongLyric, TitleLookup, ToneProfile)
@@ -316,6 +317,8 @@ class _Check:
         self.dropped: list[Dropped] = []
         self.notes: list[str] = []
         self.unresolved: list[str] = []
+        self.situations: list[Any] = []        # вызовы, где обстановка зрителя попала в сюжетный поиск
+        self.thematic_scenes: list[SceneDense] = []
 
     def drop(self, call, field_name: str, value, reason: str) -> None:
         self.dropped.append(Dropped(call.id, field_name, value, reason))
@@ -672,11 +675,71 @@ class _Check:
             self.notes.append(f"{call.id}: пустой question заменён репликой")
         return call.model_copy(update={"uids": uids, "question": question})
 
+    def situation_leak(self, call) -> bool:
+        """Обстановка зрителя («сидим с друзьями и пьём пиво», «еду в такси») — не сюжет, а расплывчатое
+        «что-нибудь интересное» — не тема. Текстовый поиск по такой фразе ищет совпадения слов, а не фильм."""
+        if isinstance(call, SceneDense):
+            text = call.description.strip()
+        elif isinstance(call, (CatalogText, PlotDense)):
+            text = call.query.strip()
+        else:
+            return False
+        source = call.source.strip()
+        if not text or not source:
+            return False
+        if is_viewer_situation(source):
+            self.drop(call, "*", source, "situation_as_plot")
+            self.situations.append(call)
+            return True
+        if is_vague_wish(source):
+            self.drop(call, "*", source, "vague_wish")
+            return True
+        return False
+
     def run(self, call):
         if not self.source_ok(call):
             self.drop(call, "*", call.source, "source_not_in_utterance" if norm(call.source) else "empty_source")
             return None
+        if self.situation_leak(call):
+            return None
+        if isinstance(call, SceneDense) and is_thematic_scene(call.source, call.description):
+            # Тема фильма («про собак и поезд») ищется по описаниям; фрагменты субтитров с парой общих слов её не подтверждают.
+            self.drop(call, "*", call.source, "thematic_scene_dense")
+            self.thematic_scenes.append(call)
+            return None
         return getattr(self, "text_call" if isinstance(call, (CatalogText, PlotDense)) else call.tool)(call)
+
+
+OPEN_TONE_ORDER = ("cozy", "funny", "tense")
+
+
+def _theme_calls(check: _Check, calls: list) -> list:
+    """Тема из отброшенного scene_dense возвращается в описания каталога: catalog_text и plot_dense."""
+    out = []
+    have = {(c.tool, norm(c.query)) for c in calls if isinstance(c, (CatalogText, PlotDense))}
+    for scene in check.thematic_scenes:
+        text = scene.description.strip()[:MAX_TEXT]
+        for cls in (CatalogText, PlotDense):
+            tool = cls.model_fields["tool"].default
+            if text and (tool, norm(text)) not in have:
+                have.add((tool, norm(text)))
+                out.append(cls(id=f"{scene.id}{tool[0]}", source=scene.source, query=text, derived=True))
+                check.notes.append(f"{scene.id}: тема «{text}» из scene_dense передана в {tool}")
+    return out
+
+
+def _open_situation(check: _Check, calls: list) -> list:
+    """Если в плане осталась только обстановка зрителя, показываем три настроения (правило открытой ситуации)."""
+    if not check.situations or check.step.action not in ("new_search", "refine"):
+        return []
+    searchable = [c for c in calls if c.tool not in ("catalog_filter", "external_rating", "discuss_selection")]
+    if searchable or any(c.tool == "tone_profile" for c in calls):
+        check.notes.append("обстановка зрителя убрана из сюжетного поиска (situation_as_plot)")
+        return []
+    source = check.situations[0].source.strip()
+    check.notes.append("в плане осталась только обстановка зрителя: три настроения (situation_as_plot)")
+    return [ToneProfile(id=f"s{n}", source=source, tone=tone, situation=source[:MAX_TEXT])
+            for n, tone in enumerate(OPEN_TONE_ORDER, 1)]
 
 
 def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
@@ -704,6 +767,8 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
             continue
         seen.add(key)
         calls.append(result)
+    calls = [*calls, *_theme_calls(check, calls)]
+    calls = [*calls, *_open_situation(check, calls)]
     for extra in calls[MAX_CALLS:]:
         check.drop(extra, "*", extra.tool, "over_limit")
     calls = calls[:MAX_CALLS]
