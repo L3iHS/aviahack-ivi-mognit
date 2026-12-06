@@ -51,8 +51,16 @@ function LeadArt({ hit }) {
   const still = hit.reasons?.find(r => r.kind === 'still' && stillUrl(r));
   const sources = [stillUrl(still), safeUrl(hit.item.poster)].filter(Boolean);
   const [index, setIndex] = useState(0);
-  return <div className="lead-art" aria-hidden="true">
-    {sources[index] && <img src={sources[index]} alt="" data-poster={sources[index] === hit.item.poster || undefined} fetchPriority="high" onError={() => setIndex(index + 1)}/>}
+  const [loaded, setLoaded] = useState(null);
+  const src = sources[index];
+  const image = loaded?.src === src ? loaded : null;
+  return <div className="lead-art" aria-hidden="true" data-format={image && (image.ratio < 1 ? 'portrait' : 'landscape')}
+    style={image && { '--art-ratio': image.ratio, '--art-source': 'url(' + JSON.stringify(src) + ')' }}>
+    {src && <img key={src} src={src} alt="" fetchPriority="high"
+      onLoad={event => {
+        const { naturalWidth, naturalHeight } = event.currentTarget;
+        if (naturalHeight) setLoaded({ src, ratio: naturalWidth / naturalHeight });
+      }} onError={() => setIndex(index + 1)}/>}
     <div className="lead-shade"/>
   </div>;
 }

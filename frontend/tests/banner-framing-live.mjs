@@ -1,0 +1,133 @@
+// Exercise the real search response with controlled image proportions and failures.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const origin = process.env.UI_URL || 'http://127.0.0.1:8765';
+const poster = new URL('/banner-test-poster.svg', origin).href;
+const still = '/api/stills/banner_test_01.jpg';
+const brokenStill = '/api/stills/banner_test_02.jpg';
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  headless: true,
+});
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  let releasePoster;
+  const posterReady = new Promise(resolve => { releasePoster = resolve; });
+
+  function sendImage(route, width, height) {
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#725044"/></svg>`,
+    });
+  }
+
+  await page.route(poster, async route => {
+    await posterReady;
+    await sendImage(route, 640, 982);
+  });
+  await page.route('**' + still, route => sendImage(route, 1600, 640));
+  await page.route('**' + brokenStill, route => route.fulfill({ status: 404 }));
+
+  let images = { poster };
+  let searches = 0;
+  await page.route('**/api/search', async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    assert.ok(data.hits.length > 0);
+    const top = data.hits[0];
+    top.item.poster = images.poster;
+    if (images.still) {
+      top.reasons.unshift({ kind: 'still', text: 'Контрольный кадр', image_url: images.still });
+    }
+    searches += 1;
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto(origin);
+
+  const banner = page.locator('.lead-banner');
+  const lead = banner.locator('.lead-result');
+  const art = banner.locator('.lead-art img');
+  async function search(query) {
+    const field = page.getByRole('textbox', { name: 'Поиск по всему каталогу' });
+    await field.fill(query);
+    const pending = page.waitForResponse(response => response.url().endsWith('/api/search'));
+    await field.press('Enter');
+    const response = await pending;
+    await lead.getByRole('heading', { name: (await response.json()).hits[0].item.title }).waitFor();
+  }
+
+  async function loaded(url) {
+    await page.waitForFunction(src => {
+      const img = document.querySelector('.lead-art img');
+      return img?.complete && img.naturalWidth > 0 && img.src === src;
+    }, new URL(url, origin).href);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+
+  function framing() {
+    return art.evaluate(img => {
+      const layer = img.closest('.lead-art').getBoundingClientRect();
+      const bounds = img.getBoundingClientRect();
+      const fit = getComputedStyle(img).objectFit;
+      const scaleX = bounds.width / img.naturalWidth;
+      const scaleY = bounds.height / img.naturalHeight;
+      const uniform = fit === 'cover' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+      const visibleWidth = Math.min(layer.right, bounds.right) - Math.max(layer.left, bounds.left);
+      const visibleHeight = Math.min(layer.bottom, bounds.bottom) - Math.max(layer.top, bounds.top);
+      return {
+        width: bounds.width,
+        layerWidth: layer.width,
+        visibleX: visibleWidth / Math.max(bounds.width, img.naturalWidth * uniform),
+        visibleY: visibleHeight / Math.max(bounds.height, img.naturalHeight * uniform),
+      };
+    });
+  }
+
+  await search('Брат');
+  await page.evaluate(() => document.fonts.ready);
+  const titleBefore = await lead.getByRole('heading').boundingBox();
+  releasePoster();
+  await loaded(poster);
+  assert.deepEqual(await lead.getByRole('heading').boundingBox(), titleBefore, 'Image load preserves the banner layout');
+  assert.ok((await framing()).visibleY > .55, 'A vertical poster keeps most of its height in a wide banner');
+
+  await page.reload();
+  await page.getByRole('button', { name: 'История поисков' }).click();
+  await page.getByRole('button', { name: 'Брат', exact: true }).click();
+  await loaded(poster);
+  assert.equal(searches, 1, 'The saved selection restores the same framing without a search');
+
+  images = { poster, still };
+  await search('Рыцари неба');
+  await loaded(still);
+  let frame = await framing();
+  assert.ok(frame.width >= frame.layerWidth - 1, 'A compatible widescreen still fills the banner');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  frame = await framing();
+  assert.ok(frame.visibleX > .55, 'A widescreen still keeps the scene visible on a phone');
+  assert.equal(await banner.evaluate(el => el.getBoundingClientRect().width), 390);
+
+  images = { poster, still: brokenStill };
+  await search('Брат');
+  await loaded(poster);
+  assert.ok((await framing()).visibleY > .75);
+
+  images = { poster: null, still: brokenStill };
+  await search('Рыцари неба');
+  await art.waitFor({ state: 'detached' });
+  await lead.click();
+  const details = page.getByRole('dialog', { name: 'Почему подходит' });
+  await details.waitFor();
+  await page.keyboard.press('Escape');
+  await details.waitFor({ state: 'detached' });
+  assert.deepEqual(errors, []);
+  console.log('Banner framing: portrait, wide still, mobile crop, saved selection, delayed image and missing image passed.');
+} finally { await browser.close(); }

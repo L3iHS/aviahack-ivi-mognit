@@ -69,6 +69,7 @@ async function detail(page, hit, touch) {
   else { await opener.focus(); await opener.press('Enter'); }
   const sheet = page.getByRole('dialog', { name: 'Почему подходит' });
   await sheet.waitFor();
+  await sheet.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
   assert.equal(await sheet.locator('.synopsis').innerText(), hit.item.synopsis);
   assert.equal(await sheet.locator('.src').count(), hit.reasons.length);
   for (const [i, reason] of hit.reasons.entries()) {

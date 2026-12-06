@@ -78,18 +78,37 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .afisha { width: 100%; min-width: 0; min-height: 100dvh; padding-bottom: 5.5rem; overflow-x: clip; }
 .lead-banner { position: relative; z-index: 0; isolation: isolate; display: flex; flex-direction: column; width: 100%; overflow-x: clip; background: var(--bg); }
 .lead-banner.has-art { min-height: var(--lead-height); }
-.lead-art { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; background: var(--raised); animation: fade .3s ease both; }
-.lead-art img, .lead-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lead-art img { object-fit: cover; object-position: 50% 28%; }
+.lead-art { position: absolute; z-index: -1; inset: 0; container-type: size; overflow: hidden; pointer-events: none; background: var(--raised); animation: fade .3s ease both; }
+.lead-art::before {
+  content: ''; position: absolute; inset: -4rem; background: var(--art-source, none) center 40% / cover no-repeat;
+  filter: blur(clamp(2rem, 4vw, 4rem)) saturate(.74); opacity: .63;
+}
+.lead-art img {
+  --crop-limit: 1.55; --top-inset: 0px;
+  --available-height: calc(100cqh - var(--top-inset));
+  --frame-width: min(100cqw, calc(var(--available-height) * var(--art-ratio, 1) * var(--crop-limit)));
+  --frame-height: min(var(--available-height), calc(100cqw / var(--art-ratio, 1) * var(--crop-limit)));
+  --side-feather: min(26%, calc((100cqw - var(--frame-width)) * .45));
+  --end-feather: min(24%, calc((100cqh - var(--frame-height)) * .45));
+  position: absolute; width: var(--frame-width); height: var(--frame-height);
+  left: calc((100cqw - var(--frame-width)) * .76); top: calc(var(--top-inset) + (var(--available-height) - var(--frame-height)) * .4);
+  object-fit: cover; object-position: center 27%; opacity: 0;
+  mask-image: linear-gradient(to right, transparent, black var(--side-feather), black calc(100% - var(--side-feather)), transparent),
+    linear-gradient(to bottom, transparent, black var(--end-feather), black calc(100% - var(--end-feather)), transparent);
+  mask-composite: intersect;
+}
+.lead-art[data-format] img { opacity: 1; }
+.lead-art[data-format=portrait] img { --crop-limit: 1.4; object-position: center 7%; }
 .lead-shade {
+  --bottom-fade: linear-gradient(to top, var(--bg) 0 .25rem, rgb(16 17 19 / 90%) 5%, rgb(16 17 19 / 45%) 15%, rgb(16 17 19 / 13%) 24%, transparent 34%);
+  position: absolute; inset: 0;
   background-image:
-    linear-gradient(to top, var(--bg) 0 .25rem, rgb(16 17 19 / 90%) 5%, rgb(16 17 19 / 45%) 15%, rgb(16 17 19 / 13%) 24%, transparent 34%),
+    var(--bottom-fade),
     radial-gradient(ellipse var(--shade-width, 108%) 86% at 5% 69%, rgb(16 17 19 / 91%), rgb(16 17 19 / 66%) 40%, rgb(16 17 19 / 19%) 70%, transparent 87%),
     linear-gradient(to bottom, rgb(16 17 19 / 60%), transparent 11rem);
 }
 @media (min-width: 48rem) {
   .lead-shade { --shade-width: 68%; }
-  .lead-art img[data-poster] { object-position: 50% 50%; }
 }
 @media (min-width: 81rem) { .lead-shade { --shade-width: 55rem; } }
 .result-header { position: relative; z-index: 1; padding-block: .5rem .3rem; }
@@ -331,6 +350,9 @@ dialog.discussion:not([open]) { display: none; }
 }
 @media (max-width: 760px) {
   :root { --lead-height: max(34rem, 82dvh); }
+  .lead-art[data-format=portrait] .lead-shade {
+    --bottom-fade: linear-gradient(to top, var(--bg) 0 5%, rgb(16 17 19 / 96%) 17%, rgb(16 17 19 / 82%) 29%, rgb(16 17 19 / 30%) 42%, transparent 52%);
+  }
   .lead-result { padding-bottom: 2rem; }
   .lead-result h2 { max-width: min(14ch, 100%); }
   .lead-reason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
@@ -352,6 +374,9 @@ dialog.discussion:not([open]) { display: none; }
   .detail-copy { display: contents; }
   .detail-body { grid-column: 1 / -1; margin: 0; }
   .drawer { border-radius: 1rem 0 0 1rem; }
+}
+@media (max-width: 639px) and (orientation: portrait) {
+  .lead-art[data-format=portrait] img { --top-inset: clamp(3rem, 11cqh, 5.75rem); }
 }
 @media (max-height: 560px) and (orientation: landscape) {
   :root { --lead-height: max(24rem, 84dvh); }
