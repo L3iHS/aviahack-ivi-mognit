@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Details, LeadBanner, Modal } from './Cards';
+import { ArcGraph } from './Evidence';
 import { Landing, ResponseNotes, ResultHeader } from './Afisha';
 import { GridProbe, PosterGrid, useGridLayout } from './Grid';
 import { conditions, fetchSearch, filterChips, readHistory, writeHistory } from './search';
@@ -281,6 +282,9 @@ function App() {
     </p>}
   </Modal>}
   {panel?.item && <Details key={panel.item.uid} hit={panel} chat={chat} close={closePanel}/>}
+  {panel?.storyArc && <Modal title="Форма сюжета" className="story-sheet" close={closePanel}>
+    <ArcGraph arc={panel.storyArc} title={panel.title}/>
+  </Modal>}
   </>;
 }
 

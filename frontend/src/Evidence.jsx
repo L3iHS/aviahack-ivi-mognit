@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useState } from 'react';
 import { safeUrl } from './search';
 
 export function stillUrl(reason) {
@@ -12,7 +12,7 @@ export function StillImage({ reason, large = false }) {
     alt={large ? '' : reason.text} loading="lazy" onError={() => setFailed(true)}/>;
 }
 
-function hasCurve(arc) {
+export function hasCurve(arc) {
   return Array.isArray(arc?.points) && arc.points.length >= 2
     && arc.points.every(point => Number.isFinite(point?.valence_smooth));
 }
@@ -46,20 +46,13 @@ const shapeLabels = {
   icarus: 'Икар', cinderella: 'Золушка', oedipus: 'Эдип',
 };
 
-export function ArcDisclosure({ arc }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  if (!hasCurve(arc)) return null;
-  return <div className="arc-disclosure">
-    <button className="arc-button" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-      <span>Форма сюжета</span><small>может раскрыть финал</small>
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
-    </button>
-    <div id={id} className="arc-graph" hidden={!open}>
-      <span className="arc-heading">{shapeLabels[arc.shape?.code] || 'Форма не определена'}</span>
-      <ArcPlot arc={arc}/>
-      {arc.caveats?.map(text => <p key={text}>{text}</p>)}
-    </div>
+export function ArcGraph({ arc, title }) {
+  return <div className="arc-graph">
+    <h3>{title}</h3>
+    <span className="arc-warning">может раскрыть финал</span>
+    <ArcPlot arc={arc}/>
+    <strong className="arc-heading">{shapeLabels[arc.shape?.code] || 'Форма не определена'}</strong>
+    {arc.caveats?.map(text => <p key={text}>{text}</p>)}
   </div>;
 }
 

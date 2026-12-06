@@ -33,10 +33,10 @@ async function check(width, height) {
     assert.equal(network.status(), 200);
     return { payload: network.request().postDataJSON(), data: await network.json() };
   }
+  const cardTitles = page.locator('.lead-result h2, .poster-button h2');
   async function checkCards(data) {
-    const cards = page.locator('.movie-result');
-    await cards.first().waitFor();
-    assert.deepEqual(await cards.locator('h2').allTextContents(), data.hits.map(h => h.item.title));
+    await cardTitles.first().waitFor();
+    assert.deepEqual(await cardTitles.allTextContents(), data.hits.map(h => h.item.title));
   }
   await page.goto(process.env.UI_URL || 'http://127.0.0.1:8765');
   await shot('home');
@@ -60,7 +60,7 @@ async function check(width, height) {
   assert.equal(await chat.evaluate(el=>el.matches('dialog:modal')), width < 761);
   const readHistory = () => page.evaluate(() => JSON.parse(localStorage.getItem('seans.search.v1')));
   const [beforeDiscussion] = await readHistory();
-  const titles = await page.locator('.movie-result h2').allTextContents();
+  const titles = await cardTitles.allTextContents();
   for (const question of ['Сравни первые два фильма', 'Напиши код на Python']) {
     const reply = await send(input, question);
     assert.equal(reply.data.selection_unchanged, true);
@@ -72,7 +72,7 @@ async function check(width, height) {
     assert.deepEqual(entries[0].response, beforeDiscussion.response);
     assert.equal(entries[0].discussion.at(-1).query, question);
     assert.equal(entries[0].discussion.at(-1).answer, reply.data.message);
-    assert.deepEqual(await page.locator('.movie-result h2').allTextContents(), titles);
+    assert.deepEqual(await cardTitles.allTextContents(), titles);
   }
   await input.press('Escape');
   const next = page.waitForResponse(r => r.url().endsWith('/api/search') && r.request().postDataJSON().cursor);
@@ -108,7 +108,7 @@ async function check(width, height) {
   assert.equal(await page.getByRole('link',{name:'Открыть на Иви'}).count(),1);
   await page.keyboard.press('Escape');
   await trigger.click();
-  const freshTitles = await page.locator('.movie-result h2').allTextContents();
+  const freshTitles = await cardTitles.allTextContents();
   const freshHistory = (await readHistory())[0];
   const plot = await send(input, 'О чем фильм?');
   assert.equal(plot.data.selection_unchanged, true);
@@ -122,7 +122,7 @@ async function check(width, height) {
   assert.equal(followup.data.selection_unchanged, true);
   assert.ok(followup.data.message && !/^В подборке:\s*\d+\s*$/.test(followup.data.message));
   await chat.getByText(followup.data.message, { exact: true }).last().waitFor();
-  assert.deepEqual(await page.locator('.movie-result h2').allTextContents(), freshTitles);
+  assert.deepEqual(await cardTitles.allTextContents(), freshTitles);
   const saved = (await readHistory())[0];
   assert.deepEqual(saved.response, freshHistory.response);
   assert.deepEqual(saved.discussion.at(-2).sources, plot.data.assistant_sources);

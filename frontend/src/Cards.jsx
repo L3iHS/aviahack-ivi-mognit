@@ -1,6 +1,6 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { safeUrl } from './search';
-import { ArcDisclosure, ArcPreview, Reason, StillImage, stillUrl } from './Evidence';
+import { ArcGraph, ArcPreview, hasCurve, Reason, StillImage, stillUrl } from './Evidence';
 import Discussion, { aboutItem, BotIcon } from './Discussion';
 
 export function Modal({ title, drawer, children, close, cancel = close, className = '' }) {
@@ -55,7 +55,7 @@ function LeadArt({ hit }) {
   const src = sources[index];
   const image = loaded?.src === src ? loaded : null;
   return <div className="lead-art" aria-hidden="true" data-format={image && (image.ratio < 1 ? 'portrait' : 'landscape')}
-    style={image && { '--art-ratio': image.ratio, '--art-source': 'url(' + JSON.stringify(src) + ')' }}>
+    style={image && { '--art-ratio': image.ratio }}>
     {src && <img key={src} src={src} alt="" fetchPriority="high"
       onLoad={event => {
         const { naturalWidth, naturalHeight } = event.currentTarget;
@@ -66,18 +66,25 @@ function LeadArt({ hit }) {
 }
 
 export function LeadBanner({ hit, header, open, selectionId }) {
+  const warningId = useId();
   const reason = hit && summary(hit);
   const matchedStill = hit?.reasons?.some(r => r.kind === 'still');
   return <section className={'lead-banner' + (hit ? ' has-art' : '')} aria-label={hit ? 'Первая рекомендация' : 'Поиск'}>
     {hit && <LeadArt key={selectionId + ':' + hit.item.uid} hit={hit}/>}
     {header}
-    {hit && <button className="movie-result lead-result edge" type="button" onClick={e => open(hit, e.currentTarget)}
-      aria-label={'Подробнее: ' + hit.item.title}>
+    {hit && <div className="lead-result edge">
       <h2>{hit.item.title}</h2><Meta item={hit.item}/>
       {reason && <span className="lead-reason">{reason}</span>}
       {matchedStill && <small className="still-note">Кадр подобран по описанию, время в фильме не указано</small>}
-      <span className="detail-action">Подробности</span>
-    </button>}
+      <div className="lead-actions">
+        <button className="movie-result detail-action" type="button" aria-haspopup="dialog"
+          aria-label={'Подробнее: ' + hit.item.title} onClick={e => open(hit, e.currentTarget)}>Подробности</button>
+        {hasCurve(hit.arc) && <button className="story-action" type="button" aria-haspopup="dialog"
+          aria-label="Форма сюжета" aria-describedby={warningId} onClick={e => open({ storyArc: hit.arc, title: hit.item.title }, e.currentTarget)}>
+          Форма сюжета<small id={warningId}>может раскрыть финал</small>
+        </button>}
+      </div>
+    </div>}
   </section>;
 }
 
@@ -144,10 +151,24 @@ export function PosterCard({ hit, open, eager }) {
   </article>;
 }
 
+function Synopsis({ text }) {
+  const [expanded, setExpanded] = useState(true);
+  const id = useId();
+  return <div className="synopsis-disclosure">
+    <button className="synopsis-toggle" type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
+      Описание<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div className="synopsis-panel" id={id} aria-hidden={!expanded}>
+      <div><p className="synopsis">{text}</p></div>
+    </div>
+  </div>;
+}
+
 export function Details({ hit, close, chat }) {
   const item = hit.item;
   const url = safeUrl(item.url, true);
   const reasons = hit.reasons || [];
+  const showStory = hasCurve(hit.arc);
   const [asking, setAsking] = useState(false);
   const [question, setQuestion] = useState('');
   const trigger = useRef(null);
@@ -155,18 +176,16 @@ export function Details({ hit, close, chat }) {
     setAsking(false);
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }
-  return <Modal title="Почему подходит" className="details-sheet" close={close} cancel={asking ? closeAssistant : close}>
+  return <Modal title="Почему подходит" className={'details-sheet' + (showStory ? ' has-story' : '')} close={close} cancel={asking ? closeAssistant : close}>
     <div className="detail-content">
       <div className="detail-media"><Poster item={item}/></div>
-      <div className="detail-copy">
-        <div className="detail-heading"><h2>{item.title}</h2><Meta item={item}/></div>
-        <div className="detail-body">
-          {item.synopsis && <p className="synopsis">{item.synopsis}</p>}
-          {reasons.length > 0 && <ul className="evidence" aria-label="Основания рекомендации">
-            {reasons.map((reason, i) => <li key={i}><Reason reason={reason}/></li>)}
-          </ul>}
-          <ArcDisclosure arc={hit.arc}/>
-        </div>
+      <div className="detail-heading"><h2>{item.title}</h2><Meta item={item}/></div>
+      {showStory && <section className="detail-story"><ArcGraph arc={hit.arc} title="Форма сюжета"/></section>}
+      <div className="detail-body">
+        {item.synopsis && <Synopsis text={item.synopsis}/>}
+        {reasons.length > 0 && <ul className="evidence" aria-label="Основания рекомендации">
+          {reasons.map((reason, i) => <li key={i}><Reason reason={reason}/></li>)}
+        </ul>}
       </div>
     </div>
     {(url || chat) && <footer className="film-assistant-dock">

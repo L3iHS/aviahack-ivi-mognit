@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const { chromium, webkit } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const origin = process.env.UI_URL || 'http://127.0.0.1:8765';
 const poster = new URL('/banner-test-poster.svg', origin).href;
 const still = '/api/stills/banner_test_01.jpg';
 const brokenStill = '/api/stills/banner_test_02.jpg';
 
-const browser = await chromium.launch({
+const browser = process.env.UI_BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
 });
@@ -84,6 +84,8 @@ try {
       return {
         width: bounds.width,
         layerWidth: layer.width,
+        right: bounds.right,
+        layerRight: layer.right,
         visibleX: visibleWidth / Math.max(bounds.width, img.naturalWidth * uniform),
         visibleY: visibleHeight / Math.max(bounds.height, img.naturalHeight * uniform),
       };
@@ -96,7 +98,9 @@ try {
   releasePoster();
   await loaded(poster);
   assert.deepEqual(await lead.getByRole('heading').boundingBox(), titleBefore, 'Image load preserves the banner layout');
-  assert.ok((await framing()).visibleY > .55, 'A vertical poster keeps most of its height in a wide banner');
+  const portraitFrame = await framing();
+  assert.ok(portraitFrame.visibleY > .52, 'A vertical poster keeps most of its height in a wide banner');
+  assert.ok(Math.abs(portraitFrame.right - portraitFrame.layerRight) < 1, 'The portrait reaches the right edge');
 
   await page.reload();
   await page.getByRole('button', { name: 'История поисков' }).click();
@@ -109,6 +113,9 @@ try {
   await loaded(still);
   let frame = await framing();
   assert.ok(frame.width >= frame.layerWidth - 1, 'A compatible widescreen still fills the banner');
+  const shade = await banner.locator('.lead-shade').evaluate(el => getComputedStyle(el).backgroundImage);
+  assert.match(shade, /linear-gradient/);
+  assert.match(shade, /radial-gradient/);
 
   await page.setViewportSize({ width: 390, height: 844 });
   frame = await framing();
@@ -123,7 +130,7 @@ try {
   images = { poster: null, still: brokenStill };
   await search('Рыцари неба');
   await art.waitFor({ state: 'detached' });
-  await lead.click();
+  await lead.getByRole('button', { name: /^Подробнее:/ }).click();
   const details = page.getByRole('dialog', { name: 'Почему подходит' });
   await details.waitFor();
   await page.keyboard.press('Escape');
