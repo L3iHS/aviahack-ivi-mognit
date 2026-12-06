@@ -33,6 +33,8 @@ DEFAULT_PATH = DATA_DIR / "film_songs.jsonl"
 DEFAULT_LYRICS_DIR = DATA_DIR / "song_lyrics"
 PATH_ENV = "IVI_SONGS_PATH"
 LYRICS_ENV = "IVI_SONG_LYRICS_DIR"
+DEFAULT_VECTORS = DATA_DIR / "film_songs.vectors.npz"
+VECTORS_ENV = "IVI_SONG_VECTORS"
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,120}")
 
 # Пороги подобраны на тестовых формулировках (tests/test_songs.py), см. docs/ARCHITECTURE.md#поиск-по-песням.
@@ -46,6 +48,14 @@ STRONG_CONFIDENCE = 0.55
 CUE_CONFIDENCE = 0.4
 STRENGTH_SCALE = 7.0
 MAX_GAP = 2                # пропущенных биграмм подряд внутри отрезка (одно ослышанное слово рвёт две)
+# Необязательный слой BGE-M3: только когда хэши дали слабое совпадение или есть явный признак песни.
+VECTOR_DIM = 1024
+VECTOR_MIN = 0.80          # косинус без слова «песня»
+VECTOR_CUE_MIN = 0.72      # косинус при явном признаке песни
+VECTOR_MARGIN = 0.04       # отрыв лучшей песни от второй
+VECTOR_FLOOR = 0.55        # ниже этого косинус не добавляет уверенности
+VECTOR_CONFIDENCE = 0.45
+VECTOR_MIN_WORDS = 3
 
 SONG_CUE = re.compile(
     r"\b(?:песн\w*|пес[её]н\w*|песенк\w*|пел(?:ось|ась|и|а)?|спел\w*|поют|по[её]т(?:ся)?|распева\w*|"
@@ -257,8 +267,10 @@ class SongIndex:
     """Песни из фильмов каталога. Только чтение после загрузки, безопасен для потоков."""
 
     def __init__(self, songs: Iterable[Song] = (), *, status: str = "empty", path: Path | None = None,
-                 skipped: list[tuple[str, str]] | None = None, version: str | None = None):
+                 skipped: list[tuple[str, str]] | None = None, version: str | None = None,
+                 vectors: "SongVectors | None" = None):
         self.songs = list(songs)
+        self.vectors = vectors
         self.status = status
         self.path = path
         self.skipped = skipped or []
@@ -269,7 +281,7 @@ class SongIndex:
 
     @classmethod
     def load(cls, path: Path | str | None = None, items: Iterable | None = None, *,
-             lyrics_dir: Path | str | None = None) -> "SongIndex":
+             lyrics_dir: Path | str | None = None, vectors_path: Path | str | None = None) -> "SongIndex":
         path = Path(path or os.environ.get(PATH_ENV) or DEFAULT_PATH)
         lyrics = Path(lyrics_dir or os.environ.get(LYRICS_ENV) or DEFAULT_LYRICS_DIR)
         if not path.is_file():
@@ -329,16 +341,22 @@ class SongIndex:
         for song_id, reason in skipped:
             LOG.info("Song %s skipped: %s", song_id, reason)
         version = f"{algo or 'titles-only'}:{len(songs)}"
-        return cls(songs, status="ok" if songs else "empty", path=path, skipped=skipped, version=version)
+        vectors = SongVectors.load(vectors_path, {song.id for song in songs}) if songs else None
+        if vectors is not None:
+            version += f"+vectors:{vectors.version}"
+        return cls(songs, status="ok" if songs else "empty", path=path, skipped=skipped, version=version,
+                   vectors=vectors)
 
     def health(self) -> dict:
         return {"status": self.status, "songs": len(self.songs),
                 "with_lyrics_index": sum(1 for song in self.songs if song.searchable),
                 "with_full_text": sum(1 for song in self.songs if song.words), "skipped": len(self.skipped),
+                "vectors": len(self.vectors.song_ids) if self.vectors is not None else 0,
                 "version": self.version}
 
     # -------------------------------------------------------------- поиск
-    def search(self, query: str, *, cue: bool | None = None) -> SongSearch:
+    def search(self, query: str, *, cue: bool | None = None, encoder=None) -> SongSearch:
+        """encoder — объект с `encode_query(text)` (BgeIndex сервера); без него слой векторов не используется."""
         parsed = split_song_query(query)
         if cue is not None:
             parsed = SongQuery(parsed.fragment, parsed.rest, cue or parsed.cue)
@@ -365,6 +383,13 @@ class SongIndex:
                 accepted.append(best)
             elif verdict == "weak":
                 weak.append(best)
+        if not accepted and encoder is not None and self.vectors is not None:
+            hashed = {candidate["song_id"]: candidate for candidate in result.candidates}
+            if (len(words) >= VECTOR_MIN_WORDS
+                    and (parsed.cue or any(candidate["covered"] >= 2 for candidate in hashed.values()))):
+                match = self._vector_match(parsed, words, encoder, hashed, result)
+                if match is not None:
+                    accepted.append(match)
         accepted.sort(key=lambda match: (-match.confidence, match.song.popularity_rank, match.song.id))
         if accepted:
             top = accepted[0].confidence
@@ -375,6 +400,34 @@ class SongIndex:
             result.status = "ambiguous"
             result.matches = sorted(weak, key=lambda match: (-match.confidence, match.song.popularity_rank))
         return result
+
+    def _vector_match(self, parsed: SongQuery, words, encoder, hashed: dict, result: SongSearch) -> SongMatch | None:
+        """Смысловая близость цитаты к строкам песен (перефраз, ослышки), объединённая с хэш-оценкой."""
+        try:
+            vector = encoder.encode_query(parsed.fragment)
+        except (AttributeError, OSError, RuntimeError, ValueError):
+            LOG.warning("BGE encoding unavailable for songs", exc_info=True)
+            return None
+        scores = self.vectors.scores(vector)
+        if not scores:
+            return None
+        ranked = sorted(scores.items(), key=lambda pair: -pair[1])
+        (song_id, similarity), second = ranked[0], (ranked[1][1] if len(ranked) > 1 else 0.0)
+        song = next((song for song in self.songs if song.id == song_id), None)
+        prior = hashed.get(song_id, {})
+        hash_confidence = float(prior.get("confidence", 0.0))
+        vector_score = max(0.0, min(1.0, (similarity - VECTOR_FLOOR) / (1 - VECTOR_FLOOR)))
+        confidence = max(hash_confidence, 0.6 * vector_score + 0.4 * hash_confidence)
+        minimum = VECTOR_CUE_MIN if parsed.cue else VECTOR_MIN
+        verdict = ("accept" if song is not None and similarity >= minimum and similarity - second >= VECTOR_MARGIN
+                   and confidence >= VECTOR_CONFIDENCE else "reject")
+        result.candidates.append({"song_id": song_id, "method": "vector", "similarity": round(similarity, 4),
+                                  "margin": round(similarity - second, 4), "confidence": round(confidence, 3),
+                                  "verdict": verdict})
+        if verdict != "accept":
+            return None
+        return SongMatch(song, "lyric", confidence, parsed.fragment.strip(" ,.;:!?—–-"),
+                         covered=int(prior.get("covered", 0)), span=len(words), method="vector")
 
     @staticmethod
     def _title_match(song: Song, parsed: SongQuery, words) -> SongMatch | None:
@@ -469,6 +522,61 @@ class SongIndex:
         shown = " / ".join(song.lyrics[n].strip() for n in lines[:2] if 0 <= n < len(song.lyrics))
         return SongMatch(song, match.kind, match.confidence, match.quote, match.covered, match.content,
                          match.span, shown, "lyrics")
+
+
+class SongVectors:
+    """Эмбеддинги строк и пар строк песен BGE-M3 (`film_songs.vectors.npz`), без текста строк."""
+
+    def __init__(self, song_ids, vectors, version: str = ""):
+        import numpy as np
+
+        self.song_ids = np.asarray(song_ids)
+        self.vectors = np.asarray(vectors, dtype=np.float32)
+        self.version = version
+
+    @classmethod
+    def load(cls, path: Path | str | None, known: set[str]) -> "SongVectors | None":
+        path = Path(path or os.environ.get(VECTORS_ENV) or DEFAULT_VECTORS)
+        if not path.is_file():
+            return None
+        try:
+            import numpy as np
+
+            with np.load(path, allow_pickle=False) as data:
+                ids = np.asarray(data["song_ids"]).astype(str)
+                vectors = np.asarray(data["vectors"], dtype=np.float32)
+                model = str(data["model"]) if "model" in data.files else ""
+                algo = str(data["hash_algo"]) if "hash_algo" in data.files else ""
+        except (OSError, KeyError, ValueError):
+            LOG.warning("Could not load song vectors %s", path, exc_info=True)
+            return None
+        if (vectors.ndim != 2 or vectors.shape[1] != VECTOR_DIM or len(ids) != len(vectors)
+                or not np.isfinite(vectors).all()):
+            LOG.warning("Song vectors %s have an unexpected shape %s", path, vectors.shape)
+            return None
+        keep = np.isin(ids, sorted(known))
+        if not keep.any():
+            return None
+        norms = np.linalg.norm(vectors[keep], axis=1, keepdims=True)
+        norms[norms == 0] = 1.0
+        return cls(ids[keep], vectors[keep] / norms, ":".join(filter(None, (model, algo))) or "unversioned")
+
+    def scores(self, vector) -> dict[str, float]:
+        """Лучший косинус по каждой песне."""
+        import numpy as np
+
+        query = np.asarray(vector, dtype=np.float32).reshape(-1)
+        if query.shape != (VECTOR_DIM,) or not np.isfinite(query).all():
+            return {}
+        norm = float(np.linalg.norm(query))
+        if not norm:
+            return {}
+        sims = self.vectors @ (query / norm)
+        best: dict[str, float] = {}
+        for song_id, value in zip(self.song_ids.tolist(), sims.tolist()):
+            if value > best.get(song_id, -1.0):
+                best[song_id] = value
+        return best
 
 
 def _runs(hits: list[bool]) -> list[tuple[int, int]]:

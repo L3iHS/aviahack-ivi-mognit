@@ -335,7 +335,7 @@ class Tools:
         songs = getattr(self.session, "songs", None)
         if not songs:
             raise ToolUnavailable("Индекс песен недоступен.")
-        found = songs.search(call.quote, cue=True)
+        found = songs.search(call.quote, cue=True, encoder=getattr(self.session, "bge_index", None))
         universe = self._universe(ctx)
         uids, reasons = [], {}
         for match in found.matches if found.status == "match" else ():

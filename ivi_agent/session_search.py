@@ -1551,7 +1551,7 @@ class SessionSearch:
             return None
         turns = continuation(query, context)
         for index in range(len(turns) - 1, -1, -1):
-            found = self.songs.search(turns[index])
+            found = self.songs.search(turns[index], encoder=self.bge_index)
             if found.status == "none":
                 continue
             # Точное название фильма или явный выбор «название» агентом остаются поиском по каталогу.
