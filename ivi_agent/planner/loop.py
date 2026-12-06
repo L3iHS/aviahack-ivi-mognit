@@ -1053,6 +1053,14 @@ class AgentLoop:
                 warnings.append(f"Не нашли «{call.name}» среди актёров в доступных данных: условие не проверено.")
             if result.extra.get("note") == "missing_duration":
                 warnings.append("У подходящих позиций пока нет подтверждённой длительности.")
+        if hits:
+            # Тема без единого совпадения при найденных остальных: не молчим, что условие не выполнено.
+            found = any(c.tool in ("catalog_text", "plot_dense") and r.uids for c, r in pairs)
+            missing = [c.query.strip() for c, r in pairs if found and c.tool == "catalog_text" and c.query.strip()
+                       and r.status == "empty"]
+            if missing:
+                warnings.append("В каталоге ничего не нашли по теме: " + "; ".join(dict.fromkeys(missing))
+                                + ". Показаны фильмы по остальным темам.")
         if relaxed:
             warnings.append("Чтобы найти варианты, не учли пожелания: " + "; ".join(relaxed) + ".")
         if any(r.get("validation", {}).get("dropped") for r in trace["turns"]):

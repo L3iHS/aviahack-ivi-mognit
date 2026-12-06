@@ -574,3 +574,13 @@ def test_empty_theme_result_asks_a_question_instead_of_dead_end(planner_session)
     question = result.clarification
     assert "зублофакс" in question["question"] and question["options"] == ["Спокойное", "Смешное", "Напряжённое"]
     assert result.context["awaiting"]
+
+
+def test_topic_with_no_match_is_reported_when_other_topics_found(planner_session):
+    query = "фильм про зублофакса и про футбол"
+    plan = step("new_search", {"tool": "catalog_text", "source": "про зублофакса", "query": "зублофакс"},
+                {"tool": "catalog_text", "source": "про футбол", "query": "футбол"},
+                topics=["про зублофакса", "про футбол"])
+    result, _ = run(planner_session, [plan], query)
+    assert result.response.hits
+    assert any("зублофакс" in w and "остальным темам" in w for w in result.response.warnings)
