@@ -37,8 +37,9 @@ try {
     assert.match(await episodeSource.innerText(), /Александровском саду/i);
     assert.match(await episodeSource.innerText(), /по смыслу/i);
     assert.doesNotMatch(await episodeSource.innerText(), /время в дорожке/);
-    const link = episodeSource.getByRole('link', { name: 'Иви · описание серии' });
+    const link = episodeSource.getByRole('link', { name: /В Александровском саду/ });
     assert.match(await link.getAttribute('href'), /^https:\/\/www\.ivi\.ru\/watch\/(11077|azazel)\/?$/);
+    assert.match(await episodeSource.locator('small').innerText(), /Иви · описание серии/);
     if (out) await page.screenshot({path: join(out, `episode-${viewport.width}.png`)});
     await episode.getByRole('button', { name: 'Закрыть' }).click();
 
@@ -47,6 +48,7 @@ try {
     assert.match(await track.innerText(), /двухтонную бомбу/i);
     assert.match(await track.innerText(), /\d+:\d\d–\d+:\d\d \(время в дорожке\)/);
     assert.match(await track.innerText(), /Brest_Fortress_2010_1CD/);
+    assert.equal(await track.getByRole('link').count(), 0);
     if (out) await page.screenshot({path: join(out, `subtitle-${viewport.width}.png`)});
     await page.close();
     console.log(`Rendered verified episode and subtitle evidence at ${viewport.width}×${viewport.height}`);

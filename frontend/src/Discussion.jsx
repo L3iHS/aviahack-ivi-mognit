@@ -19,10 +19,13 @@ export function aboutItem(item) {
 }
 
 export function BotIcon() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-    <rect x="4.5" y="8" width="15" height="11" rx="4"/><path d="M12 8V5"/><circle cx="12" cy="4" r=".8" fill="currentColor"/>
-    <g className="bot-eyes" fill="currentColor" stroke="none"><circle cx="9" cy="13.5" r="1"/><circle cx="15" cy="13.5" r="1"/></g>
-  </svg>;
+  return <span className="assistant-symbol" aria-hidden="true">
+    <span className="assistant-face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="4.5" y="8" width="15" height="11" rx="4"/><path d="M12 8V5"/><circle cx="12" cy="4" r=".8" fill="currentColor"/>
+      <g className="bot-eyes" fill="currentColor" stroke="none"><circle cx="9" cy="13.5" r="1"/><circle cx="15" cy="13.5" r="1"/></g>
+    </svg></span>
+    <span className="assistant-arrow"><ArrowIcon/></span>
+  </span>;
 }
 
 export default function Discussion({ snapshot, scope, pending, failure, submit, retry, close, value, change }) {
@@ -50,9 +53,14 @@ export default function Discussion({ snapshot, scope, pending, failure, submit, 
     return () => { if (modal) dialog.close(); };
   }, [modal, scope?.uid]);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [snapshot.discussion, pending, failure]);
+  function send(query) {
+    if (pending || !query.trim()) return;
+    input.current?.focus({ preventScroll: true });
+    submit(query);
+  }
   const content = <>
     <div className="thread-panel">
-      <header className="talk-head"><span className="talk-mark"><BotIcon/></span><div>
+      <header className="talk-head"><div>
         <h2>{scope ? 'Вопрос ' + aboutItem(scope) + ' «' + scope.title + '»' : 'Чат с агентом'}</h2>
         {!scope && <p>О подборке «{turns[0]?.query}»</p>}</div>
         <button type="button" className="close" aria-label="Закрыть чат" onClick={close}>×</button></header>
@@ -74,15 +82,17 @@ export default function Discussion({ snapshot, scope, pending, failure, submit, 
         </div>}
       </div>}
       {!waiting && !error && options.length > 0 && <div className="talk-options">{options.map(option =>
-        <button key={option.query} onClick={() => submit(option.query)}>{option.label}</button>
+        <button key={option.query} onClick={() => send(option.query)}>{option.label}</button>
       )}</div>}
     </div>
-    <form className="talk-form" onSubmit={e => { e.preventDefault(); if (!pending && value.trim()) submit(value); }}>
-      <label className="sr" htmlFor={scope ? 'filmReply' : 'agentReply'}>{scope ? 'Спросить ' + aboutItem(scope) : 'Уточнить эту подборку'}</label>
-      <input ref={input} id={scope ? 'filmReply' : 'agentReply'} value={value} maxLength={500} autoComplete="off" enterKeyHint="send"
-        placeholder={scope ? 'Спросите про «' + scope.title + '»' : 'Спросите о подборке…'} onChange={e => change(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault(); }}/>
-      <button aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}><ArrowIcon/></button>
+    <form className="talk-form" onSubmit={e => { e.preventDefault(); send(value); }}>
+      <div className="talk-field-window"><div className="talk-field">
+        <label className="sr" htmlFor={scope ? 'filmReply' : 'agentReply'}>{scope ? 'Спросить ' + aboutItem(scope) : 'Уточнить эту подборку'}</label>
+        <input ref={input} id={scope ? 'filmReply' : 'agentReply'} value={value} maxLength={500} autoComplete="off" enterKeyHint="send"
+          placeholder={scope ? 'Спросите про «' + scope.title + '»' : 'Спросите о подборке…'} onChange={e => change(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault(); }}/>
+      </div></div>
+      <button type="submit" className="talk-send" aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}><BotIcon/></button>
     </form>
   </>;
   const common = {
