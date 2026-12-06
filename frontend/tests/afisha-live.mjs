@@ -35,8 +35,7 @@ async function check(width, height) {
       assert.equal(await page.locator('.result-header').evaluate(e => getComputedStyle(e).position), 'relative');
       const art = page.locator('.lead-art img');
       if (await art.count()) {
-        const supplied = [hits[0].item.poster, ...hits[0].reasons.filter(r => r.kind === 'still').map(r => r.image_url)];
-        assert.ok(supplied.includes(await art.getAttribute('src')));
+        assert.equal(await art.getAttribute('src'), new URL(hits[0].item.poster).href);
       }
     }
     selection = await send(input, 'Французские комедии');

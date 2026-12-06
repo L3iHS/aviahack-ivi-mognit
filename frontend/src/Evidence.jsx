@@ -12,32 +12,52 @@ export function StillImage({ reason, large = false }) {
     alt={large ? '' : reason.text} loading="lazy" onError={() => setFailed(true)}/>;
 }
 
-function hasCurve(arc) {
+export function hasCurve(arc) {
   return Array.isArray(arc?.points) && arc.points.length >= 2
     && arc.points.every(point => Number.isFinite(point?.valence_smooth));
 }
 
-function ArcPlot({ arc }) {
+const toneLevels = [
+  { value: 1, label: 'Позитивнее' },
+  { value: 0, label: 'Средний тон' },
+  { value: -1, label: 'Негативнее' },
+];
+
+function ArcPlot({ arc, heading }) {
+  const descriptionId = useId();
   const { points } = arc;
   const max = Math.max(.12, ...points.map(point => Math.abs(point.valence_smooth)));
+  const height = 88;
   const x = i => 4 + i * 252 / (points.length - 1);
-  const y = point => 44 - point.valence_smooth * 38 / max;
-  return <>
-    <svg className="arc-plot" viewBox="0 0 260 88" preserveAspectRatio="none" role="img"
-      aria-label={arc.description || 'Эмоциональная окраска реплик по ходу фильма'}>
-      <line x1="4" x2="256" y1="44" y2="44" className="arc-baseline"/>
-      {points.slice(1).map((next, i) => <line key={i} x1={x(i)} y1={y(points[i])} x2={x(i + 1)} y2={y(next)}
+  const y = relativeTone => height / 2 - relativeTone * 38;
+  const pointY = point => y(point.valence_smooth / max);
+  return <span className="arc-chart">
+    <span className="arc-caption" aria-hidden="true">
+      {heading && <strong className="arc-heading">{heading}</strong>}
+      <span className="arc-axis-title">Тон реплик</span>
+    </span>
+    <span className="arc-y-labels" aria-hidden="true">
+      {toneLevels.map(({ value, label }) => <span key={value} style={{ top: `${100 * y(value) / height}%` }}>{label}</span>)}
+    </span>
+    <svg className="arc-plot" viewBox={`0 0 260 ${height}`} preserveAspectRatio="none" role="img"
+      aria-label={arc.description || 'Эмоциональная окраска реплик по ходу фильма'} aria-describedby={descriptionId}>
+      <desc id={descriptionId}>
+        Слева направо — от начала к концу фильма. Чем выше линия, тем позитивнее тон реплик.
+        Средняя линия показывает средний тон реплик этого фильма и соответствует нулю шкалы.
+      </desc>
+      {toneLevels.map(({ value }) => <line key={value} x1="4" x2="256" y1={y(value)} y2={y(value)}
+        className={value === 0 ? 'arc-guide arc-baseline' : 'arc-guide'}/>)}
+      {points.slice(1).map((next, i) => <line key={i} x1={x(i)} y1={pointY(points[i])} x2={x(i + 1)} y2={pointY(next)}
         className={points[i].sparse || next.sparse ? 'arc-line sparse' : 'arc-line'}/>)}
     </svg>
-    <span className="arc-labels"><span>Начало</span><span>Середина</span><span>Конец</span></span>
-  </>;
+    <span className="arc-labels" aria-hidden="true"><span>Начало</span><span>Середина</span><span>Конец</span></span>
+  </span>;
 }
 
 export function ArcPreview({ arc }) {
   if (!hasCurve(arc)) return null;
   return <span className="arc-preview">
-    <span className="arc-heading">Форма сюжета <small>по репликам</small></span>
-    <ArcPlot arc={arc}/>
+    <ArcPlot arc={arc} heading="Форма сюжета"/>
   </span>;
 }
 
@@ -46,20 +66,15 @@ const shapeLabels = {
   icarus: 'Икар', cinderella: 'Золушка', oedipus: 'Эдип',
 };
 
-export function ArcDisclosure({ arc }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  if (!hasCurve(arc)) return null;
-  return <div className="arc-disclosure">
-    <button className="arc-button" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-      <span>Форма сюжета</span><small>может раскрыть финал</small>
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
-    </button>
-    <div id={id} className="arc-graph" hidden={!open}>
-      <span className="arc-heading">{shapeLabels[arc.shape?.code] || 'Форма не определена'}</span>
-      <ArcPlot arc={arc}/>
-      {arc.caveats?.map(text => <p key={text}>{text}</p>)}
+export function ArcGraph({ arc, title, action }) {
+  return <div className="arc-graph">
+    <div className="arc-header">
+      <div><h3>{title}</h3><span className="arc-warning">может раскрыть финал</span></div>
+      {action}
     </div>
+    <ArcPlot arc={arc}/>
+    <strong className="arc-heading">{shapeLabels[arc.shape?.code] || 'Форма не определена'}</strong>
+    {arc.caveats?.map(text => <p key={text}>{text}</p>)}
   </div>;
 }
 

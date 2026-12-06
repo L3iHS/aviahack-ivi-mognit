@@ -53,9 +53,13 @@ async function openComposer(page, trigger, id, reducedMotion, phone) {
   const input = chat.getByRole('textbox');
   assert.equal(await input.evaluate(el => el === document.activeElement), true);
   assert.equal(await trigger.isVisible(), false);
-  const pane = await chat.locator('.thread-panel').boundingBox();
-  const form = await chat.locator('.talk-form').boundingBox();
-  assert.ok(pane.y + pane.height <= form.y);
+  const panel = chat.locator('.thread-panel');
+  if (await panel.count()) {
+    const pane = await panel.boundingBox();
+    const form = await chat.locator('.talk-form').boundingBox();
+    if (id === 'discussion') assert.ok(pane.y + pane.height <= form.y);
+    else assert.ok(form.y + form.height <= pane.y + 1);
+  } else assert.equal(id, 'film-discussion');
   return { chat, input };
 }
 
@@ -71,22 +75,33 @@ async function check(width, height) {
     const search = page.waitForResponse(r => r.url().endsWith('/api/search'));
     await catalog.press('Enter');
     const selection = await (await search).json();
-    const card = page.locator('.movie-result').nth(1);
-    await card.waitFor();
+    const withStory = selection.hits.findIndex(hit => hit.arc);
+    const withoutStory = selection.hits.findIndex(hit => !hit.arc);
+    assert.ok(withStory >= 0 && withoutStory >= 0);
+    const cards = page.locator('.movie-result');
+    await cards.nth(Math.max(withStory, withoutStory)).waitFor();
+    const sheet = page.locator('.details-sheet');
+    const ivi = sheet.getByRole('link', { name: 'Открыть на Иви' });
     for (const reduced of [false, true]) {
       await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
-      for (const film of [false, true]) {
+      for (const index of [null, withStory, withoutStory]) {
+        const film = index !== null;
+        const card = film && cards.nth(index);
         if (film) {
           await card.press('Enter');
-          await page.locator('.details-sheet').evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
+          await sheet.evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
+          const row = sheet.locator(index === withStory ? '.detail-story .arc-header' : '.detail-heading .detail-title');
+          assert.equal(await row.locator('.film-assistant').count(), 1);
+          assert.equal(await sheet.locator('.film-assistant-dock').count(), 0);
         }
         const trigger = page.locator(film ? '.film-assistant' : '.discuss');
         const { chat, input } = await openComposer(page, trigger, film ? 'film-discussion' : 'discussion', reduced, phone);
         assert.equal(await chat.evaluate(el => el.matches('dialog:modal')), phone && !film);
         if (film) {
-          const link = await page.locator('.film-assistant-dock .ivi-link').boundingBox();
+          const link = await ivi.boundingBox();
           const form = await chat.locator('.talk-form').boundingBox();
-          assert.ok(link.x + link.width < form.x, 'Поле и ссылка Иви не перекрываются');
+          assert.ok(link.x + link.width <= form.x || form.x + form.width <= link.x
+            || link.y + link.height <= form.y || form.y + form.height <= link.y, 'Ссылка Иви доступна при открытии поля');
         }
         if (!reduced) {
           const send = chat.getByRole('button', { name: 'Отправить агенту' });
@@ -102,20 +117,25 @@ async function check(width, height) {
           assert.equal(response.status(), 200);
           const request = response.request().postDataJSON();
           const context = { ...selection.context, refine: true };
-          if (film) context.selected_uid = selection.hits[1].item.uid;
+          if (film) context.selected_uid = selection.hits[index].item.uid;
           assert.deepEqual(request.context, context);
           const data = await response.json();
           assert.equal(data.selection_unchanged, true);
           await chat.getByText(data.message, { exact: true }).last().waitFor();
+          if (film) {
+            const pane = await chat.locator('.thread-panel').boundingBox();
+            const form = await chat.locator('.talk-form').boundingBox();
+            assert.ok(form.y + form.height <= pane.y + 1);
+          }
           assert.equal(await input.evaluate(el => el === document.activeElement), true);
         }
-        if (film && reduced) await page.locator('.film-assistant-dock .ivi-link').focus();
+        if (film && reduced) await ivi.focus();
         await page.keyboard.press('Escape');
         await page.waitForFunction(selector => document.activeElement?.matches(selector), film ? '.film-assistant' : '.discuss');
         if (film) {
-          assert.equal(await page.locator('.details-sheet').isVisible(), true);
+          assert.equal(await sheet.isVisible(), true);
           await page.keyboard.press('Escape');
-          await page.waitForFunction(() => document.activeElement === document.querySelectorAll('.movie-result')[1]);
+          await page.waitForFunction(i => document.activeElement === document.querySelectorAll('.movie-result')[i], index);
         }
       }
     }
