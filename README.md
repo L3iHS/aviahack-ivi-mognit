@@ -78,6 +78,7 @@ python -m ivi_agent.server --port 8765
 | `IVI_RATING_PRIOR` | `catalog` (по умолчанию) или `bayes`. Режим сглаженного рейтинга. [Подробности](docs/SEARCH.md) |
 | `IVI_LLM_ENABLED`, `IVI_LLM_MODEL`, `IVI_LLM_PROVIDER` | Агентский цикл, по умолчанию выключен (`0`). Пока работает через RouterAI, перенос на DeepSeek — T-0049. [Агентский цикл](docs/ARCHITECTURE.md#агентский-цикл-и-ответы-по-источникам) |
 | `IVI_PLANNER`, `IVI_PLANNER_*`, `DEEPSEEK_API_KEY` | Планировщик на LLM, провайдер DeepSeek (`IVI_PLANNER_KEY_PROXY=1` при подстановке ключа прокси). [Подробности](docs/PLANNER.md) |
+| `IVI_SONGS_PATH`, `IVI_SONG_LYRICS_DIR`, `IVI_SONG_VECTORS` | Индекс песен (`data/film_songs.jsonl`), тексты `<id>.md` или `<id>.txt` (`data/song_lyrics/`) и векторы BGE-M3 (`data/film_songs.vectors.npz`). Без файлов поиск по песням не срабатывает. [Поиск по песням](docs/ARCHITECTURE.md#поиск-по-песням) |
 | `IVI_EVAL_SCENES` | Путь к индексу FTS5 для прогона `eval.seans:SeansAgent`, по умолчанию `data/scenes.db` |
 | `IVI_ENRICH_EXTERNAL` | Разрешает сеть внешнему коннектору обогащения. По умолчанию выключен |
 | `ROUTERAI_API_KEY` | Запасной провайдер: агентский цикл до T-0049, планировщик только при `IVI_PLANNER_PROVIDER=routerai`, профили `research` в `compose.yaml` (`embedding-probe`, `router-pilot`). Шаблон — `.env.example` |
@@ -158,6 +159,7 @@ IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build -
 | `ivi_agent/mood.py`, `film_tone.py`, `emotion_model.py` | профили тона `mood-text-v2` для 5 000 позиций, подробные профили 14 фильмов, необязательная модель RuBERT-tiny2 |
 | `ivi_agent/credits.py`, `cast_runtime.py` | индекс актёров и длительности, сборка `data/cast_runtime.ivi.jsonl.gz` → `docs/CAST_ENRICHMENT.md` |
 | `ivi_agent/scene_search.py`, `scene_vectors.py`, `plot_search.py` | FTS5 по репликам, необязательные индексы E5 для сцен и синопсисов |
+| `ivi_agent/songs.py`, `songs_hash.py` | поиск фильма по строке песни: полный текст `data/song_lyrics/`, хэши `data/film_songs.jsonl`, необязательные векторы → `docs/ARCHITECTURE.md#поиск-по-песням` |
 | `ivi_agent/bge_retrieval.py` | кандидаты BGE-M3 с источником и пометкой «по смыслу» (индекс — `eval/bge_index.py`) |
 | `ivi_agent/rating_prior.py`, `rotten_tomatoes.py` | сглаженный рейтинг Иви, оценки Rotten Tomatoes → `docs/SEARCH.md` |
 | `ivi_agent/ivi_scrape.py`, `validate_data.py`, `validate_records.py` | чтение снимка Иви, аудит локальных данных, схемы runtime-файлов |
