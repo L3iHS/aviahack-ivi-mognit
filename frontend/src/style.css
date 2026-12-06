@@ -286,6 +286,7 @@ dialog.discussion:not([open]) { display: none; }
   .lead-banner.has-art { min-height: max(34rem, 82dvh); }
   .lead-result { padding-bottom: 2rem; }
   .lead-result h2 { max-width: min(14ch, 100%); }
+  .lead-reason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .discuss, .discussion { right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); }
   .discussion { max-height: min(75dvh, calc(100dvh - 2rem)); }
   .film-discussion { max-height: calc(100% - 2rem); }
