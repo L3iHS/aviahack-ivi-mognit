@@ -323,6 +323,15 @@ def test_weak_song_is_one_source_of_the_regular_selection(session):
     assert brat.reasons[0].kind == "song" and "fusion.song_weak" in brat.score_parts
 
 
+def test_weak_song_already_returned_by_the_planner_is_not_counted_twice(session):
+    found = session.songs.search("иду домой и не боюсь судьбы")
+    assert found.status == "weak"
+    first = session.search("иду домой и не боюсь судьбы")
+    before = [(hit.item.uid, len(hit.reasons), dict(hit.score_parts)) for hit in first.response.hits]
+    session._add_weak_song(first, found)
+    assert [(hit.item.uid, len(hit.reasons), dict(hit.score_parts)) for hit in first.response.hits] == before
+
+
 @pytest.mark.parametrize("query", ["Брат", "не брат ты мне", "хочу комедию про любовь", "фильм про рыжего кота"])
 def test_session_keeps_catalogue_and_subtitle_routes(session, query):
     result = session.search(query)

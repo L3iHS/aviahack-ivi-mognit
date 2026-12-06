@@ -1644,7 +1644,10 @@ class SessionSearch:
         if result.clarification or result.discussion_kind:
             return
         allowed = self._eligible(QueryPlan(response.query, response.plan.constraints, ""), ())
-        songs = [match for match in found.matches if match.song.uid in allowed and match.song.uid in self.items]
+        # Песня, которую уже вернул инструмент планировщика song_lyric, второй раз не учитывается.
+        present = {reason.source for hit in response.hits for reason in hit.reasons if reason.kind == "song"}
+        songs = [match for match in found.matches if match.song.uid in allowed and match.song.uid in self.items
+                 and f"song:{match.song.id}" not in present]
         if not songs:
             return
         k = self.cfg.rrf_k
