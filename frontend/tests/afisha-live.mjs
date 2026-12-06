@@ -24,7 +24,7 @@ async function check(width, height) {
     const input = page.getByRole('textbox', { name: 'Поиск по всему каталогу' });
     const cards = page.locator('.movie-result');
     let selection;
-    for (const [query, count] of [['Рыцари неба', 1], ['Хочу посмотреть «Мастера и Маргариту».', 2], ['Французские комедии', 3]]) {
+    for (const [query, count] of [['Рыцари неба', 1], ['Хочу посмотреть «Мастера и Маргариту».', 2], ['Топ 3 французских комедий', 3]]) {
       selection = await send(input, query);
       const hits = selection.data.hits;
       assert.equal(hits.length, count);
@@ -39,6 +39,9 @@ async function check(width, height) {
         assert.ok(supplied.includes(await art.getAttribute('src')));
       }
     }
+    selection = await send(input, 'Французские комедии');
+    const pageSize = selection.data.hits.length;
+    await cards.nth(pageSize - 1).waitFor();
     await input.focus();
     if (width < 640) {
       const field = await page.locator('.compact-search').boundingBox();
@@ -62,8 +65,8 @@ async function check(width, height) {
     await pager.press('Enter');
     const pageTwo = await (await next).json();
     const item = pageTwo.hits[0].item;
-    await cards.nth(3).waitFor();
-    await cards.nth(3).press('Enter');
+    await cards.nth(pageSize).waitFor();
+    await cards.nth(pageSize).press('Enter');
     const details = page.getByRole('dialog', { name: 'Почему подходит' });
     const about = details.locator('.film-assistant');
     await about.click();
@@ -79,7 +82,7 @@ async function check(width, height) {
     await page.waitForFunction(() => document.activeElement?.classList.contains('film-assistant'));
     assert.equal(await details.isVisible(), true);
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelectorAll('.movie-result')[3] === document.activeElement);
+    await page.waitForFunction(index => document.querySelectorAll('.movie-result')[index] === document.activeElement, pageSize);
     const history = () => page.evaluate(() => JSON.parse(localStorage.getItem('seans.search.v1'))[0]);
     const entry = await history();
     assert.equal(entry.response.next_cursor, pageTwo.next_cursor);
@@ -90,7 +93,7 @@ async function check(width, height) {
     assert.equal(general.data.selection_unchanged, true);
     assert.deepEqual((await history()).response, entry.response);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    console.log(`${width}×${height}: live 1/2/3-hit layouts, new search, card #4 question by UID, focus and cursor retention passed`);
+    console.log(`${width}×${height}: live 1/2/3-hit layouts, new search, card #${pageSize + 1} question by UID, focus and cursor retention passed`);
   } finally { await page.close(); }
 }
 

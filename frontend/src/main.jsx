@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Details, LeadBanner, Modal, PosterCard } from './Cards';
+import { Details, LeadBanner, Modal } from './Cards';
 import { Landing, ResponseNotes, ResultHeader } from './Afisha';
+import { GridProbe, PosterGrid, useGridLayout } from './Grid';
 import { conditions, fetchSearch, readHistory, writeHistory } from './search';
 import Discussion, { answerText, BotIcon, discussionFor } from './Discussion';
 import './style.css';
@@ -35,6 +36,9 @@ function App() {
   }
   const moreTarget = useRef(null);
   const pageEnd = useRef(null);
+  const restored = useRef(false);
+  const layout = useGridLayout();
+  const chatModal = chatOpen && matchMedia('(max-width: 760px)').matches;
   const response = snapshot?.response;
   const showResults = Boolean(snapshot || pending || error);
   const groups = conditions(response);
@@ -58,33 +62,35 @@ function App() {
   }, [snapshot]);
 
   useEffect(() => {
-    if (!response?.next_cursor || pending || error || panel || (chatOpen && matchMedia('(max-width: 760px)').matches)) return;
-    let lastY = window.scrollY;
-    function loadNearEnd() {
-      const target = pageEnd.current;
-      if (!target || target.contains(document.activeElement) || controller.current) return;
-      if (target.getBoundingClientRect().top <= window.innerHeight + 120) nextPage(false);
+    const target = pageEnd.current;
+    if (!target || !response?.next_cursor || !response.hits.length || pending || error || panel || chatModal ||
+        !window.IntersectionObserver) return;
+    let active = true;
+    const observer = new IntersectionObserver(entries => {
+      if (!active || !target.isConnected || document.querySelector('dialog[open]')) return;
+      if (entries.some(entry => entry.isIntersecting) && !restored.current && !target.contains(document.activeElement)) {
+        nextPage(false);
+      }
+    }, { rootMargin: `0px 0px ${layout.margin}px 0px` });
+    observer.observe(target);
+    function resume(event) {
+      if (event.target.closest?.('#discussion, dialog') || !restored.current || (event.type === 'scroll' && window.scrollY <= 0) || (event.type === 'wheel' && event.deltaY <= 0)) return;
+      restored.current = false;
+      observer.unobserve(target);
+      observer.observe(target);
     }
-    function onScroll() {
-      const currentY = window.scrollY;
-      if (currentY > lastY) loadNearEnd();
-      lastY = currentY;
-    }
-    // A short first page can already fit inside a desktop viewport.
-    function onWheel(event) {
-      if (event.target.closest?.('#discussion')) return;
-      if (event.deltaY > 0) loadNearEnd();
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('wheel', onWheel, { passive: true });
+    const events = restored.current ? ['wheel', 'touchmove', 'scroll', 'resize'] : [];
+    for (const event of events) window.addEventListener(event, resume, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('wheel', onWheel);
+      active = false;
+      observer.disconnect();
+      for (const event of events) window.removeEventListener(event, resume);
     };
-  }, [snapshot, pending, error, panel, chatOpen]);
+  }, [snapshot, pending, error, panel, chatModal, layout.margin, layout.next]);
 
   function reset() {
     moreTarget.current = null;
+    restored.current = false;
     controller.current?.abort();
     controller.current = null;
     setPending(null); setError(null); setPanel(null); setChatOpen(false); setReply('');
@@ -124,6 +130,7 @@ function App() {
         next = { ...base, response: { ...base.response, hits: [...base.response.hits, ...extra], next_cursor: data.next_cursor } };
         if (focusNew && extra.length && !document.querySelector('dialog[open]')) moreTarget.current = base.response.hits.length;
       } else {
+        restored.current = false;
         next = { id: newId(), conversation: request.conversation_id, query: request.query,
           inputContext: request.context, response: data,
           discussion: [...previousTurns, { query: request.query, answer: answerText(data),
@@ -144,7 +151,7 @@ function App() {
     const query = text.trim();
     if (!query) return;
     reset(); setSnapshot(null);
-    run({ query, k: 3, conversation_id: newId() });
+    run({ query, k: layout.first, conversation_id: newId() });
     window.scrollTo(0, 0);
   }
 
@@ -158,7 +165,7 @@ function App() {
       setReply('');
       setChatOpen(true);
     }
-    run({ query, k: 3, conversation_id: snapshot.conversation, context },
+    run({ query, k: layout.first, conversation_id: snapshot.conversation, context },
       null, false, discussionFor(snapshot));
   }
 
@@ -169,14 +176,15 @@ function App() {
 
   function nextPage(focusNew) {
     if (controller.current || !response?.next_cursor) return;
-    const request = { query: snapshot.query, k: 3, conversation_id: snapshot.conversation, cursor: response.next_cursor };
+    restored.current = false;
+    const request = { query: snapshot.query, k: layout.next, conversation_id: snapshot.conversation, cursor: response.next_cursor };
     if (validSnapshot(response.snapshot_id)) request.snapshot_id = response.snapshot_id;
     if (response.context != null) request.context = response.context;
     run(request, snapshot, focusNew);
   }
 
   function rerun(entry) {
-    const request = { query: entry.query, k: 3, conversation_id: newId() };
+    const request = { query: entry.query, k: layout.first, conversation_id: newId() };
     if (entry.inputContext != null) {
       request.context = { ...entry.inputContext };
       delete request.context.snapshot_id;
@@ -189,7 +197,7 @@ function App() {
     window.scrollTo(0, 0);
   }
 
-  function restore(entry) { reset(); setSnapshot(entry); window.scrollTo(0, 0); }
+  function restore(entry) { reset(); restored.current = true; setSnapshot(entry); window.scrollTo(0, 0); }
   const pageBusy = pending?.cursor != null;
   const chatBusy = !pageBusy && pending?.context?.refine && snapshot?.conversation === pending.conversation_id ? pending : null;
   const chatFailure = error && !error.base && snapshot?.conversation === error.request.conversation_id && error.request.context?.refine ? error : null;
@@ -209,6 +217,7 @@ function App() {
     openConditions={e => openPanel('conditions', e.currentTarget)}/>;
 
   return <>
+    <GridProbe probe={layout.probe}/>
     {!showResults ? <Landing search={searchCatalog} history={openHistory}/> : <main className="afisha">
       <LeadBanner hit={hits[0]} selectionId={snapshot?.id} header={header} open={openPanel}/>
       {pending && !pageBusy && !chatBusy && <section className="loading edge" role="status">
@@ -219,9 +228,7 @@ function App() {
       </section>}
       {showSnapshot && <>
         <ResponseNotes response={response} refine={refine} chatOpen={chatOpen} openChat={() => setChatOpen(true)}/>
-        {hits.length > 1 && <section className="poster-grid edge" aria-label="Остальные рекомендации">{hits.slice(1).map(hit =>
-          <PosterCard key={snapshot.id + ':' + hit.item.uid} hit={hit} open={openPanel}/>
-        )}</section>}
+        {hits.length > 1 && <PosterGrid key={snapshot.id} hits={hits.slice(1)} open={openPanel} eagerCount={layout.eager}/>}
         {(hits.length > 0 || response.next_cursor || error?.base) && <footer className="pagination">
           <p role="status">{pageBusy ? 'Загружаем ещё варианты…' : (response.total != null
             ? `Показано ${hits.length} из ${response.total}` : `Показано вариантов: ${hits.length}`)}</p>

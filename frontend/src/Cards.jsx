@@ -87,7 +87,7 @@ function measurePreview(box) {
   };
 }
 
-export function PosterCard({ hit, open }) {
+export function PosterCard({ hit, open, eager }) {
   const item = hit.item;
   const box = useRef(null);
   const button = useRef(null);
@@ -118,7 +118,7 @@ export function PosterCard({ hit, open }) {
   return <article className="poster-card" data-preview={preview ? 'open' : undefined} onPointerLeave={closePreview}>
     <button ref={button} type="button" className="movie-result poster-button" onClick={details} onBlur={closePreview}
       aria-label={'Подробнее: ' + item.title}>
-      <span className="poster-box" ref={box} onPointerEnter={showPreview}><Poster item={item} lazy/></span>
+      <span className="poster-box" ref={box} onPointerEnter={showPreview}><Poster item={item} lazy={!eager}/></span>
       <h2>{item.title}</h2><Meta item={item} compact/>
       {reason && <span className="tile-reason">{reason}</span>}
     </button>
