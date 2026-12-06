@@ -381,3 +381,20 @@ def test_vectors_with_a_wrong_shape_are_ignored(tmp_path):
     path = tmp_path / "bad.npz"
     np.savez_compressed(path, song_ids=np.array(["syn-brat-veter"]), vectors=np.zeros((1, 3), dtype=np.float16))
     assert SongVectors.load(path, {"syn-brat-veter"}) is None
+
+
+def test_markdown_lyrics_skip_the_header_and_keep_the_source(tmp_path, catalogue):
+    directory = tmp_path / "song_lyrics"
+    directory.mkdir()
+    body = (LYRICS / "syn-zhmurki-kot.txt").read_text(encoding="utf-8")
+    (directory / "syn-zhmurki-kot.md").write_text(
+        "# Рыжий кот\nИсполнитель: Придуманный исполнитель\nФильм: Жмурки\n"
+        "Источник: https://example.org/synthetic/kot\n---\n" + body, encoding="utf-8")
+    index = SongIndex.load(SAMPLE, catalogue, lyrics_dir=directory, vectors_path=FIXTURES / "absent.npz")
+    song = next(song for song in index.songs if song.id == "syn-zhmurki-kot")
+    assert song.lyrics[0] == "Рыжий кот гуляет по карнизу ночью" and "Исполнитель" not in " ".join(song.lyrics)
+    reason = song_reason(index.search("лунный свет рисует на стене узоры").matches[0])
+    assert reason.matched_line == "Лунный свет рисует на стене узоры"
+    assert reason.lyrics_source == "https://example.org/synthetic/kot"
+    # Служебная шапка не участвует в поиске.
+    assert index.search("исполнитель придуманный исполнитель фильм жмурки").status == "none"

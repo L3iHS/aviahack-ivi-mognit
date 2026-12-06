@@ -210,8 +210,8 @@ validated = validate_step(step, query, dictionary, selection_uids=uids, history=
 
 ### Провайдеры
 
-- **DeepSeek** (по умолчанию): `POST https://api.deepseek.com/chat/completions`, модель `deepseek-flash`, `response_format={"type":"json_object"}`. Строгий `json_schema` не поддержан, поэтому JSON Schema плана добавляется в системное сообщение (копия, входной список не меняется), а ответ проверяет Pydantic. `temperature=0`, `max_tokens=1500`, `reasoning_effort=low`. `reasoning_content` игнорируется. DeepSeek не возвращает стоимость, поэтому `cost_rub=None`. Вызов занимает около 9 тыс. входных токенов (справочники и схема в системном сообщении) и около 1,5 с (прогоны eval).
-- **RouterAI**: `https://routerai.ru/api/v1`, `response_format=json_schema` strict, `reasoning` отключён. Стоимость берётся из `usage.cost` или эндпоинта `generation` (не дольше 1 с, при сбое `None`). В сравнении T-0040 этот клиент не использовался.
+- **DeepSeek** (основной провайдер проекта, [D15](DECISIONS.md#d15-llm-провайдер--официальный-deepseek-api)): `POST https://api.deepseek.com/chat/completions`, модель `deepseek-flash`, `response_format={"type":"json_object"}`. Строгий `json_schema` не поддержан, поэтому JSON Schema плана добавляется в системное сообщение (копия, входной список не меняется), а ответ проверяет Pydantic. `temperature=0`, `max_tokens=1500`, `reasoning_effort=low`. `reasoning_content` игнорируется. DeepSeek не возвращает стоимость, поэтому `cost_rub=None`. Вызов занимает около 9 тыс. входных токенов (справочники и схема в системном сообщении) и около 1,5 с (прогоны eval).
+- **RouterAI** (запасной клиент, только при `IVI_PLANNER_PROVIDER=routerai`): `https://routerai.ru/api/v1`, `response_format=json_schema` strict, `reasoning` отключён. Стоимость берётся из `usage.cost` или эндпоинта `generation` (не дольше 1 с, при сбое `None`). В сравнении T-0040 этот клиент не использовался.
 
 ## Проверка плана
 
