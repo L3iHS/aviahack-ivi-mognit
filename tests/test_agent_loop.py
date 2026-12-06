@@ -168,9 +168,11 @@ def test_gentle_content_is_not_treated_as_an_age_rating(engine):
 
 def test_model_cannot_remove_strict_duration_or_substitute_another_film(engine):
     q = "Хочу французскую комедию не дольше 60 минут"
-    client = Planner(plan(route="mood", goal="не дольше 60 минут"))
+    conditions = plan(route="mood", goal="не дольше 60 минут")
+    client = Planner(conditions, conditions)  # the model gets one remark and repeats the same spans
     turn = AgentLoop(client).run(engine, q, None)
     assert turn.response.trace["agent"]["fallback"] == "condition_lost"
+    assert "условия каталога" in turn.response.trace["agent"]["plan_remark"]
     for hit in turn.response.hits:
         assert engine.credit.runtime(hit.item.uid)["minutes"] <= 60
 
@@ -181,7 +183,8 @@ def test_model_cannot_remove_strict_duration_or_substitute_another_film(engine):
     assert not turn.response.hits
 
     q = "Хочу французскую комедию, только не про ограбление"
-    client = Planner(plan(route="mood", goal="только не про ограбление"))
+    conditions = plan(route="mood", goal="только не про ограбление")
+    client = Planner(conditions, conditions)
     turn = AgentLoop(client).run(engine, q, None)
     assert turn.response.trace["agent"]["fallback"] == "condition_lost"
     assert turn.response.plan.not_terms
@@ -444,5 +447,11 @@ def test_empty_story_search_asks_instead_of_leaving_a_dead_end(engine):
     client = Planner(plan(route="plot", focus="про шпоры и песо", topics=["шпоры", "песо"]), UNKNOWN)
     turn = AgentLoop(client).run(engine, query, None)
     assert not turn.response.hits
-    assert turn.clarification and turn.clarification["question"].endswith(".")
+    assert turn.clarification and turn.clarification["question"].endswith("?")
     assert turn.context["awaiting"] is True and turn.response.trace["asked_after_empty"] == "story"
+
+
+def test_theme_with_catalogue_conditions_uses_the_plot_route():
+    query = "хочу триллер про банкира и шантаж с Леонардо Ди Каприо"
+    intent = _intent(query, route="catalogue", focus="про банкира и шантаж", topics=["банкира", "шантаж"])
+    assert intent.route == "plot" and "банкира" in intent.focus and "шантаж" in intent.focus

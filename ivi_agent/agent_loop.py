@@ -23,6 +23,8 @@ MAX_FACTS = 12
 MAX_TURNS_FOR_MODEL = 3
 MAX_CARDS_FOR_MODEL = 8
 MODEL_BUDGET_SECONDS = 16
+CONDITIONS_REMARK = ("source, title, situation или goal захватили условия каталога: жанр, год, страну, актёров, длительность "
+                     "или сортировку. Оставь в них только тему фильма, обстановку и желание; условия сервер прочитает сам.")
 EMPTY_QUESTION = "Какие слова в реплике идут подряд? Можно прислать короткий фрагмент."
 
 
@@ -135,7 +137,11 @@ def _overlap(first: str, second: str) -> bool:
 
 
 class PlanConflict(ModelUnavailable):
-    """The model's fields contradict each other. The message is written for the model, as a remark."""
+    """The model's fields contradict each other. The text is a remark for the model; code is the fallback reason."""
+
+    def __init__(self, remark, code="inconsistent_plan"):
+        super().__init__(remark)
+        self.code = code
 
 
 @dataclass(frozen=True)
@@ -150,6 +156,8 @@ def _reconcile(route, focus, about, situation, goal, topics, data, query, degrad
     """Check that source, source_about, topics, situation and goal agree. A conflict is returned to the model once;
     after that the unreliable source is dropped and the viewer's own fields still drive a mood search."""
     problem = ""
+    if route == "catalogue" and focus and about == "film":
+        route = "plot"  # the model found a theme of the film next to catalogue conditions
     if focus:
         if about == "viewer":
             # The model itself says that source describes the viewer: a deterministic move to the mood route.
@@ -194,13 +202,14 @@ def parse_plan(data, query, count, *, degrade=False):
     if (about not in SOURCE_ABOUT or not isinstance(topics, list) or len(topics) > 6):
         raise ModelUnavailable("invalid_plan")
     topics = [_span(query, topic, 120) for topic in topics]
-    if route in {"plot", "scene", "episode", "mood"}:
+    if route in {"catalogue", "plot", "scene", "episode", "mood"}:
         focus, route, about, situation = _reconcile(route, focus, about, situation, goal, topics, data, query, degrade)
     anchored = {"plot", "scene", "quote", "episode"}
     if ((route in anchored and len(normalize(focus)) < 2)
             or (route == "title" and not normalize(title))
             or (route not in anchored | {"mood"} and focus)):
-        raise ModelUnavailable("missing_focus")
+        raise PlanConflict(f"route={route} не согласуется с source и title: plot, scene, quote и episode требуют source, "
+                           "title требует title, а catalogue не использует source.", "missing_focus")
     preferences = []
     raw_tones = data.get("tones", [])
     if not isinstance(raw_tones, list) or len(raw_tones) > 5:
@@ -308,6 +317,23 @@ class AgentLoop:
             call["ms"] = round((perf_counter() - started) * 1000, 1)
             calls.append(call)
 
+    def _plan(self, search, query, payload, count, deadline, calls, trace):
+        """Ask for a plan. Fields that contradict each other, or spans that swallowed catalogue conditions,
+        go back to the model once as a remark; the second answer is checked without that heuristic-free retry."""
+        data = self._call("plan", PLAN_SCHEMA, PLAN_PROMPT, payload, deadline, calls)
+        for retried in (False, True):
+            try:
+                plan = parse_plan(data, query, count, degrade=retried)
+                if plan.operation == "search" and not search.preserves_conditions(query, plan.intent):
+                    raise PlanConflict(CONDITIONS_REMARK, "condition_lost")
+                return plan
+            except PlanConflict as conflict:
+                if retried:
+                    raise ModelUnavailable(conflict.code) from None
+                trace["plan_remark"] = str(conflict)
+                data = self._call("plan", PLAN_SCHEMA, PLAN_PROMPT,
+                                  {**payload, "previous_plan": data, "remark": str(conflict)}, deadline, calls)
+
     def run(self, search, query, context, previous=None, exchanges=()):
         turns = _context_turns(context)
         previous_intents = previous.search_intents if previous else ()
@@ -341,17 +367,7 @@ class AgentLoop:
         deadline = perf_counter() + MODEL_BUDGET_SECONDS
         trace = {"mode": "llm", "model": self.client.model, "provider": self.client.provider, "calls": calls}
         try:
-            data = self._call("plan", PLAN_SCHEMA, PLAN_PROMPT, payload, deadline, calls)
-            try:
-                plan = parse_plan(data, query, len(cards))
-            except PlanConflict as conflict:
-                # The fields contradict each other: the model gets one remark and answers again.
-                trace["plan_remark"] = str(conflict)
-                data = self._call("plan", PLAN_SCHEMA, PLAN_PROMPT,
-                                  {**payload, "previous_plan": data, "remark": str(conflict)}, deadline, calls)
-                plan = parse_plan(data, query, len(cards), degrade=True)
-            if plan.operation == "search" and not search.preserves_conditions(query, plan.intent):
-                raise ModelUnavailable("condition_lost")
+            plan = self._plan(search, query, payload, len(cards), deadline, calls, trace)
         except ModelUnavailable as exc:
             trace.update(mode="fallback", fallback=str(exc))
             result = self._local(search, query, context, previous, previous_intents)
@@ -396,8 +412,8 @@ class AgentLoop:
                 or response.trace.get("why_empty") != "no_supported_match" or plan.top_n is not None
                 or not replace(plan.constraints, kinds=set()).is_empty()):
             return result
-        question = ("По этому описанию ничего не нашлось. Вы описываете фильм или своё настроение и обстановку? "
-                    "Напишите тему или желаемое настроение, и я подберу варианты.")
+        question = ("Точного совпадения с таким описанием не нашлось. Опишите иначе или скажите, "
+                    "какое настроение хотите посмотреть?")
         response.trace["asked_after_empty"] = "story"
         return replace(result, response=replace(response, message=question),
                        context={**result.context, "turns": [], "awaiting": True},
