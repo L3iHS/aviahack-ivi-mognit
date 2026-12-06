@@ -3,8 +3,8 @@
 Индекс `data/film_songs.jsonl` хранит метаданные песни (название, исполнитель, сцена, источники) и хэши
 2- и 3-грамм стемов текста (`songs_hash`). Читаемого текста в индексе нет, поэтому карточка показывает
 цитату пользователя, название, исполнителя и сцену. Если пользователь сам положил тексты в
-`data/song_lyrics/<id>.txt`, поиск дополнительно выравнивает цитату по полному тексту (нечёткое
-сравнение слов) и показывает совпавшую строку.
+`data/song_lyrics/<id>.md` (шапка до `---`) или `<id>.txt`, поиск выравнивает цитату по полному тексту
+(нечёткое сравнение слов) и показывает совпавшую строку — это основной режим; хэши остаются запасным.
 
 Нет файла индекса или модуля хэшей — штатный режим «песен нет»: `SongIndex.status` объясняет причину,
 поиск возвращает пустой результат.
@@ -108,6 +108,7 @@ class Song:
     names: tuple[tuple[str, ...], ...] = ()          # стемы названия и вариантов названия
     lyrics: tuple[str, ...] = ()                     # строки полного текста, только из data/song_lyrics
     words: tuple[tuple[str, str, int], ...] = ()     # (стем, поверхностная форма, номер строки)
+    lyrics_source: str = ""                          # ссылка на источник текста из шапки .md
 
     @property
     def searchable(self) -> bool:
@@ -163,6 +164,7 @@ class SongReason(Reason):
     confidence: float = 0.0
     match_kind: str = "lyric"
     uid: str = ""
+    lyrics_source: str = ""
 
 
 def song_reason(match: SongMatch) -> SongReason:
@@ -183,7 +185,8 @@ def song_reason(match: SongMatch) -> SongReason:
     return SongReason("song", text, f"song:{song.id}", song.sources[0] if song.sources else None,
                       song_id=song.id, song_title=song.title, artist=song.artist, quote=match.quote,
                       matched_line=match.line, scene=song.scene or "", verified=song.verified,
-                      confidence=round(match.confidence, 3), match_kind=match.kind, uid=song.uid)
+                      confidence=round(match.confidence, 3), match_kind=match.kind, uid=song.uid,
+                      lyrics_source=song.lyrics_source if match.line else "")
 
 
 # ------------------------------------------------------------------ нормализация
@@ -240,8 +243,10 @@ def split_song_query(query: str) -> SongQuery:
     tail = " ".join(tails)
     head = ""
     anchor = ANCHOR.search(body)
-    if anchor and len(_stems(body[anchor.end():])) >= 1:
-        head, body = body[:anchor.end()], body[anchor.end():]
+    while anchor and len(_stems(body[anchor.end():])) >= 1:
+        head, body = head + body[:anchor.end()], body[anchor.end():]
+        # «песня там пели: …» — несколько признаков подряд относятся к рамке.
+        anchor = ANCHOR.match(body)
     body, suffix = _strip_suffix(body)
     prefix = PREFIX.match(body)
     if prefix and prefix.end() < len(body):
@@ -326,7 +331,7 @@ class SongIndex:
                 n_tokens = int(row.get("n_tokens") or 0)
             elif row.get("bigrams"):
                 skipped.append((song_id, "hash_algo_mismatch"))
-            text_lines, words = _read_lyrics(lyrics, song_id)
+            text_lines, words, lyrics_source = _read_lyrics(lyrics, song_id)
             if words and not n_tokens and songs_hash is not None:
                 # Полный текст пользователя заменяет пустой хэш-индекс той же нормализацией.
                 bigrams, trigrams = map(frozenset, songs_hash.shingles([stem for stem, _, _ in words]))
@@ -337,7 +342,8 @@ class SongIndex:
                 song_id, uid, str(row.get("film") or (item.title if item else "")), year if isinstance(year, int) else None,
                 title.strip(), aliases, str(row.get("artist") or ""), row.get("author"), row.get("scene"),
                 int(row.get("popularity_rank") or 999), tuple(str(url) for url in row.get("sources") or ()),
-                bool(row.get("verified")), row.get("note"), bigrams, trigrams, n_tokens, names, text_lines, words))
+                bool(row.get("verified")), row.get("note"), bigrams, trigrams, n_tokens, names, text_lines, words,
+                lyrics_source))
         for song_id, reason in skipped:
             LOG.info("Song %s skipped: %s", song_id, reason)
         version = f"{algo or 'titles-only'}:{len(songs)}"
@@ -622,18 +628,33 @@ def _verdict(match: SongMatch, cue: bool, n_words: int) -> str:
     return "reject"
 
 
-def _read_lyrics(directory: Path, song_id: str) -> tuple[tuple[str, ...], tuple[tuple[str, str, int], ...]]:
-    path = directory / f"{song_id}.txt"
-    if not path.is_file():
-        return (), ()
+def _read_lyrics(directory: Path, song_id: str) -> tuple[tuple[str, ...], tuple[tuple[str, str, int], ...], str]:
+    """Полный текст из `<id>.md` (служебная шапка до строки `---` отрезается) или `<id>.txt`.
+
+    Возвращает строки текста, слова с номерами строк и ссылку из строки «Источник:» шапки."""
+    for suffix in (".md", ".txt"):
+        path = directory / f"{song_id}{suffix}"
+        if path.is_file():
+            break
+    else:
+        return (), (), ""
     try:
-        lines = tuple(line for line in path.read_text(encoding="utf-8").splitlines())
+        raw = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
         LOG.warning("Could not read lyrics for %s", song_id, exc_info=True)
-        return (), ()
+        return (), (), ""
+    source = ""
+    if suffix == ".md":
+        divider = next((i for i, line in enumerate(raw) if line.strip() == "---"), None)
+        header, raw = (raw[:divider], raw[divider + 1:]) if divider is not None else ([], raw)
+        for line in header:
+            key, _, value = line.partition(":")
+            if key.strip().lower() == "источник" and value.strip().startswith(("https://", "http://")):
+                source = value.strip()
+    lines = tuple(line.strip() for line in raw if line.strip() and not line.lstrip().startswith("#"))
     words = []
     for number, line in enumerate(lines):
         for word in line.split():
             for stem in _stems(word):
                 words.append((stem, _surface(word), number))
-    return lines, tuple(words)
+    return lines, tuple(words), source

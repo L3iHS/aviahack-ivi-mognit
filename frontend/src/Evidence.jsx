@@ -73,6 +73,7 @@ function reasonSource(reason) {
   const [origin, field] = (reason.source || '').split(':');
   if (reason.kind === 'arc') return 'Эмоциональная дуга по репликам';
   if (origin === 'subtitles') return field || 'Субтитры';
+  if (origin === 'song') return reason.lyrics_source ? 'Песня из фильма · текст по источнику' : 'Песня из фильма';
   if (origin === 'rottentomatoes') return 'Rotten Tomatoes · критики и зрители';
   if (reason.layer === 'episode') return 'Иви · описание серии';
   if (reason.layer === 'season_description') return 'Иви · описание сезона';
@@ -99,6 +100,17 @@ export function Reason({ reason }) {
       <figcaption>{text}</figcaption>
       <small>Кадр подобран по описанию, время в фильме не указано</small>
     </figure>;
+  }
+  if (reason.kind === 'song') {
+    const fragment = reason.matched_line || reason.quote;
+    const lyrics = safeUrl(reason.lyrics_source);
+    return <div className="src song-evidence">
+      <span className="song-badge">Песня</span>
+      <p>{text}</p>
+      {fragment && <blockquote className="song-line">{fragment}</blockquote>}
+      <small>{[reasonSource(reason), reason.verified === false && 'связь с фильмом не подтверждена'].filter(Boolean).join(' · ')}
+        {lyrics && <> · <a href={lyrics} target="_blank" rel="noreferrer">источник текста</a></>}</small>
+    </div>;
   }
   const from = timestamp(reason.start_ms);
   const to = timestamp(reason.end_ms);
