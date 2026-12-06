@@ -23,8 +23,10 @@ MAX_FACTS = 12
 MAX_TURNS_FOR_MODEL = 3
 MAX_CARDS_FOR_MODEL = 8
 MODEL_BUDGET_SECONDS = 16
-CONDITIONS_REMARK = ("source, title, situation или goal захватили условия каталога: жанр, год, страну, актёров, длительность "
-                     "или сортировку. Оставь в них только тему фильма, обстановку и желание; условия сервер прочитает сам.")
+CONDITIONS_REMARK = ("Поля source, title, situation и goal захватили условия каталога: жанр, формат (фильм, сериал, мультфильм), год, "
+                     "страну, актёров, длительность или сортировку. Сервер читает условия только из остатка сообщения, а после "
+                     "удаления твоих фрагментов остался текст «{rest}». Перенеси в фрагменты только тему фильма, обстановку и "
+                     "желание, а условия и название формата оставь в остатке.")
 EMPTY_QUESTION = "Какие слова в реплике идут подряд? Можно прислать короткий фрагмент."
 
 
@@ -68,6 +70,7 @@ operation=clarification. Не задавай вопрос, если можно �
 operation=search, route=mood и situation, а не реплика и не вопрос зрителю.
 Если после вопроса о реплике зритель приводит новые слова, ищи по этому фрагменту и сохраняй прежние условия о фильме.
 Одно обычное слово как ответ без контекста может быть неоднозначным: спроси, что зритель хочет добавить.
+Если во входе есть remark, предыдущий план previous_plan нарушил правила: исправь его по замечанию и верни новый полный план.
 Для operation=search разложи сообщение на непересекающиеся части и заполни поля по смыслу, а не по словам.
 situation — обстановка зрителя: что он сам делает, где он, с кем, когда, чем занят, кто он по роли или профессии, что с ним
 происходит. Это рассказ зрителя о себе, а не фильм: даже если слова похожи на тему кино, фильм не пересказывает то, как зритель
@@ -325,7 +328,7 @@ class AgentLoop:
             try:
                 plan = parse_plan(data, query, count, degrade=retried)
                 if plan.operation == "search" and not search.preserves_conditions(query, plan.intent):
-                    raise PlanConflict(CONDITIONS_REMARK, "condition_lost")
+                    raise PlanConflict(CONDITIONS_REMARK.format(rest=plan.intent.conditions(query)), "condition_lost")
                 return plan
             except PlanConflict as conflict:
                 if retried:
