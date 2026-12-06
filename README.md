@@ -92,7 +92,7 @@ python -m eval.run_eval --split dev --out eval/results/my-exp.json
 python -m eval.run_eval --split dev --agent eval.seans:SeansAgent --out eval/results/my-seans.json
 ```
 
-`pytest` собирает 1 213 тестов. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
+`pytest` собирает 1 458 тестов. Тесты и `eval.run_eval` работают без сети и без внешних ключей. Прогон бенчмарка с `eval.seans:SeansAgent` требует собранный индекс FTS5 (`data/scenes.db` или путь из `IVI_EVAL_SCENES`). Сквозные сценарии по HTTP: `python -m eval.foundation_smoke --url http://127.0.0.1:8765`. Браузерные сценарии `frontend/tests/*.mjs` запускаются `node` на собранной витрине и требуют Playwright (`PLAYWRIGHT_PATH`) и Chrome (`CHROME_PATH`).
 
 ### Кадры и эмоциональная дуга
 
@@ -173,7 +173,7 @@ IVI_STILLS=on docker compose -f compose.yaml -f compose.bge.yaml up -d --build -
 | `data/` | каталог `ivi.db`, обогащение, составы, профили тона, снимок Иви `ivi_scrape/`, Rotten Tomatoes, демовыборка кадров → `docs/DATA.md` |
 | `subtitles/` | манифест и 712 SRT |
 | `scripts/ivi_scrape/`, `scripts/rt_ratings/` | сборщики данных Иви и Rotten Tomatoes (с сетью) |
-| `tests/` | тесты Python (1 213) |
+| `tests/` | тесты Python (1 458) |
 | `tasks/` | реестр задач → `tasks/README.md` |
 | `Dockerfile`, `compose.yaml`, `compose.bge.yaml`, `compose.langfuse-local.yaml` | сборка и профили запуска |
 | `docs/DECISIONS.md` | **журнал выбранных решений и почему** |
