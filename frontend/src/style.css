@@ -12,6 +12,7 @@
   --accent-text: #ff8994;
   --line: rgb(255 255 255 / 13%);
   --edge: clamp(1rem, 4vw, 4rem);
+  --lead-height: clamp(30rem, 62vh, 40rem);
   --display: 'Unbounded Variable', 'Onest Variable', sans-serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
   font-family: 'Onest Variable', system-ui, sans-serif;
@@ -72,7 +73,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 /* Art, local scrim and the fade into the grid are composited together. */
 .afisha { width: 100%; min-width: 0; min-height: 100dvh; padding-bottom: 5.5rem; overflow-x: clip; }
 .lead-banner { position: relative; z-index: 0; isolation: isolate; display: flex; flex-direction: column; width: 100%; overflow-x: clip; background: var(--bg); }
-.lead-banner.has-art { min-height: clamp(30rem, 62vh, 40rem); }
+.lead-banner.has-art { min-height: var(--lead-height); }
 .lead-art { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; background: var(--raised); animation: fade .3s ease both; }
 .lead-art img, .lead-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lead-art img { object-fit: cover; object-position: 50% 28%; }
@@ -126,8 +127,11 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .suggestions .btn { font-size: .9rem; }
 
 /* The second API hit starts the poster grid. */
-.poster-grid, .skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 2rem 1rem; align-items: start; margin-top: 1rem; }
-.poster-card { min-width: 0; position: relative; animation: rise .4s var(--ease) backwards; }
+.poster-grid, .skeleton-grid, .grid-probe { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 2rem 1rem; align-items: start; margin-top: 1rem; }
+.grid-probe { position: fixed; inset: var(--lead-height) 0 auto; height: 0; overflow: hidden; contain: strict; visibility: hidden; pointer-events: none; }
+.poster-card { min-width: 0; position: relative; }
+.poster-entering:not(:focus-within) { animation: poster-enter .27s var(--ease); }
+@keyframes poster-enter { from { opacity: .35; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .poster-card[data-preview=open] { z-index: 3; }
 .poster-button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; border-radius: .75rem; }
 .poster-box { display: block; width: 100%; margin-bottom: .65rem; }
@@ -150,7 +154,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .preview-action { padding: .38rem .5rem; border: 1px solid var(--line); border-radius: 999px; font-size: .85rem; text-align: center; }
 .preview-copy { display: flex; flex-direction: column; gap: .55rem; max-height: 100%; overflow: hidden; font-size: 1rem; line-height: 1.4; animation: fade .18s .13s ease both; }
 .preview-copy strong { font: 600 1.08rem/1.4 var(--display); overflow-wrap: anywhere; }
-.pagination { display: grid; justify-items: center; gap: .75rem; margin: 2.6rem var(--edge) 0; text-align: center; }
+.pagination { overflow-anchor: none; display: grid; justify-items: center; gap: .75rem; margin: 2.6rem var(--edge) 0; text-align: center; }
 .pagination p { color: var(--muted); font-size: .9rem; }
 .pagination h2 { margin-bottom: .65rem; font-size: 1.15rem; }
 .more-results { min-height: 2.75rem; padding-inline: 1.5rem; }
@@ -283,7 +287,7 @@ dialog.discussion:not([open]) { display: none; }
   to { left: var(--preview-x); top: var(--preview-y); width: var(--preview-width); height: var(--preview-height); padding: .7rem; border-radius: 1.2rem; }
 }
 @media (max-width: 760px) {
-  .lead-banner.has-art { min-height: max(34rem, 82dvh); }
+  :root { --lead-height: max(34rem, 82dvh); }
   .lead-result { padding-bottom: 2rem; }
   .lead-result h2 { max-width: min(14ch, 100%); }
   .lead-reason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
@@ -301,7 +305,7 @@ dialog.discussion:not([open]) { display: none; }
   .compact-search, .compact-search[data-expanded] { grid-column: 1/-1; grid-row: 2; width: 100%; max-width: 100%; }
   .condition-row { gap: .35rem; }
   .conditions-link, .condition-row li { padding-inline: .6rem; font-size: .8rem; }
-  .poster-grid, .skeleton-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 1rem; }
+  .poster-grid, .skeleton-grid, .grid-probe { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 1rem; }
   .sheet, .details-sheet { inset: auto 0 0; width: 100%; margin: 0; max-height: 92dvh; border-radius: 1.3rem 1.3rem 0 0; }
   .detail-hero { grid-template-columns: minmax(7.35rem, 35%) minmax(0, 1fr); gap: .9rem; }
   .detail-tools { justify-content: start; gap: .25rem; }
@@ -310,7 +314,7 @@ dialog.discussion:not([open]) { display: none; }
   .drawer { border-radius: 1rem 0 0 1rem; }
 }
 @media (max-height: 560px) and (orientation: landscape) {
-  .lead-banner.has-art { min-height: max(24rem, 84dvh); }
+  :root { --lead-height: max(24rem, 84dvh); }
   .discussion { max-height: calc(100dvh - 1.5rem); }
   .film-discussion { max-height: calc(100% - 1.5rem); }
 }
