@@ -451,6 +451,36 @@ def test_empty_story_search_asks_instead_of_leaving_a_dead_end(engine):
     assert turn.context["awaiting"] is True and turn.response.trace["asked_after_empty"] == "story"
 
 
+def test_story_clarification_keeps_series_format_for_a_new_mood(scenes):
+    query = "найди сериал про зублофакса и кварнотепа"
+    followup = "хочу посмотреть что-нибудь смешное"
+    funny = plan(route="mood", goal=followup,
+                 tones=[{"tone": "funny", "part": "whole", "excluded": False, "source": "смешное"}])
+    with _state(scenes) as state:
+        state._agent_loop.client = Planner(
+            plan(route="plot", focus="про зублофакса и кварнотепа", topics=["зублофакса", "кварнотепа"]),
+            UNKNOWN, funny, UNKNOWN, funny, UNKNOWN, funny, UNKNOWN,
+        )
+        first = state.search_dialog(query, 3, "empty-story", None, None)
+        assert first["status"] == "needs_clarification" and not first["hits"]
+        assert first["context"]["awaiting"] is True
+
+        context = {**first["context"], "refine": True}
+        answer = state.search_dialog(followup, 3, "empty-story", context, None)
+        assert answer["status"] == "ok" and answer["clarification"] is None
+        assert "Сериалы" in answer["interpretation"]["strict"]
+        assert {hit["item"]["kind"] for hit in answer["hits"]} == {"series"}
+        assert answer["context"]["turns"] == ["сериал", followup]
+
+        changed = state.search_dialog(f"Тогда фильм: {followup}", 3, "empty-story", context, None)
+        assert changed["status"] == "ok"
+        assert {hit["item"]["kind"] for hit in changed["hits"]} == {"movie"}
+
+        fresh = state.search_dialog(followup, 3, "fresh-story", None, None)
+        assert fresh["status"] == "ok"
+        assert "Сериалы" not in fresh["interpretation"]["strict"]
+
+
 def test_theme_with_catalogue_conditions_uses_the_plot_route():
     query = "хочу триллер про банкира и шантаж с Леонардо Ди Каприо"
     intent = _intent(query, route="catalogue", focus="про банкира и шантаж", topics=["банкира", "шантаж"])

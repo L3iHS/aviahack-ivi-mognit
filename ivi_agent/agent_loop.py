@@ -339,7 +339,8 @@ class AgentLoop:
 
     def run(self, search, query, context, previous=None, exchanges=()):
         turns = _context_turns(context)
-        previous_intents = previous.search_intents if previous else ()
+        after_empty_story = previous and previous.response.trace.get("asked_after_empty") == "story"
+        previous_intents = previous.search_intents if previous and not after_empty_story else ()
         continuing = bool(context and (context.get("refine") or context.get("awaiting")))
         if not continuing and search.is_exact_title(query):
             result = search.search(query)
@@ -418,8 +419,10 @@ class AgentLoop:
         question = ("Точного совпадения с таким описанием не нашлось. Опишите иначе или скажите, "
                     "какое настроение хотите посмотреть?")
         response.trace["asked_after_empty"] = "story"
+        # Keep the requested format in the refinement history without replaying the failed story.
+        format_turns = ["фильм" if kind == "movie" else "сериал" for kind in sorted(plan.constraints.kinds)]
         return replace(result, response=replace(response, message=question),
-                       context={**result.context, "turns": [], "awaiting": True},
+                       context={**result.context, "turns": format_turns, "awaiting": True},
                        clarification={"question": question, "options": []})
 
     @staticmethod

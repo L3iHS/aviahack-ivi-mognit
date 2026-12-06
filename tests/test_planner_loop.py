@@ -533,7 +533,8 @@ def test_repeated_situation_leak_is_cleaned_by_code_without_another_call(planner
     assert result.response.hits
 
 
-def test_dropping_a_topic_after_zero_results_is_sent_back_once(planner_session):
+@pytest.mark.parametrize("kept_topics", [[], ["зублофакса"]])
+def test_dropping_a_topic_after_zero_results_is_sent_back_once(planner_session, kept_topics):
     query = "фильм про зублофакса и кварнотепа"
     both = step("new_search",
                 {"tool": "catalog_text", "source": "зублофакса", "query": "зублофакс"},
@@ -541,13 +542,37 @@ def test_dropping_a_topic_after_zero_results_is_sent_back_once(planner_session):
                 {"tool": "catalog_filter", "source": "фильм", "required": True, "kinds": ["movie"]},
                 topics=["зублофакса", "кварнотепа"], done=False)
     shrunk = step("refine", {"tool": "catalog_text", "source": "зублофакса", "query": "зублофакс"},
-                  topics=["зублофакса"])
+                  topics=kept_topics)
     result, client = run(planner_session, [both, shrunk, both], query)
     turns = result.response.trace["turns"]
     assert len(client.calls) == 3 and turns[1]["markup_repair"]
-    assert "кварнотепа" in turns[1]["markup_problems"][0] and "мягкие условия" in turns[1]["markup_problems"][0]
+    assert any("кварнотепа" in problem and "мягкие условия" in problem for problem in turns[1]["markup_problems"])
     observation = json.loads(client.calls[2][-1]["content"])["observations"][-1]
-    assert "кварнотепа" in observation["contradictions"][0]
+    assert any("кварнотепа" in problem for problem in observation["contradictions"])
+
+
+@pytest.mark.parametrize(
+    ("repeated_topics", "retry_call", "max_turns"),
+    [
+        ([], {"tool": "tone_profile", "tone": "funny"}, 2),
+        (["зублофакса", "кварнотепа"], {"tool": "catalog_filter", "required": True, "kinds": ["movie"]}, 3),
+    ],
+)
+def test_retry_without_topic_search_preserves_empty_result(planner_session, repeated_topics, retry_call, max_turns):
+    query = "фильм про зублофакса и кварнотепа"
+    both = step("new_search",
+                {"tool": "catalog_text", "source": "зублофакса", "query": "зублофакс"},
+                {"tool": "catalog_text", "source": "кварнотепа", "query": "кварнотеп"},
+                topics=["зублофакса", "кварнотепа"], done=False)
+    retry = step("refine", {"source": query, **retry_call}, topics=repeated_topics)
+
+    result, client = run(planner_session, [both, retry], query, max_turns=max_turns)
+
+    trace = result.response.trace
+    assert len(client.calls) == max_turns and trace["stopped"] == "topic_markup_unresolved"
+    assert all(t["markup_problems"] and "calls" not in t for t in trace["turns"][1:])
+    assert trace["relaxed"] == []
+    assert not result.response.hits and result.status == "needs_clarification"
 
 
 def test_topic_without_search_call_is_sent_back(planner_session):

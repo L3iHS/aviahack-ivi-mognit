@@ -56,13 +56,17 @@ def norm(text: str) -> str:
     return " ".join(re.sub(r"[^\w]+", " ", str(text).lower().replace("ё", "е")).split())
 
 
+def _literal_pattern(literal: str) -> Optional[re.Pattern]:
+    words = [re.escape(word).replace("е", "[её]") for word in norm(literal).split()]
+    return re.compile(r"\b" + r"[^\w]+".join(words) + r"\b", re.I) if words else None
+
+
 def _catalog_frame(text: str, literals: Iterable[str] = ()) -> str:
     text, _ = split_literal_quote(text)
     text = QUOTED_TEXT.sub(" ", text)
     for literal in literals:
-        words = [re.escape(word).replace("е", "[её]") for word in norm(literal).split()]
-        if words:
-            text = re.sub(r"\b" + r"[^\w]+".join(words) + r"\b", " ", text, flags=re.I)
+        if pattern := _literal_pattern(literal):
+            text = pattern.sub(" ", text)
     ending = SCENE_SUFFIX.search(text)
     frame, _ = split_story(text)
     return f"{frame}. {ending[0]}" if ending else frame
@@ -719,6 +723,8 @@ def check_markup(check: _Check, step: AgentStep, calls: list) -> tuple[AgentStep
     if step.action not in ("new_search", "refine"):
         return step, calls
     topics_n = [norm(t) for t in topics]
+    situation_pattern = (_literal_pattern(situation)
+                         if topics and not any(_overlap(situation, t) for t in topics_n) else None)
     kept = []
     for call in calls:
         source = norm(call.source)
@@ -736,6 +742,14 @@ def check_markup(check: _Check, step: AgentStep, calls: list) -> tuple[AgentStep
                 f"{call.id}: «{call.source}» названо темой фильма, а scene_dense ищет запомнившуюся сцену; тему ищут "
                 "catalog_text и plot_dense")
             continue
+        if isinstance(call, (CatalogText, PlotDense)) and situation_pattern and situation_pattern.search(call.source):
+            covered_topics = [topic for topic, topic_n in zip(topics, topics_n) if _overlap(source, topic_n)]
+            if covered_topics:
+                cleaned, removed = situation_pattern.subn(" ", call.query)
+                if removed:
+                    query = " ".join(cleaned.split()).strip(" ,.;:!?—–-") or " и ".join(covered_topics)
+                    call = call.model_copy(update={"query": query[:MAX_TEXT]})
+                    check.notes.append(f"{call.id}: обстановка зрителя исключена из запроса по сюжету")
         kept.append(call)
     for call in kept:
         merged = [t for t, tn in zip(topics, topics_n) if _overlap(norm(call.source), tn)]
@@ -743,9 +757,6 @@ def check_markup(check: _Check, step: AgentStep, calls: list) -> tuple[AgentStep
             check.contradictions.append(
                 f"{call.id}: catalog_text требует все слова сразу, а в его основании несколько тем "
                 f"({'; '.join(merged)}); для каждой темы нужен отдельный catalog_text с основанием из одной темы")
-    for topic, topic_n in zip(topics, topics_n):
-        if not any(_overlap(norm(c.source), topic_n) for c in kept if c.tool != "tone_profile"):
-            check.contradictions.append(f"тема «{topic}» не найдена ни одним вызовом; добавь для неё поисковые вызовы")
     return step, kept
 
 
@@ -807,6 +818,11 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
         used.add(call.id)
     result_step = step.model_copy(update={"calls": calls})
     if step.action in ("new_search", "refine"):
+        plot_sources = [norm(c.source) for c in calls if isinstance(c, (CatalogText, PlotDense)) and c.query]
+        for topic in step.topics:
+            topic_n = norm(topic)
+            if not any(_overlap(source, topic_n) for source in plot_sources):
+                check.contradictions.append(f"тема «{topic}» не найдена ни одним вызовом; добавь для неё поисковые вызовы")
         usable = bool(calls or matches)
     elif step.action == "discuss":
         usable = any(c.tool == "discuss_selection" for c in calls)

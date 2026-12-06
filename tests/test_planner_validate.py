@@ -494,6 +494,27 @@ def test_situation_in_plot_call_is_dropped_and_reported(dictionary):
     assert len(v.contradictions) == 1 and "c1" in v.contradictions[0]
 
 
+@pytest.mark.parametrize(("argument", "expected"), [
+    ("Под ПИВО, море", "море"),
+    ("под пиво", "про море"),
+    ("море и путешествия", "море и путешествия"),
+])
+def test_mixed_situation_and_topic_remove_only_viewing_phrase(dictionary, argument, expected):
+    query = "под пиво, хочу фильм про море"
+    v = marked(dictionary, query, call("plot_dense", query, query=argument),
+               situation="под пиво", topics=["про море"])
+    assert [c.query for c in texts(v)] == [expected]
+    assert v.contradictions == []
+
+
+def test_mixed_source_preserves_phrase_explicitly_requested_as_topic(dictionary):
+    query = "с друзьями, хочу фильм про путешествие с друзьями"
+    v = marked(dictionary, query, call("plot_dense", query, query="путешествие с друзьями"),
+               situation="с друзьями", topics=["путешествие с друзьями"])
+    assert [c.query for c in texts(v)] == ["путешествие с друзьями"]
+    assert v.contradictions == []
+
+
 def test_only_situation_left_becomes_open_tones(dictionary):
     query = "у нас сломался холодильник, ждём ремонтника"
     v = marked(dictionary, query, call("catalog_text", "у нас сломался холодильник", query="сломался холодильник"),

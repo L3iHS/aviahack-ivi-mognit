@@ -463,9 +463,8 @@ class AgentLoop:
             if step.action in ("new_search", "refine"):
                 problems = list(validated.contradictions)
                 kept_topics = {norm(t) for t in step.topics}
-                if first_topics and step.topics:
-                    problems += [f"тема «{t}» из прошлого хода пропала из topics: после нулевой выдачи ослабляют "
-                                 "мягкие условия, а не темы зрителя" for t in first_topics if norm(t) not in kept_topics]
+                problems += [f"тема «{t}» из прошлого хода пропала из topics: после нулевой выдачи ослабляют "
+                             "мягкие условия, а не темы зрителя" for t in first_topics if norm(t) not in kept_topics]
                 if problems:
                     record["markup_problems"] = problems
                     if not markup_repaired and turn < turn_limit and perf_counter() < deadline:
@@ -473,7 +472,9 @@ class AgentLoop:
                         record["markup_repair"] = True
                         observations = [*(observations or []), {"contradictions": problems, "hint": MARKUP_HINT}]
                         continue
-                first_topics = first_topics or list(step.topics)
+                    if first_topics:
+                        trace["stopped"] = "topic_markup_unresolved"
+                        break
             if occasion_enabled:
                 if remembered_occasions and selection and step.action == "new_search":
                     suggestions = {text for match in remembered_occasions if match.id in OCCASIONS
@@ -586,6 +587,7 @@ class AgentLoop:
                                        calls=[result.to_trace() for _, result in rerun.pairs])
                         current = (calls, execution, outcome)
             first = first or current
+            first_topics = first_topics or list(step.topics)
             if best is None or outcome.hits or not best[2].hits:
                 best = current
             carried_hard = [c for c in calls if is_hard(c)]
@@ -1035,8 +1037,9 @@ class AgentLoop:
         observation = {"turn": turn, "tools": tools, "after_hard_filters": len(execution.allowed),
                        "results": len(outcome.hits)}
         if not outcome.hits:
-            observation["hint"] = ("Результатов 0. Жёсткие условия сохраняются кодом; можно ослабить или убрать "
-                                   "мягкие (tone_profile, required=false, сюжетные запросы).")
+            observation["hint"] = ("Результатов 0. Жёсткие условия сохраняются кодом. Сохрани темы зрителя: "
+                                   "можно переформулировать сюжетные запросы или ослабить мягкие условия "
+                                   "(tone_profile, required=false).")
         return observation
 
     # ------------------------------------------------------------------ ответ
