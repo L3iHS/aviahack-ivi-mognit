@@ -97,6 +97,11 @@ async function check(width, height) {
         const trigger = page.locator(film ? '.film-assistant' : '.discuss');
         const { chat, input } = await openComposer(page, trigger, film ? 'film-discussion' : 'discussion', reduced, phone);
         assert.equal(await chat.evaluate(el => el.matches('dialog:modal')), phone && !film);
+        if (!film && width >= 1440) {
+          const bounds = await chat.boundingBox();
+          assert.ok(bounds.width >= (width === 1920 ? 590 : 495), 'Collection chat expands on wide screens');
+          assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+        }
         if (film) {
           const link = await ivi.boundingBox();
           const form = await chat.locator('.talk-form').boundingBox();
@@ -145,6 +150,7 @@ async function check(width, height) {
 }
 
 try {
+  await check(1920, 1080);
   await check(1440, 900);
   await check(390, 844);
 } finally { await browser.close(); }

@@ -78,16 +78,9 @@ export function ArcGraph({ arc, title, action }) {
   </div>;
 }
 
-function timestamp(ms) {
-  if (!Number.isFinite(ms) || ms < 0) return '';
-  const seconds = Math.floor(ms / 1000);
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-}
-
 function reasonSource(reason) {
   const [origin, field] = (reason.source || '').split(':');
   if (reason.kind === 'arc') return 'Эмоциональная дуга по репликам';
-  if (origin === 'subtitles') return field || 'Субтитры';
   if (origin === 'song') return reason.lyrics_source ? 'Песня из фильма · текст по источнику' : 'Песня из фильма';
   if (origin === 'rottentomatoes') return 'Rotten Tomatoes · критики и зрители';
   if (reason.layer === 'episode') return 'Иви · описание серии';
@@ -127,12 +120,8 @@ export function Reason({ reason }) {
         {lyrics && <> · <a href={lyrics} target="_blank" rel="noreferrer">источник текста</a></>}</small>
     </div>;
   }
-  const from = timestamp(reason.start_ms);
-  const to = timestamp(reason.end_ms);
-  const details = [
+  const details = reason.kind === 'scene' ? [] : [
     reason.match_kind === 'semantic' && 'Совпадение по смыслу', reason.season, reason.episode, reasonSource(reason),
-    from && `${[from, to].filter(Boolean).join('–')} (${reason.time_label || 'время в дорожке'})`,
-    reason.release && `версия ${reason.release}`,
   ].filter(Boolean);
   return <div className="src"><p>{text}</p>{details.length > 0 && <small>{details.join(' · ')}</small>}</div>;
 }
