@@ -4,6 +4,7 @@
 
 | Задача | Создана по Москве | Issue |
 |---|---|---|
+| [T-0049 · Перевести агентский цикл на официальный DeepSeek API](T-0049-agent-loop-deepseek-official.md) | 06.12.2026 12:00 | — |
 | [T-0046 · Понимать разговорные запросы о поводе просмотра: «под пиво что-то», «фоном», «с пацанами»](T-0046-viewing-occasion-requests.md) | 06.12.2026 00:08 | [#52](https://github.com/L3iHS/aviahack-ivi-mognit/issues/52) |
 | [T-0045 · Искать по описаниям кадров и строить эмоциональную дугу для трёх демофильмов](T-0045-stills-embeddings-emotion-arc.md) | 06.12.2026 00:08 | [#51](https://github.com/L3iHS/aviahack-ivi-mognit/issues/51) |
 | [T-0044 · Встроить BAAI/bge-reranker-v2-m3 после RRF и объединить два метода ранжирования](T-0044-bge-reranker-after-rrf.md) | 05.12.2026 23:06 | [#47](https://github.com/L3iHS/aviahack-ivi-mognit/issues/47) |
