@@ -21,6 +21,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+:root, .sheet-in, .detail-content { scrollbar-width: none; }
+:root::-webkit-scrollbar, .sheet-in::-webkit-scrollbar, .detail-content::-webkit-scrollbar { display: none; }
 body { margin: 0; min-height: 100dvh; background: var(--bg); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
 body:has(dialog:modal) { overflow: hidden; }
 button, input, textarea { font: inherit; color: inherit; }
@@ -46,6 +48,8 @@ button, a { touch-action: manipulation; }
 .history-trigger, .home-trigger, .close { border: 1px solid var(--line); color: var(--muted); background: rgb(25 26 30 / 60%); }
 .history-trigger svg, .home-trigger svg { width: 1.15rem; }
 .close { font-size: 1.5rem; line-height: 1; }
+.close:focus-visible { outline: none; background: var(--text); color: var(--bg); }
+@media (forced-colors: active) { .close:focus-visible { outline: 2px solid Highlight; outline-offset: -3px; } }
 .chips, .examples, .talk-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 
 /* The start screen shares the film banner's charcoal background. */
@@ -235,6 +239,7 @@ dialog.discussion:not([open]) { display: none; }
 .sheet-in { max-height: inherit; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1.5rem 1.5rem; border-radius: inherit; }
 .sheet-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 .sheet-label { font: 550 1.05rem/1.45 var(--display); }
+.sheet-label:focus { outline: none; }
 .sheet h3 { margin: 1.3rem 0 .45rem; font-size: 1rem; }
 .sheet .chip { font-size: .88rem; }
 .conditions-query { color: var(--muted); }
