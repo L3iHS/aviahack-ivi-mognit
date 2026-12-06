@@ -1,154 +1,173 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { safeUrl } from './search';
+import { ArcDisclosure, Reason, StillImage, stillUrl } from './Evidence';
+import Discussion, { aboutItem, BotIcon } from './Discussion';
 
-export function Modal({ title, drawer, children, close }) {
+export function Modal({ title, drawer, children, close, className = '' }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
     dialog.showModal();
-    document.body.classList.add('lock');
-    return () => { dialog.close(); document.body.classList.remove('lock');
-      if (opener?.isConnected) opener.focus(); };
+    return () => {
+      dialog.close();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
   }, []);
-  return <dialog ref={ref} className={(drawer ? 'drawer' : 'sheet') + ' open'} aria-label={title}
+  return <dialog ref={ref} className={[drawer ? 'drawer' : 'sheet', className].join(' ')} aria-label={title}
     onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === ref.current) close(); }}>
-    <div className="sheet-in"><div className="sheet-top"><span className="h5">{title}</span>
-      <button className="close" aria-label="Закрыть" onClick={close}>×</button></div>{children}</div>
+    <div className="sheet-in"><header className="sheet-top"><span className="sheet-label">{title}</span>
+      <button className="close" type="button" aria-label="Закрыть" onClick={close}>×</button></header>{children}</div>
   </dialog>;
 }
 
-function Poster({ item, className = '' }) {
+function Poster({ item, lazy = false }) {
+  const src = safeUrl(item.poster);
   const [failed, setFailed] = useState(false);
-  const url = safeUrl(item.poster);
-  return <span className={'poster ' + className}>
+  return <span className="poster">
     <span className="poster-fallback" aria-hidden="true">{item.title}</span>
-    {url && !failed && <img src={url} alt="" onError={() => setFailed(true)}/>}
+    {src && !failed && <img src={src} alt="" loading={lazy ? 'lazy' : 'eager'} onError={() => setFailed(true)}/>}
   </span>;
 }
 
-function metadata(it) {
-  const years = it.year_to && it.year_from && it.year_to !== it.year_from ? it.year_from + '–' + it.year_to : it.year_from || it.year_to;
-  return [years, { movie: 'Фильм', series: 'Сериал' }[it.kind], it.country, it.age != null && it.age + '+'].filter(Boolean);
+function Meta({ item, compact = false }) {
+  const years = item.year_from && item.year_to && item.year_from !== item.year_to
+    ? item.year_from + '–' + item.year_to : item.year_from || item.year_to;
+  const labels = [years, { movie: 'Фильм', series: 'Сериал' }[item.kind]];
+  if (!compact) labels.push(item.country, item.age != null && item.age + '+', item.rating != null && 'рейтинг ' + item.rating);
+  return <span className="metaline">{labels.filter(Boolean).join(' · ')}</span>;
 }
 
-function Meta({ item }) {
-  return <div className="metaline">{item.rating != null && <span className="r">Рейтинг {item.rating}</span>}{metadata(item).map(m => <span key={m}>{m}</span>)}</div>;
+function summary(hit) {
+  const reason = hit.reasons?.find(r => r.kind === 'still') || hit.reasons?.find(r => r.kind !== 'caveat') || hit.reasons?.[0];
+  if (reason?.kind === 'scene') return reason.match_kind === 'semantic'
+    ? 'Похожий по смыслу фрагмент субтитров' : 'Найден фрагмент субтитров по запросу';
+  return reason?.text;
 }
 
-function StillImage({ reason, large = false }) {
-  const [failed, setFailed] = useState(false);
-  const local = /^\/api\/stills\/[a-zA-Z0-9._:-]+\.jpg$/.test(reason.image_url || '');
-  if (!local || failed) return null;
-  return <img className={large ? 'still-large' : 'still-thumb'} src={reason.image_url}
-    alt={reason.text} loading="lazy" onError={() => setFailed(true)}/>;
-}
-
-function ArcDisclosure({ arc }) {
-  const [open, setOpen] = useState(false);
-  const points = arc.points || [];
-  const height = 88;
-  const margin = 6;
-  const max = Math.max(.12, ...points.map(point => Math.abs(point.valence_smooth || 0)));
-  const xy = (point, i) => [margin + i * (260 - 2 * margin) / Math.max(1, points.length - 1),
-    height / 2 - (point.valence_smooth || 0) * (height / 2 - margin) / max];
-  const shapeLabels = {
-    rags_to_riches: 'Из грязи в князи', riches_to_rags: 'Трагедия', man_in_hole: 'Человек в яме',
-    icarus: 'Икар', cinderella: 'Золушка', oedipus: 'Эдип',
-  };
-  return <div className="arc-disclosure">
-    <button className="btn arc-button" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-      Форма сюжета <small>может раскрыть финал</small>
-    </button>
-    {open && <div className="arc-graph">
-      <strong>{shapeLabels[arc.shape?.code] || 'Форма не определена'}</strong>
-      <svg viewBox="0 0 260 88" role="img" aria-label={arc.description || 'Эмоциональная окраска реплик по времени'}>
-        <line x1="6" x2="254" y1="44" y2="44" className="arc-baseline"/>
-        {points.slice(1).map((next, i) => {
-          const [x1, y1] = xy(points[i], i);
-          const [x2, y2] = xy(next, i + 1);
-          const sparse = points[i].sparse || next.sparse;
-          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={sparse ? 'arc-line sparse' : 'arc-line'}/>;
-        })}
-      </svg>
-      <div className="arc-labels"><span>Начало</span><span>Середина</span><span>Конец</span></div>
-      {(arc.caveats || []).map(text => <p key={text}>{text}</p>)}
-    </div>}
+function LeadArt({ hit }) {
+  const still = hit.reasons?.find(r => r.kind === 'still' && stillUrl(r));
+  const sources = [stillUrl(still), safeUrl(hit.item.poster)].filter(Boolean);
+  const [index, setIndex] = useState(0);
+  return <div className="lead-art" aria-hidden="true">
+    {sources[index] && <img src={sources[index]} alt="" data-poster={sources[index] === hit.item.poster || undefined} fetchPriority="high" onError={() => setIndex(index + 1)}/>}
+    <div className="lead-shade"/>
   </div>;
 }
 
-export function Card({ hit, index, open, diverse = false }) {
-  const it = hit.item;
-  const still = hit.reasons?.find(reason => reason.kind === 'still');
-  const firstReason = still || hit.reasons?.find(r => r.kind !== 'caveat') || hit.reasons?.[0];
-  const reason = firstReason?.kind === 'scene'
-    ? (firstReason.match_kind === 'semantic' ? 'Похожий по смыслу фрагмент субтитров' : 'Найден фрагмент субтитров по запросу')
-    : firstReason?.text;
-  const card = <button className={'movie-result' + (index === 0 ? ' lead-result' : '')} onClick={open} aria-label={'Подробнее: ' + it.title}>
-    <div className="movie-art"><Poster item={it}/></div>
-    <div className="movie-copy">
-      {index === 0 && !diverse && <span className="badge">Лучшее совпадение</span>}
-      <h2>{it.title}</h2><Meta item={it}/>
-      {reason && <p className="why"><b>Почему подходит</b>{reason}</p>}
-      {still && <StillImage key={still.image_id} reason={still}/>}
-      {still && <small className="still-note">Кадр подобран по описанию, время в фильме не указано</small>}
-      <span className="movie-detail">Подробнее <span aria-hidden="true">↗</span></span>
-    </div></button>;
-  return hit.arc ? <div className="movie-card-with-arc">{card}<ArcDisclosure arc={hit.arc}/></div> : card;
+export function LeadBanner({ hit, header, open, selectionId }) {
+  const reason = hit && summary(hit);
+  const matchedStill = hit?.reasons?.some(r => r.kind === 'still');
+  return <section className={'lead-banner' + (hit ? ' has-art' : '')} aria-label={hit ? 'Первая рекомендация' : 'Поиск'}>
+    {hit && <LeadArt key={selectionId + ':' + hit.item.uid} hit={hit}/>}
+    {header}
+    {hit && <>
+      <button className="movie-result lead-result edge" type="button" onClick={e => open(hit, e.currentTarget)}
+        aria-label={'Подробнее: ' + hit.item.title}>
+        <h2>{hit.item.title}</h2><Meta item={hit.item}/>
+        {reason && <span className="lead-reason">{reason}</span>}
+        {matchedStill && <small className="still-note">Кадр подобран по описанию, время в фильме не указано</small>}
+        <span className="detail-action">Подробности</span>
+      </button>
+      {hit.arc && <div className="lead-arc edge"><ArcDisclosure key={selectionId + ':' + hit.item.uid} arc={hit.arc}/></div>}
+    </>}
+  </section>;
 }
 
-function timestamp(ms) {
-  if (!Number.isFinite(ms) || ms < 0) return '';
-  const seconds = Math.floor(ms / 1000);
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+function measurePreview(box) {
+  const rect = box.getBoundingClientRect();
+  const margin = 16;
+  const width = Math.min(rect.width + 276, document.documentElement.clientWidth - 2 * margin);
+  const height = Math.min(rect.height + 66, window.innerHeight - 2 * margin);
+  const left = Math.max(margin, Math.min(rect.left - 12, document.documentElement.clientWidth - margin - width));
+  const top = Math.max(margin, Math.min(rect.top - 12, window.innerHeight - margin - height));
+  return {
+    '--poster-width': rect.width + 'px', '--poster-height': rect.height + 'px', '--preview-width': width + 'px',
+    '--preview-height': height + 'px', '--preview-x': left - rect.left + 'px', '--preview-y': top - rect.top + 'px',
+  };
 }
 
-function reasonSource(reason) {
-  const [origin, field] = (reason.source || '').split(':');
-  if (origin === 'subtitles') return field || 'Субтитры';
-  if (origin === 'rottentomatoes') return 'Rotten Tomatoes · критики и зрители';
-  if (reason.layer === 'episode') return 'Иви · описание серии';
-  if (reason.layer === 'season_description') return 'Иви · описание сезона';
-  if (reason.layer === 'description') return 'Иви · описание';
-  if (origin === 'wikidata') return 'Wikidata · актёрский состав';
-  if (origin === 'mood') return field === 'catalog' ? 'Текстовый профиль по каталогу' : 'Текстовый профиль по субтитрам';
-  if (origin === 'ivi' && field === 'cast') return 'Иви · актёрский состав';
-  if (origin === 'ivi' && field === 'duration') return 'Иви · длительность';
-  if (origin === 'catalog') return 'Карточка Иви';
-  if (origin === 'enrich') return 'Разбор данных каталога';
-  if (origin === 'pathe') return 'Описание Pathé';
-  return 'Источник';
-}
-
-function Reason({ reason }) {
-  if (reason.kind === 'still') {
-    const source = safeUrl(reason.source_page);
-    return <figure className="src still-evidence">
-      <StillImage key={reason.image_id} reason={reason} large/>
-      <figcaption>{reason.text}</figcaption>
-      <small>Кадр подобран по описанию, время в фильме не указано
-        {source && <> · <a href={source} target="_blank" rel="noreferrer">Источник кадра</a></>}
-      </small>
-    </figure>;
+export function PosterCard({ hit, open }) {
+  const item = hit.item;
+  const box = useRef(null);
+  const button = useRef(null);
+  const delay = useRef(null);
+  const [preview, setPreview] = useState(null);
+  const reason = summary(hit);
+  const still = hit.reasons?.find(r => r.kind === 'still');
+  function closePreview() { clearTimeout(delay.current); setPreview(null); }
+  function showPreview(event) {
+    if (event.pointerType !== 'mouse' || !matchMedia('(hover: hover) and (min-width: 600px)').matches) return;
+    clearTimeout(delay.current);
+    delay.current = setTimeout(() => { if (box.current) setPreview(measurePreview(box.current)); }, 220);
   }
-  const source = reasonSource(reason);
-  const href = safeUrl(reason.url);
-  const from = timestamp(reason.start_ms);
-  const to = timestamp(reason.end_ms);
-  const episode = [reason.season, reason.episode].filter(Boolean).join(' · ');
-  return <div className="src"><p>{reason.text}</p><small>
-    {reason.match_kind === 'semantic' && 'Совпадение по смыслу · '}
-    {episode && <>{episode} · </>}
-    {href ? <a href={href} target="_blank" rel="noreferrer">{source}</a> : source}
-    {from && ` · ${[from, to].filter(Boolean).join('–')} (${reason.time_label || 'время в дорожке'})`}
-    {reason.release && ` · версия ${reason.release}`}
-  </small></div>;
+  useEffect(() => () => clearTimeout(delay.current), []);
+  useEffect(() => {
+    if (!preview) return;
+    const keydown = event => { if (event.key === 'Escape') closePreview(); };
+    window.addEventListener('keydown', keydown);
+    window.addEventListener('scroll', closePreview, { passive: true });
+    window.addEventListener('resize', closePreview);
+    return () => {
+      window.removeEventListener('keydown', keydown);
+      window.removeEventListener('scroll', closePreview);
+      window.removeEventListener('resize', closePreview);
+    };
+  }, [preview]);
+  function details() { closePreview(); open(hit, button.current); }
+  return <article className="poster-card" data-preview={preview ? 'open' : undefined} onPointerLeave={closePreview}>
+    <button ref={button} type="button" className="movie-result poster-button" onClick={details} onBlur={closePreview}
+      aria-label={'Подробнее: ' + item.title}>
+      <span className="poster-box" ref={box} onPointerEnter={showPreview}><Poster item={item} lazy/></span>
+      <h2>{item.title}</h2><Meta item={item} compact/>
+      {reason && <span className="tile-reason">{reason}</span>}
+    </button>
+    {still && <div className="tile-still"><StillImage reason={still}/><small>Кадр по описанию, время в фильме не указано</small></div>}
+    {hit.arc && <ArcDisclosure arc={hit.arc}/>}
+    {preview && <button type="button" className="card-preview" style={preview} tabIndex={-1} aria-hidden="true" onPointerDown={e => e.preventDefault()} onClick={details}>
+      <span className="preview-media"><Poster item={item}/><span className="preview-action">Подробнее</span></span>
+      <span className="preview-copy"><strong>{item.title}</strong><Meta item={item}/>{reason && <span>{reason}</span>}</span>
+    </button>}
+  </article>;
 }
 
-export function Details({ hit, close }) {
-  const it = hit.item;
-  const url = safeUrl(it.url, true);
-  return <Modal title="Почему подходит" close={close}><div className="sh-hero"><Poster item={it}/><div><h2>{it.title}</h2><Meta item={it}/></div></div>
-    {hit.reasons?.map((reason, i) => <Reason reason={reason} key={i}/>)}
-    {it.synopsis && <p>{it.synopsis}</p>}{url && <a className="btn pri" href={url} target="_blank" rel="noreferrer">Открыть на Иви</a>}</Modal>;
+export function Details({ hit, close, chat }) {
+  const item = hit.item;
+  const url = safeUrl(item.url, true);
+  const reasons = hit.reasons || [];
+  const primary = reasons.find(r => r.kind === 'still') || reasons.find(r => r.kind !== 'caveat') || reasons[0];
+  const sourceUrl = safeUrl(primary?.kind === 'still' ? primary.source_page : primary?.url);
+  const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState('');
+  const trigger = useRef(null);
+  function closeAssistant() {
+    setAsking(false);
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+  }
+  return <Modal title="Почему подходит" className="details-sheet" close={close}>
+    <div className="detail-content">
+      <div className="detail-hero">
+        <div className="detail-media"><Poster item={item}/>
+          <div className="detail-tools">
+            {url && <a className="ivi-link" href={url} target="_blank" rel="noreferrer" aria-label="Открыть на Иви" title="Открыть на Иви">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span>Иви</span></a>}
+            {sourceUrl && <a className="source-link" href={sourceUrl} target="_blank" rel="noreferrer" aria-label="Источник подтверждения" title="Источник подтверждения">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14 4h6v6m0-6L10 14m8 0v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
+              </svg></a>}
+            {chat && <button ref={trigger} type="button" className="film-assistant" title={'Спросить ' + aboutItem(item)}
+              aria-expanded={asking} aria-label={'Спросить ' + aboutItem(item) + ' «' + item.title + '»'} onClick={() => setAsking(true)}><BotIcon/></button>}
+          </div>
+        </div>
+        <div className="detail-copy"><h2>{item.title}</h2><Meta item={item}/>
+          {primary && <Reason reason={primary}/>}
+        </div>
+      </div>
+      <div className="evidence">{reasons.filter(r => r !== primary).map((reason, i) => <Reason reason={reason} key={i}/>)}</div>
+      {item.synopsis && <details className="synopsis"><summary>Описание</summary><p>{item.synopsis}</p></details>}
+      {hit.arc && <ArcDisclosure arc={hit.arc}/>}
+    </div>
+    {asking && chat && <Discussion {...chat} scope={item} close={closeAssistant} value={question} change={setQuestion}
+      submit={text => { setQuestion(''); chat.submit(text, item); }}/>}
+  </Modal>;
 }

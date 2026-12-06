@@ -21,6 +21,94 @@ def refine(state, query, conversation, base, k=2):
     return state.search_dialog(query, k, conversation, {**base["context"], "refine": True}, None)
 
 
+def ask_card(state, query, conversation, base, uid, k=3):
+    context = {**base["context"], "refine": True, "selected_uid": uid}
+    return state.search_dialog(query, k, conversation, context, None)
+
+
+def test_selected_card_uses_the_full_snapshot_and_preserves_pagination(state):
+    query, conversation = "Французские комедии", "selected-page"
+    first = state.search_dialog(query, 2, conversation, None, None)
+    page = state.search_dialog(query, 2, conversation, first["context"], first["next_cursor"])
+
+    for selected in (first["hits"][1], page["hits"][1]):
+        answer = ask_card(state, "Почему первый фильм в подборке?", conversation, first, selected["item"]["uid"])
+
+        assert answer["discussion_kind"] == "explanation"
+        assert answer["selection_query"] == query and answer["selection_unchanged"] is True
+        assert selected["item"]["title"] in answer["message"]
+        assert selected["reasons"][0]["text"].rstrip(".") in answer["message"]
+        assert first["hits"][0]["item"]["title"] not in answer["message"]
+        for field in ("context", "plan", "interpretation", "hits", "next_cursor", "trace_id", "total", "status"):
+            assert answer[field] == first[field]
+
+    paged_again = state.search_dialog(query, 2, conversation, answer["context"], answer["next_cursor"])
+    assert paged_again["hits"] == page["hits"]
+
+
+def test_selected_card_answers_year_duration_and_source_from_catalogue(state):
+    conversation = "selected-facts"
+    first = state.search_dialog("Такси 2", 2, conversation, None, None)
+    item = first["hits"][0]["item"]
+    answer = ask_card(state, "Какого года фильм, сколько он длится и какой источник?", conversation, first, item["uid"])
+
+    assert answer["discussion_kind"] == "details"
+    assert f"Год выпуска по Иви — {item['year_from']}" in answer["message"]
+    assert "Длительность —" in answer["message"] and "Источник — карточка на Иви" in answer["message"]
+    runtime = state._dialog_agent().credit.runtime(item["uid"])
+    assert str(runtime["minutes"]) in answer["message"]
+    assert {source["url"] for source in answer["assistant_sources"]} == {item["url"], runtime["url"]}
+
+
+def test_selected_series_uses_canonical_uid_and_its_own_synopsis(state):
+    conversation = "selected-series"
+    first = state.search_dialog("Сериал про программистов", 5, conversation, None, None)
+    uid = "c:13686"
+    item = next(hit["item"] for hit in first["hits"] if hit["item"]["uid"] == uid)
+    answer = ask_card(state, "О чём этот сериал?", conversation, first, uid)
+
+    assert item["title"] in answer["message"] and item["synopsis"].split()[0] in answer["message"]
+    assert [source["url"] for source in answer["assistant_sources"]] == [item["url"]]
+
+
+def test_selected_request_rejects_old_context_and_other_conversation(state):
+    conversation = "selected-history"
+    old = state.search_dialog("Французские комедии", 2, conversation, None, None)
+    fresh = state.search_dialog("Такси 2", 2, conversation, None, None)
+    old_item, fresh_item = old["hits"][1]["item"], fresh["hits"][0]["item"]
+    # A regular discussion can still read older history and touch its LRU entry.
+    refine(state, "Расскажи о втором фильме", conversation, old)
+
+    for wrong_conversation, base, uid in ((conversation, old, old_item["uid"]),
+                                          ("selected-foreign", fresh, fresh_item["uid"])):
+        answer = ask_card(state, "Расскажи про этот фильм", wrong_conversation, base, uid)
+        assert "устарела" in answer["message"]
+        assert answer["selection_unchanged"] is True and answer["context"] == base["context"]
+        assert answer["hits"] == answer["assistant_sources"] == []
+        assert old_item["title"] not in answer["message"] and fresh_item["title"] not in answer["message"]
+
+    answer = ask_card(state, "Расскажи про этот фильм", conversation, fresh, fresh_item["uid"])
+    assert fresh_item["title"] in answer["message"] and answer["trace_id"] == fresh["trace_id"]
+
+
+@pytest.mark.parametrize("uid", ["m:99999999999", "c:13686"])
+def test_selected_request_reports_missing_uid_without_switching_cards(state, uid):
+    conversation = "selected-missing"
+    first = state.search_dialog("Французские комедии", 2, conversation, None, None)
+    answer = ask_card(state, "Расскажи про этот фильм", conversation, first, uid)
+
+    assert "карточки нет в этой подборке" in answer["message"]
+    assert answer["selection_unchanged"] is True and answer["assistant_sources"] == []
+    assert answer["hits"] == first["hits"] and answer["next_cursor"] == first["next_cursor"]
+    assert all(hit["item"]["title"] not in answer["message"] for hit in first["hits"])
+
+
+@pytest.mark.parametrize("uid", [None, [], "", "m:x", "s:13686", "m:0", "m:12 c:13"])
+def test_selected_request_rejects_invalid_uids(state, uid):
+    with pytest.raises(InvalidContext, match="идентификатор карточки"):
+        state.search_dialog("Расскажи про этот фильм", 2, "selected-invalid", {"selected_uid": uid}, None)
+
+
 def test_off_topic_request_does_not_change_episode_context(state):
     episode = "В какой серии Фандорин узнаёт о самоубийстве наследника Кокорина в Александровском саду"
     first = state.search_dialog(episode, 3, "episode", None, None)

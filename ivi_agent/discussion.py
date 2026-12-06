@@ -2,6 +2,7 @@
 
 РЕЗЕРВНЫЙ ПУТЬ (T-0040): регулярные выражения разбора реплики в этом модуле дублируют планировщик LLM
 (ivi_agent/planner) и используются, если планировщик выключен или недоступен (docs/QUERY.md).
+Вопрос о явно выбранной карточке тоже обрабатывается здесь по данным каталога.
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 import re
 
 from .text import normalize, tokens
-from .types import Hit
+from .types import Hit, Reason
 
 
 OUT_OF_SCOPE = "Я помогаю искать фильмы и сериалы на Иви и обсуждать найденные варианты."
@@ -57,6 +58,12 @@ _RECOMMENDATION_REFERENCE = re.compile(r"\b(?:подборк\w*|выдач\w*|т
 _DETAILS = re.compile(r"^(?:расскаж(?:и|ите|и подробнее)|что известно|о чем|про что|давай подробнее)\b")
 _SELECTED_ITEM = re.compile(r"^(?:(?:этот|этот самый) )?(?:фильм|сериал|мультфильм|вариант)$")
 _QUOTED_TITLE = re.compile(r'«([^»]+)»|"([^"]+)"')
+_SELECTED_YEAR = re.compile(r"\b(?:какого года|в каком году|год выпуска|когда (?:вышел|вышла|вышло|вышли))\b")
+_SELECTED_DURATION = re.compile(
+    r"\b(?:длительность|продолжительность|хронометраж|как долго|"
+    r"сколько (?:он |она )?(?:минут|часов|времени|идет|длится))\b"
+)
+_SELECTED_SOURCE = re.compile(r"\b(?:источник\w*|откуда (?:данные|информация|это известно)|ссылк\w*)\b")
 
 
 def _asks_for_reason(text: str) -> bool:
@@ -117,11 +124,62 @@ def answer_discussion(query: str, kind: str, hits: list[Hit]) -> str:
     return render_discussion([hits[rank - 1] for rank in ranks], why=kind == "explanation")
 
 
+def _card_label(hit: Hit) -> str:
+    title = f"«{hit.item.title}»"
+    return f"{title} ({hit.item.year_from})" if hit.item.year_from else title
+
+
+def answer_selected_discussion(query: str, hit: Hit, duration: Reason | None) -> tuple[str, str, tuple[dict, ...]]:
+    """Answer only with facts about the card selected in the catalogue results."""
+    kind = discussion_kind(query, has_selection=True)
+    text = _DIRECT_ADDRESS.sub("", normalize(query))
+    if kind == "out_of_scope":
+        return kind, OUT_OF_SCOPE + " Подборка осталась прежней.", ()
+    if kind == "comparison":
+        return kind, "Чтобы сравнить карточки, снимите выбор фильма и укажите два варианта в подборке.", ()
+    if kind == "explanation" or _WHY.search(text) or text in {"почему он", "почему этот фильм", "почему этот сериал"}:
+        message = render_discussion([hit], why=True)
+        return "explanation", message, discussion_sources("explanation", message, [hit])
+
+    item = hit.item
+    facts, sources = [], {}
+    if _SELECTED_YEAR.search(text):
+        if item.year_from:
+            years = (f"{item.year_from}–{item.year_to}" if item.year_to and item.year_to != item.year_from
+                     else str(item.year_from))
+            facts.append(f"Год выпуска по Иви — {years}.")
+            if item.url:
+                sources[item.url] = f"«{item.title}» на Иви"
+        else:
+            facts.append("Иви не указывает год выпуска.")
+    if _SELECTED_DURATION.search(text):
+        if duration:
+            facts.append(duration.text.rstrip(".") + ".")
+            if duration.url:
+                sources[duration.url] = f"Длительность · «{item.title}»"
+        else:
+            facts.append("Подтверждённой длительности в доступных данных нет.")
+    if _SELECTED_SOURCE.search(text):
+        if item.url:
+            facts.append("Источник — карточка на Иви.")
+            sources.setdefault(item.url, f"«{item.title}» на Иви")
+        else:
+            facts.append("В каталоге нет ссылки на эту карточку.")
+    if facts:
+        return "details", f"{_card_label(hit)} — {' '.join(facts)}", tuple(
+            {"title": title, "url": url} for url, title in sources.items()
+        )
+    if kind == "details" or _DETAILS.match(text):
+        message = render_discussion([hit], why=False)
+        return "details", message, discussion_sources("details", message, [hit])
+    return "clarification", (f"Что хотите узнать о «{item.title}»? Могу рассказать о сюжете, годе выпуска, "
+                             "длительности, источнике и причине рекомендации."), ()
+
+
 def render_discussion(hits: list[Hit], *, why: bool) -> str:
     lines = []
     for hit in hits:
         item = hit.item
-        label = f"«{item.title}» ({item.year_from})" if item.year_from else f"«{item.title}»"
         if why:
             evidence = [reason.text for reason in hit.reasons if reason.kind != "caveat"]
             content = ". ".join(reason.rstrip(".") for reason in evidence[:2]) or "Причина не указана в карточке."
@@ -129,7 +187,7 @@ def render_discussion(hits: list[Hit], *, why: bool) -> str:
             content = " ".join(item.synopsis.split()) or "В карточке нет описания сюжета."
             if len(content) > 400:
                 content = content[:400].rsplit(" ", 1)[0].rstrip(".,;:—–-") + "…"
-        lines.append(f"{label} — {content}")
+        lines.append(f"{_card_label(hit)} — {content}")
     intro = "По объяснениям к карточкам." if why else "По описаниям Иви."
     return "\n\n".join([intro, *lines])
 
@@ -141,7 +199,7 @@ def discussion_sources(kind: str, message: str, hits: list[Hit]) -> tuple[dict, 
     cited, lines = [], message.splitlines()
     for hit in hits:
         title = f"«{hit.item.title}»"
-        label = f"{title} ({hit.item.year_from})" if hit.item.year_from else title
+        label = _card_label(hit)
         if not any(line.startswith(label + " — ") for line in lines):
             continue
         urls = (reason.url for reason in hit.reasons
