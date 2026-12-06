@@ -7,6 +7,7 @@ import os
 import re
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 from threading import Event, Lock, Thread
 from time import perf_counter
@@ -47,6 +48,13 @@ _FORMAT = re.compile(r"\b(?:фильм\w*|кино|сериал\w*|мультф�
 _INTRO = re.compile(r"^(?:(?:хочу\s+(?:посмотреть\s+)?|посоветуй\s+|подбери\s+|найди\s+|только\s+|"
                     r"(?:помню\s+)?(?:сцену|сцена|момент)\s*[,.:–—-]?\s*(?=где\b)))+", re.I)
 _TRAILING_CONNECTOR = re.compile(r"(?:[\s,.;:–—-]+\b(?:и|или|но|зато|а))+$", re.I)
+_AWARD_NAME = (r"оскар\w*|эмми|бафт\w*|bafta|сезар\w*|золот\w* глобус\w*|золот\w* пальмов\w* ветв\w*|"
+               r"(?:кино)?преми\w*|наград\w*")
+_AWARD_CLAIM = re.compile(
+    r"(?:^|\b(?:фильм\w*|сериал\w*|лент\w*|картин\w*|кино) )(?:котор\w* )?"
+    r"(?P<claim>(?:получи(?:вш\w*|л\w*)|удостоенн\w*|отмеченн\w*|выигра(?:вш\w*|л\w*)|номинированн\w*|"
+    r"лауреат\w*|обладател\w*|номинант\w*|победител\w*) (?:на )?(?:(?:кино)?преми\w* )?"
+    rf"(?P<award>{_AWARD_NAME})|оскароносн\w*)\b")
 
 
 class Scorer(Protocol):
@@ -420,6 +428,51 @@ def scene_document(uid: str, reasons) -> str | None:
     return None
 
 
+@lru_cache(maxsize=1)
+def _genre_subjects() -> set[tuple[str, ...]]:
+    from ..data import CANONICAL_GENRES
+    from ..text import stems
+
+    # Restrict aliases to labels people use as genres. A doctor or a lover is still a plot subject.
+    return {tuple(stems(label)) for label in (*CANONICAL_GENRES, "война", "мистика", "экшен", "хоррор")}
+
+
+def has_catalogue_qualifier(constraints) -> bool:
+    return bool(constraints.genres_all or constraints.genres_any or constraints.countries_any or constraints.tags_all
+                or constraints.year_min is not None or constraints.year_max is not None)
+
+
+def plot_subject(text: str, *, source: str, catalogue_selection: bool, query: str = "") -> str:
+    """Only independent plot evidence can vote in the second RRF."""
+    from ..text import normalize, stems
+
+    terms = tuple(stems(text))
+    if catalogue_selection and terms in _genre_subjects():
+        from ..query import parse_query
+
+        # A planner may abbreviate a detailed plot in its search terms. The
+        # viewer's source span must also reduce to just a genre.
+        plan = parse_query(source)
+        if not plan.not_terms and tuple(stems(plan.semantic_text)) in ((), terms):
+            return ""
+    # Read the full utterance when the call quotes it. This distinguishes prizes
+    # won by a film from a story about a character who wins the same prize.
+    utterance = normalize(query)
+    source = normalize(source)
+    claim = _AWARD_CLAIM.search(utterance if source in utterance else source)
+    if claim:
+        if set(terms) <= set(stems(claim["claim"])):
+            return ""
+        normalized = normalize(text)
+        remainder = normalized
+        for part in (claim["claim"], claim["award"]):
+            if part:
+                remainder = re.sub(r"\b" + re.escape(part) + r"\b", " ", remainder)
+        if remainder != normalized:
+            return " ".join(remainder.split())
+    return text
+
+
 def positive_text(text: str, *, exclusions=(), filters=(), formats=False, expressions=()) -> str:
     """Remove identified filter phrases without discarding standalone plot numbers."""
     from ..text import stems
@@ -463,15 +516,17 @@ def catalogue_expressions(source: str, *, years=(), rating=False, age=False, dur
     return expressions
 
 
-def planner_texts(calls) -> dict[str, str]:
+def planner_texts(calls, query: str = "") -> dict[str, str]:
     from ..arc_search import arc_matches, requested_arcs
     from ..text import normalize, stems
 
     segments: dict[str, dict[str, str]] = {kind: {} for kind in KINDS}
     exclusions, filters, expressions = set(), [], []
     formats = False
+    catalogue_selection = False
     for call in calls:
         if call.tool == "catalog_filter":
+            catalogue_selection |= call.required and has_catalogue_qualifier(call)
             filters.extend((*call.genres_all, *call.genres_any, *call.genres_not, *call.categories_any,
                             *call.tags_all, *call.tags_not, *call.countries_any, *call.countries_not))
             expressions.extend(catalogue_expressions(
@@ -496,6 +551,9 @@ def planner_texts(calls) -> dict[str, str]:
         else:
             continue
         text = positive_text(text, exclusions=exclusions, filters=filters, formats=formats, expressions=expressions)
+        if kind == "plot":
+            text = plot_subject(text, source=call.source, query=query,
+                                catalogue_selection=catalogue_selection and not exclusions)
         if text:
             segments[kind].setdefault(normalize(text), text)
     return {kind: ". ".join(values.values()) for kind, values in segments.items() if values}

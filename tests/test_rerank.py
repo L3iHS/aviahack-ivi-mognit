@@ -16,7 +16,7 @@ from ivi_agent.planner.fusion import Fused
 from ivi_agent.planner.rerank import (CrossEncoderScorer, RerankConfig, Reranker, RerankSettings, planner_texts,
                                       positive_text, rerank_fused, scene_document)
 from ivi_agent.planner.router import PlannerRouter
-from ivi_agent.planner.schema import CatalogFilter, CatalogText, PlotDense, ToneProfile
+from ivi_agent.planner.schema import CatalogFilter, CatalogText, PlotDense, SceneDense, ToneProfile
 from ivi_agent.planner.testing import ScriptedClient
 from ivi_agent.rank import RankConfig
 from ivi_agent.session_search import SceneReason
@@ -171,6 +171,27 @@ def test_numerical_plot_text_survives_applied_filters_and_exclusions():
     assert "до 1945 года" in result["plot"] and "2010" not in result["plot"]
 
 
+@pytest.mark.parametrize("query, source, terms, expected", [
+    ("советские фильмы про войну", "про войну", "война", {}),
+    ("итальянские фильмы про катастрофы", "про катастрофы", "катастрофа", {}),
+    ("советские фильмы про войну на борту подлодки", "про войну на борту подлодки", "война", {"plot": "война"}),
+    ("фильмы, получившие Оскар", "Оскар", "Оскар", {}),
+    ("фильмы, которые получили премию «Золотой глобус»", "Золотой глобус", "Золотой глобус", {}),
+    ("фильмы, получившие Оскар, про побег", "Оскар, про побег", "Оскар побег", {"plot": "побег"}),
+    ("фильм про актёра, получившего Оскар", "получившего Оскар", "Оскар", {"plot": "Оскар"}),
+    ("фильм с Оскаром Айзеком", "с Оскаром Айзеком", "Оскар Айзек", {"plot": "Оскар Айзек"}),
+    ("фильмы про ограбление", "про ограбление", "ограбление", {"plot": "ограбление"}),
+])
+def test_plot_queries_require_independent_story_evidence(query, source, terms, expected):
+    calls = [CatalogText(id="2", source=source, query=terms), PlotDense(id="3", source=source, query=terms)]
+    for word, country in (("советские", "СССР"), ("итальянские", "Италия")):
+        if word in query:
+            calls.append(CatalogFilter(id="1", source=word, countries_any=[country]))
+    assert planner_texts(calls, query) == expected
+    scene = SceneDense(id="4", source="вручают награду", description="вручают награду")
+    assert planner_texts([*calls, scene], query) == {**expected, "scene": "вручают награду"}
+
+
 def test_scene_document_uses_only_bound_evidence():
     evidence = SceneReason("scene", "Похожий фрагмент реплик. Вижу 17 человек.", "subtitles:OpenSubtitles", None,
                            3000, 7000, "время в дорожке", "", "subtitles/manifest.csv#L5", "semantic", "m:9",
@@ -256,6 +277,8 @@ def test_planner_reranks_once_after_retries_and_respects_the_mask(planner_sessio
 
 @pytest.mark.parametrize("query, why", [
     ("французские комедии до 2010 года", "skipped:pure_filter"),
+    ("советские фильмы про войну", "skipped:no_text"),
+    ("фильмы, получившие Оскар", "skipped:no_text"),
     ("самые новые фильмы про космос", "skipped:explicit_sort"),
     ("Брат", "skipped:exact_match"),
     ("Дословная реплика «не брат ты мне»", "skipped:exact_match"),
