@@ -39,6 +39,9 @@ class Planner:
         return (response(facts) if callable(response) else response), {"prompt_tokens": 25}
 
 
+UNKNOWN = {"status": "unknown", "citations": [], "retry_focus": ""}
+
+
 def cite_first(packet):
     first = packet["evidence"][0]
     return {"status": "supported", "citations": [{"id": first["id"], "excerpt": first["text"][:150]}],
@@ -346,3 +349,100 @@ def test_local_route_hands_the_open_selection_to_the_t0040_planner(engine, monke
 
     AgentLoop().run(engine, "а подробнее о первом?", {"turns": ["французские комедии"], "refine": True}, first)
     assert planner.calls == [("а подробнее о первом?", list(first.response.hits))]
+
+
+# --- Viewer situation, film theme and lists of themes (the model sets the fields, the code checks them) ---
+
+from ivi_agent.agent_loop import PlanConflict, parse_plan
+
+
+def _intent(query, **fields):
+    return parse_plan(plan(**fields), query, 0).intent
+
+
+def test_source_about_viewer_moves_the_plot_route_to_mood():
+    query = "сидим с друзьями и пьём пиво, хочется что-то интересное посмотреть"
+    intent = _intent(query, route="plot", focus="сидим с друзьями и пьём пиво", source_about="viewer",
+                     goal="хочется что-то интересное посмотреть")
+    assert intent.route == "mood" and not intent.focus
+    assert intent.situation == "сидим с друзьями и пьём пиво"
+
+
+def test_viewer_circumstances_cannot_become_a_film_plot():
+    query = "жду рейс в аэропорту"
+    with pytest.raises(PlanConflict):  # the model calls its own words a film, yet source repeats situation
+        _intent(query, route="scene", focus=query, situation=query)
+    with pytest.raises(PlanConflict):
+        _intent(query, route="plot", focus=query, source_about="none")
+    # After the remark the unreliable source is dropped and the viewer's own fields still drive a mood search.
+    degraded = parse_plan(plan(route="plot", focus=query, situation=query), query, 0, degrade=True).intent
+    assert degraded.route == "mood" and not degraded.focus and degraded.situation == query
+
+
+def test_every_theme_of_an_enumeration_stays_in_the_source():
+    query = "найди фильм про гонки и такси"
+    intent = _intent(query, route="plot", focus="про гонки и такси", topics=["гонки", "такси"])
+    assert intent.route == "plot" and "гонки" in intent.focus and "такси" in intent.focus
+    with pytest.raises(PlanConflict):
+        _intent(query, route="plot", focus="гонки", topics=["гонки", "такси"])
+    with pytest.raises(PlanConflict):
+        _intent(query, route="plot", focus="", topics=["гонки", "такси"])
+    # A topic that is not in the message cannot be invented.
+    with pytest.raises(ModelUnavailable):
+        _intent(query, route="plot", focus="про гонки и такси", topics=["гонки", "самолёты"])
+    # Degraded plan keeps all the themes the model listed.
+    kept = parse_plan(plan(route="plot", focus="гонки", topics=["гонки", "такси"]), query, 0, degrade=True).intent
+    assert kept.route == "plot" and "гонки" in kept.focus and "такси" in kept.focus
+
+
+def test_theme_named_inside_a_wish_stays_next_to_the_situation():
+    query = "еду в такси, хочу про гонки"
+    intent = _intent(query, route="mood", focus="про гонки", source_about="film", topics=["гонки"],
+                     situation="еду в такси", goal="хочу про гонки")
+    assert intent.route == "mood" and intent.focus == "про гонки" and intent.situation == "еду в такси"
+    with pytest.raises(PlanConflict):  # source copies the whole message with the situation inside
+        _intent(query, route="mood", focus=query, situation="еду в такси", goal="хочу про гонки")
+
+
+def test_conflicting_fields_are_returned_to_the_model_once(engine):
+    query = "сидим с друзьями и пьём пиво. хочется что-то интересное посмотреть"
+    situation, goal = "сидим с друзьями и пьём пиво", "хочется что-то интересное посмотреть"
+    client = Planner(plan(route="plot", focus=situation, situation=situation, goal=goal),
+                     plan(route="mood", situation=situation, goal=goal), cite_first)
+    turn = AgentLoop(client).run(engine, query, None)
+    assert [name for name, _ in client.calls[:2]] == ["plan", "plan"]
+    assert "remark" in client.calls[1][1] and client.calls[1][1]["previous_plan"]["route"] == "plot"
+    assert turn.response.trace["agent"]["route"] == "mood" and "plan_remark" in turn.response.trace["agent"]
+    assert turn.response.hits and not turn.clarification and not turn.response.plan.semantic_text
+    assert turn.response.trace["strategy"] == "open_tone_selection"
+
+
+def test_viewer_situation_misrouted_to_plot_still_gives_a_mood_selection(engine):
+    query = "сидим с друзьями и пьём пиво. хочется что-то интересное посмотреть"
+    client = Planner(plan(route="plot", focus="сидим с друзьями и пьём пиво", source_about="viewer",
+                          goal="хочется что-то интересное посмотреть"), cite_first)
+    turn = AgentLoop(client).run(engine, query, None)
+    assert turn.response.trace["agent"]["route"] == "mood" and [name for name, _ in client.calls].count("plan") == 1
+    assert turn.response.hits and not turn.clarification
+    assert turn.response.trace["strategy"] == "open_tone_selection"
+
+
+def test_themes_do_not_match_common_words_in_unrelated_dialogue(engine):
+    # «шпоры» and «песо» occur together in the loaded subtitles, but only as incidental lines.
+    local = engine.search("найди фильм про шпоры и песо", None, use_planner=False)
+    assert not any(hit.item.uid == "m:491781" for hit in local.response.hits)
+    query = "найди фильм про гонки и такси"
+    client = Planner(plan(route="plot", focus="про гонки и такси", topics=["гонки", "такси"]), UNKNOWN)
+    turn = AgentLoop(client).run(engine, query, None)
+    assert turn.response.trace["agent"]["route"] == "plot"
+    assert "такси" in turn.search_intents[-1].focus and "гонки" in turn.search_intents[-1].focus
+    assert not any(reason.kind == "scene" for hit in turn.response.hits for reason in hit.reasons)
+
+
+def test_empty_story_search_asks_instead_of_leaving_a_dead_end(engine):
+    query = "найди фильм про шпоры и песо"
+    client = Planner(plan(route="plot", focus="про шпоры и песо", topics=["шпоры", "песо"]), UNKNOWN)
+    turn = AgentLoop(client).run(engine, query, None)
+    assert not turn.response.hits
+    assert turn.clarification and turn.clarification["question"].endswith(".")
+    assert turn.context["awaiting"] is True and turn.response.trace["asked_after_empty"] == "story"
