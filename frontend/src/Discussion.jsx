@@ -58,13 +58,11 @@ export default function Discussion({ snapshot, scope, pending, failure, submit, 
     input.current?.focus({ preventScroll: true });
     submit(query);
   }
-  const content = <>
-    <div className="thread-panel">
-      <header className="talk-head"><div>
-        <h2>{scope ? 'Вопрос ' + aboutItem(scope) + ' «' + scope.title + '»' : 'Чат с агентом'}</h2>
-        {!scope && <p>О подборке «{turns[0]?.query}»</p>}</div>
-        <button type="button" className="close" aria-label="Закрыть чат" onClick={close}>×</button></header>
-      {(visible.length > 0 || waiting || error) && <div className="talk-log" ref={log} role="log" aria-label="Обсуждение подборки" aria-live="polite">
+  const hasMessages = visible.length > 0 || waiting || error;
+  const thread = (!scope || hasMessages) && <div className="thread-panel">
+      {!scope && <header className="talk-head"><div><h2>Чат с агентом</h2><p>О подборке «{turns[0]?.query}»</p></div>
+        <button type="button" className="close" aria-label="Закрыть чат" onClick={close}>×</button></header>}
+      {hasMessages && <div className="talk-log" ref={log} role="log" aria-label={scope ? 'Обсуждение «' + scope.title + '»' : 'Обсуждение подборки'} aria-live="polite">
         {visible.map((turn, i) => <React.Fragment key={i}>
           <div className="talk-user">{turn.scope && !scope && <small>Вопрос {aboutItem(turn.scope)} «{turn.scope.title}»</small>}<span className="sr">Вы. </span>{turn.query}</div>
           {turn.answer && <div className="talk-answer"><b>Сеанс</b><p>{turn.answer}</p>
@@ -84,17 +82,18 @@ export default function Discussion({ snapshot, scope, pending, failure, submit, 
       {!waiting && !error && options.length > 0 && <div className="talk-options">{options.map(option =>
         <button key={option.query} onClick={() => send(option.query)}>{option.label}</button>
       )}</div>}
-    </div>
-    <form className="talk-form" onSubmit={e => { e.preventDefault(); send(value); }}>
+    </div>;
+  const form = <form className="talk-form" onSubmit={e => { e.preventDefault(); send(value); }}>
       <div className="talk-field-window"><div className="talk-field">
+        {scope && <button type="button" className="film-chat-close" aria-label="Закрыть чат" onClick={close}>×</button>}
         <label className="sr" htmlFor={scope ? 'filmReply' : 'agentReply'}>{scope ? 'Спросить ' + aboutItem(scope) : 'Уточнить эту подборку'}</label>
         <input ref={input} id={scope ? 'filmReply' : 'agentReply'} value={value} maxLength={500} autoComplete="off" enterKeyHint="send"
           placeholder={scope ? 'Спросите про «' + scope.title + '»' : 'Спросите о подборке…'} onChange={e => change(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault(); }}/>
       </div></div>
       <button type="submit" className="talk-send" aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}><BotIcon/></button>
-    </form>
-  </>;
+    </form>;
+  const content = scope ? <>{form}{thread}</> : <>{thread}{form}</>;
   const common = {
     id: scope ? 'film-discussion' : 'discussion', ref: surface,
     className: 'discussion' + (scope ? ' film-discussion' : ''),

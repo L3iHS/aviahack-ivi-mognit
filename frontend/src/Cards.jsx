@@ -47,35 +47,31 @@ function summary(hit) {
   return reason?.text;
 }
 
-function LeadArt({ hit }) {
-  const still = hit.reasons?.find(r => r.kind === 'still' && stillUrl(r));
-  const sources = [stillUrl(still), safeUrl(hit.item.poster)].filter(Boolean);
-  const [index, setIndex] = useState(0);
-  const [loaded, setLoaded] = useState(null);
-  const src = sources[index];
-  const image = loaded?.src === src ? loaded : null;
-  return <div className="lead-art" aria-hidden="true" data-format={image && (image.ratio < 1 ? 'portrait' : 'landscape')}
-    style={image && { '--art-ratio': image.ratio }}>
-    {src && <img key={src} src={src} alt="" fetchPriority="high"
+function LeadArt({ src }) {
+  const [ratio, setRatio] = useState(null);
+  const [failed, setFailed] = useState(false);
+  return <div className="lead-art" aria-hidden="true" data-format={ratio && (ratio < 1 ? 'portrait' : 'landscape')}
+    style={ratio && { '--art-ratio': ratio }}>
+    {src && !failed && <img src={src} alt="" fetchPriority="high"
       onLoad={event => {
         const { naturalWidth, naturalHeight } = event.currentTarget;
-        if (naturalHeight) setLoaded({ src, ratio: naturalWidth / naturalHeight });
-      }} onError={() => setIndex(index + 1)}/>}
+        if (naturalHeight) setRatio(naturalWidth / naturalHeight);
+      }} onError={() => setFailed(true)}/>}
     <div className="lead-shade"/>
   </div>;
 }
 
 export function LeadBanner({ hit, header, open, selectionId }) {
   const warningId = useId();
-  const reason = hit && summary(hit);
-  const matchedStill = hit?.reasons?.some(r => r.kind === 'still');
+  const poster = safeUrl(hit?.item.poster);
+  const matchedStill = hit?.reasons?.some(r => r.kind === 'still' && stillUrl(r));
+  const reason = matchedStill ? 'Кадр найден по описанию' : hit && summary(hit);
   return <section className={'lead-banner' + (hit ? ' has-art' : '')} aria-label={hit ? 'Первая рекомендация' : 'Поиск'}>
-    {hit && <LeadArt key={selectionId + ':' + hit.item.uid} hit={hit}/>}
+    {hit && <LeadArt key={selectionId + ':' + hit.item.uid + ':' + poster} src={poster}/>}
     {header}
     {hit && <div className="lead-result edge">
       <h2>{hit.item.title}</h2><Meta item={hit.item}/>
       {reason && <span className="lead-reason">{reason}</span>}
-      {matchedStill && <small className="still-note">Кадр подобран по описанию, время в фильме не указано</small>}
       <div className="lead-actions">
         <button className="movie-result detail-action" type="button" aria-haspopup="dialog"
           aria-label={'Подробнее: ' + hit.item.title} onClick={e => open(hit, e.currentTarget)}>Подробности</button>
@@ -176,25 +172,30 @@ export function Details({ hit, close, chat }) {
     setAsking(false);
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }
+  const assistant = chat && <button ref={trigger} type="button" className="film-assistant" title={'Спросить ' + aboutItem(item)}
+    aria-expanded={asking} aria-controls={asking ? 'film-discussion' : undefined}
+    aria-label={'Спросить ' + aboutItem(item) + ' «' + item.title + '»'} onClick={() => setAsking(true)}><BotIcon/></button>;
+  const discussion = asking && chat && <Discussion {...chat} scope={item} close={closeAssistant} value={question} change={setQuestion}
+    submit={text => { setQuestion(''); chat.submit(text, item); }}/>;
   return <Modal title="Почему подходит" className={'details-sheet' + (showStory ? ' has-story' : '')} close={close} cancel={asking ? closeAssistant : close}>
     <div className="detail-content">
-      <div className="detail-media"><Poster item={item}/></div>
-      <div className="detail-heading"><h2>{item.title}</h2><Meta item={item}/></div>
-      {showStory && <section className="detail-story"><ArcGraph arc={hit.arc} title="Форма сюжета"/></section>}
+      <div className="detail-media"><Poster item={item}/>
+        {url && <a className="ivi-link" href={url} target="_blank" rel="noreferrer" aria-label="Открыть на Иви" title="Открыть на Иви">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span>Иви</span></a>}
+      </div>
+      <div className="detail-heading">
+        <div className="detail-title"><h2>{item.title}</h2>{!showStory && assistant}</div><Meta item={item}/>
+      </div>
+      {showStory && <section className="detail-story">
+        <ArcGraph arc={hit.arc} title="Форма сюжета" action={assistant}/>{discussion}
+      </section>}
       <div className="detail-body">
         {item.synopsis && <Synopsis text={item.synopsis}/>}
         {reasons.length > 0 && <ul className="evidence" aria-label="Основания рекомендации">
           {reasons.map((reason, i) => <li key={i}><Reason reason={reason}/></li>)}
         </ul>}
       </div>
+      {!showStory && discussion}
     </div>
-    {(url || chat) && <footer className="film-assistant-dock">
-      {url && <a className="ivi-link" href={url} target="_blank" rel="noreferrer" aria-label="Открыть на Иви" title="Открыть на Иви">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span>Иви</span></a>}
-      {chat && <button ref={trigger} type="button" className="film-assistant" title={'Спросить ' + aboutItem(item)}
-        aria-expanded={asking} aria-label={'Спросить ' + aboutItem(item) + ' «' + item.title + '»'} onClick={() => setAsking(true)}><BotIcon/></button>}
-    </footer>}
-    {asking && chat && <Discussion {...chat} scope={item} close={closeAssistant} value={question} change={setQuestion}
-      submit={text => { setQuestion(''); chat.submit(text, item); }}/>}
   </Modal>;
 }

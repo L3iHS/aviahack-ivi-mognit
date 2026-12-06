@@ -46,10 +46,12 @@ const shapeLabels = {
   icarus: 'Икар', cinderella: 'Золушка', oedipus: 'Эдип',
 };
 
-export function ArcGraph({ arc, title }) {
+export function ArcGraph({ arc, title, action }) {
   return <div className="arc-graph">
-    <h3>{title}</h3>
-    <span className="arc-warning">может раскрыть финал</span>
+    <div className="arc-header">
+      <div><h3>{title}</h3><span className="arc-warning">может раскрыть финал</span></div>
+      {action}
+    </div>
     <ArcPlot arc={arc}/>
     <strong className="arc-heading">{shapeLabels[arc.shape?.code] || 'Форма не определена'}</strong>
     {arc.caveats?.map(text => <p key={text}>{text}</p>)}

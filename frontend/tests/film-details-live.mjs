@@ -79,7 +79,9 @@ async function detail(page, hit, touch) {
     else assert.equal(await source.count(), 0);
   }
   assert.doesNotMatch(await sheet.innerText(), /Карточка Иви|Разбор данных каталога/);
-  assert.equal(await sheet.locator('.detail-content + .film-assistant-dock .ivi-link').getAttribute('href'), hit.item.url);
+  const media = sheet.locator('.detail-media');
+  assert.equal(await media.getByRole('link', {name: 'Открыть на Иви'}).getAttribute('href'), hit.item.url);
+  assert.equal(await sheet.locator('.film-assistant-dock').count(), 0);
   const image = await sheet.locator('.detail-media').boundingBox();
   const heading = await sheet.locator('.detail-heading').boundingBox();
   const synopsis = await sheet.locator('.synopsis').boundingBox();
@@ -213,10 +215,22 @@ async function check(width, height) {
       const frame = hit.reasons.find(reason => reason.kind === 'still');
       assert.equal(hit.item.title, '1+1');
       assert.ok(frame?.source_page);
+      const art = page.locator('.lead-art img');
+      assert.equal(await art.getAttribute('src'), new URL(hit.item.poster).href);
+      await art.evaluate(img => img.decode());
+      assert.equal(await page.locator('.lead-banner img[src="' + frame.image_url + '"]').count(), 0);
+      if (out) {
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('.lead-art')).opacity === '1');
+        await page.screenshot({path: join(out, `${width}x${height}-matched-still-banner.png`)});
+      }
       const sheet = await detail(page, hit, touch);
       const image = sheet.locator('.still-large');
       assert.equal(await image.getAttribute('src'), frame.image_url);
-      await image.evaluate(img => img.decode());
+      await image.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => {
+        const img = document.querySelector('.details-sheet .still-large');
+        return img?.complete && img.naturalWidth > 0;
+      });
       assert.match(await sheet.locator('figcaption + small').innerText(), /время в фильме не указано/);
       await shot(page, 'verified-still');
     }
