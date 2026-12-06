@@ -249,6 +249,11 @@ class AgentLoop:
             result = search.search(query)
             result.response.trace["agent"] = {"mode": "local", "operation": "search", "route": "title", "searches": 1}
             return result
+        # T-0048: уверенно узнанная строка песни ищется без модели, чтобы её не увели в субтитры или каталог.
+        song_search = getattr(search, "song_search", None)
+        if not continuing and song_search is not None and (result := song_search(query, context)) is not None:
+            result.response.trace["agent"] = {"mode": "local", "operation": "search", "route": "song", "searches": 1}
+            return result
         if continuing and previous and previous.response.trace.get("awaiting_detail") == "quote":
             recovered = self._resume_quote(search, query, context, previous)
             if recovered:
