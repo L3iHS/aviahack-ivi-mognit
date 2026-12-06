@@ -183,8 +183,18 @@ def render_examples() -> str:
     return "\n\n".join(out)
 
 
+ARC_GUIDANCE = """# Пожелание к форме сюжета по репликам
+Используй tone_profile с arc_ending, arc_opening или arc_shape только для сказанного зрителем пожелания к началу, финалу или форме.
+Сами слова цитаты остаются текстом для scene_exact. У чистого пожелания к дуге tone можно пропустить. Оно мягкое, excluded=false.
+«Чтобы кончилось хорошо» → {"id":"c1","tool":"tone_profile","source":"Чтобы кончилось хорошо","arc_ending":"bright"}
+«Без тяжёлого финала» → {"id":"c1","tool":"tone_profile","source":"Без тяжёлого финала","arc_ending":"not_heavy"}
+«Начинается медленно, потом не оторваться» → {"id":"c1","tool":"tone_profile","source":"Начинается медленно, потом не оторваться","arc_opening":"slow_then_gripping"}
+«Французская комедия, чтобы кончилось хорошо» → жёсткий catalog_filter для страны и жанра, мягкий tone_profile с arc_ending=bright.
+"""
+
+
 def build_system(dictionary_hint: dict) -> str:
-    return "\n\n".join([ROLE, render_tool_guidance(), ACTIONS, RULES, render_dictionary(dictionary_hint), render_examples()])
+    return "\n\n".join([ROLE, render_tool_guidance(), ACTIONS, RULES, render_dictionary(dictionary_hint), render_examples(), ARC_GUIDANCE])
 
 
 def build_messages(query: str, history: list[str], selection: list[dict], observations: list[dict] | None,

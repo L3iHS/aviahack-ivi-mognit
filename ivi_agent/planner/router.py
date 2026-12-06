@@ -17,6 +17,7 @@ from time import perf_counter, time_ns
 from typing import Any
 
 from ..langfuse_trace import ACTIVE_TRACE
+from ..occasions import occasion_mode
 from ..session_search import ConversationResult, InvalidContext, _context_turns
 from .contract import version_fields
 from .intent_stage import add_intent_interpretation, intent_mode
@@ -55,12 +56,13 @@ def router_from_env(session) -> "PlannerRouter | None":
 
 def planner_status(router: "PlannerRouter | None") -> dict:
     """Для /api/health: planner = llm | fallback | off и модель (без ключа)."""
+    versions = version_fields(occasion_mode())
     if router is not None:
-        status = {"planner": router.status, "planner_model": router.model, **version_fields()}
+        status = {"planner": router.status, "planner_model": router.model, **versions}
     else:
         mode, client, _ = planner_settings()
         status = {"planner": "off" if mode == "off" else ("llm" if client is not None else "fallback"),
-                  "planner_model": getattr(client, "model", None), **version_fields()}
+                  "planner_model": getattr(client, "model", None), **versions}
     if intent_mode() == "off" or status["planner"] == "off":
         return {**status, "intent": "off"}
     from .intent_prompts import intent_version_fields
@@ -122,7 +124,7 @@ class PlannerRouter:
             debug.add("local_search", "span", local_started_ns, turn=0, metadata={"reason": reason},
                       output={"status": result.status, "results": len(result.response.hits)})
         planner_trace = {"planner": "fallback", "fallback_reason": reason, "planner_model": self.model,
-                         "router_ms": round((perf_counter() - started) * 1000, 1), **version_fields()}
+                         "router_ms": round((perf_counter() - started) * 1000, 1), **version_fields(occasion_mode())}
         if partial.get("turns"):
             planner_trace["planner_turns"] = partial["turns"]
         if "intent" in partial:

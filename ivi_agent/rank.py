@@ -19,6 +19,7 @@ from typing import Optional
 import numpy as np
 
 from . import lexicon
+from .arc_search import ARC_OPPOSITE_WEIGHT, ARC_WEIGHT
 from .index import IndexConfig, SearchIndex, SemanticConfig, SemanticResult, title_key
 from .planner.ranking import fuse_sources
 from .text import stems as _stems
@@ -59,6 +60,9 @@ class RankConfig:
         "scene_lexical": 1.2,     # субтитры FTS5: совпадение слов
         "scene_dense": 0.8,       # субтитры E5
         "bge_m3": 1.4,            # BGE-M3 по описаниям, сценам и эпизодам
+        "stills_bge": 1.4,
+        "arc": ARC_WEIGHT,
+        "arc_against": ARC_OPPOSITE_WEIGHT,
         "story_facts": 1.2,       # подтверждённые внешние факты о сюжете
         # мягкие предпочтения: упорядочивают уже найденных кандидатов, новых не добавляют
         "credits": 1.0,           # число совпавших ролей в кредитах Иви

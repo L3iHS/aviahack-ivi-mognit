@@ -1,0 +1,155 @@
+{"id":"intouchables_2011_01:p1","split":"dev","kind":"close","query":"Парень в чёрном костюме танцует в нарядном зале перед музыкантами","expected_uid":"m:109726","expected_image_id":"intouchables_2011_01"}
+{"id":"intouchables_2011_01:p2","split":"dev","kind":"close","query":"Где мужчина пляшет в зале с высокими окнами, а позади сидят скрипачи с нотами?","expected_uid":"m:109726","expected_image_id":"intouchables_2011_01"}
+{"id":"intouchables_2011_01:p3","split":"dev","kind":"loosely","query":"Фильм, где гость начинает танцевать под живую музыку","expected_uid":"m:109726","expected_image_id":"intouchables_2011_01"}
+{"id":"intouchables_2011_02:p1","split":"holdout","kind":"close","query":"На деревянном мосту парень в кожанке встал на одну ногу у коляски, а сидящий смеётся","expected_uid":"m:109726","expected_image_id":"intouchables_2011_02"}
+{"id":"intouchables_2011_02:p2","split":"holdout","kind":"close","query":"Мужчина отводит ногу назад, держась за инвалидное кресло на мосту, за ними каменные арки","expected_uid":"m:109726","expected_image_id":"intouchables_2011_02"}
+{"id":"intouchables_2011_02:p3","split":"holdout","kind":"loosely","query":"Где богатый в коляске смеётся, а его помощник дурачится на мосту?","expected_uid":"m:109726","expected_image_id":"intouchables_2011_02"}
+{"id":"intouchables_2011_03:p1","split":"dev","kind":"close","query":"В галерее посетитель в кожанке показывает на белое полотно с красными брызгами","expected_uid":"m:109726","expected_image_id":"intouchables_2011_03"}
+{"id":"intouchables_2011_03:p2","split":"dev","kind":"close","query":"Мужчина с жёлтым пакетом указывает на картину в музее, рядом человек в коляске","expected_uid":"m:109726","expected_image_id":"intouchables_2011_03"}
+{"id":"intouchables_2011_03:p3","split":"dev","kind":"loosely","query":"Двое рассматривают современное искусство, один смешно показывает на картину","expected_uid":"m:109726","expected_image_id":"intouchables_2011_03"}
+{"id":"intouchables_2011_04:p1","split":"holdout","kind":"close","query":"Парень в толстовке и кожанке сидит перед письменным столом в кабинете с золотыми шторами","expected_uid":"m:109726","expected_image_id":"intouchables_2011_04"}
+{"id":"intouchables_2011_04:p2","split":"holdout","kind":"close","query":"Мужчина сложил руки на коленях перед большим столом, рядом стеклянный шар, кабинет отделан деревом","expected_uid":"m:109726","expected_image_id":"intouchables_2011_04"}
+{"id":"intouchables_2011_04:p3","split":"holdout","kind":"loosely","query":"Неловкое собеседование молодого парня в богатом кабинете","expected_uid":"m:109726","expected_image_id":"intouchables_2011_04"}
+{"id":"intouchables_2011_05:p1","split":"holdout","kind":"close","query":"Мужчина наклонился у высокого окна и помогает человеку в коляске с бордовым свитером","expected_uid":"m:109726","expected_image_id":"intouchables_2011_05"}
+{"id":"intouchables_2011_05:p2","split":"holdout","kind":"close","query":"У окна с белыми шторами улыбающийся помощник одевал сидящего в кресле мужчину","expected_uid":"m:109726","expected_image_id":"intouchables_2011_05"}
+{"id":"intouchables_2011_05:p3","split":"holdout","kind":"loosely","query":"Друг учится одевать человека, который не двигается","expected_uid":"m:109726","expected_image_id":"intouchables_2011_05"}
+{"id":"intouchables_2011_06:p1","split":"dev","kind":"close","query":"Двое в костюмах, один в коляске, другой на подушках, над ним дым, у окна свечи","expected_uid":"m:109726","expected_image_id":"intouchables_2011_06"}
+{"id":"intouchables_2011_06:p2","split":"dev","kind":"close","query":"Там где рядом с инвалидным креслом мужчина лежит у бутылки в ведёрке и выдыхает дым","expected_uid":"m:109726","expected_image_id":"intouchables_2011_06"}
+{"id":"intouchables_2011_06:p3","split":"dev","kind":"loosely","query":"Вечером два друга в костюмах курят в богатой комнате, один в коляске","expected_uid":"m:109726","expected_image_id":"intouchables_2011_06"}
+{"id":"intouchables_2011_07:p1","split":"holdout","kind":"close","query":"Парень в шапке толкает кресло-коляску по снегу, и оба смеются","expected_uid":"m:109726","expected_image_id":"intouchables_2011_07"}
+{"id":"intouchables_2011_07:p2","split":"holdout","kind":"close","query":"На заснеженной дорожке человек в пальто откинулся в инвалидном кресле, рядом весёлый помощник","expected_uid":"m:109726","expected_image_id":"intouchables_2011_07"}
+{"id":"intouchables_2011_07:p3","split":"holdout","kind":"loosely","query":"На зимней прогулке парень разгоняет кресло друга, оба хохочут","expected_uid":"m:109726","expected_image_id":"intouchables_2011_07"}
+{"id":"intouchables_2011_08:p1","split":"dev","kind":"close","query":"К мужчине в коляске склонились женщина с кудрями и высокий парень, рядом кровать и шкаф","expected_uid":"m:109726","expected_image_id":"intouchables_2011_08"}
+{"id":"intouchables_2011_08:p2","split":"dev","kind":"close","query":"В спальне трое, девушка и парень наклоняются к сидящему в инвалидном кресле, все смотрят в сторону","expected_uid":"m:109726","expected_image_id":"intouchables_2011_08"}
+{"id":"intouchables_2011_08:p3","split":"dev","kind":"loosely","query":"Помощники столпились над мужчиной в кресле в его спальне","expected_uid":"m:109726","expected_image_id":"intouchables_2011_08"}
+{"id":"green_book_2018_01:p1","split":"holdout","kind":"close","query":"Двое мужчин стоят в поле возле длинного бирюзового авто с открытой задней дверью","expected_uid":"m:439400","expected_image_id":"green_book_2018_01"}
+{"id":"green_book_2018_01:p2","split":"holdout","kind":"close","query":"Парень с сигаретой прислонился к старой зелёно-голубой машине рядом с одетым в костюм попутчиком","expected_uid":"m:439400","expected_image_id":"green_book_2018_01"}
+{"id":"green_book_2018_01:p3","split":"holdout","kind":"loosely","query":"Два попутчика остановились в поле у винтажной машины","expected_uid":"m:439400","expected_image_id":"green_book_2018_01"}
+{"id":"green_book_2018_02:p1","split":"dev","kind":"close","query":"На улице двое сидят напротив за белым столом с упаковками еды, один в жёлтой водолазке","expected_uid":"m:439400","expected_image_id":"green_book_2018_02"}
+{"id":"green_book_2018_02:p2","split":"dev","kind":"close","query":"Мужчина с сигаретой сидит за уличным столиком с человеком в клетчатом пиджаке, на столе бумажные стаканы","expected_uid":"m:439400","expected_image_id":"green_book_2018_02"}
+{"id":"green_book_2018_02:p3","split":"dev","kind":"loosely","query":"Два путника обедают снаружи за столом с едой на вынос","expected_uid":"m:439400","expected_image_id":"green_book_2018_02"}
+{"id":"green_book_2018_03:p1","split":"holdout","kind":"close","query":"Водитель ретромобиля улыбается со стаканчиком у руля, на заднем сиденье его пассажир в галстуке","expected_uid":"m:439400","expected_image_id":"green_book_2018_03"}
+{"id":"green_book_2018_03:p2","split":"holdout","kind":"close","query":"В старой машине с голубым салоном водитель пьёт из стакана через трубочку, двое улыбаются","expected_uid":"m:439400","expected_image_id":"green_book_2018_03"}
+{"id":"green_book_2018_03:p3","split":"holdout","kind":"loosely","query":"Шофёр и пассажир смеются в машине во время поездки","expected_uid":"m:439400","expected_image_id":"green_book_2018_03"}
+{"id":"green_book_2018_04:p1","split":"dev","kind":"close","query":"Мужчина на кресле как трон поднял палец, на нём золотистый халат и крупные цепочки","expected_uid":"m:439400","expected_image_id":"green_book_2018_04"}
+{"id":"green_book_2018_04:p2","split":"dev","kind":"close","query":"Герой в узорчатом халате на резном кресле поднимает указательный палец, рядом старый телефон","expected_uid":"m:439400","expected_image_id":"green_book_2018_04"}
+{"id":"green_book_2018_04:p3","split":"dev","kind":"loosely","query":"Элегантный мужчина в халате распоряжается из кресла-трона","expected_uid":"m:439400","expected_image_id":"green_book_2018_04"}
+{"id":"green_book_2018_05:p1","split":"holdout","kind":"close","query":"Женщина в жёлтой домашней одежде с белым воротником читает голубой лист у настольной лампы","expected_uid":"m:439400","expected_image_id":"green_book_2018_05"}
+{"id":"green_book_2018_05:p2","split":"holdout","kind":"close","query":"Она улыбается, читая письмо на голубой бумаге при белом абажуре, за ней цветочные шторы","expected_uid":"m:439400","expected_image_id":"green_book_2018_05"}
+{"id":"green_book_2018_05:p3","split":"holdout","kind":"loosely","query":"Дома жена расчувствовалась, читая письмо при лампе","expected_uid":"m:439400","expected_image_id":"green_book_2018_05"}
+{"id":"green_book_2018_06:p1","split":"dev","kind":"close","query":"На пороге кирпичного дома женщина с конвертом ладонью гладит щёку мужчины в костюме","expected_uid":"m:439400","expected_image_id":"green_book_2018_06"}
+{"id":"green_book_2018_06:p2","split":"dev","kind":"close","query":"Девушка в голубой кофте касается лица мужчины на крыльце, в другой руке письмо","expected_uid":"m:439400","expected_image_id":"green_book_2018_06"}
+{"id":"green_book_2018_06:p3","split":"dev","kind":"loosely","query":"При встрече у дверей женщина с письмом ласково касается лица гостя","expected_uid":"m:439400","expected_image_id":"green_book_2018_06"}
+{"id":"green_book_2018_07:p1","split":"holdout","kind":"close","query":"Два мужчины в костюмах у входа под цветными лампочками, один держит другого за плечо, вывеска про пиво и музыку","expected_uid":"m:439400","expected_image_id":"green_book_2018_07"}
+{"id":"green_book_2018_07:p2","split":"holdout","kind":"close","query":"Ночью возле деревянного бара с яркой гирляндой один мужчина кладёт ладонь на плечо спутнику","expected_uid":"m:439400","expected_image_id":"green_book_2018_07"}
+{"id":"green_book_2018_07:p3","split":"holdout","kind":"loosely","query":"Товарищи разговаривают у входа в придорожный музыкальный бар","expected_uid":"m:439400","expected_image_id":"green_book_2018_07"}
+{"id":"green_book_2018_08:p1","split":"dev","kind":"close","query":"Пианист в смокинге и белой бабочке улыбается, позади контрабас и ударные, зал украшен мишурой","expected_uid":"m:439400","expected_image_id":"green_book_2018_08"}
+{"id":"green_book_2018_08:p2","split":"dev","kind":"close","query":"В тесном баре с гирляндами играет пианист в смокинге, рядом музыканты с контрабасом и барабанами","expected_uid":"m:439400","expected_image_id":"green_book_2018_08"}
+{"id":"green_book_2018_08:p3","split":"dev","kind":"loosely","query":"Где нарядный пианист весело играет джаз в небольшом баре?","expected_uid":"m:439400","expected_image_id":"green_book_2018_08"}
+{"id":"brat_1997_01:p1","split":"dev","kind":"close","query":"Парень с сумкой оглядывается, позади памятник всаднику на вставшем на дыбы коне","expected_uid":"m:33531","expected_image_id":"brat_1997_01"}
+{"id":"brat_1997_01:p2","split":"dev","kind":"close","query":"Молодой человек в куртке с капюшоном стоит у конной статуи на каменной глыбе в пасмурный день","expected_uid":"m:33531","expected_image_id":"brat_1997_01"}
+{"id":"brat_1997_01:p3","split":"dev","kind":"loosely","query":"Фильм, где парень на улице оборачивается у памятника с лошадью","expected_uid":"m:33531","expected_image_id":"brat_1997_01"}
+{"id":"brat_1997_02:p1","split":"holdout","kind":"close","query":"Парень с разбитой губой и синяком сидит напротив человека за столом с дисковым телефоном","expected_uid":"m:33531","expected_image_id":"brat_1997_02"}
+{"id":"brat_1997_02:p2","split":"holdout","kind":"close","query":"У молодого человека фингал, на нём камуфляж, между ним и собеседником лампа и раскрытая папка","expected_uid":"m:33531","expected_image_id":"brat_1997_02"}
+{"id":"brat_1997_02:p3","split":"holdout","kind":"loosely","query":"Побитого молодого парня расспрашивают в кабинете","expected_uid":"m:33531","expected_image_id":"brat_1997_02"}
+{"id":"brat_1997_03:p1","split":"holdout","kind":"close","query":"Парень в тёмном пальто приставил двустволку к шее сидящего мужчины у двери","expected_uid":"m:33531","expected_image_id":"brat_1997_03"}
+{"id":"brat_1997_03:p2","split":"holdout","kind":"close","query":"В тесной комнате с обоями мужчина с ружьём держит его у горла человека, тот запрокинул голову","expected_uid":"m:33531","expected_image_id":"brat_1997_03"}
+{"id":"brat_1997_03:p3","split":"holdout","kind":"loosely","query":"Где герой угрожает сидящему собеседнику ружьём в квартире?","expected_uid":"m:33531","expected_image_id":"brat_1997_03"}
+{"id":"brat_1997_04:p1","split":"dev","kind":"close","query":"Двое с пистолетами бегут вдоль кирпичного дома по мокрому тротуару, из-за перегородки на них целятся","expected_uid":"m:33531","expected_image_id":"brat_1997_04"}
+{"id":"brat_1997_04:p2","split":"dev","kind":"close","query":"В кадре спереди видны руки с оружием, а на улице вдоль дома бегут двое мужчин в куртках","expected_uid":"m:33531","expected_image_id":"brat_1997_04"}
+{"id":"brat_1997_04:p3","split":"dev","kind":"loosely","query":"Уличная перестрелка, двое с оружием бегут мимо старого дома","expected_uid":"m:33531","expected_image_id":"brat_1997_04"}
+{"id":"brat_1997_05:p1","split":"holdout","kind":"close","query":"В синеватом свете темноволосый музыкант в чёрной футболке играет на акустической гитаре перед микрофоном","expected_uid":"m:33531","expected_image_id":"brat_1997_05"}
+{"id":"brat_1997_05:p2","split":"holdout","kind":"close","query":"На тёмной сцене гитарист смотрит на струны, за ним барабанщик и тарелки","expected_uid":"m:33531","expected_image_id":"brat_1997_05"}
+{"id":"brat_1997_05:p3","split":"holdout","kind":"loosely","query":"Где в полумраке рок-гитарист играет со своей группой?","expected_uid":"m:33531","expected_image_id":"brat_1997_05"}
+{"id":"brat_1997_06:p1","split":"dev","kind":"close","query":"Трое тесно стоят рядом у тёмно-коричневого трамвая, двое в оранжевых жилетах","expected_uid":"m:33531","expected_image_id":"brat_1997_06"}
+{"id":"brat_1997_06:p2","split":"dev","kind":"close","query":"Во дворе депо рядом со старым трамваем рабочие в сигнальных жилетах столпились около мужчины","expected_uid":"m:33531","expected_image_id":"brat_1997_06"}
+{"id":"brat_1997_06:p3","split":"dev","kind":"loosely","query":"Рабочие переговариваются с незнакомцем в трамвайном депо","expected_uid":"m:33531","expected_image_id":"brat_1997_06"}
+{"id":"brat_1997_07:p1","split":"dev","kind":"close","query":"Двое мужчин сидят на полу у светлой двери, один держит пистолет у колен","expected_uid":"m:33531","expected_image_id":"brat_1997_07"}
+{"id":"brat_1997_07:p2","split":"dev","kind":"close","query":"Парень в толстом сером свитере с пистолетом сидит на полу, напротив мужчина обнял колени","expected_uid":"m:33531","expected_image_id":"brat_1997_07"}
+{"id":"brat_1997_07:p3","split":"dev","kind":"loosely","query":"Двое разговаривают на полу, у одного в руках маленький пистолет","expected_uid":"m:33531","expected_image_id":"brat_1997_07"}
+{"id":"brat_1997_08:p1","split":"holdout","kind":"close","query":"Молодой человек в полосатой рубашке заглядывает под крышку разобранного проигрывателя","expected_uid":"m:33531","expected_image_id":"brat_1997_08"}
+{"id":"brat_1997_08:p2","split":"holdout","kind":"close","query":"Парень обеими руками придерживает металлическое устройство без крышки, рядом ваза с сухоцветами","expected_uid":"m:33531","expected_image_id":"brat_1997_08"}
+{"id":"brat_1997_08:p3","split":"holdout","kind":"loosely","query":"Где герой ковыряется в старой аудиоаппаратуре дома?","expected_uid":"m:33531","expected_image_id":"brat_1997_08"}
+{"id":"mixed:01","split":"dev","kind":"mixed","query":"Французский фильм, где мужчина танцует перед скрипачами в красивом зале","scene_query":"мужчина танцует перед скрипачами в красивом зале","allowed_uids":["m:109726"],"expected_uid":"m:109726","expected_image_id":"intouchables_2011_01"}
+{"id":"mixed:02","split":"dev","kind":"mixed","query":"Только сериалы, где мужчина танцует перед оркестром","scene_query":"мужчина танцует перед оркестром","allowed_uids":[],"expected_uid":null,"expected_image_id":null}
+{"id":"mixed:03","split":"dev","kind":"mixed","query":"Только американское кино, где пианист в смокинге играет возле барабанщика","scene_query":"пианист в смокинге играет возле барабанщика","allowed_uids":["m:439400"],"expected_uid":"m:439400","expected_image_id":"green_book_2018_08"}
+{"id":"mixed:04","split":"dev","kind":"mixed","query":"Российская картина до 2000 года, где люди в оранжевых жилетах стоят у старого трамвая","scene_query":"люди в оранжевых жилетах стоят у старого трамвая","allowed_uids":["m:33531"],"expected_uid":"m:33531","expected_image_id":"brat_1997_06"}
+{"id":"mixed:05","split":"dev","kind":"mixed","query":"Фильм строго до 1995 года, где женщина с конвертом касается щеки мужчины на пороге","scene_query":"женщина с конвертом касается щеки мужчины на пороге","allowed_uids":[],"expected_uid":null,"expected_image_id":null}
+{"id":"mixed:06","split":"holdout","kind":"mixed","query":"Фильм до 2015 года, где парень толкает кресло-коляску по заснеженной дорожке","scene_query":"парень толкает кресло-коляску по заснеженной дорожке","allowed_uids":["m:109726","m:33531"],"expected_uid":"m:109726","expected_image_id":"intouchables_2011_07"}
+{"id":"mixed:07","split":"holdout","kind":"mixed","query":"Только американский фильм, где мужчина в коляске смеётся, пока другой дурачится на деревянном мосту","scene_query":"мужчина в коляске смеётся, пока другой дурачится на деревянном мосту","allowed_uids":["m:439400"],"expected_uid":null,"expected_image_id":null}
+{"id":"mixed:08","split":"holdout","kind":"mixed","query":"Фильм после 2015 года, в котором двое у бирюзовой машины с открытой дверью посреди поля","scene_query":"двое у бирюзовой машины с открытой дверью посреди поля","allowed_uids":["m:439400"],"expected_uid":"m:439400","expected_image_id":"green_book_2018_01"}
+{"id":"mixed:09","split":"holdout","kind":"mixed","query":"Ищу сериал, где мужчина в пальто приставляет двустволку к шее сидящего","scene_query":"мужчина в пальто приставляет двустволку к шее сидящего","allowed_uids":[],"expected_uid":null,"expected_image_id":null}
+{"id":"mixed:10","split":"holdout","kind":"mixed","query":"Российское кино, где черноволосый гитарист играет перед микрофоном в синеватом свете","scene_query":"черноволосый гитарист играет перед микрофоном в синеватом свете","allowed_uids":["m:33531"],"expected_uid":"m:33531","expected_image_id":"brat_1997_05"}
+{"id":"other_scene:dev:01","split":"dev","kind":"other_scene","query":"Где пассажиры пытаются удержаться на корме накренившегося корабля, а вещи сыплются вниз?","expected_uid":null}
+{"id":"other_scene:dev:02","split":"dev","kind":"other_scene","query":"В фильме герой бежит по коридору и внезапно драка переходит со стен на потолок","expected_uid":null}
+{"id":"other_scene:dev:03","split":"dev","kind":"other_scene","query":"Где трое в костюмах чёрных грабителей едут в фургоне в масках с лицами президентов?","expected_uid":null}
+{"id":"other_scene:dev:04","split":"dev","kind":"other_scene","query":"Девочка в красном пальто идёт вдоль толпы, все вокруг почти чёрно-белые","expected_uid":null}
+{"id":"other_scene:dev:05","split":"dev","kind":"other_scene","query":"Пожилой мужчина играет на губной гармошке у погребальной ямы в пустыне","expected_uid":null}
+{"id":"other_scene:dev:06","split":"dev","kind":"other_scene","query":"В каком фильме мальчика тащат на верёвке в серебряных санях по ледяному дворцу?","expected_uid":null}
+{"id":"other_scene:dev:07","split":"dev","kind":"other_scene","query":"Пожилой человек сидит у стола и собирает из шестерёнок механическую птицу с крыльями","expected_uid":null}
+{"id":"other_scene:dev:08","split":"dev","kind":"other_scene","query":"Герой стоит на коне на заснеженном горном перевале и смотрит на лавину","expected_uid":null}
+{"id":"other_scene:dev:09","split":"dev","kind":"other_scene","query":"Где мужчина с гитарой едет на крыше грузовика, всё вокруг пустыня и пыль?","expected_uid":null}
+{"id":"other_scene:dev:10","split":"dev","kind":"other_scene","query":"Бизнесмен поправляет галстук в лифте, двери открываются и оттуда валит дым","expected_uid":null}
+{"id":"other_scene:dev:11","split":"dev","kind":"other_scene","query":"Двое сидят на капоте разбитого автомобиля ночью возле полицейской мигалки","expected_uid":null}
+{"id":"other_scene:dev:12","split":"dev","kind":"other_scene","query":"Где кино заканчивается танцем двух подростков на школьной лестнице под дождём?","expected_uid":null}
+{"id":"other_scene:dev:13","split":"dev","kind":"other_scene","query":"Где мужчина в инвалидном кресле смотрит из окна на соседей в доме напротив?","expected_uid":null}
+{"id":"other_scene:dev:14","split":"dev","kind":"other_scene","query":"Лысый мужчина в ослепительно белом фраке дирижирует оркестром в пустом театре","expected_uid":null}
+{"id":"other_scene:dev:15","split":"dev","kind":"other_scene","query":"За окном вагона ребёнок рисует пальцем на замёрзшем стекле, потом показывает рисунок маме","expected_uid":null}
+{"id":"other_scene:dev:16","split":"dev","kind":"other_scene","query":"На допросе женщина в белом костюме курит и сидит напротив нескольких полицейских","expected_uid":null}
+{"id":"other_scene:dev:17","split":"dev","kind":"other_scene","query":"Где водитель бросает машину в тоннеле и убегает по рельсам навстречу поезду?","expected_uid":null}
+{"id":"other_scene:dev:18","split":"dev","kind":"other_scene","query":"Пилот несёт красный шлем, а за ним в ангаре фюзеляж самолёта без крыла","expected_uid":null}
+{"id":"other_scene:holdout:01","split":"holdout","kind":"other_scene","query":"Где мальчик с велосипедом поднимается в небо перед огромной полной луной?","expected_uid":null}
+{"id":"other_scene:holdout:02","split":"holdout","kind":"other_scene","query":"В каком фильме герой вытаскивает из реки меч, держа его за золотую рукоятку?","expected_uid":null}
+{"id":"other_scene:holdout:03","split":"holdout","kind":"other_scene","query":"В ресторане рыжая девочка напевает возле проигрывателя, а за столиками пусто","expected_uid":null}
+{"id":"other_scene:holdout:04","split":"holdout","kind":"other_scene","query":"Девушка в ярком платье и парень танцуют вдвоём под фонарём на холме над городом","expected_uid":null}
+{"id":"other_scene:holdout:05","split":"holdout","kind":"other_scene","query":"Где человек в зелёной куртке играет на крошечном пианино на пустой железнодорожной платформе?","expected_uid":null}
+{"id":"other_scene:holdout:06","split":"holdout","kind":"other_scene","query":"Пенсионер на коляске пытается подняться по пустому эскалатору в метро","expected_uid":null}
+{"id":"other_scene:holdout:07","split":"holdout","kind":"other_scene","query":"Седая женщина в перчатках стоит у открытой двери машины, за ней на дороге полицейские","expected_uid":null}
+{"id":"other_scene:holdout:08","split":"holdout","kind":"other_scene","query":"Солдаты идут по рисовому полю с ружьями, над ними низко летит вертолёт","expected_uid":null}
+{"id":"other_scene:holdout:09","split":"holdout","kind":"other_scene","query":"На первом плане человек вытирает кровь с ножа, в другом конце прачечной мужчина бежит между рядами машин","expected_uid":null}
+{"id":"other_scene:holdout:10","split":"holdout","kind":"other_scene","query":"Где после ограбления водитель жуёт спичку, а на заднем сиденье лежат сумки с деньгами?","expected_uid":null}
+{"id":"other_scene:holdout:11","split":"holdout","kind":"other_scene","query":"На сцене актёр показывает фокус с птицей в клетке, над залом зажигается синяя лампа","expected_uid":null}
+{"id":"other_scene:holdout:12","split":"holdout","kind":"other_scene","query":"Красный трамвай проезжает по рынку между прилавками и сбивает корзину помидоров","expected_uid":null}
+{"id":"other_scene:holdout:13","split":"holdout","kind":"other_scene","query":"Где в подвале лежит сломанный граммофон, который задевает хвостом большая собака?","expected_uid":null}
+{"id":"other_scene:holdout:14","split":"holdout","kind":"other_scene","query":"Женщина открывает конверт в ночном поезде, и из него выпадает ключ от номера","expected_uid":null}
+{"id":"other_scene:holdout:15","split":"holdout","kind":"other_scene","query":"В больнице за стеклом мальчик видит, как хирург срезает пуговицы с рубашки раненого","expected_uid":null}
+{"id":"other_scene:holdout:16","split":"holdout","kind":"other_scene","query":"Рабочие с оранжевыми касками выносят белый стул из затопленного туннеля","expected_uid":null}
+{"id":"other_scene:holdout:17","split":"holdout","kind":"other_scene","query":"Ковбой держит револьвер у виска заложника, оба стоят у дверей банка","expected_uid":null}
+{"id":"other_scene:holdout:18","split":"holdout","kind":"other_scene","query":"Где на троне перед горящим камином ребёнок в короне бросает кубок в слугу?","expected_uid":null}
+{"id":"general:dev:01","split":"dev","kind":"general","query":"смешное про дружбу","expected_uid":null}
+{"id":"general:dev:02","split":"dev","kind":"general","query":"французские комедии до 2010 года","expected_uid":null}
+{"id":"general:dev:03","split":"dev","kind":"general","query":"боевики девяностых","expected_uid":null}
+{"id":"general:dev:04","split":"dev","kind":"general","query":"хочу посмотреть что-то доброе с родителями","expected_uid":null}
+{"id":"general:dev:05","split":"dev","kind":"general","query":"исторические сериалы про Средневековье","expected_uid":null}
+{"id":"general:dev:06","split":"dev","kind":"general","query":"что-то про семейные секреты и наследство","expected_uid":null}
+{"id":"general:dev:07","split":"dev","kind":"general","query":"фильмы про музыку и вдохновение","expected_uid":null}
+{"id":"general:dev:08","split":"dev","kind":"general","query":"фильмы про путешествие двух приятелей","expected_uid":null}
+{"id":"general:dev:09","split":"dev","kind":"general","query":"добрая история об уходе за близким","expected_uid":null}
+{"id":"general:dev:10","split":"dev","kind":"general","query":"драма о взрослении и ответственном выборе","expected_uid":null}
+{"id":"general:dev:11","split":"dev","kind":"general","query":"биографии известных пианистов","expected_uid":null}
+{"id":"general:dev:12","split":"dev","kind":"general","query":"комедии про собеседование и работу","expected_uid":null}
+{"id":"general:dev:13","split":"dev","kind":"general","query":"детективы без кровавых сцен","expected_uid":null}
+{"id":"general:dev:14","split":"dev","kind":"general","query":"советские фильмы о войне","expected_uid":null}
+{"id":"general:dev:15","split":"dev","kind":"general","query":"высокий рейтинг Иви, новое кино","expected_uid":null}
+{"id":"general:dev:16","split":"dev","kind":"general","query":"драма про жизнь в большом городе","expected_uid":null}
+{"id":"general:holdout:01","split":"holdout","kind":"general","query":"кино про инвалидность и дружбу, чтобы было оптимистично","expected_uid":null}
+{"id":"general:holdout:02","split":"holdout","kind":"general","query":"что-нибудь про старые американские автомобили","expected_uid":null}
+{"id":"general:holdout:03","split":"holdout","kind":"general","query":"рок-музыка в российском кино","expected_uid":null}
+{"id":"general:holdout:04","split":"holdout","kind":"general","query":"драмы о преступности в Петербурге","expected_uid":null}
+{"id":"general:holdout:05","split":"holdout","kind":"general","query":"ищу что-то нежное, без грустной концовки","expected_uid":null}
+{"id":"general:holdout:06","split":"holdout","kind":"general","query":"фильмы о художниках и музеях","expected_uid":null}
+{"id":"general:holdout:07","split":"holdout","kind":"general","query":"подскажи сериал на зимние каникулы","expected_uid":null}
+{"id":"general:holdout:08","split":"holdout","kind":"general","query":"только мюзиклы двадцатого века","expected_uid":null}
+{"id":"general:holdout:09","split":"holdout","kind":"general","query":"лучшее короткое документальное кино о железных дорогах","expected_uid":null}
+{"id":"general:holdout:10","split":"holdout","kind":"general","query":"фильмы про большое путешествие на юг","expected_uid":null}
+{"id":"general:holdout:11","split":"holdout","kind":"general","query":"психологический триллер про психолога и пациента","expected_uid":null}
+{"id":"general:holdout:12","split":"holdout","kind":"general","query":"женские истории о долгих отношениях","expected_uid":null}
+{"id":"general:holdout:13","split":"holdout","kind":"general","query":"сказки для детей младше семи","expected_uid":null}
+{"id":"general:holdout:14","split":"holdout","kind":"general","query":"что посмотреть вечером с друзьями","expected_uid":null}
+{"id":"general:holdout:15","split":"holdout","kind":"general","query":"сериалы, в которых герои много шутят","expected_uid":null}
+{"id":"general:holdout:16","split":"holdout","kind":"general","query":"аниме про музыку и соперничество","expected_uid":null}
+{"id":"exact_quote:dev:01","split":"dev","kind":"exact_quote","query":"не брат ты мне","expected_uid":null}
+{"id":"exact_quote:dev:02","split":"dev","kind":"exact_quote","query":"Счастье для всех, даром, и пусть никто не уйдёт обиженный","expected_uid":null}
+{"id":"exact_quote:dev:03","split":"dev","kind":"exact_quote","query":"А вас, Штирлиц, я попрошу остаться","expected_uid":null}
+{"id":"exact_quote:holdout:01","split":"holdout","kind":"exact_quote","query":"Какая гадость эта ваша заливная рыба","expected_uid":null}
+{"id":"exact_quote:holdout:02","split":"holdout","kind":"exact_quote","query":"Я требую продолжения банкета","expected_uid":null}

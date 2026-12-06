@@ -212,6 +212,8 @@ function App() {
   const showSnapshot = snapshot && (!pending || pageBusy || chatBusy) && (!error || error.base || chatFailure);
   const empty = response?.status === 'no_results' || (!response?.status && response?.empty);
   const canChat = Boolean(showSnapshot && response?.context);
+  const needsReply = response?.clarification && !response.clarification.options?.length;
+  const openChatLabel = needsReply ? 'Уточнить запрос' : 'Обсудить подборку';
   const collectionTitle = snapshot && discussionFor(snapshot)[0]?.query;
   const retry = () => run(error.request, error.base, false, error.previousTurns);
 
@@ -228,12 +230,12 @@ function App() {
     </div></main>}
   {showResults && <div className={'workspace' + (canChat && chatOpen ? ' with-chat' : '')}><main className="results wrap">
     {showSnapshot && <header className="collection-head"><div className="collection-meta"><span>Ваша подборка</span>
-      {(chips.length > 0 || activeIntents?.length > 0 || groups.intents_removed?.length > 0 || groups.uncovered?.length > 0) &&
+      {(chips.length > 0 || groups.occasion?.length > 0 || activeIntents?.length > 0 || groups.intents_removed?.length > 0 || groups.uncovered?.length > 0) &&
         <button className="conditions-link" onClick={e => openPanel('conditions', e.currentTarget)} aria-label="Как я понял запрос">Условия поиска ↗</button>}</div>
       <h1>{collectionTitle}</h1>
       {snapshot.query !== collectionTitle && <p className="last-query">Уточнение · {snapshot.query}</p>}
       {canChat && <button ref={chatTrigger} className="discuss" aria-controls="discussion" aria-expanded={chatOpen}
-        onClick={() => chatOpen ? closeChat() : setChatOpen(true)}><ChatIcon/>{chatOpen ? 'Скрыть чат' : 'Обсудить подборку'}</button>}
+        onClick={() => chatOpen ? closeChat() : setChatOpen(true)}><ChatIcon/>{chatOpen ? 'Скрыть чат' : openChatLabel}</button>}
     </header>}
     {pending && !pageBusy && !chatBusy && <div role="status" className="loadline"><span className="spin"/>Ищем в каталоге Иви</div>}
     {pending && !pageBusy && !chatBusy && <div className="featured skeleton" aria-hidden="true"><div className="sk"/><div className="sk"/><div className="sk"/></div>}
@@ -251,9 +253,9 @@ function App() {
           ? response.clarification.options.map(option => <button key={option} className="btn" onClick={() => refine(option)}>{option}</button>)
           : <button className="btn" onClick={() => setChatOpen(true)}>Ответить</button>}</div>
       </section>}
-      <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i} diverse={response.trace?.strategy === 'open_tone_selection'} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
+      <div className="featured">{response.hits.slice(0, 3).map((hit, i) => <Card key={`${response.trace_id || response.query}:${hit.item.uid}`} hit={hit} index={i} diverse={response.trace?.strategy === 'open_tone_selection'} open={e => openPanel(hit, e.currentTarget)}/>)}</div>
       {!empty && response.suggestions?.length > 0 && <div className="chips" role="group" aria-label="Уточнить подборку">{response.suggestions.map(option => <button key={option.query} className="btn" onClick={() => refine(option.query)}>{option.label}</button>)}</div>}
-      {response.hits.length > 3 && <section className="sec"><div className="sec-h"><h2>Ещё варианты</h2></div><div className="grid">{response.hits.slice(3).map((hit, i) => <Card key={hit.item.uid} hit={hit} index={i + 3} open={e => openPanel(hit, e.currentTarget)}/>)}</div></section>}
+      {response.hits.length > 3 && <section className="sec"><div className="sec-h"><h2>Ещё варианты</h2></div><div className="grid">{response.hits.slice(3).map((hit, i) => <Card key={`${response.trace_id || response.query}:${hit.item.uid}`} hit={hit} index={i + 3} open={e => openPanel(hit, e.currentTarget)}/>)}</div></section>}
       <div role="status" className={pageBusy ? 'loadline' : 'sr'}>{pageBusy ? 'Загружаем ещё варианты…' : `Показано вариантов: ${response.hits.length}`}</div>
       {error?.base ? <section className="empty" role="alert">
         <h2>{error.expired ? 'Страница подборки устарела' : 'Не удалось загрузить ещё варианты'}</h2>
@@ -276,6 +278,10 @@ function App() {
         requestAnimationFrame(() => document.querySelector('dialog.drawer .close')?.focus());
       }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></svg></button></div></div>)}</div></Modal>}
   {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>
+    {groups.occasion?.length > 0 && <section>
+      <h3>Повод просмотра</h3>
+      <div className="chips">{groups.occasion.map((label, index) => <span className="chip" key={index}>{label}</span>)}</div>
+    </section>}
     {intentGroups ? <>{intentGroups.map(([label, items]) => items.length > 0 && <section key={label}>
       <h3>{label}</h3><ul className="intent-conditions">{items.map((intent, i) => <li key={i}>
         <span>{intent.polarity === 'exclude' ? 'Исключить ' : ''}{String(intent.value ?? intent.source)}</span>
@@ -287,7 +293,11 @@ function App() {
       ([label, items]) => items?.length > 0 && <section key={label}><h3>{label}</h3>
         <div className="chips">{items.map((s, i) => <span className="chip" key={i}>{s}</span>)}</div>
       </section>)}
-    {!intentGroups && response?.trace?.planner && <p className="parse-method">{response.trace.planner === 'llm' ? 'Запрос разобрала модель, условия проверены по каталогу.' : 'Запрос разобран правилами: модель сейчас недоступна.'}</p>}
+    {!intentGroups && (response?.trace?.planner || response?.trace?.occasion?.path === 'local') && <p className="parse-method">
+      {response.trace.planner === 'llm' ? 'Запрос разобрала модель, условия проверены по каталогу.' :
+        response.trace.planner === 'fallback' ? 'Запрос разобран правилами: модель сейчас недоступна.' :
+          'Запрос разобран правилами.'}
+    </p>}
   </Modal>}
   {panel?.item && <Details hit={panel} close={closePanel}/>}
   </>;

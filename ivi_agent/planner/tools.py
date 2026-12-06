@@ -22,7 +22,8 @@ from typing import TYPE_CHECKING, Any
 from .. import bge_retrieval
 from ..discussion import answer_discussion, discussion_kind
 from ..query import _MOODS
-from ..text import normalize, stems
+from ..session_search import requires_verbatim_quote
+from ..text import stems
 from ..types import Constraints, Hit, QueryPlan, Reason
 from .fusion import rrf_fuse
 from .schema import (CatalogFilter, CatalogText, DiscussSelection, ExternalRating, PersonSearch, PlotDense,
@@ -52,6 +53,7 @@ class ToolContext:
     query: str
     allowed: set[str] | None = None          # маска жёстких условий первой фазы; None — весь каталог
     selection: list[Hit] = field(default_factory=list)
+    subtitles_only_for: str | None = None
 
 
 @dataclass
@@ -77,9 +79,11 @@ class ToolResult:
             data["excluded"] = len(self.exclude)
         if self.error:
             data["error"] = self.error
-        for key in ("sublists", "note", "recovered_quote", "constraints"):
+        for key in ("sublists", "note", "recovered_quote", "constraints", "stills_bge"):
             if key in self.extra:
                 data[key] = self.extra[key]
+        if "derived_from" in self.extra:
+            data.update(derived_from=self.extra["derived_from"], preferences=self.extra.get("preferences", {}))
         return data
 
 
@@ -197,6 +201,9 @@ class Tools:
             if len(variants) == 1:
                 key = next(iter(variants))
                 items = session.by_title.get(key, [])
+        partial = session.title_substring_matches(call.title) if not items and not call.exclude else {}
+        if partial:
+            items = [session.items[uid] for uid in partial]
         if call.year is not None:
             items = [item for item in items if item.year_from is not None
                      and item.year_from <= call.year <= (item.year_to or item.year_from)]
@@ -205,22 +212,17 @@ class Tools:
             return ToolResult(call.tool, call.id, exclude={item.uid for item in found},
                               status="ok" if found else "not_found",
                               extra={"titles": [item.title for item in found], "exclude": True})
-        reasons: dict[str, list[Reason]] = {}
-        for item in found:
-            original = session.original_title_sources.get((key, item.uid))
-            if original and key != normalize(item.title):
-                reasons[item.uid] = [Reason("title", "Совпадает оригинальное название", "ivi:original_title", original)]
-            else:
-                reasons[item.uid] = [Reason("title", "Совпадает название", "catalog:title", item.url)]
+        reasons = {item.uid: [partial[item.uid] if partial else session.title_reason(item, key)] for item in found}
         uids = [item.uid for item in found]
-        if len(found) == 1:
+        if not partial and len(found) == 1:
             for uid, reason in session.related_parts.get(found[0].uid, {}).items():
                 if uid not in reasons:
                     uids.append(uid)
                     reasons[uid] = [reason]
         return ToolResult(call.tool, call.id, uids, reasons, mask=set(uids),
                           status="ok" if uids else "not_found",
-                          extra={"titles": [item.title for item in found], "parts": len(uids) > len(found)})
+                          extra={"titles": [item.title for item in found], "parts": len(uids) > len(found),
+                                 "title_fragment": call.title if partial else ""})
 
     def _person_search(self, call: PersonSearch, ctx: ToolContext) -> ToolResult:
         if call.role == "director":
@@ -271,14 +273,14 @@ class Tools:
         return ToolResult(call.tool, call.id, [hit.item.uid for hit in hits], reasons, exclude=excluded,
                           status="ok" if hits else "empty")
 
-    def _bge(self, story: str, ctx: ToolContext, layers: set[str]) -> tuple[list[tuple[str, Reason]], dict]:
+    def _bge(self, story: str, ctx: ToolContext, layers: set[str], *, query_vector=None) -> tuple[list[tuple[str, Reason]], dict]:
         session = self.session
         if session.bge_index is None:
             return [], {"status": "disabled"}
         with self._model_lock:
             selected, trace = bge_retrieval.retrieve(
                 session.bge_index, story, self._universe(ctx), session.items, session.movie_ids,
-                strict_quote=False)
+                strict_quote=False, query_vector=query_vector)
         return [(reason.uid, reason) for _, reason in selected if reason.layer in layers], trace
 
     def _plot_dense(self, call: PlotDense, ctx: ToolContext) -> ToolResult:
@@ -333,7 +335,8 @@ class Tools:
         recovered = ""
         with self._scene_lock:
             scenes = scene_index.search(call.quote, ctx.allowed, limit=30, exact_only=True)
-            if not scenes and (recovered := scene_index.recover_quote(call.quote)):
+            if (not scenes and not requires_verbatim_quote(ctx.query, call.quote)
+                    and (recovered := scene_index.recover_quote(call.quote))):
                 scenes = [replace(scene, match_kind="lexical")
                           for scene in scene_index.search(recovered, ctx.allowed, limit=30, exact_only=True)]
         uids, reasons = [], {}
@@ -366,18 +369,34 @@ class Tools:
                 if scene.uid not in sublists[name]:
                     sublists[name].append(scene.uid)
                     reasons.setdefault(scene.uid, []).append(self._scene_reason(scene))
-        semantic, _ = self._bge(call.description, ctx, {"subtitle"})
+        stills = session.stills
+        use_stills = stills.status != "off" and ctx.subtitles_only_for != call.id
+        vector = stills.query_vector(session.bge_index, call.description) if use_stills else None
+        if vector is None:
+            semantic, _ = self._bge(call.description, ctx, {"subtitle"})
+        else:
+            semantic, _ = self._bge(call.description, ctx, {"subtitle"}, query_vector=vector)
         for uid, reason in semantic:
             if uid not in sublists["bge_subtitles"]:
                 sublists["bge_subtitles"].append(uid)
                 reasons.setdefault(uid, []).append(reason)
         uids = [fused.uid for fused in rrf_fuse({k: v for k, v in sublists.items() if v})]
-        return ToolResult(call.tool, call.id, uids, reasons, status="ok" if uids else "empty",
-                          extra={"sublists": {k: len(v) for k, v in sublists.items()}})
+        extra = {"sublists": {k: len(v) for k, v in sublists.items()}}
+        if use_stills:
+            frames, trace = stills.search(session.bge_index, call.description, self._universe(ctx), query_vector=vector)
+            extra.update(stills_bge=trace, scene_uids=uids.copy())
+            extra["sublists"]["stills_bge"] = len(frames)
+            for _, reason in frames:
+                if reason.uid not in uids:
+                    uids.append(reason.uid)
+                reasons.setdefault(reason.uid, []).insert(0, reason)
+        return ToolResult(call.tool, call.id, uids, reasons, status="ok" if uids else "empty", extra=extra)
 
     # ------------------------------------------------------------------ тон и оценки
     def _tone_profile(self, call: ToneProfile, ctx: ToolContext) -> ToolResult:
         session = self.session
+        if call.tone is None:
+            return ToolResult(call.tool, call.id, soft=True, status="ok")
         if call.excluded:
             # Исключаем только позиции с подтверждённым признаком тона: отсутствие признака не доказывает отсутствие тона.
             excluded = {uid for uid in session.items if session._tone_evidence(uid, call.tone, call.part)}

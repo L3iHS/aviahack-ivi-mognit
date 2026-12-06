@@ -299,3 +299,28 @@ def test_first_http_search_scores_once_then_pages_slice_the_same_order(monkeypat
         finally:
             site.shutdown()
             thread.join(timeout=3)
+
+
+def test_rerank_keeps_arc_reason_and_uses_plot_text(planner_session, monkeypatch):
+    from ivi_agent.emotion_arc import ArcMatch
+
+    class ArcFixture:
+        @staticmethod
+        def known(uid, field):
+            return field == "arc_ending"
+
+        @staticmethod
+        def match(uid, **fields):
+            return ArcMatch("arc_ending", fields["arc_ending"], 1, "По репликам финал светлее середины.")
+
+    monkeypatch.setenv("IVI_EMOTION_ARCS", "on")
+    monkeypatch.setattr(planner_session, "emotion_arcs", ArcFixture())
+    scorer = ScorerDouble()
+    monkeypatch.setattr(planner_session, "reranker", Reranker(scorer=scorer))
+    calls = ({"tool": "catalog_text", "source": "про ограбление", "query": "ограбление"},
+             {"tool": "tone_profile", "source": "чтобы кончилось хорошо", "arc_ending": "bright"})
+    router = PlannerRouter(planner_session, client=ScriptedClient([_step(*calls)]))
+    response = router.search("фильмы про ограбление, чтобы кончилось хорошо").response
+    assert response.trace["rerank"]["status"] == "used"
+    assert response.trace["rerank"]["plot_text"] == "ограбление"
+    assert response.hits and all(hit.reasons[0].kind == "arc" for hit in response.hits)

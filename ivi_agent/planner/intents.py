@@ -257,6 +257,16 @@ def numeric_fields(intent: Intent) -> dict:
     return {key: value for key in keys if (value := getattr(values, key)) is not None and lo <= value <= hi}
 
 
+def grounded_arc_fields(intent: Intent) -> dict[str, str]:
+    from ..arc_search import arc_matches, arcs_enabled
+
+    if intent.kind != "tone" or not isinstance(intent.value, str) or not arcs_enabled():
+        return {}
+    return {field: value for field, value, span in arc_matches(intent.source)
+            if (intent.value == value or (value == "not_heavy" and intent.value in {"dark", "heavy"})
+                or grounded_text(intent.value, span.group(), flex=True))}
+
+
 def _number_grounded(intent: Intent) -> bool:
     number = intent.value
     if isinstance(number, str):
@@ -441,8 +451,24 @@ def _verified_intent(intent: Intent, query: str, history: Sequence[str], quotes:
     if intent.relation in ("keep", "cancel"):
         covered.extend(current)
         return intent
-    if not _number_grounded(intent):
+    arcs = grounded_arc_fields(intent)
+    if arcs:
+        from ..arc_search import ARC_SCOPES, arc_matches
+
+        utterances = (query,) if current else tuple(text for text in history if _matches(intent.source, text))
+        verified = {(field, value) for text in utterances for field, value, span in arc_matches(text)
+                    if grounded_text(span.group(), intent.source)}
+        arcs = {field: value for field, value in arcs.items() if (field, value) in verified}
+    if not (arcs or _number_grounded(intent)):
         return "value_not_grounded"
+    if arcs:
+        exclude = "not_heavy" in arcs.values()
+        if intent.polarity == "exclude" and not exclude:
+            return "polarity_without_source"
+        scope = ARC_SCOPES[next(iter(arcs))] if len(arcs) == 1 else intent.scope
+        covered.extend(current)
+        return intent.model_copy(update={"scope": scope, "strength": "prefer",
+                                         "polarity": "exclude" if exclude else "include"})
     if intent.kind == "tag" and isinstance(intent.value, str):
         value = _words(intent.value)
         if not any(value == _words(tag) for tag in TAG_VALUES) and not parse_query(intent.value).constraints.tags_all:

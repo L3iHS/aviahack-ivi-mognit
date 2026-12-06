@@ -135,7 +135,7 @@ def _reason(row, item: Item, query_words, collision, canonical_url):
 
 
 def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_only=False, topic=None,
-             synopsis_only=False):
+             synopsis_only=False, query_vector=None):
     started = perf_counter()
     trace = {"groups": {}, "selected_uids": [], "count": 0}
     words = set(stems(story))
@@ -153,7 +153,8 @@ def retrieve(index, story, eligible, items, movie_ids, *, strict_quote, episode_
         query = lexicon.concept_name(topic)
         words.update(lexicon.topic_vocabulary(topic))
     try:
-        groups = index.search_groups(query, groups=layers_by_group, top_k=POOL, allowed_uids=eligible)
+        options = {"query_vector": query_vector} if query_vector is not None and not topic else {}
+        groups = index.search_groups(query, groups=layers_by_group, top_k=POOL, allowed_uids=eligible, **options)
     except (OSError, RuntimeError, ValueError):
         LOG.warning("BGE passage search unavailable", exc_info=True)
         trace.update(status="unavailable", ms=round((perf_counter() - started) * 1000, 2))

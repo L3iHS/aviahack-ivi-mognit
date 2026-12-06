@@ -43,11 +43,15 @@ COPY --from=scene-index /app/data/scenes.db.gz data/
 COPY ivi_agent/ ivi_agent/
 COPY web/ web/
 COPY --from=frontend-build /app/frontend/dist frontend/dist/
+COPY data/viewing-occasions-v1.json data/
 COPY data/ivi.db data/enriched.jsonl data/cast.wikidata.jsonl data/credits.ivi.jsonl data/mood_profiles.jsonl data/film_tone_profiles.jsonl data/story_facts.jsonl data/
 COPY data/ivi_rating_votes.csv data/ivi_original_titles.csv data/mood_ivi_inputs.jsonl.gz data/cast_runtime.ivi.jsonl.gz data/
+COPY data/emotion_arcs.jsonl data/
+COPY data/visual_demo/collection.json data/visual_demo/manifest.jsonl data/visual_demo/captions.jsonl data/visual_demo/stills-bge-m3.json data/visual_demo/stills-bge-m3.npz data/visual_demo/
+COPY data/visual_demo/images/ data/visual_demo/images/
 COPY data/rotten_tomatoes/ratings.csv data/rotten_tomatoes/
 COPY eval/queries.jsonl eval/__init__.py eval/bge_index.py eval/index_budget.py eval/
-COPY subtitles/manifest.csv subtitles/
+COPY --from=scene-index /app/subtitles/manifest.csv /app/subtitles/109726.ru.srt /app/subtitles/439400.ru.srt /app/subtitles/33531.ru.srt subtitles/
 
 # Expand the index into writable temporary storage before starting the server.
 RUN printf '%s\n' \
