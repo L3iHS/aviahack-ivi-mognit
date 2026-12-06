@@ -242,7 +242,9 @@ async function check(width, height) {
       assert.equal(hit.item.title, '1+1');
       assert.ok(frame?.source_page);
       const art = page.locator('.lead-art img');
-      assert.equal(await art.getAttribute('src'), new URL(hit.item.poster).href);
+      const poster = new URL(await art.getAttribute('src'), origin);
+      assert.equal(poster.origin, new URL(origin).origin);
+      assert.match(poster.pathname.split('/').at(-1), /^intouchables(?:-[\w-]+)?\.jpg$/);
       await art.evaluate(img => img.decode());
       assert.equal(await page.locator('.lead-banner img[src="' + frame.image_url + '"]').count(), 0);
       if (out) {

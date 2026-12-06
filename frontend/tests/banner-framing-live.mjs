@@ -51,6 +51,7 @@ try {
     const data = await response.json();
     assert.ok(data.hits.length > 0);
     const top = data.hits[0];
+    top.item.uid = 'm:999999999';
     top.item.poster = images.poster;
     if (images.still) {
       top.reasons.unshift({ kind: 'still', text: 'Контрольный кадр', image_url: images.still, source_page: stillSource });
@@ -66,10 +67,12 @@ try {
   async function search(query) {
     const field = page.getByRole('textbox', { name: 'Поиск по всему каталогу' });
     await field.fill(query);
-    const pending = page.waitForResponse(response => response.url().endsWith('/api/search'));
+    const pending = page.waitForResponse(response => response.url().endsWith('/api/search') && response.request().postDataJSON().query === query);
     await field.press('Enter');
     const response = await pending;
-    await lead.getByRole('heading', { name: (await response.json()).hits[0].item.title }).waitFor();
+    const [hit] = (await response.json()).hits;
+    await lead.getByRole('heading', { name: hit.item.title }).waitFor();
+    return hit;
   }
 
   async function loaded(url) {
@@ -101,6 +104,27 @@ try {
     });
   }
 
+  async function checkBackdrop() {
+    const bounds = await banner.boundingBox();
+    const capture = await page.screenshot({clip: bounds});
+    const [left, third, right] = await page.evaluate(async data => {
+      const screenshot = new Image();
+      screenshot.src = 'data:image/png;base64,' + data;
+      await screenshot.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = screenshot.naturalWidth;
+      canvas.height = screenshot.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(screenshot, 0, 0);
+      return [.06, .34, .87].map(fraction => {
+        const [red, , blue] = ctx.getImageData(Math.floor(canvas.width * fraction), Math.floor(canvas.height * .32), 1, 1).data;
+        return red - blue;
+      });
+    }, capture.toString('base64'));
+    assert.ok(third > 6, 'The poster color reaches the left third of the banner');
+    assert.ok(left < third && third < right, 'Artwork darkens gradually toward the left edge');
+  }
+
   await search('Брат');
   await page.evaluate(() => document.fonts.ready);
   const titleBefore = await lead.getByRole('heading').boundingBox();
@@ -108,8 +132,13 @@ try {
   await loaded(poster);
   assert.deepEqual(await lead.getByRole('heading').boundingBox(), titleBefore, 'Image load preserves the banner layout');
   const portraitFrame = await framing();
-  assert.ok(portraitFrame.visibleY > .52, 'A vertical poster keeps most of its height in a wide banner');
+  assert.ok(portraitFrame.visibleY > .48, 'A vertical poster retains about half its height in a wide banner');
   assert.ok(Math.abs(portraitFrame.right - portraitFrame.layerRight) < 1, 'The portrait reaches the right edge');
+  await checkBackdrop();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  assert.ok((await framing()).visibleY > .44, 'The portrait keeps its framing on an extra-wide screen');
+  await checkBackdrop();
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.reload();
   await page.getByRole('button', { name: 'История поисков' }).click();
@@ -132,7 +161,7 @@ try {
   await loaded(poster);
   assert.equal(await lead.locator('.lead-reason').innerText(), 'Кадр найден по описанию');
   let frame = await framing();
-  assert.ok(frame.visibleY > .52, 'A screenshot match keeps the poster framing');
+  assert.ok(frame.visibleY > .48, 'A screenshot match keeps the poster framing');
   assert.ok(Math.abs(frame.right - frame.layerRight) < 1, 'The matched film poster reaches the right edge');
   assert.equal(stillRequests, 0, 'The hero does not load the evidence image');
   await openDetails();
@@ -181,6 +210,32 @@ try {
   await openDetails();
   await checkScreenshot();
   await closeDetails();
+
+  await page.unroute('**/api/search');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const blockedArt = url => /\/brat(?:-[^/]+)?\.jpg$/.test(url.pathname);
+  await page.route(blockedArt, route => route.fulfill({ status: 404 }));
+  const fallback = await search('Брат');
+  await loaded(fallback.item.poster);
+  await page.unroute(blockedArt);
+
+  for (const [query, asset, format] of [
+    ['Брат', 'brat', 'landscape'],
+    ['1+1', 'intouchables', 'landscape'],
+    ['Зелёная книга', 'green-book', 'landscape'],
+    ['Рыцари неба', 'sky', 'landscape'],
+    ['Брестская крепость', 'brest', 'portrait'],
+  ]) {
+    await search(query);
+    const src = new URL(await art.getAttribute('src'), origin);
+    assert.equal(src.origin, new URL(origin).origin);
+    assert.match(src.pathname.split('/').at(-1), new RegExp('^' + asset + '(?:-[\\w-]+)?\\.jpg$'));
+    await loaded(src.href);
+    assert.equal(await banner.locator('.lead-art').getAttribute('data-format'), format);
+    const layout = await framing();
+    assert.ok(Math.abs(layout.right - layout.layerRight) < 1);
+    if (format === 'landscape') assert.ok(layout.width >= layout.layerWidth - 1);
+  }
   assert.deepEqual(errors, []);
-  console.log('Banner framing: portrait and wide artwork, screenshot evidence, mobile crop, saved selection and failed images passed.');
+  console.log('Banner framing: portrait framing and background fade, wide artwork, screenshot evidence, mobile crop, saved selection, prepared artwork and poster fallback passed.');
 } finally { await browser.close(); }

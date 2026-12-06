@@ -81,13 +81,16 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .lead-banner.has-art { min-height: var(--lead-height); }
 .lead-art { position: absolute; z-index: -1; inset: 0; container-type: size; overflow: hidden; pointer-events: none; background: var(--bg); opacity: 0; transition: opacity .3s ease; }
 .lead-art[data-format] { opacity: 1; }
+.lead-atmosphere { display: none; }
 .lead-art img {
   position: absolute; top: 0; right: 0; width: 100%; height: 100%; object-fit: cover;
 }
-.lead-art[data-format=portrait] img {
+.lead-art[data-format=portrait] {
   --frame-width: min(100cqw, calc(100cqh * var(--art-ratio) * 1.54));
   --left-feather: min(42%, calc((100cqw - var(--frame-width)) * .75));
-  top: var(--top-inset, 0px); width: var(--frame-width); height: calc(100% - var(--top-inset, 0px)); object-position: center 28%;
+}
+.lead-art[data-format=portrait] img {
+  top: var(--top-inset, 0px); width: var(--frame-width); height: calc(100% - var(--top-inset, 0px)); object-position: center var(--poster-focus, 28%);
   mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 11%) calc(var(--left-feather) * .2), rgb(0 0 0 / 86%) calc(var(--left-feather) * .75), black var(--left-feather)),
     linear-gradient(to bottom, transparent, black var(--top-inset, 0px));
   mask-composite: intersect;
@@ -95,16 +98,46 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .lead-art[data-format=landscape] img {
   --frame-height: min(100cqh, calc(100cqw / var(--art-ratio) * 1.6));
   --end-feather: min(19%, calc((100cqh - var(--frame-height)) * .4));
-  top: calc((100cqh - var(--frame-height)) * .35); height: var(--frame-height); object-position: center 40%;
+  top: max(calc((100cqh - var(--frame-height)) * .35), var(--wide-art-top, 0px)); height: var(--frame-height); object-position: var(--art-focus-x, 50%) 40%;
   mask-image: linear-gradient(to bottom, transparent, black var(--end-feather), black calc(100% - var(--end-feather)), transparent);
 }
 .lead-shade {
   --bottom-fade: linear-gradient(to top, var(--bg) 0 .25rem, rgb(16 17 19 / 87%) 4%, rgb(16 17 19 / 39%) 11%, rgb(16 17 19 / 9%) 18%, transparent 24%);
-  position: absolute; inset: 0;
+  position: absolute; z-index: 1; inset: 0;
   background-image: var(--bottom-fade),
     radial-gradient(ellipse var(--shade-width, 47rem) 60% at 5% 77%, rgb(16 17 19 / 96%), rgb(16 17 19 / 81%) 45%, rgb(16 17 19 / 30%) 76%, transparent);
 }
-@media (min-width: 81rem) { .lead-shade { --shade-width: 58%; } }
+@media (min-width: 761px) {
+  .lead-art[data-format=portrait] {
+    --frame-width: min(100cqw, calc(100cqh * var(--art-ratio) * 1.89));
+    --left-feather: min(32%, calc((100cqw - var(--frame-width)) * .75));
+    --poster-focus: var(--art-focus-y, 34%);
+    --shade-ellipse: 57% 66% at 14% 77%;
+  }
+  /* Match the foreground's vertical crop and stretch only its left-hand scenery into the empty area. */
+  .lead-atmosphere {
+    --blur: clamp(22px, 2.6cqw, 48px);
+    --overscan: calc(2 * var(--blur));
+    position: absolute; inset: calc(-1 * var(--overscan)); display: block; padding-block: var(--overscan); opacity: .84;
+    background-origin: content-box; background-repeat: no-repeat; background-position: left var(--poster-focus);
+    background-size: calc(var(--frame-width) + (100cqw - var(--frame-width)) * 5.5) max(100cqh, calc(var(--frame-width) / var(--art-ratio)));
+    filter: blur(var(--blur));
+  }
+  .lead-art[data-format=landscape] img {
+    object-position: center var(--art-focus-y, 40%);
+    scale: var(--art-zoom, 1); transform-origin: right var(--art-focus-y, 40%);
+  }
+  .lead-art[data-format=landscape]::after {
+    content: ''; position: absolute; inset: 0 auto 0 0; width: min(38%, 38rem);
+    backdrop-filter: blur(clamp(8px, 1.25cqw, 20px));
+    mask-image: linear-gradient(to right, black, rgb(0 0 0 / 62%) 46%, transparent);
+  }
+  .lead-shade {
+    background-image: var(--bottom-fade),
+      radial-gradient(ellipse var(--shade-ellipse, 53% 62% at 3% 77%), rgb(16 17 19 / 90%), rgb(16 17 19 / 73%) 43%, rgb(16 17 19 / 23%) 76%, transparent),
+      linear-gradient(to right, rgb(16 17 19 / 49%), rgb(16 17 19 / 14%) 29%, transparent 51%);
+  }
+}
 .result-header { position: relative; z-index: 1; padding-bottom: .3rem; }
 .result-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: start; padding-block: var(--toolbar-top) .75rem; }
 .result-tools h1 { flex: 1; align-self: center; min-width: 0; padding-right: .25rem; overflow-wrap: anywhere; font: 600 clamp(1rem, 1.6vw, 1.25rem)/1.4 var(--display); }
@@ -400,6 +433,7 @@ dialog.discussion:not([open]) { display: none; }
 }
 @media (max-width: 639px) and (orientation: portrait) {
   .lead-art[data-format=portrait] img { --top-inset: clamp(3rem, 11cqh, 5.75rem); }
+  .lead-art[data-prepared][data-format=landscape] img { --wide-art-top: min(22cqh, 9.5rem); }
 }
 @media (max-height: 560px) and (orientation: landscape) {
   :root { --lead-height: max(24rem, 84dvh); }
