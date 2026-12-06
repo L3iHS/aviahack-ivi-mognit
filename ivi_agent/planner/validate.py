@@ -27,7 +27,7 @@ from ..session_search import (LONG_EVENING, OCCASION_CHILD_AGE, QUOTED_TEXT, SCE
                               _explicit_child_age, parse_duration, split_literal_quote, split_story)
 from .schema import (MAX_CALLS, MAX_EXCLUDE_TERMS, MAX_TEXT, MINUTES_MAX, STANDARD_AGES, TOP_N_MAX, YEAR_CEIL,
                      YEAR_FLOOR, AgentStep, CatalogFilter, CatalogText, DiscussSelection, ExternalRating, OccasionStep,
-                     PersonSearch, PlotDense, SceneDense, SceneExact, TitleLookup, ToneProfile)
+                     PersonSearch, PlotDense, SceneDense, SceneExact, SongLyric, TitleLookup, ToneProfile)
 
 # Признаки того, что в реплике речь о человеке; без них неопознанное «имя» (город, студия) отбрасывается.
 _PERSON_CUE = re.compile(
@@ -516,7 +516,7 @@ class _Check:
         if (not calls and not self.occasions) or self.step.action not in ("new_search", "refine"):
             return []
         literals = [call.title for call in calls if isinstance(call, TitleLookup)]
-        literals.extend(call.quote for call in calls if isinstance(call, SceneExact))
+        literals.extend(call.quote for call in calls if isinstance(call, (SceneExact, SongLyric)))
         text = _catalog_frame(self.catalogue_query, literals)
         filters = [c for c in calls if isinstance(c, CatalogFilter)]
         hard = [c for c in filters if c.required]
@@ -600,6 +600,16 @@ class _Check:
         return call.model_copy(update={"query": query, "exclude_terms": terms})
 
     def scene_exact(self, call: SceneExact) -> Optional[SceneExact]:
+        quote = norm(call.quote)
+        if not quote:
+            self.drop(call, "*", call.quote, "empty_query")
+            return None
+        if quote not in self.haystack:
+            self.drop(call, "*", call.quote, "quote_not_in_utterance")
+            return None
+        return call
+
+    def song_lyric(self, call: SongLyric) -> Optional[SongLyric]:
         quote = norm(call.quote)
         if not quote:
             self.drop(call, "*", call.quote, "empty_query")

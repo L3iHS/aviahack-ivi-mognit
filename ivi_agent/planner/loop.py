@@ -63,12 +63,12 @@ DEFAULT_TIMEOUT_S = 8.0
 PLAN_CACHE = 256
 # Базовые веса источников в RRF. `RankConfig.rrf_weights` переопределяет их по имени инструмента.
 DEFAULT_WEIGHTS = {
-    "title_lookup": 3.0, "scene_exact": 2.5, "plot_dense": 1.2, "catalog_text": 1.0, "scene_dense": 0.8,
+    "title_lookup": 3.0, "song_lyric": 3.0, "scene_exact": 2.5, "plot_dense": 1.2, "catalog_text": 1.0, "scene_dense": 0.8,
     "person_search": 0.6, "tone_profile": 0.8, "catalog_filter": 0.6, "external_rating": 0.8, "rating_prior": 0.3,
     "soft_genre": 0.5,
 }
 # Порядок оснований в карточке: сначала то, что прямо отвечает на запрос.
-REASON_ORDER = ("title_lookup", "scene_exact", "scene_dense", "plot_dense", "catalog_text", "person_search",
+REASON_ORDER = ("title_lookup", "song_lyric", "scene_exact", "scene_dense", "plot_dense", "catalog_text", "person_search",
                 "tone_profile", "external_rating", "catalog_filter")
 TONE_LABELS = {"cozy": "спокойное", "funny": "смешное", "tense": "напряжённое", "dark": "мрачное",
                "heavy": "эмоционально тяжёлое", "romantic": "романтичное"}
@@ -212,6 +212,8 @@ def soft_label(call) -> str:
         return f"Сцена · {call.description}"
     if call.tool == "scene_exact":
         return f"Реплика · {call.quote}"
+    if call.tool == "song_lyric":
+        return f"Песня · {call.quote}"
     if call.tool == "external_rating":
         return "Оценки Rotten Tomatoes"
     if call.tool == "catalog_filter":
@@ -1069,7 +1071,8 @@ class AgentLoop:
             hits = []
         constraints = merge_constraints([constraints_of(c) for c, _ in pairs
                                          if c.tool == "catalog_filter" and c.required])
-        texts = {"plot_dense": "query", "catalog_text": "query", "scene_dense": "description", "scene_exact": "quote"}
+        texts = {"plot_dense": "query", "catalog_text": "query", "scene_dense": "description", "scene_exact": "quote",
+                 "song_lyric": "quote"}
         story = next((text for c, _ in pairs if c.tool in texts and (text := getattr(c, texts[c.tool]).strip())), "")
         has_retrieval = any(c.tool in RETRIEVAL_TOOLS for c, _ in pairs)
         strategy = ("hybrid" if has_retrieval and not constraints.is_empty() else
@@ -1129,6 +1132,9 @@ class AgentLoop:
         if len(hits) < 5:
             count = "одно совпадение" if len(hits) == 1 else f"{len(hits)} совпадения"
             message = f"В текущей подборке нашлось только {count}."
+        song = next((r for c, r in pairs if c.tool == "song_lyric" and r.uids), None)
+        if song is not None and hits and hits[0].item.uid in song.uids:
+            return song.extra.get("message") or message, None
         quote = next((r for c, r in pairs if c.tool == "scene_exact" and r.uids), None)
         if quote is not None and any(hit.item.uid in quote.uids for hit in hits):
             if quote.extra.get("numeric"):
@@ -1170,6 +1176,8 @@ class AgentLoop:
                     preferences.append(f"Сюжет · {call.query}")
             elif call.tool == "scene_dense":
                 preferences.append(f"Сцена · {call.description}")
+            elif call.tool == "song_lyric":
+                preferences.append(f"Песня · {call.quote}")
             elif call.tool == "scene_exact":
                 preferences.append(f"Реплика · {call.quote}")
                 strict.append("Близкая по написанию реплика" if res.extra.get("recovered_quote") else "Дословная реплика")

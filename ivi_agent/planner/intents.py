@@ -32,7 +32,7 @@ INTENT_TOOLS: dict[str, tuple[str, ...]] = {
     "tag": ("catalog_filter",), "year": ("catalog_filter",), "age": ("catalog_filter",),
     "rating_ivi": ("catalog_filter",), "duration": ("catalog_filter",), "sort": ("catalog_filter",),
     "title": ("title_lookup",), "person": ("person_search",), "plot_topic": ("catalog_text", "plot_dense"),
-    "scene_quote": ("scene_exact",), "scene_memory": ("scene_dense",), "tone": ("tone_profile",),
+    "scene_quote": ("scene_exact", "song_lyric"), "scene_memory": ("scene_dense",), "tone": ("tone_profile",),
     "situation": ("tone_profile",), "external_rating": ("external_rating",), "discuss": ("discuss_selection",),
     "other_requirement": (),
 }

@@ -19,7 +19,7 @@ TONES = ("cozy", "funny", "tense", "dark", "heavy", "romantic")
 TONE_PARTS = ("whole", "beginning", "middle", "ending")
 SORTS = ("rating", "year_desc", "year_asc", "rt_critic", "rt_audience")
 TOOL_NAMES = ("catalog_filter", "title_lookup", "person_search", "catalog_text", "plot_dense",
-              "scene_exact", "scene_dense", "tone_profile", "external_rating", "discuss_selection")
+              "scene_exact", "scene_dense", "song_lyric", "tone_profile", "external_rating", "discuss_selection")
 MAX_CALLS = 6
 LOOP_TURNS = 3
 MAX_TEXT = 300
@@ -115,6 +115,12 @@ class SceneExact(_Call):
     quote: str = Field(description="Дословная подстрока реплики зрителя с цитатой из фильма")
 
 
+class SongLyric(_Call):
+    """Строка или название песни, которая звучит в фильме. Ищет по индексу песен из фильмов каталога (T-0048)."""
+    tool: Literal["song_lyric"] = Field("song_lyric", description="Имя инструмента")
+    quote: str = Field(description="Дословная подстрока реплики зрителя: слова или название песни без рамки вопроса")
+
+
 class SceneDense(_Call):
     """Сцена или видимый кадр своими словами. Поиск по репликам и доступным описаниям кадров."""
     tool: Literal["scene_dense"] = Field("scene_dense", description="Имя инструмента")
@@ -159,7 +165,7 @@ class DiscussSelection(_Call):
 
 ToolCall = Annotated[
     Union[CatalogFilter, TitleLookup, PersonSearch, CatalogText, PlotDense, SceneExact, SceneDense,
-          ToneProfile, ExternalRating, DiscussSelection],
+          SongLyric, ToneProfile, ExternalRating, DiscussSelection],
     Field(discriminator="tool"),
 ]
 
