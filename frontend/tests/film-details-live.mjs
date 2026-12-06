@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
-const browser = await chromium.launch({
+const { chromium, webkit } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const browser = process.env.UI_BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true,
 });
 const origin = process.env.UI_URL || 'http://127.0.0.1:8765';
@@ -25,7 +25,7 @@ async function search(page, query) {
 
 async function shot(page, name) {
   if (!out) return;
-  const visible = page.locator('.details-sheet[open], .card-preview').last();
+  const visible = page.locator('dialog[open], .card-preview').last();
   await visible.evaluate(async el => {
     await Promise.all(el.getAnimations().map(anim => anim.finished));
     await Promise.all([...el.querySelectorAll('.poster img')].map(img => img.decode().catch(() => undefined)));
@@ -86,10 +86,70 @@ async function detail(page, hit, touch) {
   assert.ok(heading.x >= image.x + image.width && heading.y < image.y + image.height);
   if (touch) assert.ok(synopsis.x < heading.x && synopsis.y >= image.y + image.height);
   else assert.ok(Math.abs(synopsis.x - heading.x) < 1);
-  const toggle = sheet.getByRole('button', { name: /Форма сюжета/ });
-  if (!hit.arc) assert.equal(await toggle.count(), 0);
-  else assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  const graph = sheet.locator('.arc-graph');
+  if (hit.arc) {
+    await graph.waitFor();
+    await curve(graph, hit.arc);
+    const container = await graph.boundingBox();
+    assert.ok(container.width >= (touch ? 190 : 240));
+    if (touch) assert.ok(container.y <= synopsis.y + 1);
+    else assert.ok(container.x >= synopsis.x + synopsis.width - 1);
+  } else assert.equal(await graph.count(), 0);
   return sheet;
+}
+
+async function description(page, sheet) {
+  const toggle = sheet.getByRole('button', { name: 'Описание', exact: true });
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  const sectionId = await toggle.getAttribute('aria-controls');
+  assert.ok(sectionId);
+  const heightIs = expanded => page.waitForFunction(({ id, open }) => {
+    const section = document.getElementById(id);
+    return section && (open ? section.offsetHeight > 8 : section.offsetHeight <= 1);
+  }, { id: sectionId, open: expanded });
+  await toggle.press('Space');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await heightIs(false);
+  assert.equal(await sheet.locator('.arc-graph').isVisible(), true);
+  await toggle.press('Enter');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await heightIs(true);
+}
+
+async function leadCurve(page, hit, touch, file) {
+  const story = page.getByRole('button', { name: /^Форма сюжета/ });
+  const details = page.getByRole('button', { name: 'Подробнее: ' + hit.item.title, exact: true });
+  await story.scrollIntoViewIfNeeded();
+  const action = await details.boundingBox();
+  const chartAction = await story.boundingBox();
+  assert.ok(chartAction.x + 1 >= action.x + action.width);
+  assert.ok(Math.abs((chartAction.y + chartAction.height / 2) - (action.y + action.height / 2)) < 3);
+  assert.match(await story.innerText(), /может раскрыть финал/i);
+  const geometry = () => page.evaluate(() => ({
+    scrollY, width: document.documentElement.clientWidth,
+    layout: [...document.querySelectorAll('.lead-banner, .poster-grid')].map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  }));
+  const before = await geometry();
+  if (touch) await story.tap(); else await story.click();
+  const dialog = page.getByRole('dialog', { name: 'Форма сюжета', exact: true });
+  await dialog.waitFor();
+  await curve(dialog.locator('.arc-graph'), hit.arc);
+  assert.deepEqual(await geometry(), before);
+  await shot(page, file + '-graph-dialog');
+
+  if (touch) await page.touchscreen.tap(6, 6); else await page.mouse.click(6, 6);
+  await dialog.waitFor({ state: 'detached' });
+  assert.deepEqual(await geometry(), before);
+  assert.equal(await story.evaluate(el => el === document.activeElement), true);
+  await story.press('Enter');
+  await dialog.waitFor();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  assert.equal(await story.evaluate(el => el === document.activeElement), true);
+  assert.deepEqual(await geometry(), before);
 }
 
 async function check(width, height) {
@@ -103,7 +163,7 @@ async function check(width, height) {
       const hits = await search(page, query);
       const hit = hits.find(h => h.item.title === title);
       assert.ok(hit?.arc?.points.length > 1);
-      assert.equal(await page.locator('.poster-card > .arc-disclosure').count(), 0);
+      assert.equal(await page.locator('.poster-card > .arc-graph').count(), 0);
       if (!touch) {
         await preview(page, title, hit.arc);
         await shot(page, file + '-preview');
@@ -124,12 +184,7 @@ async function check(width, height) {
         await actor.blur();
       }
       await shot(page, file + '-details');
-      const toggle = sheet.getByRole('button', {name: /Форма сюжета/});
-      if (touch) await toggle.tap(); else { await toggle.focus(); await toggle.press('Space'); }
-      const graph = sheet.locator('.arc-graph');
-      await graph.waitFor();
-      await curve(graph, hit.arc);
-      await shot(page, file + '-curve');
+      await description(page, sheet);
       await page.keyboard.press('Escape');
       assert.equal(await page.getByRole('button', {name: 'Подробнее: ' + title, exact: true}).evaluate(e => e === document.activeElement), true);
       if (!touch && file === 'intouchables') {
@@ -143,6 +198,16 @@ async function check(width, height) {
       await detail(page, plain, touch);
       await page.keyboard.press('Escape');
     }
+    for (const [query, file] of [['Брат', 'brat'], ['1+1', 'intouchables'], ['Зелёная книга', 'green-book']]) {
+      const [hit] = await search(page, query);
+      await leadCurve(page, hit, touch, file);
+      const sheet = await detail(page, hit, touch);
+      await shot(page, file + '-lead-details');
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+    }
+    await search(page, 'Рыцари неба');
+    assert.equal(await page.getByRole('button', { name: /^Форма сюжета/ }).count(), 0);
     if (process.env.CHECK_STILLS) {
       const [hit] = await search(page, 'фильм, где мужчина танцует в нарядном зале перед музыкантами');
       const frame = hit.reasons.find(reason => reason.kind === 'still');
@@ -156,7 +221,7 @@ async function check(width, height) {
       await shot(page, 'verified-still');
     }
     assert.deepEqual(errors, []);
-    console.log(`${width}×${height}: live curves, film sheets, source URLs and focus passed`);
+    console.log(`${width}×${height}: graph dialogs and stable layout, film sheets, description, sources and focus passed`);
   } finally { await page.close(); }
 }
 
