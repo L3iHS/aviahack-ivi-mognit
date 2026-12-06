@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Details, LeadBanner, Modal } from './Cards';
 import { Landing, ResponseNotes, ResultHeader } from './Afisha';
 import { GridProbe, PosterGrid, useGridLayout } from './Grid';
-import { conditions, fetchSearch, readHistory, writeHistory } from './search';
+import { conditions, fetchSearch, filterChips, readHistory, writeHistory } from './search';
 import Discussion, { answerText, BotIcon, discussionFor } from './Discussion';
 import './style.css';
 
@@ -40,7 +40,7 @@ function App() {
   const response = snapshot?.response;
   const showResults = Boolean(snapshot || pending || error);
   const groups = conditions(response);
-  const chips = [...new Set([...(groups.strict || []), ...(groups.preferences || []), ...(groups.situation || []), ...(groups.occasion || [])])];
+  const chips = filterChips(groups);
   const activeIntents = groups.intents;
   const intentGroups = activeIntents && [
     ['Обязательно', activeIntents.filter(intent => intent.strength === 'must' && !['situation', 'other_requirement'].includes(intent.kind))],
@@ -96,7 +96,15 @@ function App() {
 
   function home() {
     reset(); setSnapshot(null);
-    requestAnimationFrame(() => document.getElementById('catalogQuery')?.focus());
+    requestAnimationFrame(() => document.getElementById('catalogQuery')?.focus({ preventScroll: true }));
+  }
+
+  function removeHistoryEntry(id, button) {
+    const row = button.closest('.history-row');
+    const neighbor = row.nextElementSibling || row.previousElementSibling;
+    const target = neighbor?.querySelector('.history-query') || row.closest('dialog').querySelector('.sheet-label');
+    target?.focus({ preventScroll: true });
+    setHistory(entries => entries.filter(entry => entry.id !== id));
   }
 
   async function run(request, base = null, focusNew = false, previousTurns = []) {
@@ -249,10 +257,8 @@ function App() {
       <div className="history-actions"><button className="history-action" title="Повторить поиск" aria-label={'Повторить поиск: ' + entry.query} onClick={() => rerun(entry)}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.7 7M4 4v6h6"/></svg>
       </button>
-      <button className="history-delete" title="Удалить из истории" aria-label={'Удалить из истории: ' + entry.query} onClick={() => {
-        setHistory(entries => entries.filter(item => item.id !== entry.id));
-        requestAnimationFrame(() => document.querySelector('dialog.drawer .close')?.focus());
-      }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></svg></button></div></div>)}</div></Modal>}
+      <button className="history-delete" title="Удалить из истории" aria-label={'Удалить из истории: ' + entry.query}
+        onClick={e => removeHistoryEntry(entry.id, e.currentTarget)}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></svg></button></div></div>)}</div></Modal>}
   {panel === 'conditions' && <Modal title="Как я понял запрос" close={closePanel}>
     <p className="conditions-query">«{collectionTitle}»</p>
     {groups.occasion?.length > 0 && <section><h3>Повод просмотра</h3>

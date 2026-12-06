@@ -53,6 +53,6 @@ try {
   }
   await check(poster, 'Почему подходит', true);
   await check(page.getByRole('button', { name: 'История поисков' }), 'История поисков');
-  await check(page.getByRole('button', { name: 'Как я понял запрос' }), 'Как я понял запрос');
+  await check(page.getByRole('button', { name: 'О запросе' }), 'Как я понял запрос');
   console.log('Классическая полоса 16 px. Геометрия и фокус сохранены в подробностях, истории и условиях.');
 } finally { await browser.close(); }

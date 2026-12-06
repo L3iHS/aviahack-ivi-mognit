@@ -132,7 +132,7 @@ async function resizeAndRestore() {
     await waitCards(page, 3);
     await frame(page);
     assert.equal(calls.length, 0, 'Открытие старого снимка обходится без сети');
-    await page.getByRole('button', {name:'Как я понял запрос'}).click();
+    await page.getByRole('button', {name: 'О запросе'}).click();
     await page.setViewportSize({width: 1500, height: 980});
     await frame(page);
     assert.equal(calls.length, 0, 'Модальная панель останавливает автоподгрузку');
