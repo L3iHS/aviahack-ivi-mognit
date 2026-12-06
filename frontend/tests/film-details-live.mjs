@@ -96,6 +96,14 @@ async function detail(page, hit, touch) {
   const sheet = page.getByRole('dialog', { name: 'Почему подходит' });
   await sheet.waitFor();
   await sheet.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+  const {width: viewportWidth} = page.viewportSize();
+  if (viewportWidth >= 1440) {
+    const bounds = await sheet.boundingBox();
+    const expectedWidth = hit.arc ? Math.min(1200, viewportWidth * .72) : Math.min(960, viewportWidth * .55);
+    assert.ok(bounds.width >= expectedWidth, 'Film details expand on wide screens');
+    assert.ok(bounds.width <= viewportWidth - 32);
+    assert.ok(await sheet.locator('.synopsis').evaluate(el => parseFloat(getComputedStyle(el).fontSize)) >= 17);
+  }
   assert.equal(await sheet.locator('.synopsis').innerText(), hit.item.synopsis);
   assert.equal(await sheet.locator('.src').count(), hit.reasons.length);
   for (const [i, reason] of hit.reasons.entries()) {
@@ -268,6 +276,7 @@ async function check(width, height) {
 }
 
 try {
+  await check(1920, 1080);
   await check(1440, 900);
   await check(1024, 800);
   await check(390, 844);
