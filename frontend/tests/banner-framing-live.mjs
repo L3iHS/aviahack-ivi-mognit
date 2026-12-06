@@ -6,6 +6,9 @@ const require = createRequire(import.meta.url);
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const origin = process.env.UI_URL || 'http://127.0.0.1:8765';
 const poster = new URL('/banner-test-poster.svg', origin).href;
+const widePoster = new URL('/banner-test-wide.svg', origin).href;
+const brokenPoster = new URL('/banner-test-missing.svg', origin).href;
+const stillSource = 'https://www.ivi.ru/watch/573916';
 const still = '/api/stills/banner_test_01.jpg';
 const brokenStill = '/api/stills/banner_test_02.jpg';
 
@@ -32,7 +35,13 @@ try {
     await posterReady;
     await sendImage(route, 640, 982);
   });
-  await page.route('**' + still, route => sendImage(route, 1600, 640));
+  await page.route(widePoster, route => sendImage(route, 1600, 640));
+  await page.route(brokenPoster, route => route.fulfill({ status: 404 }));
+  let stillRequests = 0;
+  await page.route('**' + still, route => {
+    stillRequests += 1;
+    return sendImage(route, 1600, 640);
+  });
   await page.route('**' + brokenStill, route => route.fulfill({ status: 404 }));
 
   let images = { poster };
@@ -44,7 +53,7 @@ try {
     const top = data.hits[0];
     top.item.poster = images.poster;
     if (images.still) {
-      top.reasons.unshift({ kind: 'still', text: 'Контрольный кадр', image_url: images.still });
+      top.reasons.unshift({ kind: 'still', text: 'Контрольный кадр', image_url: images.still, source_page: stillSource });
     }
     searches += 1;
     await route.fulfill({ response, json: data });
@@ -108,33 +117,70 @@ try {
   await loaded(poster);
   assert.equal(searches, 1, 'The saved selection restores the same framing without a search');
 
+  const details = page.getByRole('dialog', { name: 'Почему подходит' });
+  async function openDetails() {
+    await lead.getByRole('button', { name: /^Подробнее:/ }).click();
+    await details.waitFor();
+  }
+  async function closeDetails() {
+    await page.keyboard.press('Escape');
+    await details.waitFor({ state: 'detached' });
+  }
+
   images = { poster, still };
   await search('Рыцари неба');
-  await loaded(still);
+  await loaded(poster);
+  assert.equal(await lead.locator('.lead-reason').innerText(), 'Кадр найден по описанию');
   let frame = await framing();
-  assert.ok(frame.width >= frame.layerWidth - 1, 'A compatible widescreen still fills the banner');
+  assert.ok(frame.visibleY > .52, 'A screenshot match keeps the poster framing');
+  assert.ok(Math.abs(frame.right - frame.layerRight) < 1, 'The matched film poster reaches the right edge');
+  assert.equal(stillRequests, 0, 'The hero does not load the evidence image');
+  await openDetails();
+  const evidence = details.locator('.still-evidence');
+  const screenshot = evidence.locator('.still-large');
+  async function checkScreenshot() {
+    assert.equal(await screenshot.getAttribute('src'), still);
+    await screenshot.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const img = document.querySelector('.details-sheet .still-large');
+      return img?.complete && img.naturalWidth > 0;
+    });
+  }
+  await checkScreenshot();
+  assert.equal(await evidence.getByRole('link', { name: 'Контрольный кадр' }).getAttribute('href'), stillSource);
+  assert.match(await evidence.locator('small').innerText(), /время в фильме не указано/);
+  await closeDetails();
+
+  images = { poster: widePoster, still };
+  await search('Брат');
+  await loaded(widePoster);
+  frame = await framing();
+  assert.ok(frame.width >= frame.layerWidth - 1, 'Compatible wide artwork fills the banner');
   const shade = await banner.locator('.lead-shade').evaluate(el => getComputedStyle(el).backgroundImage);
   assert.match(shade, /linear-gradient/);
   assert.match(shade, /radial-gradient/);
 
   await page.setViewportSize({ width: 390, height: 844 });
   frame = await framing();
-  assert.ok(frame.visibleX > .55, 'A widescreen still keeps the scene visible on a phone');
+  assert.ok(frame.visibleX > .55, 'Wide artwork keeps its subject visible on a phone');
   assert.equal(await banner.evaluate(el => el.getBoundingClientRect().width), 390);
 
   images = { poster, still: brokenStill };
   await search('Брат');
   await loaded(poster);
   assert.ok((await framing()).visibleY > .75);
+  await openDetails();
+  await evidence.waitFor();
+  await screenshot.waitFor({ state: 'detached' });
+  assert.equal(await evidence.getByRole('link', { name: 'Контрольный кадр' }).getAttribute('href'), stillSource);
+  await closeDetails();
 
-  images = { poster: null, still: brokenStill };
+  images = { poster: brokenPoster, still };
   await search('Рыцари неба');
   await art.waitFor({ state: 'detached' });
-  await lead.getByRole('button', { name: /^Подробнее:/ }).click();
-  const details = page.getByRole('dialog', { name: 'Почему подходит' });
-  await details.waitFor();
-  await page.keyboard.press('Escape');
-  await details.waitFor({ state: 'detached' });
+  await openDetails();
+  await checkScreenshot();
+  await closeDetails();
   assert.deepEqual(errors, []);
-  console.log('Banner framing: portrait, wide still, mobile crop, saved selection, delayed image and missing image passed.');
+  console.log('Banner framing: portrait and wide artwork, screenshot evidence, mobile crop, saved selection and failed images passed.');
 } finally { await browser.close(); }
