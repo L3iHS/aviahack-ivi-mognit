@@ -24,7 +24,9 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse, urlsplit
 
 from .agent_loop import AgentLoop
+from .discussion import answer_selected_discussion
 from .planner.rerank import Reranker, RerankSettings
+from .planner.tools import duration_reason
 from .deployment import DATA_FILES, bge_index_details, deployment_inputs, digest, startup_stamps
 from .langfuse_local import Channel, LocalLangfuse, Operation
 from .langfuse_trace import DialogTrace
@@ -45,6 +47,7 @@ MAX_BODY = 64 * 1024
 MAX_K = 50
 PAGE_CACHE_SIZE = 24
 CONVERSATION_ID = re.compile(r"[a-zA-Z0-9._-]{1,128}")
+ITEM_UID = re.compile(r"[mc]:[1-9][0-9]{0,18}")
 CURSOR = re.compile(r"([0-9a-f]{24})\.([1-9][0-9]{0,5})\.([0-9a-f]{64})")
 STILL_IMAGE_PATH = re.compile(r"/api/stills/([a-z0-9_]+_[0-9]{2})\.jpg")
 BGE_DEVICES = ("cpu", "mps", "cuda")
@@ -183,6 +186,8 @@ class State:
         self._agent_loop = AgentLoop(None if force_stub else RouterAI.from_env())
         self._pages: OrderedDict[str, SearchSnapshot] = OrderedDict()
         self._selections: OrderedDict[tuple[str, tuple[str, ...], bool], tuple[str, SearchSnapshot]] = OrderedDict()
+        # Reading history updates the LRU order without changing the latest completed search.
+        self._latest_selection: dict[str, str] = {}
         self._cursor_key = secrets.token_bytes(32)
         self.force_stub = force_stub
         self.require_scenes = require_scenes
@@ -535,7 +540,7 @@ class State:
     def _selection_key(conversation_id: str, context: dict) -> tuple[str, tuple[str, ...], bool]:
         return conversation_id, tuple(context["turns"]), context.get("awaiting") is True
 
-    def _known_selection(self, conversation_id: str, context: dict | None):
+    def _known_selection(self, conversation_id: str, context: dict | None, *, latest_only: bool = False):
         if not context:
             return None, None
         from .session_search import _context_turns
@@ -543,6 +548,8 @@ class State:
         key = self._selection_key(conversation_id, {**context, "turns": _context_turns(context)})
         with self._lock:
             previous = self._selections.get(key)
+            if latest_only and previous and previous[0] != self._latest_selection.get(conversation_id):
+                return key, None
             if previous is not None:
                 self._selections.move_to_end(key)
         return key, previous
@@ -565,8 +572,34 @@ class State:
                                          assistant_sources=result.assistant_sources, assistant_mode=result.assistant_mode)
         return trace_id, dataclasses.replace(snapshot, result=discussion), original.response.query, has_cursor
 
+    def _selected_discussion(self, query: str, context: dict, previous, selected_uid: str) -> ConversationResult:
+        from .session_search import ConversationResult, _context_turns
+
+        kind, sources = "clarification", ()
+        if previous is None:
+            message = "Подборка для этой карточки устарела. Повторите поиск и выберите карточку снова."
+        elif hit := next((hit for hit in previous[1].result.response.hits if hit.item.uid == selected_uid), None):
+            runtime = self._dialog_agent().credit.runtime(hit.item.uid)
+            kind, message, sources = answer_selected_discussion(query, hit, duration_reason(runtime) if runtime else None)
+        else:
+            message = "Выбранной карточки нет в этой подборке. Выберите карточку из текущих результатов."
+        kept_context = {"turns": _context_turns(context)}
+        kept_context.update({key: True for key in ("awaiting", "occasion_empty") if context.get(key) is True})
+        response = Response(query, QueryPlan(query, Constraints(), ""), [], True, message)
+        return ConversationResult(response, kept_context, {}, discussion_kind=kind, assistant_sources=sources)
+
     def search_dialog(self, query: str, k: int, conversation_id: str | None,
                       context: dict | None, cursor: str | None) -> dict:
+        if context is not None and "selected_uid" in context:
+            from .session_search import InvalidContext
+
+            selected_uid = context["selected_uid"]
+            if not isinstance(selected_uid, str) or not ITEM_UID.fullmatch(selected_uid):
+                raise InvalidContext("Некорректный идентификатор карточки.")
+            if not conversation_id or cursor is not None:
+                raise InvalidContext("Для вопроса о карточке укажите диалог и отправьте запрос без курсора.")
+        else:
+            selected_uid = None
         self.prepare()
         if self._startup_error:
             raise SearchUnavailable
@@ -576,14 +609,17 @@ class State:
         selection_query, has_cursor = None, True
         if cursor is None:
             trace_id, offset = secrets.token_hex(12), 0
-            selection_key, previous = self._known_selection(conversation_id, context)
+            selection_key, previous = self._known_selection(conversation_id, context, latest_only=selected_uid is not None)
             debug = (self._langfuse.debug_dialog(query, conversation_id, self.deployment["snapshot_id"])
                      if self._langfuse is not None else None)
             with self._search_scope(), (debug.activate() if debug is not None else nullcontext()):
-                # The agent loop passes the open selection to the T-0040 planner on its local route.
-                result = self._agent_loop.run(self._dialog_agent(), query, context,
-                                              previous[1].result if previous else None,
-                                              previous[1].exchanges if previous else ())
+                if selected_uid is not None:
+                    result = self._selected_discussion(query, context, previous, selected_uid)
+                else:
+                    # The agent loop passes the open selection to the T-0040 planner on its local route.
+                    result = self._agent_loop.run(self._dialog_agent(), query, context,
+                                                  previous[1].result if previous else None,
+                                                  previous[1].exchanges if previous else ())
             self._record_trace(trace_id, result, (time.perf_counter() - t0) * 1000)
             snapshot = SearchSnapshot(conversation_id, result, k)
             if result.discussion_kind:
@@ -595,8 +631,11 @@ class State:
                     key = self._selection_key(conversation_id, result.context)
                     self._selections[key] = (trace_id, snapshot)
                     self._selections.move_to_end(key)
+                    self._latest_selection[conversation_id] = trace_id
                     if len(self._selections) > PAGE_CACHE_SIZE:
-                        self._selections.popitem(last=False)
+                        old_key, (old_trace_id, _) = self._selections.popitem(last=False)
+                        if self._latest_selection.get(old_key[0]) == old_trace_id:
+                            del self._latest_selection[old_key[0]]
                     if len(result.response.hits) > k:
                         self._pages[trace_id] = snapshot
                         if len(self._pages) > PAGE_CACHE_SIZE:
@@ -620,7 +659,7 @@ class State:
         data.update(assistant_mode=result.assistant_mode, assistant_sources=list(result.assistant_sources))
         if result.discussion_kind:
             data.update(discussion_kind=result.discussion_kind, selection_query=selection_query,
-                        selection_unchanged=bool(result.context["turns"]))
+                        selection_unchanged=selected_uid is not None or bool(result.context["turns"]))
         if cursor is None:
             if debug is not None:
                 debug_trace = result.response.trace
