@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { safeUrl } from './search';
 import { ArrowIcon } from './Afisha';
+import './discussion-theme.css';
 
 export function answerText(response) {
   return response?.message || response?.clarification?.question ||
@@ -28,7 +29,7 @@ export function BotIcon() {
   </span>;
 }
 
-export default function Discussion({ snapshot, scope, pending, failure, submit, retry, close, value, change }) {
+export default function Discussion({ snapshot, scope, pending, failure, submit, retry, close, value, change, theme = 'dark' }) {
   const [phone, setPhone] = useState(() => matchMedia('(max-width: 760px)').matches);
   const surface = useRef(null);
   const input = useRef(null);
@@ -93,10 +94,11 @@ export default function Discussion({ snapshot, scope, pending, failure, submit, 
       </div></div>
       <button type="submit" className="talk-send" aria-label="Отправить агенту" disabled={Boolean(pending) || !value.trim()}><BotIcon/></button>
     </form>;
-  const content = scope ? <>{form}{thread}</> : <>{thread}{form}</>;
+  const content = <>{thread}{form}</>;
   const common = {
     id: scope ? 'film-discussion' : 'discussion', ref: surface,
     className: 'discussion' + (scope ? ' film-discussion' : ''),
+    'data-theme': theme,
     'aria-label': scope ? 'Помощник ' + aboutItem(scope) + ' «' + scope.title + '»' : 'Чат с агентом',
     onKeyDown: e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }

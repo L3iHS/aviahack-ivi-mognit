@@ -8,6 +8,13 @@ import { conditions, fetchSearch, filterChips, readHistory, writeHistory } from 
 import Discussion, { answerText, BotIcon, discussionFor } from './Discussion';
 import './style.css';
 
+const chatThemeKey = 'seans.chat-theme';
+
+function readChatTheme() {
+  try { return localStorage.getItem(chatThemeKey) === 'light' ? 'light' : 'dark'; }
+  catch { return 'dark'; }
+}
+
 function newId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
@@ -21,6 +28,7 @@ function App() {
   const [pending, setPending] = useState(null);
   const [error, setError] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatTheme, setChatTheme] = useState(readChatTheme);
   const [reply, setReply] = useState('');
   const chatTrigger = useRef(null);
   const [panel, setPanel] = useState(null);
@@ -52,6 +60,10 @@ function App() {
   ];
 
   useEffect(() => { writeHistory(history); }, [history]);
+  useEffect(() => {
+    try { localStorage.setItem(chatThemeKey, chatTheme); }
+    catch { /* The selected theme remains available for this visit. */ }
+  }, [chatTheme]);
   useEffect(() => () => controller.current?.abort(), []);
   useLayoutEffect(() => {
     if (moreTarget.current != null) {
@@ -216,12 +228,13 @@ function App() {
     if (error.expired && snapshot) rerun(snapshot);
     else run(error.request, error.base, false, error.previousTurns);
   };
-  const chat = canChat && { snapshot, pending: chatBusy, failure: chatFailure, submit: refine, retry, value: reply, change: setReply };
+  const chat = canChat && { snapshot, pending: chatBusy, failure: chatFailure, submit: refine, retry, value: reply, change: setReply, theme: chatTheme };
   const openHistory = e => openPanel('history', e.currentTarget);
   const hits = showSnapshot ? response.hits : [];
   const header = <ResultHeader response={showSnapshot ? response : null} title={showSnapshot ? collectionTitle : pending?.query || error?.request.query}
     lastQuery={showSnapshot ? snapshot.query : null} chips={chips} history={openHistory} home={home} search={searchCatalog}
-    openConditions={e => openPanel('conditions', e.currentTarget)}/>;
+    openConditions={e => openPanel('conditions', e.currentTarget)} chatTheme={chatTheme}
+    toggleChatTheme={() => setChatTheme(theme => theme === 'dark' ? 'light' : 'dark')}/>;
 
   return <>
     <GridProbe probe={layout.probe}/>

@@ -46,7 +46,8 @@ async function openComposer(page, trigger, id, reducedMotion, phone) {
   if (reducedMotion) {
     assert.ok(frames.every(frame => Math.abs(frame.left - final.left) < 1 && frame.arrow === 1 && frame.face === 0));
   } else {
-    assert.ok(frames.some(frame => frame.left > final.left + 20), 'Поле раскрывается справа налево');
+    const direction = id === 'film-discussion' ? -1 : 1;
+    assert.ok(frames.some(frame => direction * (frame.left - final.left) > 20), 'Поле выдвигается от кнопки');
     assert.ok(frames.some(frame => frame.face > 0 && frame.arrow < 1), 'Робот виден в начале превращения');
   }
   const chat = page.locator('#' + id);
@@ -57,8 +58,7 @@ async function openComposer(page, trigger, id, reducedMotion, phone) {
   if (await panel.count()) {
     const pane = await panel.boundingBox();
     const form = await chat.locator('.talk-form').boundingBox();
-    if (id === 'discussion') assert.ok(pane.y + pane.height <= form.y);
-    else assert.ok(form.y + form.height <= pane.y + 1);
+    assert.ok(pane.y + pane.height <= form.y);
   } else assert.equal(id, 'film-discussion');
   return { chat, input };
 }
@@ -82,6 +82,13 @@ async function check(width, height) {
     await cards.nth(Math.max(withStory, withoutStory)).waitFor();
     const sheet = page.locator('.details-sheet');
     const ivi = sheet.getByRole('link', { name: 'Открыть на Иви' });
+    const theme = page.getByRole('button', { name: 'Светлая тема чата' });
+    const bodyColor = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(await page.locator('.result-shortcuts button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label'))),
+      ['Светлая тема чата', 'История поисков', 'Сеанс — на главную']);
+    await theme.click();
+    assert.equal(await theme.getAttribute('aria-pressed'), 'true');
     for (const reduced of [false, true]) {
       await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
       for (const index of [null, withStory, withoutStory]) {
@@ -90,12 +97,15 @@ async function check(width, height) {
         if (film) {
           await card.press('Enter');
           await sheet.evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
-          const row = sheet.locator(index === withStory ? '.detail-story .arc-header' : '.detail-heading .detail-title');
-          assert.equal(await row.locator('.film-assistant').count(), 1);
-          assert.equal(await sheet.locator('.film-assistant-dock').count(), 0);
+          const watch = await ivi.boundingBox();
+          const action = await sheet.locator('.detail-media .film-assistant').boundingBox();
+          assert.ok(action.x >= watch.x + watch.width && Math.abs(action.y - watch.y) < 1);
         }
         const trigger = page.locator(film ? '.film-assistant' : '.discuss');
         const { chat, input } = await openComposer(page, trigger, film ? 'film-discussion' : 'discussion', reduced, phone);
+        assert.equal(await chat.getAttribute('data-theme'), 'light');
+        assert.equal(await chat.evaluate(el => getComputedStyle(el).colorScheme), 'light');
+        assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), bodyColor);
         assert.equal(await chat.evaluate(el => el.matches('dialog:modal')), phone && !film);
         if (!film && width >= 1440) {
           const bounds = await chat.boundingBox();
@@ -130,7 +140,7 @@ async function check(width, height) {
           if (film) {
             const pane = await chat.locator('.thread-panel').boundingBox();
             const form = await chat.locator('.talk-form').boundingBox();
-            assert.ok(form.y + form.height <= pane.y + 1);
+            assert.ok(pane.y + pane.height <= form.y);
           }
           assert.equal(await input.evaluate(el => el === document.activeElement), true);
         }
@@ -144,8 +154,16 @@ async function check(width, height) {
         }
       }
     }
+    await page.reload();
+    await page.getByRole('button', { name: 'История поисков' }).click();
+    await page.locator('.history-query').first().click();
+    assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+    await theme.click();
+    assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+    await page.locator('.discuss').click();
+    assert.equal(await page.locator('#discussion').getAttribute('data-theme'), 'dark');
     assert.deepEqual(errors, []);
-    console.log(`${width}×${height}: оба круга сохраняют координаты, поле раскрывается влево, reduced motion, клавиатура и живые ответы прошли`);
+    console.log(`${width}×${height}: обе темы, сохранение выбора, кнопка «Иви», анимация и живой ответ`);
   } finally { await page.close(); }
 }
 

@@ -1,0 +1,53 @@
+.discussion[data-theme='light'] {
+  color-scheme: light;
+  --bg: #faf4ea;
+  --surface: #f5eee4;
+  --raised: #e9d8cb;
+  --text: #322925;
+  --muted: #685952;
+  --line: #d6c6b6;
+  --accent: #a63346;
+  --composer-surface: var(--bg);
+  --talk-control-fill: #f0e5d7;
+  --talk-control-line: #927e70;
+}
+
+.discussion[data-theme='light'] .thread-panel { background: var(--surface); }
+.discussion[data-theme='light'] .talk-user { background: var(--raised); }
+.discussion[data-theme='light'] .talk-answer b,
+.discussion[data-theme='light'] .talk-sources a { color: var(--accent); }
+.discussion[data-theme='light'] .talk-sources a { text-decoration-color: currentColor; }
+.discussion[data-theme='light'] .talk-sources a:hover { color: var(--text); }
+
+.discussion[data-theme='light'] :is(.close, .talk-options button, .btn) {
+  color: var(--text);
+  background: var(--talk-control-fill);
+  border-color: var(--talk-control-line);
+}
+.discussion[data-theme='light'] :is(.close, .film-chat-close, .talk-options button, .btn):hover {
+  color: var(--text);
+  background: var(--raised);
+  border-color: var(--muted);
+}
+
+.discussion[data-theme='light'] .talk-field { border-color: var(--talk-control-line); }
+.discussion[data-theme='light'] .talk-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.discussion[data-theme='light'] .talk-send:disabled { background: var(--raised); }
+.discussion[data-theme='light'] .talk-send:disabled .assistant-arrow { color: var(--muted); }
+.discussion[data-theme='light'] :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.discussion[data-theme='light'] .talk-send:focus-visible {
+  outline-color: var(--bg);
+  outline-offset: -4px;
+}
+
+@media (forced-colors: active) {
+  .discussion[data-theme='light'] .talk-field:focus-within { border-color: Highlight; }
+  .discussion[data-theme='light'] :is(button, a):focus-visible,
+  .discussion[data-theme='light'] .talk-send:focus-visible { outline-color: Highlight; }
+}

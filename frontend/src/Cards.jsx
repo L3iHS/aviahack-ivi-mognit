@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { safeUrl } from './search';
 import { leadArtwork } from './leadArtwork';
-import { ArcGraph, ArcPreview, hasCurve, Reason, StillImage, stillUrl } from './Evidence';
+import { ArcGraph, ArcPreview, hasCurve, isContextMatch, Reason, reasonText, StillImage, stillUrl } from './Evidence';
 import Discussion, { aboutItem, BotIcon } from './Discussion';
 
 export function Modal({ title, drawer, children, close, cancel = close, className = '' }) {
@@ -46,7 +46,7 @@ function summary(hit) {
   if (reason?.kind === 'song') return 'Песня «' + reason.song_title + '»' + (reason.artist ? ' · ' + reason.artist : '');
   if (reason?.kind === 'scene') return reason.match_kind === 'semantic'
     ? 'Похожий по смыслу фрагмент субтитров' : 'Найден фрагмент субтитров по запросу';
-  return reason?.text;
+  return reasonText(reason);
 }
 
 function LeadArt({ poster, artwork }) {
@@ -193,23 +193,27 @@ export function Details({ hit, close, chat }) {
     submit={text => { setQuestion(''); chat.submit(text, item); }}/>;
   return <Modal title="Почему подходит" className={'details-sheet' + (showStory ? ' has-story' : '')} close={close} cancel={asking ? closeAssistant : close}>
     <div className="detail-content">
-      <div className="detail-media"><Poster item={item}/>
-        {url && <a className="ivi-link" href={url} target="_blank" rel="noreferrer" aria-label="Открыть на Иви" title="Открыть на Иви">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span>Иви</span></a>}
+      <div className="detail-media">
+        <Poster item={item}/>
+        {(url || assistant) && <div className="detail-actions">
+          {url && <a className="ivi-link" href={url} target="_blank" rel="noreferrer" aria-label="Открыть на Иви" title="Открыть на Иви">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span>Иви</span></a>}
+          {assistant}
+          {discussion}
+        </div>}
       </div>
       <div className="detail-heading">
-        <div className="detail-title"><h2>{item.title}</h2>{!showStory && assistant}</div><Meta item={item}/>
+        <h2>{item.title}</h2><Meta item={item}/>
       </div>
       {showStory && <section className="detail-story">
-        <ArcGraph arc={hit.arc} title="Форма сюжета" action={assistant}/>{discussion}
+        <ArcGraph arc={hit.arc} title="Форма сюжета"/>
       </section>}
       <div className="detail-body">
         {item.synopsis && <Synopsis text={item.synopsis}/>}
         {reasons.length > 0 && <ul className="evidence" aria-label="Основания рекомендации">
-          {reasons.map((reason, i) => <li key={i}><Reason reason={reason}/></li>)}
+          {reasons.map((reason, i) => <li className={isContextMatch(reason) ? 'evidence-match' : undefined} key={i}><Reason reason={reason}/></li>)}
         </ul>}
       </div>
-      {!showStory && discussion}
     </div>
   </Modal>;
 }

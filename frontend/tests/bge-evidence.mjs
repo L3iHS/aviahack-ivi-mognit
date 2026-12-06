@@ -12,6 +12,15 @@ const browser = await chromium.launch({
   headless: true,
 });
 
+async function leftBorder(source) {
+  return source.evaluate(element => {
+    const style = getComputedStyle(element.closest('li'));
+    return [style.borderLeftWidth, style.borderLeftStyle, style.borderLeftColor];
+  });
+}
+
+const redAccent = ['2px', 'solid', 'rgb(255, 71, 87)'];
+
 async function details(page, query, title, uid) {
   const input = page.getByRole('textbox', { name: 'Поиск по всему каталогу' });
   await input.fill(query);
@@ -24,6 +33,8 @@ async function details(page, query, title, uid) {
   await page.getByRole('button', { name: 'Подробнее: ' + title, exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Почему подходит' });
   await dialog.waitFor();
+  const pointCount = data.hits[0].arc?.points?.length || 0;
+  assert.equal(await dialog.locator('.arc-plot .arc-line').count(), Math.max(0, pointCount - 1));
   return dialog;
 }
 
@@ -40,6 +51,7 @@ try {
     const link = episodeSource.getByRole('link', { name: /В Александровском саду/ });
     assert.match(await link.getAttribute('href'), /^https:\/\/www\.ivi\.ru\/watch\/(11077|azazel)\/?$/);
     assert.match(await episodeSource.locator('small').innerText(), /Иви · описание серии/);
+    assert.deepEqual(await leftBorder(episodeSource), redAccent);
     if (out) await page.screenshot({path: join(out, `episode-${viewport.width}.png`)});
     await episode.getByRole('button', { name: 'Закрыть' }).click();
 
@@ -49,6 +61,7 @@ try {
     assert.equal(await track.locator('small').count(), 0);
     assert.doesNotMatch(await scene.innerText(), /OpenSubtitles|время в дорожке|Brest_Fortress_2010_1CD/);
     assert.equal(await track.getByRole('link').count(), 0);
+    assert.deepEqual(await leftBorder(track), redAccent);
     if (out) await page.screenshot({path: join(out, `subtitle-${viewport.width}.png`)});
     await scene.getByRole('button', { name: 'Закрыть', exact: true }).click();
 
@@ -57,9 +70,26 @@ try {
     await quote.waitFor();
     assert.equal(await quote.locator('small').count(), 0);
     assert.doesNotMatch(await brat.innerText(), /OpenSubtitles|время в дорожке|Brat_RUS_1997/);
+    assert.deepEqual(await leftBorder(quote), redAccent);
     if (out) await page.screenshot({path: join(out, `brat-quote-${viewport.width}.png`)});
+    await brat.getByRole('button', { name: 'Закрыть', exact: true }).click();
+
+    const title = 'Рай под ногами матерей 2: Письмо матери';
+    const cozy = await details(page, 'Что-то уютное на вечер', title, 'm:628764');
+    const diagnostics = /Текстовые признаки|Интерпретация каталога|есть признаки в описании|теги и плашки Иви|жанры:|профиль настроения/i;
+    const reason = cozy.getByRole('link', { name: /уютное кино.*«простой сюжет»/i });
+    assert.equal(await reason.getAttribute('href'), 'https://www.ivi.ru/watch/628764');
+    assert.doesNotMatch(await cozy.innerText(), diagnostics);
+    assert.deepEqual(await leftBorder(reason), redAccent);
+    const rating = cozy.getByRole('listitem').filter({ hasText: /рейтинг Иви/i });
+    assert.equal((await leftBorder(rating))[2], 'rgba(0, 0, 0, 0)');
+    if (out) await page.screenshot({path: join(out, `cozy-mood-${viewport.width}.png`)});
+    await cozy.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    const hero = page.getByRole('region', { name: 'Первая рекомендация' });
+    assert.match(await hero.locator('.lead-reason').innerText(), /уютное кино.*«простой сюжет»/i);
+    assert.doesNotMatch(await hero.innerText(), diagnostics);
     await page.close();
-    console.log(`Rendered verified episode and subtitle evidence at ${viewport.width}×${viewport.height}`);
+    console.log(`Verified episode, subtitle and mood evidence at ${viewport.width}×${viewport.height}`);
   }
 } finally {
   await browser.close();

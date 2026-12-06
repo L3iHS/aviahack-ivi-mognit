@@ -66,16 +66,46 @@ const shapeLabels = {
   icarus: 'Икар', cinderella: 'Золушка', oedipus: 'Эдип',
 };
 
-export function ArcGraph({ arc, title, action }) {
+export function ArcGraph({ arc, title }) {
   return <div className="arc-graph">
-    <div className="arc-header">
-      <div><h3>{title}</h3><span className="arc-warning">может раскрыть финал</span></div>
-      {action}
-    </div>
+    <h3>{title}</h3><span className="arc-warning">может раскрыть финал</span>
     <ArcPlot arc={arc}/>
     <strong className="arc-heading">{shapeLabels[arc.shape?.code] || 'Форма не определена'}</strong>
     {arc.caveats?.map(text => <p key={text}>{text}</p>)}
   </div>;
+}
+
+export function reasonText(reason) {
+  if (!reason?.text) return reason?.text;
+  const { text, source } = reason;
+  switch (source) {
+    case 'mood:catalog': {
+      // The search response and saved results carry the catalogue's diagnostic wording.
+      const mood = /^Текстовые признаки: ([^(]+) \((.*)\)\. Интерпретация каталога\.$/u.exec(text);
+      if (!mood) return text;
+      const tone = mood[1].replaceAll('/', ' или ');
+      const tags = /(?:^|; )теги и плашки Иви: ([^;]+)/u.exec(mood[2])?.[1];
+      return `Похоже на ${tone} кино.` + (tags ? ` На Иви — ${tags.split(', ').map(tag => `«${tag}»`).join(', ')}.` : '');
+    }
+    case 'mood:subtitles':
+      return text.replace(/(?: в \d+ частях дорожки из трёх|: \d+ разнесённых частей дорожки\. Интерпретация текста субтитров, не оценка всего фильма)\.$/u, '.');
+    case 'mood:subtitle-part':
+      return text.replace(/ в \d+ разнесённых интервалах \(например, [^)]+\)\.$/u, '.');
+    case 'enrich:concepts':
+      return text.replace(' (обогащение, по смыслу): ', ': ');
+    case 'enrich:extras':
+      return text.replace(/^(?:в обогащении|обогащение каталога): /u, 'Совпали метки — ')
+        .split(' | ').map(part => part.split('; правило ')[0]).join(' · ');
+    default:
+      return text;
+  }
+}
+
+const contextKinds = new Set(['text', 'story', 'theme', 'scene', 'still', 'song', 'mood', 'arc', 'occasion']);
+
+export function isContextMatch(reason) {
+  return (contextKinds.has(reason.kind) && reason.source !== 'catalog:title') ||
+    ['description', 'season_description', 'episode'].includes(reason.layer);
 }
 
 function reasonSource(reason) {
@@ -87,12 +117,6 @@ function reasonSource(reason) {
   if (reason.layer === 'season_description') return 'Иви · описание сезона';
   if (reason.layer === 'description') return 'Иви · описание';
   if (origin === 'wikidata') return 'Wikidata · актёрский состав';
-  if (origin === 'mood') {
-    if (field === 'catalog') return 'Текстовый профиль по каталогу';
-    if (field === 'ivi-description') return 'Текстовый профиль по описанию Иви';
-    if (field === 'subtitles' || field === 'subtitle-part') return 'Текстовый профиль по субтитрам';
-    return 'Текстовый профиль';
-  }
   if (origin === 'ivi' && field === 'cast') return 'Иви · актёрский состав';
   if (origin === 'ivi' && field === 'duration') return 'Иви · длительность';
   if (origin === 'pathe') return 'Описание Pathé';
@@ -101,7 +125,8 @@ function reasonSource(reason) {
 
 export function Reason({ reason }) {
   const href = (reason.kind === 'still' && safeUrl(reason.source_page)) || safeUrl(reason.url);
-  const text = href ? <a href={href} target="_blank" rel="noreferrer">{reason.text}</a> : reason.text;
+  const copy = reasonText(reason);
+  const text = href ? <a href={href} target="_blank" rel="noreferrer">{copy}</a> : copy;
   if (reason.kind === 'still') {
     return <figure className="src still-evidence">
       <StillImage key={reason.image_id} reason={reason} large/>

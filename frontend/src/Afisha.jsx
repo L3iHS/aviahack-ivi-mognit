@@ -62,6 +62,17 @@ function HistoryButton({ open }) {
   </button>;
 }
 
+function ChatThemeButton({ theme, toggle }) {
+  const light = theme === 'light';
+  return <button type="button" className="chat-theme-trigger" aria-label="Светлая тема чата" aria-pressed={light}
+    title={light ? 'Включить тёмную тему чата' : 'Включить светлую тему чата'} onClick={toggle}>
+    <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {light ? <path d="M20.7 14.2A8.8 8.8 0 0 1 9.8 3.3a8.8 8.8 0 1 0 10.9 10.9Z"/> :
+        <><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.2-6.7-1.4 1.4m-10.6 10.6-1.4 1.4m13.4 0-1.4-1.4M6.7 6.7 5.3 5.3"/></>}
+    </svg>
+  </button>;
+}
+
 export function Landing({ search, history }) {
   return <main className="landing">
     <div className="landing-tools"><HistoryButton open={history}/></div>
@@ -83,7 +94,7 @@ function variants(count) {
   return ones >= 2 && ones <= 4 ? 'варианта' : 'вариантов';
 }
 
-export function ResultHeader({ response, title, lastQuery, chips, openConditions, history, home, search }) {
+export function ResultHeader({ response, title, lastQuery, chips, openConditions, history, home, search, chatTheme, toggleChatTheme }) {
   const total = response?.total ?? (response && !response.next_cursor ? response.hits.length : null);
   const hasCards = Boolean(response?.hits.length);
   const heading = hasCards && total != null ? `Нашёл ${total} ${variants(total)}` : title || 'Поиск по каталогу';
@@ -91,12 +102,15 @@ export function ResultHeader({ response, title, lastQuery, chips, openConditions
     <div className="result-tools edge">
       <h1>{heading}</h1>
       <SearchBox compact submit={search}/>
-      <HistoryButton open={history}/>
-      <button className="home-trigger" type="button" onClick={home} aria-label="Сеанс — на главную" title="На главную">
-        <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/>
-        </svg>
-      </button>
+      <div className="result-shortcuts">
+        <ChatThemeButton theme={chatTheme} toggle={toggleChatTheme}/>
+        <HistoryButton open={history}/>
+        <button className="home-trigger" type="button" onClick={home} aria-label="Сеанс — на главную" title="На главную">
+          <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/>
+          </svg>
+        </button>
+      </div>
     </div>
     {response && <div className="condition-row edge">
       {chips.length > 0 && <ul aria-label="Условия поиска">{chips.map(label => <li key={label}>{label}</li>)}</ul>}
