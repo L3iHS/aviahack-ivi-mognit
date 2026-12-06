@@ -1,0 +1,13 @@
+services:
+  seans:
+    environment:
+      IVI_SONGS_PATH: /models/songs/film_songs.jsonl
+      IVI_SONG_LYRICS_DIR: /models/songs/song_lyrics
+      IVI_SONG_VECTORS: /models/songs/film_songs.vectors.npz
+    volumes:
+      - type: bind
+        source: ${IVI_SONGS_DIR:-./build/song-index}
+        target: /models/songs
+        read_only: true
+        bind:
+          create_host_path: false
