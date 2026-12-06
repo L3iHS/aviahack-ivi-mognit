@@ -238,6 +238,22 @@ def test_prompt_examples_validate(dictionary):
         selection = [s["uid"] for s in example["selection"]]
         v = validate_step(parsed, example["query"], dictionary, selection_uids=selection)
         assert v.dropped == [] and v.usable, (example["query"], v.dropped)
+        assert v.contradictions == [], (example["query"], v.contradictions)
+
+
+def test_prompt_examples_are_varied_and_mark_situation_and_topics():
+    marked = [e for e in EXAMPLES if e["answer"]["situation"]]
+    multi = [e for e in EXAMPLES if len(e["answer"]["topics"]) > 1]
+    assert len(marked) >= 5 and multi
+    # Разметка в примерах — дословные фрагменты реплики, а сюжетные вызовы не ищут обстановку.
+    for example in EXAMPLES:
+        answer, query = example["answer"], example["query"].casefold().replace("ё", "е")
+        assert all(t.casefold().replace("ё", "е") in query for t in answer["topics"])
+        if answer["situation"]:
+            situation = answer["situation"].casefold().replace("ё", "е")
+            assert situation in query
+            assert not [c for c in answer["calls"] if c["tool"] in ("catalog_text", "plot_dense", "scene_dense")
+                        and c["source"].casefold().replace("ё", "е") in situation]
 
 
 def test_build_messages_keeps_user_data_out_of_system(dictionary):
@@ -448,3 +464,96 @@ def test_negative_runtime_operator_is_a_positive_upper_bound(dictionary, ending)
     result = run(dictionary, query, call("catalog_filter", "комедии", genres_all=["Комедии"]))
     recovered, = [c for c in result.step.calls if isinstance(c, CatalogFilter) and c.max_minutes is not None]
     assert recovered.required and recovered.max_minutes == 90
+
+
+# --- разметка situation и topics ----------------------------------------------------------------
+
+def marked(dictionary, query, *calls, situation="", topics=(), action="new_search"):
+    parsed = AgentStep.model_validate({"action": action, "situation": situation, "topics": list(topics),
+                                       "calls": list(calls)})
+    return validate_step(parsed, query, dictionary)
+
+
+def tools(v):
+    return [c.tool for c in v.step.calls]
+
+
+def texts(v):
+    # Формат из слов «фильм» и «кино» код восстанавливает сам: здесь важны только текстовые вызовы.
+    return [c for c in v.step.calls if c.tool != "catalog_filter"]
+
+
+def test_situation_in_plot_call_is_dropped_and_reported(dictionary):
+    query = "мы застряли в лифте и ждём мастера, хочу про море"
+    v = marked(dictionary, query,
+               call("plot_dense", "застряли в лифте", query="застряли в лифте", id="c1"),
+               call("plot_dense", "про море", query="море", id="c2"),
+               situation="застряли в лифте и ждём мастера", topics=["про море"])
+    assert [c.id for c in v.step.calls] == ["c2"]
+    assert any(d.reason == "situation_as_plot" and d.call_id == "c1" for d in v.dropped)
+    assert len(v.contradictions) == 1 and "c1" in v.contradictions[0]
+
+
+def test_only_situation_left_becomes_open_tones(dictionary):
+    query = "у нас сломался холодильник, ждём ремонтника"
+    v = marked(dictionary, query, call("catalog_text", "у нас сломался холодильник", query="сломался холодильник"),
+               situation="у нас сломался холодильник, ждём ремонтника")
+    assert v.usable and [c.tool for c in v.step.calls] == ["tone_profile"] * 3
+    assert {c.tone for c in v.step.calls} == {"cozy", "funny", "tense"}
+    assert len({(c.source, c.situation) for c in v.step.calls}) == 1
+
+
+def test_same_words_as_topic_are_not_situation(dictionary):
+    # Фрагмент назван и обстановкой, и темой: вызов остаётся, потому что тему размечает модель.
+    query = "я врач, хочу фильм про врача"
+    v = marked(dictionary, query, call("catalog_text", "про врача", query="врач"), call("plot_dense", "про врача", query="врач"),
+               situation="я врач", topics=["про врача"])
+    assert len(texts(v)) == 2 and v.contradictions == []
+
+
+def test_topic_without_call_is_a_contradiction(dictionary):
+    query = "фильм про парусники и пустыню"
+    v = marked(dictionary, query, call("catalog_text", "про парусники", query="парусники"),
+               topics=["парусники", "пустыню"])
+    assert v.contradictions == ["тема «пустыню» не найдена ни одним вызовом; добавь для неё поисковые вызовы"]
+
+
+def test_catalog_text_with_two_topics_is_a_contradiction(dictionary):
+    query = "фильм про парусники и пустыню"
+    v = marked(dictionary, query, call("catalog_text", "про парусники и пустыню", query="парусники пустыня"),
+               call("plot_dense", "про парусники и пустыню", query="парусники и пустыня"),
+               topics=["парусники", "пустыню"])
+    assert len(v.contradictions) == 1 and v.contradictions[0].startswith("c1: catalog_text")
+    assert len(texts(v)) == 2      # общий plot_dense по двум темам допустим
+
+
+def test_topic_sent_to_scene_dense_is_dropped(dictionary):
+    query = "кино про дальнобойщиков и собак"
+    v = marked(dictionary, query, call("scene_dense", "про дальнобойщиков", description="дальнобойщики"),
+               call("catalog_text", "про дальнобойщиков", query="дальнобойщики", id="c2"),
+               call("catalog_text", "собак", query="собаки", id="c3"), topics=["про дальнобойщиков", "собак"])
+    assert [c.tool for c in texts(v)] == ["catalog_text", "catalog_text"] and "scene_dense" not in tools(v)
+    assert any(d.reason == "topic_as_scene" for d in v.dropped) and len(v.contradictions) == 1
+
+
+def test_scene_dense_for_remembered_scene_is_kept(dictionary):
+    query = "помню сцену, где герой катится на санках с горы"
+    v = marked(dictionary, query, call("scene_dense", "герой катится на санках с горы",
+                                       description="герой катится на санках с горы"))
+    assert [c.tool for c in v.step.calls] == ["scene_dense"] and v.contradictions == []
+
+
+def test_ungrounded_markup_is_dropped(dictionary):
+    v = marked(dictionary, "что-нибудь про море", call("plot_dense", "про море", query="море"),
+               situation="сижу на берегу", topics=["про море", "про горы"])
+    assert v.step.situation == "" and v.step.topics == ["про море"]
+    assert {(d.field, d.reason) for d in v.dropped} == {("situation", "source_not_in_utterance"),
+                                                         ("topics", "source_not_in_utterance")}
+
+
+def test_markup_is_in_schema_and_trace(dictionary):
+    assert {"situation", "topics"} <= set(json_schema()["properties"])
+    v = marked(dictionary, "про море", call("plot_dense", "про море", query="море"), topics=["про море"])
+    trace = v.to_trace()
+    assert trace["topics"] == ["про море"] and trace["contradictions"] == []
+    json.dumps(trace, ensure_ascii=False)

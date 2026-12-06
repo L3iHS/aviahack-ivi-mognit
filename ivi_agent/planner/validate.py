@@ -9,7 +9,12 @@
 Коды причин в `Dropped.reason`: source_not_in_utterance, empty_source, not_in_catalog, wrong_field:<поле>,
 out_of_range, year_min_gt_year_max, rating_min_gt_rating_max, minutes_min_gt_max, empty_after_validation,
 quote_not_in_utterance, unknown_uid, no_open_selection, name_is_catalog_value, person_without_cue,
-empty_query, duplicate, over_limit.
+empty_query, duplicate, over_limit, situation_as_plot, topic_as_scene.
+
+Поля `situation` и `topics` плана — явная разметка модели: обстановка зрителя и темы фильма. Код не определяет смысл
+реплики сам: он проверяет согласованность полей (дословность фрагментов, у каждой темы есть вызов, вызов с основанием
+внутри обстановки не ищет сюжет, `catalog_text` не склеивает две темы). Противоречия лежат в
+`ValidatedStep.contradictions`; цикл один раз просит модель исправить план.
 """
 from __future__ import annotations
 
@@ -264,6 +269,7 @@ class ValidatedStep:
     original: Optional[AgentStep] = None
     unresolved_people: list[str] = field(default_factory=list)
     occasions: tuple = ()
+    contradictions: list[str] = field(default_factory=list)
 
     def to_trace(self) -> dict:
         return {
@@ -277,6 +283,9 @@ class ValidatedStep:
             "dropped": [d.to_dict() for d in self.dropped],
             "notes": list(self.notes),
             "unresolved_people": list(self.unresolved_people),
+            "situation": self.step.situation,
+            "topics": list(self.step.topics),
+            "contradictions": list(self.contradictions),
         }
 
 
@@ -316,6 +325,8 @@ class _Check:
         self.dropped: list[Dropped] = []
         self.notes: list[str] = []
         self.unresolved: list[str] = []
+        self.situations: list[Any] = []        # вызовы, которыми обстановка зрителя попала в сюжетный поиск
+        self.contradictions: list[str] = []
 
     def drop(self, call, field_name: str, value, reason: str) -> None:
         self.dropped.append(Dropped(call.id, field_name, value, reason))
@@ -679,6 +690,77 @@ class _Check:
         return getattr(self, "text_call" if isinstance(call, (CatalogText, PlotDense)) else call.tool)(call)
 
 
+OPEN_TONE_ORDER = ("cozy", "funny", "tense")
+TEXT_TOOLS = ("catalog_text", "plot_dense", "scene_dense")
+
+
+def _inside(part: str, whole: str) -> bool:
+    return bool(part) and part in whole
+
+
+def _overlap(a: str, b: str) -> bool:
+    return _inside(a, b) or _inside(b, a)
+
+
+def check_markup(check: _Check, step: AgentStep, calls: list) -> tuple[AgentStep, list]:
+    """Согласованность разметки модели: `situation` и `topics` против вызовов. Возвращает очищенные поля и вызовы."""
+    situation = norm(step.situation)
+    if situation and situation not in check.haystack:
+        check.dropped.append(Dropped("-", "situation", step.situation, "source_not_in_utterance"))
+        step, situation = step.model_copy(update={"situation": ""}), ""
+    topics = []
+    for topic in step.topics:
+        if norm(topic) and norm(topic) in check.haystack:
+            topics.append(topic.strip())
+        else:
+            check.dropped.append(Dropped("-", "topics", topic, "source_not_in_utterance"))
+    topics = list(dict.fromkeys(topics))
+    step = step.model_copy(update={"topics": topics})
+    if step.action not in ("new_search", "refine"):
+        return step, calls
+    topics_n = [norm(t) for t in topics]
+    kept = []
+    for call in calls:
+        source = norm(call.source)
+        in_situation = bool(situation) and _inside(source, situation) and not any(_overlap(source, t) for t in topics_n)
+        if call.tool in TEXT_TOOLS and in_situation:
+            check.drop(call, "*", call.source, "situation_as_plot")
+            check.situations.append(call)
+            check.contradictions.append(
+                f"{call.id}: основание «{call.source}» — обстановка зрителя (situation), а не сюжет; сюжетные "
+                "инструменты по ней не ищут")
+            continue
+        if call.tool == "scene_dense" and any(_overlap(source, t) for t in topics_n):
+            check.drop(call, "*", call.source, "topic_as_scene")
+            check.contradictions.append(
+                f"{call.id}: «{call.source}» названо темой фильма, а scene_dense ищет запомнившуюся сцену; тему ищут "
+                "catalog_text и plot_dense")
+            continue
+        kept.append(call)
+    for call in kept:
+        merged = [t for t, tn in zip(topics, topics_n) if _overlap(norm(call.source), tn)]
+        if call.tool == "catalog_text" and call.query.strip() and len(merged) > 1:
+            check.contradictions.append(
+                f"{call.id}: catalog_text требует все слова сразу, а в его основании несколько тем "
+                f"({'; '.join(merged)}); для каждой темы нужен отдельный catalog_text с основанием из одной темы")
+    for topic, topic_n in zip(topics, topics_n):
+        if not any(_overlap(norm(c.source), topic_n) for c in kept if c.tool != "tone_profile"):
+            check.contradictions.append(f"тема «{topic}» не найдена ни одним вызовом; добавь для неё поисковые вызовы")
+    return step, kept
+
+
+def open_situation_calls(check: _Check, calls: list) -> list:
+    """Остались только обстановка зрителя и ни одного поиска: три настроения (правило открытой ситуации)."""
+    if not check.situations:
+        return []
+    if any(c.tool not in ("catalog_filter", "external_rating", "discuss_selection") for c in calls):
+        return []
+    source = check.situations[0].source.strip()
+    check.notes.append("в плане осталась только обстановка зрителя: три настроения")
+    return [ToneProfile(id=f"s{n}", source=source, tone=tone, situation=source[:MAX_TEXT])
+            for n, tone in enumerate(OPEN_TONE_ORDER, 1)]
+
+
 def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
                   selection_uids: Iterable[str] = (), history: Sequence[str] = (),
                   restore_fields: bool = True, occasions: bool = False) -> ValidatedStep:
@@ -704,6 +786,8 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
             continue
         seen.add(key)
         calls.append(result)
+    step, calls = check_markup(check, step, calls)
+    calls = [*calls, *open_situation_calls(check, calls)]
     for extra in calls[MAX_CALLS:]:
         check.drop(extra, "*", extra.tool, "over_limit")
     calls = calls[:MAX_CALLS]
@@ -733,4 +817,5 @@ def validate_step(step: AgentStep, query: str, dictionary: CatalogDictionary, *,
     if not usable:
         check.notes.append(f"после проверки не осталось применимых вызовов для action={step.action}")
     return ValidatedStep(step=result_step, dropped=check.dropped, notes=check.notes, usable=usable,
-                         original=original, unresolved_people=check.unresolved, occasions=matches)
+                         original=original, unresolved_people=check.unresolved, occasions=matches,
+                         contradictions=check.contradictions)

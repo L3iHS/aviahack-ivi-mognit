@@ -15,10 +15,10 @@ from ivi_agent.planner.testing import ScriptedClient
 from ivi_agent.planner.tools import NO_SELECTION, ToolContext, ToolResult, Tools
 
 
-def step(action="new_search", *calls, done=True, clarification="", note=""):
+def step(action="new_search", *calls, done=True, clarification="", note="", situation="", topics=()):
     numbered = [{"id": f"c{i}", **call} for i, call in enumerate(calls, 1)]
-    return json.dumps({"action": action, "calls": numbered, "done": done, "clarification": clarification,
-                       "note": note}, ensure_ascii=False)
+    return json.dumps({"action": action, "situation": situation, "topics": list(topics), "calls": numbered,
+                       "done": done, "clarification": clarification, "note": note}, ensure_ascii=False)
 
 
 def run(session, responses, query, context=None, selection=None, **options):
@@ -495,3 +495,82 @@ def test_multiword_exclusion_requires_every_word_of_the_phrase(planner_session):
     assert word and phrase < word                                   # строго уже, чем одно общее слово
     assert tools._excluded_by_terms(["война", "Великая Отечественная война"]) == word
     assert tools._excluded_by_terms([]) == set() and tools._excluded_by_terms(["и"]) == set()
+
+
+# --- обстановка зрителя и несколько тем (разметка situation и topics) ------------------------------------
+
+def open_tones(situation, source=None):
+    source = source or situation
+    return [{"tool": "tone_profile", "source": source, "tone": tone, "situation": situation}
+            for tone in ("cozy", "funny", "tense")]
+
+
+def test_situation_leaked_into_plot_is_repaired_by_one_extra_model_call(planner_session):
+    query = "стою в очереди на почте, ужасно скучно"
+    leaked = step("new_search", {"tool": "plot_dense", "source": "стою в очереди на почте", "query": "очередь на почте"},
+                  situation="стою в очереди на почте")
+    fixed = step("new_search", *open_tones("стою в очереди на почте"), situation="стою в очереди на почте")
+    result, client = run(planner_session, [leaked, fixed], query)
+    trace = result.response.trace
+    assert len(client.calls) == 2
+    first, second = trace["turns"]
+    assert first["markup_repair"] and "обстановка зрителя" in first["markup_problems"][0] and "calls" not in first
+    observation = json.loads(client.calls[1][-1]["content"])["observations"][0]
+    assert observation["contradictions"] and "situation" in observation["hint"]
+    assert [c["tool"] for c in second["calls"]] == ["tone_profile"] * 3
+    assert trace["fusion"]["strategy"] == "open_tone_selection" and result.response.hits
+
+
+def test_repeated_situation_leak_is_cleaned_by_code_without_another_call(planner_session):
+    query = "стою в очереди на почте, ужасно скучно"
+    leaked = step("new_search", {"tool": "plot_dense", "source": "стою в очереди на почте", "query": "очередь на почте"},
+                  situation="стою в очереди на почте")
+    result, client = run(planner_session, [leaked], query)
+    trace = result.response.trace
+    assert len(client.calls) == 2           # один repair-ход, затем план очищает код
+    assert [c["tool"] for c in trace["turns"][1]["calls"]] == ["tone_profile"] * 3
+    assert trace["turns"][1]["validation"]["dropped"][0]["reason"] == "situation_as_plot"
+    assert result.response.hits
+
+
+def test_dropping_a_topic_after_zero_results_is_sent_back_once(planner_session):
+    query = "фильм про зублофакса и кварнотепа"
+    both = step("new_search",
+                {"tool": "catalog_text", "source": "зублофакса", "query": "зублофакс"},
+                {"tool": "catalog_text", "source": "кварнотепа", "query": "кварнотеп"},
+                {"tool": "catalog_filter", "source": "фильм", "required": True, "kinds": ["movie"]},
+                topics=["зублофакса", "кварнотепа"], done=False)
+    shrunk = step("refine", {"tool": "catalog_text", "source": "зублофакса", "query": "зублофакс"},
+                  topics=["зублофакса"])
+    result, client = run(planner_session, [both, shrunk, both], query)
+    turns = result.response.trace["turns"]
+    assert len(client.calls) == 3 and turns[1]["markup_repair"]
+    assert "кварнотепа" in turns[1]["markup_problems"][0] and "мягкие условия" in turns[1]["markup_problems"][0]
+    observation = json.loads(client.calls[2][-1]["content"])["observations"][-1]
+    assert "кварнотепа" in observation["contradictions"][0]
+
+
+def test_topic_without_search_call_is_sent_back(planner_session):
+    query = "фильм про зублофакса и кварнотепа"
+    half = step("new_search", {"tool": "catalog_text", "source": "зублофакса", "query": "зублофакс"},
+                topics=["зублофакса", "кварнотепа"])
+    full = step("new_search", {"tool": "catalog_text", "source": "зублофакса", "query": "зублофакс"},
+                {"tool": "catalog_text", "source": "кварнотепа", "query": "кварнотеп"},
+                topics=["зублофакса", "кварнотепа"])
+    result, client = run(planner_session, [half, full], query)
+    assert len(client.calls) >= 2           # нулевая выдача по выдуманным словам даёт ещё один ход
+    assert json.loads(client.calls[1][-1]["content"])["observations"][0]["contradictions"]
+    assert result.response.trace["turns"][0]["markup_problems"] == [
+        "тема «кварнотепа» не найдена ни одним вызовом; добавь для неё поисковые вызовы"]
+    assert {c["call_id"] for c in result.response.trace["turns"][1]["calls"]} >= {"c1", "c2"}
+
+
+def test_empty_theme_result_asks_a_question_instead_of_dead_end(planner_session):
+    query = "про зублофакса"
+    plan = step("new_search", {"tool": "catalog_text", "source": "про зублофакса", "query": "зублофакс"},
+                {"tool": "plot_dense", "source": "про зублофакса", "query": "зублофакс"}, topics=["про зублофакса"])
+    result, _ = run(planner_session, [plan], query)
+    assert result.status == "needs_clarification" and not result.response.hits
+    question = result.clarification
+    assert "зублофакс" in question["question"] and question["options"] == ["Спокойное", "Смешное", "Напряжённое"]
+    assert result.context["awaiting"]
