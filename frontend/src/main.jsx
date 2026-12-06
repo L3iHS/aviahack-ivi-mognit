@@ -24,15 +24,13 @@ function App() {
   const chatTrigger = useRef(null);
   const [panel, setPanel] = useState(null);
   const controller = useRef(null);
-  const opener = useRef(null);
   function openPanel(value, button) {
-    opener.current = button;
+    button?.focus({ preventScroll: true });
     setChatOpen(false);
     setPanel(value);
   }
   function closePanel() {
     setPanel(null);
-    requestAnimationFrame(() => opener.current?.focus());
   }
   const moreTarget = useRef(null);
   const pageEnd = useRef(null);

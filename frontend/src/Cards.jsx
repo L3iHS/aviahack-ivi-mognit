@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { safeUrl } from './search';
-import { ArcDisclosure, Reason, StillImage, stillUrl } from './Evidence';
+import { ArcDisclosure, ArcPreview, Reason, StillImage, stillUrl } from './Evidence';
 import Discussion, { aboutItem, BotIcon } from './Discussion';
 
-export function Modal({ title, drawer, children, close, className = '' }) {
+export function Modal({ title, drawer, children, close, cancel = close, className = '' }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -15,7 +15,7 @@ export function Modal({ title, drawer, children, close, className = '' }) {
     };
   }, []);
   return <dialog ref={ref} className={[drawer ? 'drawer' : 'sheet', className].join(' ')} aria-label={title}
-    onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === ref.current) close(); }}>
+    onCancel={e => { e.preventDefault(); cancel(); }} onClick={e => { if (e.target === ref.current) close(); }}>
     <div className="sheet-in"><header className="sheet-top"><span className="sheet-label">{title}</span>
       <button className="close" type="button" aria-label="Закрыть" onClick={close}>×</button></header>{children}</div>
   </dialog>;
@@ -34,7 +34,7 @@ function Meta({ item, compact = false }) {
   const years = item.year_from && item.year_to && item.year_from !== item.year_to
     ? item.year_from + '–' + item.year_to : item.year_from || item.year_to;
   const labels = [years, { movie: 'Фильм', series: 'Сериал' }[item.kind]];
-  if (!compact) labels.push(item.country, item.age != null && item.age + '+', item.rating != null && 'рейтинг ' + item.rating);
+  if (!compact) labels.push(item.country, item.age != null && item.age + '+', item.rating != null && 'рейтинг\u00a0' + item.rating);
   return <span className="metaline">{labels.filter(Boolean).join(' · ')}</span>;
 }
 
@@ -61,16 +61,13 @@ export function LeadBanner({ hit, header, open, selectionId }) {
   return <section className={'lead-banner' + (hit ? ' has-art' : '')} aria-label={hit ? 'Первая рекомендация' : 'Поиск'}>
     {hit && <LeadArt key={selectionId + ':' + hit.item.uid} hit={hit}/>}
     {header}
-    {hit && <>
-      <button className="movie-result lead-result edge" type="button" onClick={e => open(hit, e.currentTarget)}
-        aria-label={'Подробнее: ' + hit.item.title}>
-        <h2>{hit.item.title}</h2><Meta item={hit.item}/>
-        {reason && <span className="lead-reason">{reason}</span>}
-        {matchedStill && <small className="still-note">Кадр подобран по описанию, время в фильме не указано</small>}
-        <span className="detail-action">Подробности</span>
-      </button>
-      {hit.arc && <div className="lead-arc edge"><ArcDisclosure key={selectionId + ':' + hit.item.uid} arc={hit.arc}/></div>}
-    </>}
+    {hit && <button className="movie-result lead-result edge" type="button" onClick={e => open(hit, e.currentTarget)}
+      aria-label={'Подробнее: ' + hit.item.title}>
+      <h2>{hit.item.title}</h2><Meta item={hit.item}/>
+      {reason && <span className="lead-reason">{reason}</span>}
+      {matchedStill && <small className="still-note">Кадр подобран по описанию, время в фильме не указано</small>}
+      <span className="detail-action">Подробности</span>
+    </button>}
   </section>;
 }
 
@@ -80,7 +77,11 @@ function measurePreview(box) {
   const width = Math.min(rect.width + 276, document.documentElement.clientWidth - 2 * margin);
   const height = Math.min(rect.height + 66, window.innerHeight - 2 * margin);
   const left = Math.max(margin, Math.min(rect.left - 12, document.documentElement.clientWidth - margin - width));
-  const top = Math.max(margin, Math.min(rect.top - 12, window.innerHeight - margin - height));
+  const assistant = document.querySelector('.discuss')?.getBoundingClientRect();
+  const aboveAssistant = assistant && left < assistant.right && left + width > assistant.left
+    && assistant.top >= height + 2 * margin;
+  const bottom = aboveAssistant ? assistant.top : window.innerHeight;
+  const top = Math.max(margin, Math.min(rect.top - 12, bottom - margin - height));
   return {
     '--poster-width': rect.width + 'px', '--poster-height': rect.height + 'px', '--preview-width': width + 'px',
     '--preview-height': height + 'px', '--preview-x': left - rect.left + 'px', '--preview-y': top - rect.top + 'px',
@@ -123,10 +124,12 @@ export function PosterCard({ hit, open, eager }) {
       {reason && <span className="tile-reason">{reason}</span>}
     </button>
     {still && <div className="tile-still"><StillImage reason={still}/><small>Кадр по описанию, время в фильме не указано</small></div>}
-    {hit.arc && <ArcDisclosure arc={hit.arc}/>}
     {preview && <button type="button" className="card-preview" style={preview} tabIndex={-1} aria-hidden="true" onPointerDown={e => e.preventDefault()} onClick={details}>
       <span className="preview-media"><Poster item={item}/><span className="preview-action">Подробнее</span></span>
-      <span className="preview-copy"><strong>{item.title}</strong><Meta item={item}/>{reason && <span>{reason}</span>}</span>
+      <span className="preview-copy"><strong className="preview-title">{item.title}</strong><Meta item={item}/>
+        {reason && <span className="preview-reason">{reason}</span>}
+        <ArcPreview arc={hit.arc}/>
+      </span>
     </button>}
   </article>;
 }
@@ -135,8 +138,6 @@ export function Details({ hit, close, chat }) {
   const item = hit.item;
   const url = safeUrl(item.url, true);
   const reasons = hit.reasons || [];
-  const primary = reasons.find(r => r.kind === 'still') || reasons.find(r => r.kind !== 'caveat') || reasons[0];
-  const sourceUrl = safeUrl(primary?.kind === 'still' ? primary.source_page : primary?.url);
   const [asking, setAsking] = useState(false);
   const [question, setQuestion] = useState('');
   const trigger = useRef(null);
@@ -144,29 +145,26 @@ export function Details({ hit, close, chat }) {
     setAsking(false);
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }
-  return <Modal title="Почему подходит" className="details-sheet" close={close}>
+  return <Modal title="Почему подходит" className="details-sheet" close={close} cancel={asking ? closeAssistant : close}>
     <div className="detail-content">
-      <div className="detail-hero">
-        <div className="detail-media"><Poster item={item}/>
-          <div className="detail-tools">
-            {url && <a className="ivi-link" href={url} target="_blank" rel="noreferrer" aria-label="Открыть на Иви" title="Открыть на Иви">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span>Иви</span></a>}
-            {sourceUrl && <a className="source-link" href={sourceUrl} target="_blank" rel="noreferrer" aria-label="Источник подтверждения" title="Источник подтверждения">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M14 4h6v6m0-6L10 14m8 0v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
-              </svg></a>}
-            {chat && <button ref={trigger} type="button" className="film-assistant" title={'Спросить ' + aboutItem(item)}
-              aria-expanded={asking} aria-label={'Спросить ' + aboutItem(item) + ' «' + item.title + '»'} onClick={() => setAsking(true)}><BotIcon/></button>}
-          </div>
-        </div>
-        <div className="detail-copy"><h2>{item.title}</h2><Meta item={item}/>
-          {primary && <Reason reason={primary}/>}
+      <div className="detail-media"><Poster item={item}/></div>
+      <div className="detail-copy">
+        <div className="detail-heading"><h2>{item.title}</h2><Meta item={item}/></div>
+        <div className="detail-body">
+          {item.synopsis && <p className="synopsis">{item.synopsis}</p>}
+          {reasons.length > 0 && <ul className="evidence" aria-label="Основания рекомендации">
+            {reasons.map((reason, i) => <li key={i}><Reason reason={reason}/></li>)}
+          </ul>}
+          <ArcDisclosure arc={hit.arc}/>
         </div>
       </div>
-      <div className="evidence">{reasons.filter(r => r !== primary).map((reason, i) => <Reason reason={reason} key={i}/>)}</div>
-      {item.synopsis && <details className="synopsis"><summary>Описание</summary><p>{item.synopsis}</p></details>}
-      {hit.arc && <ArcDisclosure arc={hit.arc}/>}
     </div>
+    {(url || chat) && <footer className="film-assistant-dock">
+      {url && <a className="ivi-link" href={url} target="_blank" rel="noreferrer" aria-label="Открыть на Иви" title="Открыть на Иви">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span>Иви</span></a>}
+      {chat && <button ref={trigger} type="button" className="film-assistant" title={'Спросить ' + aboutItem(item)}
+        aria-expanded={asking} aria-label={'Спросить ' + aboutItem(item) + ' «' + item.title + '»'} onClick={() => setAsking(true)}><BotIcon/></button>}
+    </footer>}
     {asking && chat && <Discussion {...chat} scope={item} close={closeAssistant} value={question} change={setQuestion}
       submit={text => { setQuestion(''); chat.submit(text, item); }}/>}
   </Modal>;

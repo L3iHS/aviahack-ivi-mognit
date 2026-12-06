@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { safeUrl } from './search';
 
 export function stillUrl(reason) {
@@ -9,40 +9,57 @@ export function StillImage({ reason, large = false }) {
   const [failed, setFailed] = useState(false);
   if (!stillUrl(reason) || failed) return null;
   return <img className={large ? 'still-large' : 'still-thumb'} src={reason.image_url}
-    alt={reason.text} loading="lazy" onError={() => setFailed(true)}/>;
+    alt={large ? '' : reason.text} loading="lazy" onError={() => setFailed(true)}/>;
 }
+
+function hasCurve(arc) {
+  return Array.isArray(arc?.points) && arc.points.length >= 2
+    && arc.points.every(point => Number.isFinite(point?.valence_smooth));
+}
+
+function ArcPlot({ arc }) {
+  const { points } = arc;
+  const max = Math.max(.12, ...points.map(point => Math.abs(point.valence_smooth)));
+  const x = i => 4 + i * 252 / (points.length - 1);
+  const y = point => 44 - point.valence_smooth * 38 / max;
+  return <>
+    <svg className="arc-plot" viewBox="0 0 260 88" preserveAspectRatio="none" role="img"
+      aria-label={arc.description || 'Эмоциональная окраска реплик по ходу фильма'}>
+      <line x1="4" x2="256" y1="44" y2="44" className="arc-baseline"/>
+      {points.slice(1).map((next, i) => <line key={i} x1={x(i)} y1={y(points[i])} x2={x(i + 1)} y2={y(next)}
+        className={points[i].sparse || next.sparse ? 'arc-line sparse' : 'arc-line'}/>)}
+    </svg>
+    <span className="arc-labels"><span>Начало</span><span>Середина</span><span>Конец</span></span>
+  </>;
+}
+
+export function ArcPreview({ arc }) {
+  if (!hasCurve(arc)) return null;
+  return <span className="arc-preview">
+    <span className="arc-heading">Форма сюжета <small>по репликам</small></span>
+    <ArcPlot arc={arc}/>
+  </span>;
+}
+
+const shapeLabels = {
+  rags_to_riches: 'Из грязи в князи', riches_to_rags: 'Трагедия', man_in_hole: 'Человек в яме',
+  icarus: 'Икар', cinderella: 'Золушка', oedipus: 'Эдип',
+};
 
 export function ArcDisclosure({ arc }) {
   const [open, setOpen] = useState(false);
-  const points = arc.points || [];
-  if (!points.length) return null;
-  const height = 88;
-  const margin = 6;
-  const max = Math.max(.12, ...points.map(point => Math.abs(point.valence_smooth || 0)));
-  const xy = (point, i) => [margin + i * (260 - 2 * margin) / Math.max(1, points.length - 1),
-    height / 2 - (point.valence_smooth || 0) * (height / 2 - margin) / max];
-  const shapeLabels = {
-    rags_to_riches: 'Из грязи в князи', riches_to_rags: 'Трагедия', man_in_hole: 'Человек в яме',
-    icarus: 'Икар', cinderella: 'Золушка', oedipus: 'Эдип',
-  };
+  const id = useId();
+  if (!hasCurve(arc)) return null;
   return <div className="arc-disclosure">
-    <button className="btn arc-button" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-      Форма сюжета <small>может раскрыть финал</small>
+    <button className="arc-button" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <span>Форма сюжета</span><small>может раскрыть финал</small>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
     </button>
-    {open && <div className="arc-graph">
-      <strong>{shapeLabels[arc.shape?.code] || 'Форма не определена'}</strong>
-      <svg viewBox="0 0 260 88" role="img" aria-label={arc.description || 'Эмоциональная окраска реплик по времени'}>
-        <line x1="6" x2="254" y1="44" y2="44" className="arc-baseline"/>
-        {points.slice(1).map((next, i) => {
-          const [x1, y1] = xy(points[i], i);
-          const [x2, y2] = xy(next, i + 1);
-          const sparse = points[i].sparse || next.sparse;
-          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={sparse ? 'arc-line sparse' : 'arc-line'}/>;
-        })}
-      </svg>
-      <div className="arc-labels"><span>Начало</span><span>Середина</span><span>Конец</span></div>
-      {(arc.caveats || []).map(text => <p key={text}>{text}</p>)}
-    </div>}
+    <div id={id} className="arc-graph" hidden={!open}>
+      <span className="arc-heading">{shapeLabels[arc.shape?.code] || 'Форма не определена'}</span>
+      <ArcPlot arc={arc}/>
+      {arc.caveats?.map(text => <p key={text}>{text}</p>)}
+    </div>
   </div>;
 }
 
@@ -61,36 +78,34 @@ function reasonSource(reason) {
   if (reason.layer === 'season_description') return 'Иви · описание сезона';
   if (reason.layer === 'description') return 'Иви · описание';
   if (origin === 'wikidata') return 'Wikidata · актёрский состав';
-  if (origin === 'mood') return field === 'catalog' ? 'Текстовый профиль по каталогу' : 'Текстовый профиль по субтитрам';
+  if (origin === 'mood') {
+    if (field === 'catalog') return 'Текстовый профиль по каталогу';
+    if (field === 'ivi-description') return 'Текстовый профиль по описанию Иви';
+    if (field === 'subtitles' || field === 'subtitle-part') return 'Текстовый профиль по субтитрам';
+    return 'Текстовый профиль';
+  }
   if (origin === 'ivi' && field === 'cast') return 'Иви · актёрский состав';
   if (origin === 'ivi' && field === 'duration') return 'Иви · длительность';
-  if (origin === 'catalog') return 'Карточка Иви';
-  if (origin === 'enrich') return 'Разбор данных каталога';
   if (origin === 'pathe') return 'Описание Pathé';
-  return 'Источник';
+  return '';
 }
 
 export function Reason({ reason }) {
+  const href = (reason.kind === 'still' && safeUrl(reason.source_page)) || safeUrl(reason.url);
+  const text = href ? <a href={href} target="_blank" rel="noreferrer">{reason.text}</a> : reason.text;
   if (reason.kind === 'still') {
-    const source = safeUrl(reason.source_page);
     return <figure className="src still-evidence">
       <StillImage key={reason.image_id} reason={reason} large/>
-      <figcaption>{reason.text}</figcaption>
-      <small>Кадр подобран по описанию, время в фильме не указано
-        {source && <> · <a href={source} target="_blank" rel="noreferrer">Источник кадра</a></>}
-      </small>
+      <figcaption>{text}</figcaption>
+      <small>Кадр подобран по описанию, время в фильме не указано</small>
     </figure>;
   }
-  const source = reasonSource(reason);
-  const href = safeUrl(reason.url);
   const from = timestamp(reason.start_ms);
   const to = timestamp(reason.end_ms);
-  const episode = [reason.season, reason.episode].filter(Boolean).join(' · ');
-  return <div className="src"><p>{reason.text}</p><small>
-    {reason.match_kind === 'semantic' && 'Совпадение по смыслу · '}
-    {episode && <>{episode} · </>}
-    {href ? <a href={href} target="_blank" rel="noreferrer">{source}</a> : source}
-    {from && ` · ${[from, to].filter(Boolean).join('–')} (${reason.time_label || 'время в дорожке'})`}
-    {reason.release && ` · версия ${reason.release}`}
-  </small></div>;
+  const details = [
+    reason.match_kind === 'semantic' && 'Совпадение по смыслу', reason.season, reason.episode, reasonSource(reason),
+    from && `${[from, to].filter(Boolean).join('–')} (${reason.time_label || 'время в дорожке'})`,
+    reason.release && `версия ${reason.release}`,
+  ].filter(Boolean);
+  return <div className="src"><p>{text}</p>{details.length > 0 && <small>{details.join(' · ')}</small>}</div>;
 }
