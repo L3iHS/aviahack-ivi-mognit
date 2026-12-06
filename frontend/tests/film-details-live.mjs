@@ -34,10 +34,36 @@ async function shot(page, name) {
 }
 
 async function curve(container, arc) {
-  assert.equal(await container.getByRole('img', {includeHidden: true}).last().getAttribute('aria-label'), arc.description);
-  const lines = container.locator('.arc-line');
+  const plot = container.getByRole('img', {includeHidden: true}).last();
+  assert.equal(await plot.getAttribute('aria-label'), arc.description);
+  const description = plot.locator('desc');
+  assert.equal(await plot.getAttribute('aria-describedby'), await description.getAttribute('id'));
+  assert.match(await description.textContent(), /средняя линия показывает средний тон реплик/i);
+  assert.equal(await container.locator('.arc-axis-title').innerText(), 'Тон реплик');
+  const labels = container.locator('.arc-y-labels > span');
+  assert.deepEqual(await labels.allTextContents(), ['Позитивнее', 'Средний тон', 'Негативнее']);
+  const {guideYs, labelYs} = await container.evaluate(node => {
+    const guideYs = Array.from(node.querySelectorAll('.arc-guide'), line => line.getBoundingClientRect().top);
+    const labelYs = Array.from(node.querySelectorAll('.arc-y-labels > span'), label => {
+      const rect = label.getBoundingClientRect();
+      return rect.top + rect.height / 2;
+    });
+    return {guideYs, labelYs};
+  });
+  assert.equal(guideYs.length, 3);
+  assert.ok(guideYs.every((y, index) => Math.abs(y - labelYs[index]) < 2));
+  const lines = plot.locator('.arc-line');
   assert.deepEqual(await lines.evaluateAll(nodes => nodes.map(n => n.classList.contains('sparse'))),
     arc.points.slice(1).map((next, i) => arc.points[i].sparse || next.sparse));
+  const baseline = Number(await plot.locator('.arc-baseline').getAttribute('y1'));
+  const lineYs = await lines.evaluateAll(nodes => nodes.map(n => Number(n.getAttribute('y1'))));
+  lineYs.push(Number(await lines.last().getAttribute('y2')));
+  assert.equal(lineYs.length, arc.points.length);
+  arc.points.forEach((point, index) => {
+    const difference = baseline - lineYs[index];
+    if (Math.abs(point.valence_smooth) < 1e-9) assert.ok(Math.abs(difference) < 1e-6);
+    else assert.equal(Math.sign(difference), Math.sign(point.valence_smooth));
+  });
 }
 
 async function preview(page, title, arc) {
