@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { safeUrl } from './search';
+import { leadArtwork } from './leadArtwork';
 import { ArcGraph, ArcPreview, hasCurve, Reason, StillImage, stillUrl } from './Evidence';
 import Discussion, { aboutItem, BotIcon } from './Discussion';
 
@@ -48,16 +49,27 @@ function summary(hit) {
   return reason?.text;
 }
 
-function LeadArt({ src }) {
-  const [ratio, setRatio] = useState(null);
-  const [failed, setFailed] = useState(false);
+function LeadArt({ poster, artwork }) {
+  const [src, setSrc] = useState(artwork?.src ?? poster);
+  const [image, setImage] = useState(null);
+  const ratio = image?.ratio;
+  const preferred = src && src === artwork?.src ? artwork : null;
+
+  function useFallback() {
+    setImage(null);
+    setSrc(preferred && poster !== src ? poster : null);
+  }
+
   return <div className="lead-art" aria-hidden="true" data-format={ratio && (ratio < 1 ? 'portrait' : 'landscape')}
-    style={ratio && { '--art-ratio': ratio }}>
-    {src && !failed && <img src={src} alt="" fetchPriority="high"
+    data-prepared={preferred ? '' : undefined} style={ratio && {
+      '--art-ratio': ratio, '--art-focus-x': preferred?.focusX, '--art-focus-y': preferred?.focusY, '--art-zoom': preferred?.zoom,
+    }}>
+    {ratio < 1 && <div className="lead-atmosphere" style={{ backgroundImage: `url(${JSON.stringify(image.src)})` }}/>}
+    {src && <img key={src} src={src} alt="" fetchPriority="high"
       onLoad={event => {
-        const { naturalWidth, naturalHeight } = event.currentTarget;
-        if (naturalHeight) setRatio(naturalWidth / naturalHeight);
-      }} onError={() => setFailed(true)}/>}
+        const { naturalWidth, naturalHeight, currentSrc } = event.currentTarget;
+        if (naturalHeight) setImage({ ratio: naturalWidth / naturalHeight, src: currentSrc });
+      }} onError={useFallback}/>}
     <div className="lead-shade"/>
   </div>;
 }
@@ -68,7 +80,8 @@ export function LeadBanner({ hit, header, open, selectionId }) {
   const matchedStill = hit?.reasons?.some(r => r.kind === 'still' && stillUrl(r));
   const reason = matchedStill ? 'Кадр найден по описанию' : hit && summary(hit);
   return <section className={'lead-banner' + (hit ? ' has-art' : '')} aria-label={hit ? 'Первая рекомендация' : 'Поиск'}>
-    {hit && <LeadArt key={selectionId + ':' + hit.item.uid + ':' + poster} src={poster}/>}
+    {hit && <LeadArt key={selectionId + ':' + hit.item.uid + ':' + poster}
+      poster={poster} artwork={leadArtwork.get(hit.item.uid)}/>}
     {header}
     {hit && <div className="lead-result edge">
       <h2>{hit.item.title}</h2><Meta item={hit.item}/>
