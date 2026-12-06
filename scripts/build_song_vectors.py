@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Строит data/film_songs.vectors.npz: эмбеддинги BGE-M3 строк песен и пар соседних строк.
 
-Тексты читаются из --lyrics-dir (<id>.txt, одна строка песни на строку файла), лежат вне git
-и после сборки удаляются. В npz попадают только векторы и служебные поля, без текстов.
+Тексты читаются из --lyrics-dir (<id>.md или <id>.txt, одна строка песни на строку файла).
+В npz попадают только векторы и служебные поля, без текстов.
 Нужны torch, transformers и локальная модель BGE-M3 (по умолчанию build/bge-m3, тот же
 чекпойнт, что использует поиск: eval/bge_index.py).
 
@@ -20,12 +20,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ivi_agent.songs_hash import HASH_ALGO  # noqa: E402
+from ivi_agent.songs_hash import HASH_ALGO, find_lyrics_file, read_lyrics  # noqa: E402
 
 
 def units(path: Path) -> list[tuple[str, str]]:
     """(kind, text): уникальные строки и пары соседних строк; повторы припева схлопнуты."""
-    lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    lines = [ln.strip() for ln in read_lyrics(path).splitlines() if ln.strip()]
     out, seen = [], set()
     for kind, texts in (("line", lines), ("pair", [f"{a} {b}" for a, b in zip(lines, lines[1:])])):
         for t in texts:
@@ -54,8 +54,8 @@ def main() -> int:
         if not line.strip():
             continue
         song_id = json.loads(line)["id"]
-        f = a.lyrics_dir / f"{song_id}.txt"
-        if not f.is_file():
+        f = find_lyrics_file(a.lyrics_dir, song_id)
+        if not f:
             print(f"нет текста для {song_id}", file=sys.stderr)
             return 1
         for kind, text in units(f):

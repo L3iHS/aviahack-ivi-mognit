@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Собирает data/film_songs.jsonl: метаданные песен + хэш-индекс 2/3-грамм стемов.
 
-Читаемые тексты песен в репозитории не хранятся: их кладут во временную папку
-(--lyrics-dir, файлы <id>.txt по одному на песню), скрипт строит хэши, тексты остаются вне git.
+Индекс строится по текстам из папки (--lyrics-dir, например data/song_lyrics, файлы <id>.md или <id>.txt, по одному на песню; в .md шапка до строки `---` пропускается).
 
   python3 scripts/build_song_index.py --lyrics-dir /tmp/lyrics
 """
@@ -16,7 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ivi_agent.songs_hash import HASH_ALGO, HASH_ALGO_DESCRIPTION, normalize, shingles  # noqa: E402
+from ivi_agent.songs_hash import (  # noqa: E402
+    HASH_ALGO, HASH_ALGO_DESCRIPTION, find_lyrics_file, normalize, read_lyrics, shingles)  # noqa: E402
 
 
 def build(meta_path: Path, lyrics_dir: Path, out_path: Path, require: bool) -> int:
@@ -25,9 +25,9 @@ def build(meta_path: Path, lyrics_dir: Path, out_path: Path, require: bool) -> i
         if not line.strip():
             continue
         meta = json.loads(line)
-        f = lyrics_dir / f"{meta['id']}.txt"
-        if f.is_file():
-            toks = normalize(f.read_text(encoding="utf-8"))
+        f = find_lyrics_file(lyrics_dir, meta["id"])
+        if f:
+            toks = normalize(read_lyrics(f))
             bi, tri = shingles(toks)
         else:
             missing.append(meta["id"])

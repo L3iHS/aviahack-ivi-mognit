@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from pathlib import Path
 
 from ivi_agent.text import normalize as _text_normalize
 from ivi_agent.text import stem_word
@@ -49,3 +50,22 @@ def query_hashes(query: str) -> tuple[set[str], set[str]]:
     """Хэши 2- и 3-грамм запроса тем же алгоритмом."""
     b, t = shingles(normalize(query))
     return set(b), set(t)
+
+
+def find_lyrics_file(lyrics_dir: Path, song_id: str) -> Path | None:
+    """<id>.md или <id>.txt в папке с текстами."""
+    for ext in (".md", ".txt"):
+        f = Path(lyrics_dir) / f"{song_id}{ext}"
+        if f.is_file():
+            return f
+    return None
+
+
+def read_lyrics(path: Path) -> str:
+    """Текст песни из файла. В .md служебная шапка (до строки `---`) пропускается."""
+    text = Path(path).read_text(encoding="utf-8")
+    if Path(path).suffix == ".md":
+        _, sep, body = text.partition("\n---\n")
+        if sep:
+            return body
+    return text
