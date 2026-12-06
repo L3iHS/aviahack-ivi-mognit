@@ -49,13 +49,41 @@ export function conditions(response) {
   const kinds = { movie: 'Фильм', series: 'Сериал' };
   const strict = [
     ...(c.kinds || []).map(k => kinds[k] || k), ...(c.genres_all || []),
-    ...(c.genres_any || []), ...(c.tags_all || []), ...(c.countries_any || []),
+    ...(c.tags_all || []), ...(c.countries_any || []),
     ...(c.categories_any || []), ...[...(c.genres_not || []), ...(c.tags_not || []), ...(c.countries_not || [])].map(x => 'Без: ' + x),
   ];
-  if (c.year_min != null) strict.push('С ' + c.year_min + ' года');
-  if (c.year_max != null) strict.push('По ' + c.year_max + ' год');
+  if (c.genres_any?.length) strict.push('Любой жанр · ' + c.genres_any.join(', '));
+  if (c.year_min != null && c.year_min === c.year_max) {
+    strict.push('Год · ' + c.year_min);
+  } else {
+    if (c.year_min != null) strict.push('С ' + c.year_min + ' года');
+    if (c.year_max != null) strict.push('По ' + c.year_max + ' год');
+  }
   if (c.age_max != null) strict.push('До ' + c.age_max + '+');
   if (c.rating_min != null) strict.push((c.rating_min_exclusive ? 'Рейтинг выше ' : 'Рейтинг от ') + c.rating_min);
   if (c.rating_max != null) strict.push((c.rating_max_exclusive ? 'Рейтинг ниже ' : 'Рейтинг до ') + c.rating_max);
   return { strict, preferences: response?.plan?.semantic_text ? [response.plan.semantic_text] : [] };
+}
+
+const filterFields = new Set(['Жанр', 'Страна', 'Год', 'Метка', 'Категория', 'Актёр']);
+
+function compactFilter(label) {
+  const separator = label.indexOf(' · ');
+  if (separator > 0) {
+    const field = label.slice(0, separator);
+    const value = label.slice(separator + 3);
+    if (filterFields.has(field)) return value;
+    if (field === 'Любой жанр') return value.split(', ').join(' или ');
+  }
+  return label
+    .replace(/^С (\d{4}) года$/, 'С $1')
+    .replace(/^До (\d{4}) года включительно$/, 'По $1')
+    .replace(/^По (\d{4}) год$/, 'По $1');
+}
+
+export function filterChips(groups) {
+  return [...new Set([
+    ...(groups.strict || []).map(compactFilter),
+    ...(groups.preferences || []), ...(groups.situation || []), ...(groups.occasion || []),
+  ])];
 }

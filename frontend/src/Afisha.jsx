@@ -99,8 +99,8 @@ export function ResultHeader({ response, title, lastQuery, chips, openConditions
       </button>
     </div>
     {response && <div className="condition-row edge">
-      <button className="conditions-link" onClick={openConditions} aria-label="Как я понял запрос">Условия поиска <span aria-hidden="true">↗</span></button>
       {chips.length > 0 && <ul aria-label="Условия поиска">{chips.map(label => <li key={label}>{label}</li>)}</ul>}
+      <button type="button" className="conditions-link" onClick={openConditions}>О запросе</button>
     </div>}
     {lastQuery && lastQuery !== title && <p className="last-query edge">Уточнение · {lastQuery}</p>}
   </header>;
