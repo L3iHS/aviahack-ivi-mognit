@@ -508,7 +508,8 @@ def _verdict(match: SongMatch, cue: bool, n_words: int) -> str:
     if cue and (match.covered >= CUE_TOKENS and match.content >= CUE_MIN_CONTENT
                 and match.covered / match.span >= MIN_SPAN_COVERAGE and match.confidence >= CUE_CONFIDENCE):
         return "accept"
-    if cue and match.covered >= 2 and match.content >= 1:
+    # Короткая цитата целиком из двух-трёх слов: просим вспомнить ещё слова, а не угадываем.
+    if cue and match.covered >= 2 and match.content >= 1 and match.covered == n_words:
         return "weak"
     return "reject"
 
