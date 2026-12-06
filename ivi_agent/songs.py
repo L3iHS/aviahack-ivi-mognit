@@ -54,8 +54,8 @@ SONG_CUE = re.compile(
 ANCHOR = re.compile(
     r"\b(?:песн\w*|песенк\w*|пел(?:ось|ась|и|а)?|спел\w*|поют|по[её]т(?:ся)?|звуч\w*|игра(?:ла|л|ет|ли)|"
     r"припев\w*|строчк\w*|строк\w*)"
-    r"(?:\s+(?:песн\w*|про|о|об|что|где|такие|такая|такое|так|там|типа|вроде|как|со\s+словами|словами|слова|"
-    r"в\s+конце|в\s+начале|в\s+финале|за\s+кадром))*\s*[:—–-]?\s*", re.I)
+    r"(?:\s+(?:песн\w*|про|о|об|что(?:-|\s)?то|что|где|такие|такая|такое|так|там|типа|вроде|как|со\s+словами|словами|слова|"
+    r"в\s+конце|в\s+начале|в\s+финале|за\s+кадром|из\s+(?:этого\s+)?(?:фильм|кино|сериал)\w*))*\s*[:—–-]?\s*", re.I)
 QUOTED = re.compile(r'«([^»]+)»|„([^“]+)“|“([^”]+)”|"([^"]+)"')
 SUFFIX = re.compile(
     r"[\s,.;:!?—–-]*(?:(?:а\s+)?что\s+за\s+(?:фильм|кино|сериал)\w*|из\s+какого\s+(?:фильма|кино|сериала)|"
@@ -64,7 +64,7 @@ SUFFIX = re.compile(
 PREFIX = re.compile(
     r"^(?:(?:не\s+помню|забыл[аи]?)\s+(?:как\s+называ\w+\s+)?(?:этот\s+)?(?:фильм|кино|сериал)?\w*\s*[,.]?\s*"
     r"(?:но\s+)?|что\s+за\s+(?:фильм|кино|сериал)\w*\s*[,.]?\s*(?:где|там)?\s*|"
-    r"(?:в|из)\s+как(?:ом|ого)\s+(?:фильм|кино|сериал)\w*\s*|фильм\s+про\s+\w+\s*[,.—–-]*\s*)+", re.I)
+    r"(?:в|из)\s+как(?:ом|ого)\s+(?:фильм|кино|сериал)\w*\s*|фильм\s+про\s+\w+\s*[,.—–-]+\s*)+", re.I)
 TAIL = re.compile(
     r"\s*[,.;!?]\s*(?=(?:(?:но|а|и|только|причём|причем)\s+)?(?:не\s+(?:старше|новее|раньше|позже|ранее|позднее)|"
     r"до\s+\d|после\s+\d|с\s+\d|в\s+\d{4}|старше|новее|только|без|снят\w*|вышедш\w*|фильм\w*\s+(?:до|после|не)|"
@@ -353,7 +353,9 @@ class SongIndex:
             best = self._title_match(song, parsed, words)
             for match in (self._lyric_match(song, words, parsed.fragment),
                           self._full_text_match(song, words, parsed.fragment)):
-                if match is not None and (best is None or match.confidence > best.confidence):
+                # Полный текст при равной уверенности предпочтительнее: он показывает совпавшую строку.
+                if match is not None and (best is None or match.confidence >= best.confidence
+                                          and (match.method == "lyrics" or match.confidence > best.confidence)):
                     best = match
             if best is None:
                 continue
@@ -404,12 +406,17 @@ class SongIndex:
         bigram_hits = [songs_hash.hash_shingle(" ".join(stems[i:i + 2])) in song.bigrams for i in range(len(stems) - 1)]
         trigram_hits = [songs_hash.hash_shingle(" ".join(stems[i:i + 3])) in song.trigrams for i in range(len(stems) - 2)]
         best = None
-        for start, end in _runs(bigram_hits):
+        runs = _runs(bigram_hits)
+        if len(runs) > 1:
+            # Несколько отрезков одной песни (например, «где то» против «где-то») складываются.
+            covered = {i for pos, hit in enumerate(bigram_hits) if hit for i in (pos, pos + 1)}
+            best = _scored(song, words, fragment, covered, min(covered), max(covered), sum(trigram_hits), "hash")
+        for start, end in runs:
             covered = {i for pos in range(start, end + 1) if bigram_hits[pos] for i in (pos, pos + 1)}
             span = end - start + 2
             triples = sum(trigram_hits[pos] for pos in range(start, end))
             candidate = _scored(song, words, fragment, covered, start, start + span - 1, triples, "hash")
-            if best is None or candidate.confidence > best.confidence:
+            if best is None or (candidate.covered, candidate.confidence) > (best.covered, best.confidence):
                 best = candidate
         return best
 
